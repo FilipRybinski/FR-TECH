@@ -1,125 +1,161 @@
+<div align="center">
 
-# MyApp 🚀
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-mark-dark.svg">
+  <img src="docs/images/logo-mark-light.svg" alt="Logo FR-TECH" width="96" height="96">
+</picture>
 
-### Sekcja w języku polskim 🇵🇱
-- Wprowadzenie 🌟
-- O projekcie 📋
-- Funkcje w fazie rozwoju 🛠️
-- Jak zacząć? 🚀
-- Kontakt 📧
+# FR-TECH
 
-## Strona Główna 🌐
-Naszą stronę znajdziesz pod adresem: [www.myappzone.pl](http://www.myappzone.pl)
+**Przydatne narzędzia nie muszą kosztować.**
 
-## Wprowadzenie 🌟
-Witaj w MyApp! Nasz projekt jest w fazie rozwoju, ale już teraz mamy kilka ekscytujących funkcji gotowych do użycia:
+Zestaw darmowych aplikacji webowych na co dzień: jedno konto, moduły w przeglądarce, bez instalacji i bez opłat.
 
-- **Landing Page** 🌐
-- **Logowanie** 🔐
-- **Rejestracja** 📝
-- **Translacje** 🌍
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-4-FF6600?logo=rabbitmq&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-## O projekcie 📋
-MyApp to aplikacja, która umożliwia tworzenie grup osób, z których można zbierać dane dotyczące składek. Dodatkowo, można te osoby połączyć ze stworzonymi użytkownikami. Planujemy również integrację z wydarzeniami z różnych stron, takich jak PLP. Użytkownicy będą mogli wysyłać linki, w których odbiorcy będą mogli zaznaczać, czy wezmą udział w wydarzeniu, czy też nie.
+[Funkcje](#funkcje) · [Zrzuty ekranu](#zrzuty-ekranu) · [Architektura](#architektura) · [Uruchomienie](#uruchomienie) · [Dokumentacja](#dokumentacja)
 
-## Funkcje w fazie rozwoju 🛠️
-- Tworzenie grup osób 👥
-- Zbieranie danych dotyczących składek 💰
-- Łączenie osób ze stworzonymi użytkownikami 🔗
-- Integracja z wydarzeniami 📅
-- Pobieranie listy wydarzeń z różnych stron 🌐
-- Wysyłanie linków do potwierdzenia udziału w wydarzeniach 📩
-- Panel statystyk zbieranych składek 📊
-- Wykresy w zależności od wybranej grupy osób lub zbiórki 📈
+</div>
 
-## Jak zacząć? 🚀
-1. **Zarejestruj się** na naszej stronie.
-2. **Zaloguj się** do swojego konta.
-3. **Twórz grupy** i **zbieraj dane**.
+<p align="center">
+  <img src="docs/images/landing-light.png" alt="Strona główna FR-TECH w jasnym motywie" width="900">
+</p>
 
-## Kontakt 📧
-Jeśli masz pytania lub sugestie, skontaktuj się z nami na [email@example.com](mailto:email@example.com).
+## Funkcje
 
-Dziękujemy za zainteresowanie MyApp! 🎉
+| | Moduł | Co robi |
+|---|---|---|
+| 🌐 | **Strony publiczne** | Landing `/`, CV i współpraca `/cv`, regulamin z polityką prywatności i cookies `/terms`, baner zgody na cookies. |
+| 🔐 | **Konto** | Rejestracja z potwierdzeniem e-maila, logowanie hasłem i przez Google, „Zapamiętaj mnie”, reset hasła, preferencje (motyw, język PL/EN, maile), wypisanie z maili jednym linkiem. |
+| 🧩 | **Pulpit** `/app` | Własna siatka kafelków z modułami (desktop i mobile osobno), przypinanie modułów z menu bocznego, jasny i ciemny motyw. |
+| 📸 | **Zbiórka zdjęć** | Organizator tworzy wydarzenie i łączy swój Dysk Google. Goście skanują kod QR albo otwierają link i wysyłają zdjęcia bez zakładania konta, prosto do folderu organizatora; opcjonalny PIN. |
+| 🛡️ | **Administracja** | Lista użytkowników z filtrami i eksportem CSV, role, moduły per osoba, blokady, usuwanie z 30-dniowym przywróceniem, audyt, ogłoszenia i wiadomości do wybranych. |
+| 🔔 | **Powiadomienia** | Dzwonek z aktualizacjami aplikacji i komunikatami administratora na żywo (SignalR) oraz mailem. |
 
-## Wprowadzenie 🌟
+Aplikacja działa też jako PWA, a przez Capacitor przygotowana jest pod Androida i iOS.
 
-Witaj w MyApp! Nasz projekt jest w fazie rozwoju, ale już teraz mamy kilka ekscytujących funkcji gotowych do użycia:
+## Zrzuty ekranu
 
-- **Landing Page** 🌐
-- **Logowanie** 🔐
-- **Rejestracja** 📝
-- **Translacje** 🌍
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/landing-dark.png" alt="Strona główna w ciemnym motywie"></td>
+    <td width="50%"><img src="docs/images/login.png" alt="Logowanie hasłem lub kontem Google"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Strona główna, ciemny motyw</sub></td>
+    <td align="center"><sub>Logowanie i rejestracja (także Google)</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/dashboard-dark.png" alt="Pulpit z kafelkami modułów"></td>
+    <td><img src="docs/images/dashboard-light.png" alt="Pulpit w jasnym motywie"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Pulpit z kafelkami modułów</sub></td>
+    <td align="center"><sub>Ten sam pulpit w jasnym motywie</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/photo-drop-new.png" alt="Kreator nowego wydarzenia Zbiórki zdjęć"></td>
+    <td><img src="docs/images/admin.png" alt="Panel administratora"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Zbiórka zdjęć: kreator wydarzenia</sub></td>
+    <td align="center"><sub>Panel administratora</sub></td>
+  </tr>
+</table>
 
-## O projekcie 📋
+<p align="center">
+  <img src="docs/images/landing-mobile.png" alt="Strona główna na telefonie" width="260"><br>
+  <sub>Widok na telefonie</sub>
+</p>
 
-MyApp to innowacyjna aplikacja, która umożliwia tworzenie grup osób, z których można zbierać dane dotyczące składek. Dodatkowo, można te osoby połączyć ze stworzonymi użytkownikami. Planujemy również integrację z wydarzeniami z różnych stron, takich jak PLP. Użytkownicy będą mogli wysyłać linki, w których odbiorcy będą mogli zaznaczać, czy wezmą udział w wydarzeniu, czy też nie. Nasza aplikacja oferuje również panel statystyk, który pozwala na monitorowanie zbieranych składek oraz generowanie wykresów w zależności od wybranej grupy osób lub zbiórki.
+## Architektura
 
-## Funkcje w fazie rozwoju 🛠️
+```mermaid
+flowchart LR
+    B[Przeglądarka / PWA] --> W["web<br/>nginx + Angular"]
+    W --> G["Gateway<br/>YARP"]
+    G --> I[Identity]
+    G --> N[Notification]
+    G --> P[PhotoDrop]
+    G --> F[FeatureFlags]
+    I -- HTTP internal --> A[ActionTokens]
+    I -- RabbitMQ --> M[Mailer]
+    N -- RabbitMQ --> M
+    N -- HTTP internal --> I
+    I -- RabbitMQ --> P
+    P -- RabbitMQ --> N
+    P -.-> D[(Dysk Google)]
+    I & N & P & A & M --- DB[(PostgreSQL)]
+    G & P --- R[(Redis)]
+```
 
-- **Tworzenie grup osób** 👥: Umożliwia tworzenie i zarządzanie grupami osób.
-- **Zbieranie danych dotyczących składek** 💰: Pozwala na zbieranie i analizowanie danych dotyczących składek.
-- **Łączenie osób ze stworzonymi użytkownikami** 🔗: Umożliwia powiązanie osób z istniejącymi użytkownikami w systemie.
-- **Integracja z wydarzeniami** 📅: Pozwala na integrację z wydarzeniami z różnych stron.
-- **Pobieranie listy wydarzeń z różnych stron** 🌐: Umożliwia pobieranie listy wydarzeń z różnych źródeł, takich jak PLP.
-- **Wysyłanie linków do potwierdzenia udziału w wydarzeniach** 📩: Umożliwia wysyłanie linków, w których odbiorcy mogą potwierdzić swój udział w wydarzeniu.
-- **Panel statystyk zbieranych składek** 📊: Oferuje panel do monitorowania i analizowania zbieranych składek.
-- **Wykresy w zależności od wybranej grupy osób lub zbiórki** 📈: Generuje wykresy na podstawie zebranych danych.
+| Serwis | Rola |
+|---|---|
+| **Gateway** | Jedyne wejście z zewnątrz (YARP): CORS, limity zapytań per IP, blokada endpointów wewnętrznych, cache odpowiedzi publicznych w Redisie. |
+| **Identity** | Konta, sesja (JWT 15 min + rotowany refresh token), logowanie Google, preferencje, układ pulpitu, administracja i audyt. |
+| **ActionTokens** | Jednorazowe i czasowe tokeny akcji: potwierdzenie e-maila, reset hasła, wypisanie. Tylko wewnętrzny. |
+| **Mailer** | Wysyłka maili z kolejki RabbitMQ, szablony PL/EN (Handlebars, MailKit). |
+| **Notification** | Dzwonek: REST i hub SignalR, ogłoszenia i wysyłki administratora, maile o powiadomieniach. |
+| **PhotoDrop** | Zbiórka zdjęć: wydarzenia, połączenie z Dyskiem Google per wydarzenie (tokeny AES-256-GCM), strona gościa z limitami i PIN-em. |
+| **FeatureFlags** | Globalne flagi modułów (`dashboard`, `management`, `photoDrop`). |
 
-## Jak zacząć? 🚀
+Każdy serwis ma warstwy **Api / Application / Core / Infrastructure**, własne CQRS, walidację FluentValidation i błędy `{ code, reason }` po polsku i angielsku. Komunikacja między serwisami: HTTP z wewnętrznym tokenem JWT albo RabbitMQ (MassTransit z outboxem/inboxem EF).
 
-1. **Zarejestruj się** na naszej stronie.
-2. **Zaloguj się** do swojego konta.
-3. **Twórz grupy** i **zbieraj dane**.
+**Frontend** (`frontend/`): Nx 24 + Angular 22 (zoneless, signals, Signal Forms), TanStack Query, NgRx SignalStore, Zod, Transloco, zard/ui + Tailwind CSS 4, testy Vitest i Playwright.
 
-## Kontakt 📧
+### Struktura repozytorium
 
-Jeśli masz pytania lub sugestie, skontaktuj się z nami na [email@example.com](mailto:email@example.com).
+```
+microservices/          serwisy .NET 11 (każdy: X.Api, X.Application, X.Core, X.Infrastructure) i Shared
+microservices-tests/    testy jednostkowe xUnit
+frontend/               Nx + Angular: apps/web, apps/web-e2e, libs/<domena>/<typ>
+docs/                   architektura, bezpieczeństwo, wdrożenie, konfiguracja Google
+.github/workflows/      publikacja obrazów do ghcr.io z brancha prod
+```
 
-Dziękujemy za zainteresowanie MyApp! 🎉
+## Uruchomienie
 
-### Section in English 🇬🇧
-- Introduction 🌟
-- About the Project 📋
-- Features in Development 🛠️
-- Getting Started 🚀
-- Contact 📧
+Wymagania: Docker Desktop, .NET 11 SDK, Node 24 (`nvm use 24.23.0`).
 
-## Homepage 🌐
-You can find our website at: [www.myappzone.pl](http://www.myappzone.pl)
+```powershell
+# infrastruktura: Postgres, RabbitMQ, Redis
+cd deploy/local
+docker compose up -d
 
-## Introduction 🌟
+# backend: konfiguracja „Backend” w Riderze albo każdy serwis osobno
+dotnet run --project microservices/Identity/Identity.Api --launch-profile http
 
-Welcome to MyApp! Our project is currently under development, but we already have some exciting features ready to use:
+# frontend: http://localhost:4200
+cd frontend
+npm install
+npm start
+```
 
-- **Landing Page** 🌐
-- **Login** 🔐
-- **Registration** 📝
-- **Translations** 🌍
+Cały stos w Dockerze (http://localhost:8080) i szczegóły obu wariantów: [URUCHOMIENIE-LOKALNE.md](URUCHOMIENIE-LOKALNE.md).
 
-## About the Project 📋
+```bash
+dotnet build MyApp.sln     # backend
+dotnet test MyApp.sln      # testy backendu
+cd frontend && npm run check   # format, lint, testy, build, typecheck, zależności
+```
 
-MyApp is an innovative application that allows you to create groups of people from whom you can collect data regarding contributions. Additionally, you can link these people with created users. We also plan to integrate with events from various sites, such as PLP. Users will be able to send links where recipients can indicate whether they will participate in the event or not. Our application also offers a statistics panel that allows you to monitor collected contributions and generate charts based on the selected group of people or collection.
+## Wdrożenie
 
-## Features in Development 🛠️
+Praca odbywa się na branchu `develop`. Pull request `develop` → `prod` uruchamia workflow **Publish Services**, który buduje obrazy serwisów i publikuje je w GitHub Container Registry; produkcja (Portainer + Watchtower) pobiera je sama. Opis: [docs/WDROZENIE-PRODUKCJA.md](docs/WDROZENIE-PRODUKCJA.md).
 
-- **Creating Groups of People** 👥: Allows creating and managing groups of people.
-- **Collecting Contribution Data** 💰: Enables collecting and analyzing contribution data.
-- **Linking People with Created Users** 🔗: Allows linking people with existing users in the system.
-- **Event Integration** 📅: Enables integration with events from various sites.
-- **Fetching Event Lists from Various Sites** 🌐: Allows fetching event lists from various sources, such as PLP.
-- **Sending Links for Event Participation Confirmation** 📩: Enables sending links where recipients can confirm their participation in the event.
-- **Contribution Statistics Panel** 📊: Offers a panel for monitoring and analyzing collected contributions.
-- **Charts Based on Selected Group of People or Collection** 📈: Generates charts based on collected data.
+## Dokumentacja
 
-## Getting Started 🚀
-
-1. **Register** on our website.
-2. **Log in** to your account.
-3. **Create groups** and **collect data**.
-
-## Contact 📧
-
-If you have any questions or suggestions, contact us at [email@example.com](mailto:email@example.com).
-
-Thank you for your interest in MyApp! 🎉
+| Dokument | O czym |
+|---|---|
+| [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) | Jak działa aplikacja: sesja, uprawnienia, moduły, decyzje |
+| [docs/AUDYT-BEZPIECZENSTWA.md](docs/AUDYT-BEZPIECZENSTWA.md) | Audyt bezpieczeństwa i rekomendacje |
+| [docs/WDROZENIE-PRODUKCJA.md](docs/WDROZENIE-PRODUKCJA.md) | Wdrożenie na produkcję, sekrety, konfiguracja |
+| [docs/KONFIGURACJA-CHMUR.md](docs/KONFIGURACJA-CHMUR.md) | Logowanie Google i Dysk Google |
+| [URUCHOMIENIE-LOKALNE.md](URUCHOMIENIE-LOKALNE.md) | Uruchomienie i testy lokalnie |
+| [frontend/README.md](frontend/README.md) | Polecenia frontendu, obraz Dockera z PWA |
