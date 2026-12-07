@@ -1,0 +1,127 @@
+<ng-container *transloco="let t">
+  <div
+    class="flex flex-wrap overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_16px_40px_rgb(10_22_40/0.22)]"
+  >
+    <div
+      class="grid flex-[999_1_560px] grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-4 gap-y-2 p-5"
+    >
+      <div class="flex flex-col gap-0.5">
+        <p
+          class="mx-2.5 mt-0 mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        >
+          {{ t('dashboard.sidebar.heading') }}
+        </p>
+        @if (showDashboard()) {
+          <a
+            [routerLink]="dashboardPath"
+            class="flex items-start gap-3 rounded-[10px] p-2.5 hover:bg-accent focus-visible:bg-accent"
+            (click)="navigated.emit()"
+          >
+            <span
+              class="flex size-9 flex-none items-center justify-center rounded-[10px] bg-accent text-brand"
+            >
+              <ng-icon name="lucideHouse" size="18" aria-hidden="true" />
+            </span>
+            <span class="flex flex-col gap-0.5">
+              <span class="font-semibold">{{ t('nav.dashboard') }}</span>
+              <span class="text-[13px] text-muted-foreground">{{
+                t('dashboard.megaMenu.dashboard')
+              }}</span>
+            </span>
+          </a>
+        }
+        @for (module of modules(); track module.key) {
+          <a
+            [routerLink]="module.path"
+            class="flex items-start gap-3 rounded-[10px] p-2.5 hover:bg-accent focus-visible:bg-accent"
+            (click)="navigated.emit()"
+          >
+            <span
+              class="flex size-9 flex-none items-center justify-center rounded-[10px] bg-accent text-brand"
+            >
+              <ng-icon [name]="module.icon" size="18" aria-hidden="true" />
+            </span>
+            <span class="flex flex-col gap-0.5">
+              <span class="font-semibold">{{ t(module.label) }}</span>
+              <span class="text-[13px] text-muted-foreground">{{
+                t(module.description)
+              }}</span>
+            </span>
+          </a>
+        }
+      </div>
+
+      @if (showAdmin()) {
+        <div class="flex flex-col gap-0.5">
+          <p
+            class="mx-2.5 mt-0 mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          >
+            {{ t('dashboard.sidebar.admin.heading') }}
+          </p>
+          @for (item of adminLinks; track item.link) {
+            <a
+              [routerLink]="item.link"
+              class="flex items-start gap-3 rounded-[10px] p-2.5 hover:bg-accent focus-visible:bg-accent"
+              (click)="navigated.emit()"
+            >
+              <span
+                class="flex size-9 flex-none items-center justify-center rounded-[10px] bg-accent text-brand"
+              >
+                <ng-icon [name]="item.icon" size="18" aria-hidden="true" />
+              </span>
+              <span class="flex flex-col gap-0.5">
+                <span class="font-semibold">
+                  {{ t(item.label) }}
+                  @if (item.link === adminPaths.users) {
+                    @if (counts.data()?.pending; as pending) {
+                      <span
+                        class="ms-1.5 rounded-full bg-primary px-[7px] py-px text-[11px] font-semibold text-primary-foreground"
+                        >{{
+                          t('dashboard.megaMenu.new', { count: pending })
+                        }}</span
+                      >
+                    }
+                  }
+                </span>
+                <span class="text-[13px] text-muted-foreground">{{
+                  t(item.description)
+                }}</span>
+              </span>
+            </a>
+          }
+        </div>
+      }
+    </div>
+
+    @if (showAdmin()) {
+      <div
+        class="flex flex-[1_1_260px] flex-col gap-3 border-s border-border bg-soft p-5"
+      >
+        <p
+          class="m-0 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        >
+          {{ t('dashboard.megaMenu.quick.heading') }}
+        </p>
+        <p class="m-0 font-heading text-lg leading-tight font-bold">
+          {{ t('dashboard.megaMenu.quick.title') }}
+        </p>
+        <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+          {{ t('dashboard.megaMenu.quick.text') }}
+        </p>
+        <a
+          [routerLink]="adminPaths.compose"
+          [queryParams]="{ type: 'update' }"
+          class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90"
+          (click)="navigated.emit()"
+          >{{ t('dashboard.megaMenu.quick.action') }}</a
+        >
+        <a
+          [routerLink]="adminPaths.home"
+          class="py-1.5 text-center text-[13px] font-semibold text-brand hover:underline"
+          (click)="navigated.emit()"
+          >{{ t('dashboard.megaMenu.quick.openAdmin') }}</a
+        >
+      </div>
+    }
+  </div>
+</ng-container>

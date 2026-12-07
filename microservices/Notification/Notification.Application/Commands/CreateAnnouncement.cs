@@ -24,6 +24,7 @@ public sealed record CreateAnnouncement(
 public sealed class CreateAnnouncementHandler(
     INotificationRepository repository,
     IIntegrationEventPublisher publisher,
+    IUserDirectory userDirectory,
     TimeProvider timeProvider,
     ILogger<CreateAnnouncementHandler> logger) : IQueryHandler<CreateAnnouncement, NotificationDto?>
 {
@@ -36,8 +37,11 @@ public sealed class CreateAnnouncementHandler(
             return null;
         }
 
+        var authorName = command.CreatedBy is { } adminId
+            ? await userDirectory.TryGetAuthorNameAsync(adminId, logger, cancellationToken)
+            : null;
         var notification = NotificationItem.CreateAnnouncement(command.Type, command.Title, command.Text, command.Link,
-            command.ExpiresAt?.ToUniversalTime(), command.CreatedBy, timeProvider.GetUtcNow().UtcDateTime, command.Id);
+            command.ExpiresAt?.ToUniversalTime(), command.CreatedBy, timeProvider.GetUtcNow().UtcDateTime, command.Id, authorName);
         var dto = notification.ToDto();
 
         repository.Add(notification);

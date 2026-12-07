@@ -37,6 +37,7 @@ import { ZardSwitchComponent } from '../components/switch';
           type="button"
           class="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           [attr.aria-label]="t('theme.toggle')"
+          [title]="t('theme.toggle')"
           (click)="dispatch.themeToggled()"
         >
           <ng-icon

@@ -1,8 +1,14 @@
-import { Component, signal } from '@angular/core';
+import {
+  Component,
+  effect,
+  type ElementRef,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideMenu, lucideX } from '@ng-icons/lucide';
+import { lucideChevronDown, lucideMenu, lucideX } from '@ng-icons/lucide';
 import { Logo } from '@myapp/shared/ui';
 import { HeaderActions } from '@myapp/shared/ui-layout';
 import type { CommonKey } from '@myapp/shared/util-i18n';
@@ -10,12 +16,22 @@ import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
 import { ZardSheetComponent } from '@zard/components/sheet';
 
 import { GearMenu } from '../gear-menu/gear-menu';
+import { MegaMenu } from '../nav/mega-menu';
 import { AppSidebar } from '../sidebar/app-sidebar';
+import {
+  readSidebarCollapsed,
+  writeSidebarCollapsed,
+} from '../sidebar/sidebar-storage';
+
+/** How long the mega menu stays open after the pointer leaves it. */
+const CLOSE_DELAY_MS = 150;
 
 /**
- * Layout of /app: full-height sidebar on the left (from 640 px); above the
+ * Layout of /app: full-height sidebar on the left (from 640 px), collapsible
+ * to icons (state in localStorage); above the
  * content the centered navigation with the bell and the gear on the right.
- * No theme toggle in the top bar: it is in the sidebar and under the gear.
+ * No theme or language toggle in the top bar: they are in the sidebar and in
+ * the preferences (SPEC § 4.9).
  * Below 640 px a top bar (menu, logo, bell, gear); the menu opens the
  * sidebar in a sheet (theme and language are there).
  */
@@ -31,13 +47,20 @@ import { AppSidebar } from '../sidebar/app-sidebar';
     GearMenu,
     HeaderActions,
     ZardSheetComponent,
+    MegaMenu,
   ],
-  viewProviders: [provideIcons({ lucideMenu, lucideX })],
+  viewProviders: [provideIcons({ lucideChevronDown, lucideMenu, lucideX })],
   templateUrl: './dashboard-shell.html',
-  host: { class: 'flex min-h-dvh bg-background text-foreground' },
+  host: {
+    class: 'flex min-h-dvh bg-background text-foreground',
+    '(document:pointerdown)': 'onPointerDown($event)',
+    '(keydown.escape)': 'closeMega(true)',
+    '(focusout)': 'onFocusOut($event)',
+  },
 })
 export class DashboardShell {
   protected readonly menuOpen = signal<boolean>(false);
+  protected readonly sidebarCollapsed = signal<boolean>(readSidebarCollapsed());
   /** Logo: the signed-in user's start page (the landing page would redirect here anyway). */
   protected readonly homePath = APP_PATHS.dashboard;
 
@@ -50,4 +73,69 @@ export class DashboardShell {
     { labelKey: 'nav.about', link: APP_PATHS.cv },
     { labelKey: 'nav.contact', link: APP_PATHS.cv, fragment: 'contact' },
   ];
+
+  /** Mega menu of "Pulpit": opens on hover, or with the chevron (click, keyboard, touch). */
+  protected readonly megaOpen = signal<boolean>(false);
+  private readonly navRow =
+    viewChild.required<ElementRef<HTMLElement>>('navRow');
+  private readonly megaToggle =
+    viewChild<ElementRef<HTMLButtonElement>>('megaToggle');
+  private closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The pointer opened the menu: the click that follows must not close it. */
+  private openedByHover = false;
+
+  protected openMega(): void {
+    clearTimeout(this.closeTimer);
+    if (!this.megaOpen()) this.openedByHover = true;
+    this.megaOpen.set(true);
+  }
+
+  /** Leaving the trigger or the panel: a short delay lets the pointer cross the gap. */
+  protected scheduleClose(): void {
+    clearTimeout(this.closeTimer);
+    this.closeTimer = setTimeout(() => {
+      this.openedByHover = false;
+      this.megaOpen.set(false);
+    }, CLOSE_DELAY_MS);
+  }
+
+  protected toggleMega(): void {
+    clearTimeout(this.closeTimer);
+    if (this.openedByHover) {
+      this.openedByHover = false;
+      this.megaOpen.set(true);
+      return;
+    }
+    this.megaOpen.update((open) => !open);
+  }
+
+  /** Escape returns focus to the chevron; choosing a link just closes. */
+  protected closeMega(restoreFocus: boolean): void {
+    clearTimeout(this.closeTimer);
+    this.openedByHover = false;
+    if (!this.megaOpen()) return;
+    this.megaOpen.set(false);
+    if (restoreFocus) this.megaToggle()?.nativeElement.focus();
+  }
+
+  /** Focus leaving the trigger and the panel (Tab) closes the menu. */
+  protected onFocusOut(event: FocusEvent): void {
+    if (!this.megaOpen()) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node && this.navRow().nativeElement.contains(next))
+      return;
+    if (next !== null) this.closeMega(false);
+  }
+
+  protected onPointerDown(event: PointerEvent): void {
+    const target = event.target;
+    if (target instanceof Node && this.navRow().nativeElement.contains(target))
+      return;
+    this.closeMega(false);
+  }
+
+  constructor() {
+    effect(() => writeSidebarCollapsed(this.sidebarCollapsed()));
+  }
 }

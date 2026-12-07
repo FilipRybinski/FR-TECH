@@ -1,0 +1,23 @@
+{
+  "name": "photo-drop-feature-guest",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/photo-drop/feature-guest/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:feature", "scope:photo-drop"],
+  "// targets": "to see all targets run: nx show project photo-drop-feature-guest --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/photo-drop/feature-guest/tsconfig.lib.json --noEmit",
+          "tsc -p libs/photo-drop/feature-guest/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

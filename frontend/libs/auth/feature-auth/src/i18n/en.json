@@ -16,6 +16,9 @@
     "tabRegister": "Sign up"
   },
   "login": {
+    "google": "Sign in with Google",
+    "googleTermsRequired": "Accept the terms to sign in with Google.",
+    "googleFailed": "Google sign-in failed. Please try again. If your FR-TECH account uses a password, sign in with it and connect Google in Preferences.",
     "title": "Welcome back",
     "subtitle": "Sign in to use the modules.",
     "email": "E-mail",
@@ -27,7 +30,12 @@
     "noAccount": "No account yet?",
     "createAccount": "Create a free account",
     "emailNotConfirmed": "Confirm your e-mail address to sign in.",
-    "resend": "Send the link again"
+    "resend": "Send the link again",
+    "blockedUntil": "Your account is blocked until {{date}}.",
+    "blockedForever": "Your account is blocked indefinitely.",
+    "blockedReason": "Reason: {{reason}}",
+    "blockedHelp": "If this is a mistake, contact the administrator.",
+    "tooManyAttempts": "Too many failed sign-in attempts. Try again in {{time}}."
   },
   "register": {
     "title": "Create a free account",
@@ -57,6 +65,8 @@
     "length": "At most 50 characters.",
     "emailRequired": "Enter your e-mail address.",
     "emailInvalid": "Enter a valid e-mail address.",
+    "emailTooLong": "The e-mail address can have at most 254 characters.",
+    "passwordTooLong": "The password can have at most 128 characters.",
     "passwordRequired": "Enter your password.",
     "passwordWeak": "At least 8 characters, including at least one digit.",
     "confirmRequired": "Repeat the password.",

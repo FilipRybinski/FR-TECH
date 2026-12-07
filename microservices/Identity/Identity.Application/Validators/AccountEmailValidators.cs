@@ -12,14 +12,21 @@ internal static class AccountRules
 {
     public const int EmailMaxLength = 254;
     public const int PasswordMinLength = 8;
+
+    /// <summary>Upper limit of a new password (the form has the same); hashing an unbounded string costs CPU.</summary>
+    public const int PasswordMaxLength = 128;
+
+    /// <summary>Sign-in accepts longer input, so an account made before <see cref="PasswordMaxLength"/> existed still works.</summary>
+    public const int SignInPasswordMaxLength = 1024;
     public const int TokenMaxLength = 128;
 
-    /// <summary>A password the user sets (sign-up, reset): at least 8 characters and one digit (BACKEND-FR-TECH § 2.1).</summary>
+    /// <summary>A password the user sets (sign-up, reset): 8–128 characters and one digit (BACKEND-FR-TECH § 2.1).</summary>
     public static IRuleBuilderOptions<T, string> NewPassword<T>(this IRuleBuilderInitial<T, string> rule) =>
         rule
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .MinimumLength(PasswordMinLength)
+            .MaximumLength(PasswordMaxLength)
             .Must(value => value.Any(char.IsAsciiDigit))
             .WithErrorCode(ValidationCodes.PasswordNeedsDigit)
             .WithMessage(_ => IdentityMessages.PasswordNeedsDigit);

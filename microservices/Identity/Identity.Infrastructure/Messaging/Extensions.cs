@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shared.Core.Configuration;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Access;
+using AccessRevocation = Shared.Infrastructure.Access.Extensions;
 
 namespace Identity.Infrastructure.Messaging;
 
@@ -29,11 +31,13 @@ internal static class Extensions
         var rabbitMq = configuration.GetOptions<RabbitMqConfiguration>(nameof(RabbitMqConfiguration));
 
         services.AddScoped<IMessagePublisher, MessagePublisher>();
+        var accessEndpoint = AccessRevocation.AccessRevocationEndpointName(EndpointPrefix);
 
         services.AddMassTransit(config =>
         {
             config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(EndpointPrefix, false));
             config.AddConsumer<SendAccountEmailConsumer>();
+            config.AddAccessRevocationConsumer();
 
             config.AddEntityFrameworkOutbox<IdentityDbContext>(outbox =>
             {
@@ -43,8 +47,13 @@ internal static class Extensions
                 outbox.UseBusOutbox();
             });
 
-            config.AddConfigureEndpointsCallback((context, _, endpoint) =>
+            config.AddConfigureEndpointsCallback((context, name, endpoint) =>
             {
+                if (AccessRevocation.IsAccessRevocationEndpoint(name))
+                {
+                    return;
+                }
+
                 // ActionTokens or RabbitMQ may be down for a while: retry before the message lands in _error.
                 endpoint.UseMessageRetry(retry => retry.Intervals(
                     TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10)));
@@ -57,6 +66,7 @@ internal static class Extensions
                 {
                     context.GetRequiredService<ILoggerFactory>().CreateLogger("Identity.Messaging")
                         .LogWarning("RabbitMqConfiguration.Host is empty: in-memory bus, account e-mails never reach Mailer");
+                    bus.ConfigureAccessRevocationEndpoint(context, accessEndpoint);
                     bus.ConfigureEndpoints(context);
                 });
                 return;
@@ -65,6 +75,7 @@ internal static class Extensions
             config.UsingRabbitMq((context, bus) =>
             {
                 bus.Host(rabbitMq.Host);
+                bus.ConfigureAccessRevocationEndpoint(context, accessEndpoint);
                 bus.ConfigureEndpoints(context);
             });
         });

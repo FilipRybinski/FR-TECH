@@ -11,7 +11,4 @@ public sealed record NotificationView(
     string Text,
     string? Link,
     DateTime CreatedAt,
-    bool Read,
-    Guid? SenderId,
-    string? SenderName,
-    string? SenderInitials);
+    bool Read);

@@ -2,6 +2,25 @@
 
 Najnowsze na górze. Każdy wpis to zmiana na kanwie z makietami, którą trzeba przenieść do kodu.
 
+## 2026-12-06 – zwijany sidebar, motyw i język tylko w sidebarze i Preferencjach
+- **Sidebar (desktop) można zwinąć** do 76 px – same ikony z podpowiedziami (`title`, `aria-label`); przycisk „Zwiń menu” / „Rozwiń menu” na dole,
+  stan w `localStorage`. Makiety `SidebarCollapsed`, `SidebarCollapsedLight`. SPEC § 4.5.
+- Na dole sidebara (nad profilem): „Tryb ciemny” i **nowy wiersz „Język”** (PL/EN).
+- **Zalogowany zmienia motyw i język tylko w sidebarze i w Preferencjach.** Usunięte: „PL / EN” z górnego paska panelu, przełącznik „Tryb ciemny”
+  z menu zębatki, przyciski motywu i języka z `/cv` dla zalogowanego (`AboutAuth*`). Gość ma je dalej w górnym pasku. SPEC § 4.9.
+- Opisy w Preferencjach wskazują teraz sidebar zamiast górnego paska.
+
+## 2026-12-06 – makiety zgodne z kodem (uwagi z HANDOFF)
+- **Rejestracja:** pole **„Nazwisko”** obok „Imię” (oba wymagane), zgoda `acceptTerms`, bez nazwy użytkownika; kontrakt `SignUp` i nowy format błędów
+  walidacji `VALIDATION_FAILED` w § 4.7.1. Makiety `Login*`, `Register*`.
+- **Panel:** górny pasek „Pulpit”, „O nas”, „Kontakt” (bez „Start”, „Oferta”) i **bez przełącznika motywu**; logo → `/app/dashboard`;
+  w menu zębatki doszedł przełącznik „Tryb ciemny”. Wszystkie makiety panelu (`Main*`, `Mobile*`, `Notif*`, `Gear*`, `Preferences*`, `Snackbar*`).
+- **Zalogowany na stronach publicznych:** z `/` od razu na `/app/dashboard`; na `/cv` przycisk „Pulpit” zamiast opcji gościa i bez linków do sekcji
+  strony startowej – nowe makiety `AboutAuth`, `AboutAuthMobile`. SPEC § 4 „Dostęp do tras”.
+- **`/unsubscribe`:** makiety `Unsubscribe`, `UnsubscribeMobile`, `UnsubscribeDone`, `UnsubscribeInvalid` (§ 4.7.2).
+- SPEC § 4.8: `GET /FeatureFlags/GetFeatureFlags`; trasa panelu `/app/dashboard`.
+- Poprawka: w części makiet napis „FR-TECH” miał błędnie zapisany font – teraz poprawnie Space Grotesk.
+
 ## 2026-12-05 – wyłączenie powiadomień e-mail
 - Nowa trasa **`/unsubscribe?token=…`** (link z e-maili o powiadomieniach, bez logowania): potwierdzenie przyciskiem → `POST /Identity/Unsubscribe`,
   sukces z zamaskowanym adresem, „Link jest nieaktualny”. Brak makiety – układ jak `ConfirmEmail*`. SPEC.md § 4 (tabela tras), § 4.7.1, § 4.7.2.

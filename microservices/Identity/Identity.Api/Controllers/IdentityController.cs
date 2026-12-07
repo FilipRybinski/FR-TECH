@@ -6,6 +6,7 @@ using Identity.Application.Commands.Unsubscribe;
 using Identity.Application.Commands.UpdatePreferences;
 using Identity.Application.Handlers.IsAuthorized;
 using Identity.Application.Handlers.Logout;
+using Identity.Application.Queries.RefreshSession;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Queries.SignUp;
 using Identity.Core.DTO;
@@ -23,6 +24,7 @@ namespace Identity.Api.Controllers;
 public sealed class IdentityController(
     IQueryHandler<SignUp, IdentityDto> signUpHandler,
     IQueryHandler<SignIn, IdentityDto> signInHandler,
+    IQueryHandler<RefreshSession, IdentityDto> refreshSessionHandler,
     IAuthorizedHandler authorizedHandler,
     ILogoutHandler logoutHandler,
     ICommandHandler<ConfirmEmail> confirmEmailHandler,
@@ -39,17 +41,33 @@ public sealed class IdentityController(
         return Ok(await signUpHandler.HandleAsync(command, cancellationToken));
     }
 
+    /// <summary>
+    /// Sign-in (screen <c>Login</c>). <c>rememberMe</c>: stay signed in for 30 days instead of until the browser closes.
+    /// Sets the cookies <c>token</c> (JWT, 15 min) and <c>refresh_token</c> (path <c>/Identity</c>).
+    /// 400 <c>InvalidCredentials</c>; 429 <c>TOO_MANY_ATTEMPTS</c> with <c>Retry-After</c> after 5 failures in 15 min (5 min lockout);
+    /// 403 <c>ACCOUNT_BLOCKED</c>; 400 <c>EmailNotConfirmed</c>.
+    /// </summary>
     [HttpPost]
     public async Task<ActionResult<IdentityDto>> SignIn(SignIn command, CancellationToken cancellationToken)
     {
         return Ok(await signInHandler.HandleAsync(command, cancellationToken));
     }
 
-    [Authorize(Policy = AuthPolicies.External)]
-    [HttpGet]
-    public ActionResult<bool> Logout()
+    /// <summary>
+    /// Renews the session from the <c>refresh_token</c> cookie: new <c>token</c> and <c>refresh_token</c> cookies.
+    /// Called by the frontend after a 401. 401 <c>SESSION_EXPIRED</c> (cookies removed): sign in again; 403 <c>ACCOUNT_BLOCKED</c>.
+    /// </summary>
+    [HttpPost]
+    public async Task<ActionResult<IdentityDto>> Refresh(CancellationToken cancellationToken)
     {
-        return logoutHandler.Handle();
+        return Ok(await refreshSessionHandler.HandleAsync(new RefreshSession(), cancellationToken));
+    }
+
+    /// <summary>Signs out on this device (revokes its refresh token); works with an expired session too.</summary>
+    [HttpPost]
+    public async Task<ActionResult<bool>> Logout(CancellationToken cancellationToken)
+    {
+        return await logoutHandler.HandleAsync(cancellationToken);
     }
 
     [HttpGet]

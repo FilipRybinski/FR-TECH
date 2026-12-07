@@ -1,14 +1,16 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { CookieConsentStore } from '@myapp/shared/state';
 import { Logo } from '@myapp/shared/ui';
 import type { CommonKey } from '@myapp/shared/util-i18n';
-import type { NavLink } from '@myapp/shared/util-models';
+import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
 
 import { VISITOR, visibleLinks } from '../session/visitor';
 
 /**
- * Page footer on the soft background: logo with tagline, links, copyright.
+ * Page footer on the soft background: logo with tagline, links, copyright,
+ * and always the legal links: Regulamin and the cookie settings (banner).
  * With the panel on, links to the landing page are hidden (it redirects to the dashboard).
  */
 @Component({
@@ -41,9 +43,30 @@ import { VISITOR, visibleLinks } from '../session/visitor';
           }
         </nav>
       }
-      <span class="text-[13px] text-muted-foreground">{{
-        t('brand.copyright', { year })
-      }}</span>
+      <div
+        class="flex flex-wrap items-center gap-x-1 gap-y-1 text-[13px] text-muted-foreground"
+      >
+        <span class="me-2">{{ t('brand.copyright', { year }) }}</span>
+        <nav
+          [attr.aria-label]="t('nav.legalLabel')"
+          class="flex flex-wrap items-center gap-1"
+        >
+          <a
+            [routerLink]="termsPath"
+            data-testid="footer-terms"
+            [class]="legalLinkClass"
+            >{{ t('nav.terms') }}</a
+          >
+          <button
+            type="button"
+            data-testid="footer-cookie-settings"
+            [class]="legalLinkClass"
+            (click)="consent.openSettings()"
+          >
+            {{ t('nav.cookieSettings') }}
+          </button>
+        </nav>
+      </div>
     </footer>
   `,
 })
@@ -54,4 +77,8 @@ export class Footer {
     visibleLinks(this.links(), this.visitor()),
   );
   protected readonly year: number = new Date().getFullYear();
+  protected readonly consent = inject(CookieConsentStore);
+  protected readonly termsPath = APP_PATHS.terms;
+  protected readonly legalLinkClass =
+    'inline-flex min-h-10 cursor-pointer items-center rounded-lg px-2.5 font-medium text-muted-foreground hover:bg-accent hover:text-foreground';
 }

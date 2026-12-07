@@ -40,7 +40,6 @@ const FILTER_KEYS: Readonly<Record<NotificationFilter, CommonKey>> = {
 const TYPE_KEYS: Readonly<Record<AppNotification['type'], CommonKey>> = {
   update: 'notifications.types.update',
   admin: 'notifications.types.admin',
-  user: 'notifications.types.user',
 };
 
 const REMOVED_KEYS: Readonly<Record<'one' | 'few' | 'many', CommonKey>> = {
@@ -82,7 +81,6 @@ export class NotificationBell {
   protected readonly filterKeys = FILTER_KEYS;
   protected readonly typeKeys = TYPE_KEYS;
   protected readonly loginPath = APP_PATHS.login;
-  protected readonly allNotificationsPath = `${APP_PATHS.app}/messages`;
   protected readonly panelId = `notification-panel-${nextId++}`;
 
   protected readonly visible = computed(() =>

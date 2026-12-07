@@ -3,55 +3,44 @@
     "label": "Side menu",
     "navLabel": "Modules",
     "heading": "Navigation",
-    "logout": "Sign out"
-  },
-  "modules": {
-    "dashboard": {
-      "label": "Dashboard",
-      "description": "An overview of the most important information in one place."
+    "logout": "Sign out",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "admin": {
+      "heading": "Administration",
+      "home": "Admin panel",
+      "users": "Users",
+      "compose": "New message",
+      "sent": "Sent"
     },
-    "projects": {
-      "label": "Projects",
-      "description": "All your projects and their progress."
-    },
-    "messages": {
-      "label": "Messages",
-      "description": "Conversations and notifications."
-    },
-    "calendar": {
-      "label": "Calendar",
-      "description": "Upcoming events and deadlines."
-    },
-    "files": {
-      "label": "Files",
-      "description": "Documents and materials in one place."
-    },
-    "settings": {
-      "label": "Settings",
-      "description": "Account and preference settings."
-    }
-  },
-  "page": {
-    "export": "Export",
-    "addNew": "Add new",
-    "section": "Section {{ n }}",
-    "cardDescription": "[Card description]",
-    "content": "Content",
-    "tableDescription": "[Table description]",
-    "status": "[Status]"
+    "modules": "Modules",
+    "pin": "Pin to the dashboard",
+    "unpin": "Unpin from the dashboard",
+    "pinAria": "Pin to the dashboard: {{ module }}",
+    "unpinAria": "Unpin from the dashboard: {{ module }}",
+    "pinHint": "Click the pin to add a module to the dashboard.",
+    "pinHintTouch": "The pin adds a module to the dashboard. Filled = pinned."
   },
   "gear": {
     "label": "Account settings",
     "preferences": "Preferences",
-    "preferencesHint": "Theme, language and more"
+    "preferencesHint": "Theme, language and more",
+    "logout": "Sign out"
   },
   "preferences": {
+    "google": {
+      "heading": "Google sign-in",
+      "hint": "You can connect any Google account, even one with a different email address. Then you can sign in with it in one click.",
+      "link": "Connect Google account",
+      "linked": "Your Google account is connected. You can sign in with Google.",
+      "failed": "Could not connect your Google account. It may already be connected to another FR-TECH account."
+    },
     "breadcrumb": "Account / Preferences",
     "title": "Preferences",
     "lead": "Adjust the look and language of the app. Changes are saved automatically – a notification in the corner of the screen confirms them.",
     "theme": {
       "heading": "Appearance",
-      "hint": "You can also change the theme with the sun / moon button in the top bar.",
+      "hint": "You can also change the theme at the bottom of the sidebar, next to your profile.",
       "light": "Light",
       "lightHint": "White and light blue",
       "dark": "Dark",
@@ -61,7 +50,7 @@
     },
     "language": {
       "heading": "Language",
-      "hint": "Interface language. You can also switch it with the “PL / EN” button in the top bar.",
+      "hint": "Interface language. You can also switch it at the bottom of the sidebar, next to your profile.",
       "pl": "Polish",
       "plNative": "Polski",
       "en": "English",
@@ -73,5 +62,24 @@
       "emailHint": "Messages from the administrator and other users also sent to your e-mail address."
     },
     "more": "More options will appear here soon."
+  },
+  "megaMenu": {
+    "label": "All sections of the panel",
+    "toggle": "Show all sections of the panel",
+    "new": "{{ count }} new",
+    "admin": {
+      "home": "Overview, recently sent, who sees what",
+      "users": "Accounts, confirmation, blocks, deletion",
+      "compose": "A message to chosen people, an update or an announcement",
+      "sent": "History of announcements and messages"
+    },
+    "quick": {
+      "heading": "Quick action",
+      "title": "Released a new version?",
+      "text": "Publish an update. It appears in everyone's bell, guests included.",
+      "action": "Publish an update",
+      "openAdmin": "Open the admin panel"
+    },
+    "dashboard": "An overview of the most important information in one place."
   }
 }

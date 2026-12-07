@@ -16,7 +16,10 @@
     "contactMe": "Get in touch",
     "contact": "Contact",
     "about": "About",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "terms": "Terms",
+    "cookieSettings": "Cookie settings",
+    "legalLabel": "Legal information"
   },
   "menu": {
     "open": "Menu",
@@ -32,22 +35,60 @@
     "short": "EN",
     "menuLabel": "Language"
   },
+  "cookies": {
+    "label": "Cookies",
+    "title": "We respect your privacy",
+    "text": "We use cookies and browser storage so that sign-in, settings and Photo collection work. With your consent we also remember small view settings. We use no advertising or analytics cookies.",
+    "policy": "Cookie policy",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "settings": "Settings",
+    "save": "Save choice",
+    "back": "Back",
+    "close": "Close cookie settings",
+    "settingsTitle": "Cookie settings",
+    "settingsText": "Choose what you agree to. You can change it at any time in the footer, under “Cookie settings”.",
+    "alwaysOn": "Always on",
+    "notUsed": "Not used",
+    "categories": {
+      "necessary": {
+        "title": "Necessary",
+        "text": "Sign-in session, security, your theme and language, this choice and the photo upload queue. The service does not work without them."
+      },
+      "functional": {
+        "title": "Functional",
+        "text": "Remember the collapsed sidebar, a copy of the dashboard layout (faster loading) and read announcements when you are not signed in."
+      },
+      "analytics": {
+        "title": "Analytics and marketing",
+        "text": "We do not track you or show ads, so there are no such files."
+      }
+    }
+  },
   "titles": {
     "home": "FR-TECH: free tools for everyone",
     "cv": "CV and collaboration | FR-TECH",
     "login": "Sign in | FR-TECH",
     "register": "Sign up | FR-TECH",
     "dashboard": "Dashboard | FR-TECH",
-    "projects": "Projects | FR-TECH",
-    "messages": "Messages | FR-TECH",
-    "calendar": "Calendar | FR-TECH",
-    "files": "Files | FR-TECH",
-    "settings": "Settings | FR-TECH",
     "forgotPassword": "Forgot your password? | FR-TECH",
     "confirmEmail": "E-mail confirmation | FR-TECH",
     "resetPassword": "New password | FR-TECH",
     "preferences": "Preferences | FR-TECH",
-    "unsubscribe": "E-mail notifications | FR-TECH"
+    "unsubscribe": "E-mail notifications | FR-TECH",
+    "admin": "Admin panel | FR-TECH",
+    "adminUsers": "Users | FR-TECH",
+    "adminUser": "User | FR-TECH",
+    "adminCompose": "New message | FR-TECH",
+    "adminSent": "Sent | FR-TECH",
+    "photoDrop": "Photo drop | FR-TECH",
+    "photoDropNew": "New photo drop | FR-TECH",
+    "photoDropEvent": "Photo drop | FR-TECH",
+    "photoDropEdit": "Edit photo drop | FR-TECH",
+    "photoDropPoster": "QR code poster | FR-TECH",
+    "photoDropClouds": "How to connect a cloud | FR-TECH",
+    "guestUpload": "Add photos | FR-TECH",
+    "terms": "Terms and cookie policy | FR-TECH"
   },
   "pwa": {
     "updateReady": "A new version of FR-TECH is available.",
@@ -104,12 +145,11 @@
     "filters": {
       "all": "All",
       "updates": "Updates",
-      "messages": "Messages"
+      "messages": "From admin"
     },
     "types": {
       "update": "Update",
-      "admin": "Administrator",
-      "user": "Message"
+      "admin": "Administrator"
     },
     "unread": "Unread",
     "remove": "Delete: {{title}}",
@@ -128,8 +168,8 @@
     },
     "undo": "Undo",
     "guestLogin": "Sign in",
-    "guestHint": " to also get messages from the administrator and other users.",
-    "seeAll": "See all notifications"
+    "guestHint": " to also get messages from the administrator.",
+    "showOlder": "Show older"
   },
   "snackbar": {
     "region": "Action notifications",
@@ -144,5 +184,27 @@
       "title": "Could not save",
       "text": "The server is not responding. Please try again in a moment."
     }
+  },
+  "modules": {
+    "photoDrop": {
+      "label": "Photo drop",
+      "description": "Guests' photos from your events straight to your cloud – through a QR code or a link."
+    },
+    "admin": {
+      "label": "Administration",
+      "description": "Messages to users, accounts and access to modules. Team only."
+    }
+  },
+  "dashboardLayout": {
+    "pinned": "Pinned to the dashboard",
+    "unpinned": "Unpinned from the dashboard",
+    "added": "Tile added",
+    "moved": "Tile moved",
+    "resized": "Tile resized",
+    "savedText": "Dashboard layout saved to your account.",
+    "conflict": "The dashboard changed on another device",
+    "conflictText": "Showing the layout saved last.",
+    "saveFailed": "Could not save the dashboard",
+    "saveFailedText": "The previous layout is back. Please try again."
   }
 }

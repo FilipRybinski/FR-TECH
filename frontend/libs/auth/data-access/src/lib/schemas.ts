@@ -12,6 +12,9 @@ export const preferencesSchema = z.object({
   emailNotifications: z.boolean(),
 });
 
+/** Roles of an account (HANDOFF 2026-12-06, decision D1: no Moderator). */
+const userRoleSchema = z.enum(['User', 'Administrator']);
+
 export const identitySchema = z.object({
   id: z.string().check(z.minLength(1)),
   email: z.string(),
@@ -19,6 +22,22 @@ export const identitySchema = z.object({
   surname: z.string(),
   /** Optional: older backends send no preferences (the local copy is kept). */
   preferences: z.optional(preferencesSchema),
+  /** Optional for older backends: missing = `User`. */
+  role: z.optional(userRoleSchema),
+  /** Modules the administrator took away from this user (e.g. `dashboard`). */
+  deniedModules: z.optional(z.array(z.string())),
+  /** A Google account is connected (HANDOFF 2026-12-07); missing = not connected. */
+  googleLinked: z.optional(z.boolean()),
+});
+
+/**
+ * 403 ACCOUNT_BLOCKED at sign-in: `blockedUntil` null = indefinitely,
+ * `blockReason` only when the administrator chose to show it.
+ */
+export const accountBlockedSchema = z.object({
+  code: z.literal('ACCOUNT_BLOCKED'),
+  blockedUntil: z.optional(z.nullable(z.string())),
+  blockReason: z.optional(z.nullable(z.string())),
 });
 
 /** Unsubscribe: the address the link belongs to, masked (`a•••@przyklad.pl`). */
@@ -58,4 +77,6 @@ export const validationErrorSchema = z.object({
 export const SIGN_UP_RULES: Readonly<{
   nameMax: number;
   passwordMin: number;
-}> = { nameMax: 50, passwordMin: 8 };
+  passwordMax: number;
+  emailMax: number;
+}> = { nameMax: 50, passwordMin: 8, passwordMax: 128, emailMax: 254 };

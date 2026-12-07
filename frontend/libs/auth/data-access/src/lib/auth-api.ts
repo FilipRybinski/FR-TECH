@@ -36,7 +36,11 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
-  /** Signs in; the backend sets the HttpOnly `token` cookie. 403 EmailNotConfirmed for new accounts. */
+  /**
+   * Signs in; the backend sets the HttpOnly cookies `token` (15 min) and
+   * `refresh_token` (session, or 30 days with `rememberMe`). 403
+   * EmailNotConfirmed for new accounts, 429 TOO_MANY_ATTEMPTS after 5 failures.
+   */
   async signIn(request: SignInRequest): Promise<Identity> {
     const body = await firstValueFrom(
       this.http.post<unknown>(this.url('Identity/SignIn'), request, {
@@ -44,6 +48,20 @@ export class AuthApi {
       }),
     );
     return identitySchema.parse(body);
+  }
+
+  async googleAvailable(): Promise<boolean> {
+    try {
+      return (
+        (await firstValueFrom(
+          this.http.get<boolean>(this.url('Identity/Google/Available'), {
+            context: SILENT,
+          }),
+        )) === true
+      );
+    } catch {
+      return false;
+    }
   }
 
   /** Creates an account. Does not sign in; the backend sends a confirmation e-mail. */
@@ -96,9 +114,25 @@ export class AuthApi {
     return sessionSchema.parse(body ?? null);
   }
 
+  /**
+   * Renews the session from the `refresh_token` cookie (new cookies). Throws on
+   * 401 SESSION_EXPIRED (sign in again) and 403 ACCOUNT_BLOCKED.
+   */
+  async refresh(): Promise<Identity> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(this.url('Identity/Refresh'), null, {
+        context: SILENT,
+      }),
+    );
+    return identitySchema.parse(body);
+  }
+
+  /** Signs out on this device (works with an expired session too). */
   async logout(): Promise<void> {
     await firstValueFrom(
-      this.http.get<unknown>(this.url('Identity/Logout'), { context: SILENT }),
+      this.http.post<unknown>(this.url('Identity/Logout'), null, {
+        context: SILENT,
+      }),
     );
   }
 

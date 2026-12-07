@@ -34,10 +34,17 @@ public sealed class NotificationController(
     IQueryHandler<RestoreNotifications, RestoredIdsDto> restoreHandler,
     IQueryHandler<CreateAnnouncement, NotificationDto?> createAnnouncementHandler,
     IQueryHandler<SendDirectNotification, NotificationDto?> sendDirectHandler,
-    IQueryHandler<SendMessage, NotificationDto> sendMessageHandler,
+    IQueryHandler<SendDirectBatch, DirectBatchResultDto> sendDirectBatchHandler,
+    IQueryHandler<GetSentNotifications, SentPageDto> getSentHandler,
+    ICommandHandler<WithdrawAnnouncement> withdrawHandler,
     IOptions<NotificationConfiguration> options) : ControllerBase
 {
-    /// <summary>Public notifications for guests; shared cache (browser and gateway) for a minute.</summary>
+    /// <summary>
+    /// Public notifications for guests. Only the gateway caches them (<c>s-maxage</c>; it evicts the route
+    /// when an announcement is published or withdrawn); the browser must ask again every time
+    /// (<c>max-age=0</c>), otherwise reopening the bell after a live SignalR event would bring back
+    /// the list from before it and the badge would not match the list.
+    /// </summary>
     [AllowAnonymous]
     [HttpGet("public")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.Any, NoStore = false)]
@@ -45,7 +52,7 @@ public sealed class NotificationController(
     {
         var result = await getPublicHandler.HandleAsync(new GetPublicNotifications(), cancellationToken);
         Response.Headers[HeaderNames.CacheControl] =
-            $"public, max-age={(int)options.Value.PublicFeedMaxAge.TotalSeconds}";
+            $"public, max-age=0, s-maxage={(int)options.Value.PublicFeedMaxAge.TotalSeconds}";
         return Ok(result);
     }
 
@@ -124,15 +131,44 @@ public sealed class NotificationController(
         return StatusCode(StatusCodes.Status201Created, result);
     }
 
-    /// <summary>Message to another user; at most 20 per hour (429 <c>TOO_MANY_ATTEMPTS</c> with <c>Retry-After</c>).</summary>
-    [HttpPost("messages")]
-    public async Task<ActionResult<NotificationDto>> SendMessage(SendMessageRequest request,
+    /// <summary>
+    /// Admin wizard, "Wybrani użytkownicy": one message to 1–500 users. 201 with the recipients reached and those not found
+    /// (<c>RECIPIENT_NOT_FOUND</c>); the send is in "Wysłane".
+    /// </summary>
+    [Authorize(Policy = AuthPolicies.Admin)]
+    [HttpPost("direct/batch")]
+    public async Task<ActionResult<DirectBatchResultDto>> SendDirectBatch(SendDirectBatchRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await sendMessageHandler.HandleAsync(
-            new SendMessage(UserId, request.RecipientId, request.Text), cancellationToken);
+        var result = await sendDirectBatchHandler.HandleAsync(
+            new SendDirectBatch(UserId, request.RecipientIds, request.Title, request.Text, request.Link, request.SendEmail),
+            cancellationToken);
         return StatusCode(StatusCodes.Status201Created, result);
     }
+
+    /// <summary>"Wysłane" (admin): announcements, updates and sends to chosen users, newest first.</summary>
+    /// <param name="type">update | admin | direct (default: all)</param>
+    /// <param name="query">Part of the title.</param>
+    /// <param name="cursor"><c>nextCursor</c> of the previous page.</param>
+    /// <param name="limit">Default 20, at most 50.</param>
+    [Authorize(Policy = AuthPolicies.Admin)]
+    [HttpGet("admin/sent")]
+    public async Task<ActionResult<SentPageDto>> GetSent([FromQuery] string? type, [FromQuery] string? query,
+        [FromQuery] string? cursor, [FromQuery] int? limit, CancellationToken cancellationToken) =>
+        Ok(await getSentHandler.HandleAsync(new GetSentNotifications(type, query, cursor, limit), cancellationToken));
+
+    /// <summary>
+    /// "Wycofaj" (admin): hides a public announcement or update from everybody; SignalR <c>notificationWithdrawn</c>.
+    /// 204, idempotent; 404 <c>NOT_FOUND</c> for a personal notification.
+    /// </summary>
+    [Authorize(Policy = AuthPolicies.Admin)]
+    [HttpDelete("announcements/{id:guid}")]
+    public async Task<ActionResult> WithdrawAnnouncement(Guid id, CancellationToken cancellationToken)
+    {
+        await withdrawHandler.HandleAsync(new WithdrawAnnouncement(id), cancellationToken);
+        return NoContent();
+    }
+
 
     /// <summary>The policy has authenticated the session cookie, so the id claim is there.</summary>
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)

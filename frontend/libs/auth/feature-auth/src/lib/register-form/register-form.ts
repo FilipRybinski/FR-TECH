@@ -7,6 +7,7 @@ import {
   validateStandardSchema,
   type ValidationError,
 } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
@@ -18,6 +19,7 @@ import {
   toAuthError,
 } from '@myapp/auth/data-access';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardCheckboxComponent } from '@zard/components/checkbox';
 import { ZardInputComponent } from '@zard/components/input';
@@ -73,6 +75,7 @@ function serverErrorKey(field: AuthField, code: AuthFieldErrorCode): AuthKey {
   imports: [
     FormField,
     FormRoot,
+    RouterLink,
     TranslocoDirective,
     NgIcon,
     ZardButtonComponent,
@@ -117,6 +120,7 @@ export class RegisterForm {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly termsPath = APP_PATHS.terms;
 
   protected readonly textFields: readonly TextFieldConfig[] = [
     { name: 'name', label: 'auth.register.name', autocomplete: 'given-name' },

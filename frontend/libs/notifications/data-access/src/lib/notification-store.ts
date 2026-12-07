@@ -1,4 +1,4 @@
-import { computed, effect, inject } from '@angular/core';
+import { computed, effect, inject, signal } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -16,11 +16,14 @@ import {
   type AppNotification,
   matchesFilter,
   type NotificationFilter,
+  type NotificationStateChange,
 } from './models';
 import { NotificationApi } from './notification-api';
 
 /** Who the list is for: guests see public notifications only. */
 type Audience = 'guest' | 'user';
+
+const AUDIENCES: readonly Audience[] = ['guest', 'user'];
 
 type ListKey = readonly ['notifications', 'list', Audience];
 type CountKey = readonly ['notifications', 'unread-count'];
@@ -67,15 +70,24 @@ export const NotificationStore = signalStore(
       if (auth.status() === 'unknown') return null;
       return auth.isAuthenticated() ? 'user' : 'guest';
     });
+    /** Cursor of the next page of the user's list; null when everything is loaded. */
+    const nextCursor = signal<string | null>(null);
+    const firstPage = async (): Promise<AppNotification[]> => {
+      const page = await api.list();
+      nextCursor.set(page.nextCursor);
+      return page.items;
+    };
     return {
       _api: api,
       _queryClient: inject(QueryClient),
       _audience: audience,
+      _nextCursor: nextCursor,
+      _loadingMore: signal<boolean>(false),
       _list: injectQuery(() => {
         const current = audience();
         return {
           queryKey: notificationQueryKeys.list(current ?? 'guest'),
-          queryFn: () => (current === 'user' ? api.list() : api.listPublic()),
+          queryFn: () => (current === 'user' ? firstPage() : api.listPublic()),
           enabled: current !== null,
         };
       }),
@@ -86,30 +98,43 @@ export const NotificationStore = signalStore(
       })),
     };
   }),
-  withComputed(({ _audience, _list, _count, readIds, hiddenIds }) => {
-    const isGuest = computed(() => _audience() !== 'user');
-    const notifications = computed<readonly AppNotification[]>(() => {
-      const items = _list.data() ?? [];
-      if (!isGuest()) return items;
-      const hidden = new Set(hiddenIds());
-      const read = new Set(readIds());
-      return items
-        .filter((item) => !hidden.has(item.id))
-        .map((item) => (read.has(item.id) ? { ...item, read: true } : item));
-    });
-    const unreadInList = computed(
-      () => notifications().filter((item) => !item.read).length,
-    );
-    return {
-      isGuest,
-      notifications,
-      isLoading: computed(() => _list.isPending() && _audience() !== null),
-      /** Badge of the bell: the server counter for a user, the list for a guest. */
-      unreadCount: computed(() =>
-        isGuest() ? unreadInList() : (_count.data() ?? unreadInList()),
-      ),
-    };
-  }),
+  withComputed(
+    ({
+      _audience,
+      _list,
+      _count,
+      _nextCursor,
+      _loadingMore,
+      readIds,
+      hiddenIds,
+    }) => {
+      const isGuest = computed(() => _audience() !== 'user');
+      const notifications = computed<readonly AppNotification[]>(() => {
+        const items = _list.data() ?? [];
+        if (!isGuest()) return items;
+        const hidden = new Set(hiddenIds());
+        const read = new Set(readIds());
+        return items
+          .filter((item) => !hidden.has(item.id))
+          .map((item) => (read.has(item.id) ? { ...item, read: true } : item));
+      });
+      const unreadInList = computed(
+        () => notifications().filter((item) => !item.read).length,
+      );
+      return {
+        isGuest,
+        notifications,
+        isLoading: computed(() => _list.isPending() && _audience() !== null),
+        /** Older notifications of the user are on the server ("Pokaż starsze"). */
+        hasMore: computed(() => !isGuest() && _nextCursor() !== null),
+        loadingMore: _loadingMore.asReadonly(),
+        /** Badge of the bell: the server counter for a user, the list for a guest. */
+        unreadCount: computed(() =>
+          isGuest() ? unreadInList() : (_count.data() ?? unreadInList()),
+        ),
+      };
+    },
+  ),
   withMethods((store) => {
     const { _api, _queryClient } = store;
     const listKey = () => notificationQueryKeys.list('user');
@@ -156,6 +181,32 @@ export const NotificationStore = signalStore(
         .map((item) => item.id);
 
     return {
+      /**
+       * "Pokaż starsze": appends the next page of the user's list (decision
+       * D-N2: no separate page with all notifications). Failures stay silent:
+       * the button stays and can be clicked again.
+       */
+      async loadMore(): Promise<void> {
+        const cursor = store._nextCursor();
+        if (!cursor || store._loadingMore()) return;
+        store._loadingMore.set(true);
+        try {
+          const page = await _api.list(cursor);
+          _queryClient.setQueryData<AppNotification[]>(listKey(), (items) => {
+            const known = new Set((items ?? []).map((item) => item.id));
+            return [
+              ...(items ?? []),
+              ...page.items.filter((item) => !known.has(item.id)),
+            ];
+          });
+          store._nextCursor.set(page.nextCursor);
+        } catch {
+          // Background request (no snackbar); the button stays.
+        } finally {
+          store._loadingMore.set(false);
+        }
+      },
+
       /** Fresh data when the dropdown opens. */
       refresh(): void {
         void _queryClient.invalidateQueries({
@@ -239,6 +290,72 @@ export const NotificationStore = signalStore(
           await _queryClient.invalidateQueries({
             queryKey: notificationQueryKeys.all(),
           });
+        }
+      },
+
+      /**
+       * SignalR `notificationCreated`: the new notification goes on top of the
+       * list (when loaded) and an unread one raises the counter.
+       */
+      applyCreated(item: AppNotification): void {
+        const audience = store._audience();
+        if (audience === null) return;
+        let added = false;
+        _queryClient.setQueryData<AppNotification[]>(
+          notificationQueryKeys.list(audience),
+          (items) => {
+            if (!items || items.some((n) => n.id === item.id)) return items;
+            added = true;
+            return [item, ...items];
+          },
+        );
+        if (audience === 'user' && !item.read && added) {
+          _queryClient.setQueryData<number>(countKey, (count) =>
+            count === undefined ? count : count + 1,
+          );
+        }
+      },
+
+      /**
+       * SignalR `notificationStateChanged` (signed-in user only): the same
+       * change as on the other tab, and the server's counter.
+       */
+      applyStateChange(change: NotificationStateChange): void {
+        const ids = new Set(change.ids);
+        if (change.action === 'restored') {
+          void _queryClient.invalidateQueries({ queryKey: listKey() });
+        } else {
+          _queryClient.setQueryData<AppNotification[]>(listKey(), (items) => {
+            if (!items) return items;
+            return change.action === 'deleted'
+              ? items.filter((item) => !ids.has(item.id))
+              : markItemsRead(ids)(items);
+          });
+        }
+        _queryClient.setQueryData(countKey, change.unreadCount);
+      },
+
+      /**
+       * SignalR `notificationWithdrawn`: the announcement disappears from every
+       * list; an unread one no longer counts.
+       */
+      applyWithdrawn(id: string): void {
+        let unreadRemoved = false;
+        for (const audience of AUDIENCES) {
+          _queryClient.setQueryData<AppNotification[]>(
+            notificationQueryKeys.list(audience),
+            (items) => {
+              const item = items?.find((n) => n.id === id);
+              if (!items || !item) return items;
+              if (audience === 'user' && !item.read) unreadRemoved = true;
+              return items.filter((n) => n.id !== id);
+            },
+          );
+        }
+        if (unreadRemoved) {
+          _queryClient.setQueryData<number>(countKey, (count) =>
+            count === undefined ? count : Math.max(0, count - 1),
+          );
         }
       },
 

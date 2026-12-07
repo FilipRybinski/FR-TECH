@@ -1,3 +1,5 @@
+import { functionalStorageAllowed } from '@myapp/shared/state';
+
 /** localStorage keys of a guest's notification state (SPEC § 4.6). */
 const READ_KEY = 'notifications.read';
 const HIDDEN_KEY = 'notifications.hidden';
@@ -13,7 +15,9 @@ export function readGuestState(): GuestNotificationState {
   return { readIds: readIds(READ_KEY), hiddenIds: readIds(HIDDEN_KEY) };
 }
 
+/** Remembered only with functional cookie consent (cookie banner). */
 export function storeGuestState(state: GuestNotificationState): void {
+  if (!functionalStorageAllowed()) return;
   try {
     localStorage.setItem(READ_KEY, JSON.stringify(state.readIds));
     localStorage.setItem(HIDDEN_KEY, JSON.stringify(state.hiddenIds));

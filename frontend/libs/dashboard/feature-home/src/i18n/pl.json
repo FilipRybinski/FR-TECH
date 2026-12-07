@@ -1,0 +1,85 @@
+{
+  "greeting": "Dzień dobry, {{ name }}",
+  "greetingNoName": "Dzień dobry",
+  "lead": "Twoje skróty do modułów. Przypinaj je pinezką w menu bocznym albo przyciskiem „Dodaj kafelek”.",
+  "arrange": "Ułóż kafelki",
+  "done": "Gotowe",
+  "add": "Dodaj kafelek",
+  "editHelp": "Tryb układania – siatka 4 kolumny.",
+  "editHelpText": "Przeciągnij kafelek na wolne pole, a uchwytem w rogu zmień jego rozmiar. Z klawiatury: menu ⋯ na kafelku.",
+  "editHelpMobile": "Siatka 2 kolumny. Przytrzymaj kafelek i przeciągnij na pole. Uchwyt w rogu zmienia rozmiar.",
+  "gridLabel": "Kafelki pulpitu",
+  "dropHere": "upuść tutaj",
+  "pushDown": "pozostałe zjadą w dół",
+  "freeCell": "wolne pole",
+  "resize": "Zmień rozmiar: {{ name }} (teraz {{ size }})",
+  "empty": {
+    "title": "Twój pulpit jest jeszcze pusty",
+    "step1": "Kliknij pinezkę przy module w menu bocznym.",
+    "step2": "Ułóż kafelki na siatce i wybierz ich rozmiar.",
+    "cta": "Dodaj pierwszy kafelek",
+    "noModules": "Nie masz jeszcze dostępu do żadnego modułu."
+  },
+  "addDialog": {
+    "title": "Dodaj kafelek",
+    "lead": "Wybierz moduł. Kafelek pojawi się na końcu pulpitu.",
+    "module": "Moduł",
+    "onDashboard": "Na pulpicie",
+    "size": "Rozmiar",
+    "sizes": {
+      "1x1": "Mały 1×1",
+      "2x1": "Szeroki 2×1",
+      "2x2": "Duży 2×2"
+    },
+    "sizeNote": "Rozmiar zmienisz później uchwytem w trybie „Ułóż kafelki”.",
+    "accessNote": "Widzisz tylko moduły, do których masz dostęp.",
+    "cancel": "Anuluj",
+    "submit": "Dodaj do pulpitu",
+    "allPinned": "Wszystkie dostępne moduły są już na pulpicie."
+  },
+  "tile": {
+    "open": "Otwórz →",
+    "menu": "Opcje kafelka: {{ name }}",
+    "openModule": "Otwórz moduł",
+    "size": "Rozmiar (kolumny × wiersze)",
+    "sizeGroup": "Rozmiar kafelka",
+    "move": "Przesuń o jedno pole",
+    "moveGroup": "Przesuń kafelek",
+    "left": "W lewo",
+    "up": "W górę",
+    "down": "W dół",
+    "right": "W prawo",
+    "unpin": "Odepnij z pulpitu",
+    "sheetTitle": "Kafelek: {{ name }}",
+    "close": "Zamknij",
+    "loadError": "Nie udało się wczytać danych",
+    "retry": "Spróbuj ponownie",
+    "loading": "Wczytywanie…"
+  },
+  "photo": {
+    "active": "aktywne zbiórki",
+    "photos": "zdjęć",
+    "today": "dziś",
+    "line": "{{ active }} aktywne · {{ photos }} zdjęć",
+    "none": "Brak aktywnych zbiórek",
+    "new": "Nowe wydarzenie →",
+    "rowPhotos": "{{ count }} zdjęć",
+    "rowUntil": "{{ count }} zdjęć · do {{ date }}",
+    "collecting": "Zbiera"
+  },
+  "admin": {
+    "accounts": "kont",
+    "pending": "czeka",
+    "announcements": "ogłoszenie",
+    "line": "{{ count }} konta czekają",
+    "lineNone": "Nikt nie czeka na potwierdzenie",
+    "active": "Aktywne",
+    "sent": "Wysłane"
+  },
+  "live": {
+    "moved": "Przeniesiono kafelek {{ name }}: kolumna {{ x }}, wiersz {{ y }}.",
+    "resized": "Zmieniono rozmiar kafelka {{ name }}: {{ size }}.",
+    "pinned": "Przypięto {{ name }} do pulpitu.",
+    "unpinned": "Odpięto {{ name }} z pulpitu."
+  }
+}

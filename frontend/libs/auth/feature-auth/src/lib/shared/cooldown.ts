@@ -15,7 +15,8 @@ export interface Cooldown {
   active: Signal<boolean>;
   /** "0:57". */
   label: Signal<string>;
-  start(): void;
+  /** Starts the countdown; `override` seconds instead of the default (e.g. Retry-After). */
+  start(override?: number): void;
 }
 
 /** Countdown that blocks "wyślij ponownie" for a while. Call in an injection context. */
@@ -34,9 +35,9 @@ export function createCooldown(seconds = RESEND_COOLDOWN_SECONDS): Cooldown {
       const left = remaining();
       return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }),
-    start() {
+    start(override?: number) {
       stop();
-      remaining.set(seconds);
+      remaining.set(Math.max(1, Math.ceil(override ?? seconds)));
       timer = setInterval(() => {
         remaining.update((left) => Math.max(0, left - 1));
         if (remaining() === 0) stop();

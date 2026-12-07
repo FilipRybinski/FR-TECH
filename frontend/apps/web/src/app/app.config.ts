@@ -11,8 +11,10 @@ import {
 import {
   AuthStore,
   credentialsInterceptor,
+  sessionRenewalInterceptor,
   PreferencesSync,
 } from '@myapp/auth/data-access';
+import { provideNotificationRealtime } from '@myapp/notifications/data-access';
 import { NotificationBell } from '@myapp/notifications/feature-bell';
 import { PreferencesStore } from '@myapp/shared/state';
 import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
@@ -43,6 +45,9 @@ export const appConfig: ApplicationConfig = {
         credentialsInterceptor,
         acceptLanguageInterceptor,
         apiErrorInterceptor,
+        // After the snackbar: a stale token (role/block changed) is renewed
+        // through IsAuthorized and the request repeated, without a toast.
+        sessionRenewalInterceptor,
       ]),
     ),
     // Buttons on the right of every top bar (the shared layouts cannot
@@ -80,6 +85,9 @@ export const appConfig: ApplicationConfig = {
     }),
     // Installable app: service worker (production web only) + "new version" toast.
     provideAppPwa(),
+    // Live bell over SignalR (new, read elsewhere, withdrawn announcements);
+    // last, after the preferences and the session are set up.
+    provideNotificationRealtime(),
   ],
 };
 

@@ -1,0 +1,459 @@
+<ng-container *transloco="let t">
+  <header data-motion class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex max-w-[640px] flex-col gap-1.5">
+      <h1
+        class="m-0 font-heading text-[30px] leading-tight font-bold tracking-[-0.02em]"
+      >
+        {{
+          name()
+            ? t('home.greeting', { name: name() })
+            : t('home.greetingNoName')
+        }}
+      </h1>
+      <p class="m-0 text-[15px] leading-normal text-muted-foreground">
+        {{ t('home.lead') }}
+      </p>
+    </div>
+    @if (tiles().length > 0) {
+      <div class="flex flex-wrap gap-2">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [attr.aria-pressed]="editing()"
+          (click)="toggleEditing()"
+        >
+          {{ editing() ? t('home.done') : t('home.arrange') }}
+        </button>
+        <button
+          z-button
+          type="button"
+          [zDisabled]="allPinned()"
+          (click)="openAdd()"
+        >
+          {{ t('home.add') }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (editing()) {
+    <p
+      role="status"
+      class="m-0 rounded-xl border border-brand/40 bg-accent p-3 text-sm"
+    >
+      @if (onPhone()) {
+        {{ t('home.editHelpMobile') }}
+      } @else {
+        <strong>{{ t('home.editHelp') }}</strong> {{ t('home.editHelpText') }}
+      }
+    </p>
+  }
+
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+  @if (tiles().length > 0) {
+    <app-tile-grid
+      [tiles]="tiles()"
+      [columns]="columns()"
+      [rowHeight]="onPhone() ? 116 : 168"
+      [gap]="onPhone() ? 12 : 16"
+      [editing]="editing()"
+      [touch]="touch()"
+      [texts]="texts()"
+      [tileTemplate]="tileTpl"
+      (changed)="gridChanged($event)"
+    />
+  } @else if (layout.loaded()) {
+    <section
+      data-motion
+      class="flex flex-col items-center gap-4 rounded-[14px] border border-dashed border-border bg-card p-8 text-center sm:p-12"
+      aria-labelledby="home-empty-title"
+    >
+      <div class="h-28 w-48 overflow-hidden rounded-xl">
+        <app-module-art kind="pulpit" />
+      </div>
+      <h2 id="home-empty-title" class="m-0 text-xl font-semibold">
+        {{ t('home.empty.title') }}
+      </h2>
+      @if (available().length > 0) {
+        <ol
+          class="m-0 flex flex-col gap-1.5 ps-5 text-start text-sm text-muted-foreground"
+        >
+          <li>{{ t('home.empty.step1') }}</li>
+          <li>{{ t('home.empty.step2') }}</li>
+        </ol>
+        <button z-button type="button" (click)="openAdd()">
+          {{ t('home.empty.cta') }}
+        </button>
+      } @else {
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('home.empty.noModules') }}
+        </p>
+      }
+    </section>
+  } @else {
+    <p class="m-0 text-sm text-muted-foreground">
+      {{ t('home.tile.loading') }}
+    </p>
+  }
+
+  <ng-template #tileTpl let-tile>
+    @if (module(tile.module); as m) {
+      @let v = view(tile);
+      @let d = data(tile.module);
+      <article
+        class="relative flex size-full min-w-0 overflow-visible rounded-[14px] border border-border bg-card shadow-card"
+        [class.flex-row]="v.row"
+        [class.flex-col]="!v.row"
+        [attr.aria-labelledby]="'tile-' + tile.module"
+      >
+        <div
+          aria-hidden="true"
+          class="min-h-0 flex-none overflow-hidden"
+          [class]="v.row ? 'rounded-s-[13px]' : 'rounded-t-[13px]'"
+          [style.flex-basis]="v.artBasis"
+        >
+          <app-module-art [kind]="m.art" />
+        </div>
+        <div
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          [class]="v.compact ? 'gap-1.5 px-3 py-2.5' : 'gap-2.5 p-4'"
+        >
+          <div class="pe-10">
+            <h2
+              [id]="'tile-' + tile.module"
+              class="m-0 truncate font-semibold"
+              [class]="v.compact ? 'text-[15px]' : 'text-[17px]'"
+            >
+              <a
+                [routerLink]="m.path"
+                class="outline-none hover:underline focus-visible:underline"
+                >{{ t(m.label) }}</a
+              >
+            </h2>
+            @if (v.showDesc) {
+              <p
+                class="m-0 mt-1 line-clamp-2 text-[13px] leading-normal text-muted-foreground"
+              >
+                {{ t(m.description) }}
+              </p>
+            }
+          </div>
+          @if (d) {
+            @if (d.error) {
+              <div class="flex flex-wrap items-center gap-2 text-[13px]">
+                <span class="text-muted-foreground">{{
+                  t('home.tile.loadError')
+                }}</span>
+                <button
+                  type="button"
+                  class="font-semibold text-brand hover:underline"
+                  (click)="d.retry()"
+                >
+                  {{ t('home.tile.retry') }}
+                </button>
+              </div>
+            } @else if (d.loading) {
+              <p class="m-0 text-[13px] text-muted-foreground">
+                {{ t('home.tile.loading') }}
+              </p>
+            } @else {
+              @if (v.showStats) {
+                <div class="grid grid-cols-3 gap-2">
+                  @for (s of d.stats; track s.label) {
+                    <div class="min-w-0 rounded-[10px] bg-muted px-2.5 py-2">
+                      <div class="font-heading text-xl font-bold tabular-nums">
+                        {{ s.value }}
+                      </div>
+                      <div class="truncate text-[11px] text-muted-foreground">
+                        {{ t(s.label) }}
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+              @if (v.showLine) {
+                <p class="m-0 text-[13px] font-semibold">
+                  {{ t(d.line, d.lineParams) }}
+                </p>
+              }
+              @if (v.rowsMax > 0) {
+                @if (d.rows.length > 0) {
+                  <ul class="m-0 list-none p-0">
+                    @for (r of d.rows.slice(0, v.rowsMax); track r.id) {
+                      <li>
+                        <a
+                          [routerLink]="r.link"
+                          class="flex items-center gap-2.5 border-t border-border py-2 hover:bg-muted/50"
+                        >
+                          <span class="min-w-0 flex-1">
+                            <span
+                              class="block truncate text-sm font-semibold"
+                              >{{ r.title }}</span
+                            >
+                            <span class="text-xs text-muted-foreground">{{
+                              t(r.sub, r.params)
+                            }}</span>
+                          </span>
+                          <span
+                            class="rounded-full px-2 py-0.5 text-xs font-semibold"
+                            [class]="tone(r.tone)"
+                            >{{ t(r.pill) }}</span
+                          >
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                } @else if (d.emptyLink; as e) {
+                  <a
+                    [routerLink]="e.link"
+                    class="text-[13px] font-semibold text-brand hover:underline"
+                    >{{ t(e.label) }}</a
+                  >
+                }
+              }
+            }
+          }
+          @if (v.showOpen) {
+            <a
+              [routerLink]="m.path"
+              class="mt-auto text-[13px] font-semibold text-brand hover:underline"
+              tabindex="-1"
+              >{{ t('home.tile.open') }}</a
+            >
+          }
+        </div>
+
+        <button
+          type="button"
+          class="absolute end-2.5 top-2.5 z-[3] flex size-8 items-center justify-center rounded-lg border border-border bg-card text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuFor() === tile.module"
+          [attr.aria-label]="t('home.tile.menu', { name: t(m.label) })"
+          (click)="menuFor.set(menuFor() === tile.module ? null : tile.module)"
+          (pointerdown)="$event.stopPropagation()"
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          >
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>
+        </button>
+        @if (menuFor() === tile.module) {
+          <div
+            role="menu"
+            tabindex="-1"
+            class="absolute end-2.5 top-12 z-20 flex w-[252px] max-w-[calc(100vw-2rem)] flex-col gap-0.5 rounded-xl border border-border bg-popover p-1.5 shadow-card"
+            [attr.aria-label]="t('home.tile.menu', { name: t(m.label) })"
+            (pointerdown)="$event.stopPropagation()"
+            (keydown.escape)="menuFor.set(null)"
+          >
+            <a
+              role="menuitem"
+              [routerLink]="m.path"
+              class="rounded-md px-2.5 py-2 text-sm hover:bg-accent"
+              >{{ t('home.tile.openModule') }}</a
+            >
+            <div class="px-2.5 pt-2 pb-1.5 text-xs text-muted-foreground">
+              {{ t('home.tile.size') }}
+            </div>
+            <div
+              role="group"
+              class="grid grid-cols-4 gap-1 px-1.5 pb-1.5"
+              [attr.aria-label]="t('home.tile.sizeGroup')"
+            >
+              @for (size of sizes(); track $index) {
+                @let on = tile.w === size[0] && tile.h === size[1];
+                <button
+                  type="button"
+                  class="h-8 rounded-md border text-xs font-semibold disabled:opacity-40"
+                  [class]="
+                    on
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border hover:bg-muted'
+                  "
+                  [attr.aria-pressed]="on"
+                  [disabled]="!fits(tile, size[0])"
+                  (click)="resize(tile, size[0], size[1])"
+                >
+                  {{ size[0] }}×{{ size[1] }}
+                </button>
+              }
+            </div>
+            <div class="px-2.5 pt-1 pb-1.5 text-xs text-muted-foreground">
+              {{ t('home.tile.move') }}
+            </div>
+            <div
+              role="group"
+              class="grid grid-cols-4 gap-1 px-1.5 pb-1.5"
+              [attr.aria-label]="t('home.tile.moveGroup')"
+            >
+              @for (
+                dir of [
+                  {
+                    k: 'home.tile.left',
+                    dx: -1,
+                    dy: 0,
+                    off: tile.x === 1,
+                    d: 'M19 12H5M12 19l-7-7 7-7',
+                  },
+                  {
+                    k: 'home.tile.up',
+                    dx: 0,
+                    dy: -1,
+                    off: tile.y === 1,
+                    d: 'M12 19V5M5 12l7-7 7 7',
+                  },
+                  {
+                    k: 'home.tile.down',
+                    dx: 0,
+                    dy: 1,
+                    off: false,
+                    d: 'M12 5v14M19 12l-7 7-7-7',
+                  },
+                  {
+                    k: 'home.tile.right',
+                    dx: 1,
+                    dy: 0,
+                    off: tile.x + tile.w - 1 >= columns(),
+                    d: 'M5 12h14M12 5l7 7-7 7',
+                  },
+                ];
+                track dir.k
+              ) {
+                <button
+                  type="button"
+                  class="flex h-8 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-40"
+                  [attr.aria-label]="t(dir.k)"
+                  [disabled]="dir.off"
+                  (click)="move(tile, dir.dx, dir.dy)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path [attr.d]="dir.d" />
+                  </svg>
+                </button>
+              }
+            </div>
+            <div class="mx-0 my-1 h-px bg-border"></div>
+            <button
+              type="button"
+              role="menuitem"
+              class="rounded-md px-2.5 py-2 text-start text-sm text-destructive hover:bg-accent"
+              (click)="unpin(tile)"
+            >
+              {{ t('home.tile.unpin') }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+  </ng-template>
+
+  <z-dialog [(zVisible)]="addOpen">
+    <z-dialog-header>
+      <z-dialog-title>{{ t('home.addDialog.title') }}</z-dialog-title>
+      <z-dialog-description>{{
+        t('home.addDialog.lead')
+      }}</z-dialog-description>
+    </z-dialog-header>
+    @if (allPinned()) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('home.addDialog.allPinned') }}
+      </p>
+    } @else {
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="mb-2 text-sm font-medium">
+          {{ t('home.addDialog.module') }}
+        </legend>
+        @for (m of available(); track m.key) {
+          @let pinned = layout.isPinned(m.key);
+          <label
+            class="flex items-center gap-3 rounded-xl border p-3 text-sm"
+            [class]="
+              addKey() === m.key ? 'border-primary bg-accent' : 'border-border'
+            "
+            [class.opacity-60]="pinned"
+          >
+            <input
+              type="radio"
+              name="home-add-module"
+              class="accent-primary"
+              [checked]="addKey() === m.key"
+              [disabled]="pinned"
+              (change)="addKey.set(m.key)"
+            />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="font-semibold">{{ t(m.label) }}</span>
+              <span class="text-xs text-muted-foreground">{{
+                pinned ? t('home.addDialog.onDashboard') : t(m.description)
+              }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="mb-2 text-sm font-medium">
+          {{ t('home.addDialog.size') }}
+        </legend>
+        <div class="flex flex-wrap gap-2">
+          @for (s of addSizes; track s.label) {
+            <label
+              class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+              [class]="
+                addSize() === $index
+                  ? 'border-primary bg-accent'
+                  : 'border-border'
+              "
+            >
+              <input
+                type="radio"
+                name="home-add-size"
+                class="accent-primary"
+                [checked]="addSize() === $index"
+                (change)="addSize.set($index)"
+              />
+              {{ t(s.label) }}
+            </label>
+          }
+        </div>
+        <p class="m-0 text-xs text-muted-foreground">
+          {{ t('home.addDialog.sizeNote') }}
+        </p>
+      </fieldset>
+      <p class="m-0 text-xs text-muted-foreground">
+        {{ t('home.addDialog.accessNote') }}
+      </p>
+    }
+    <z-dialog-footer>
+      <button z-button zType="outline" type="button" z-dialog-close>
+        {{ t('home.addDialog.cancel') }}
+      </button>
+      <button
+        z-button
+        type="button"
+        [zDisabled]="!addKey() || allPinned()"
+        (click)="confirmAdd()"
+      >
+        {{ t('home.addDialog.submit') }}
+      </button>
+    </z-dialog-footer>
+  </z-dialog>
+</ng-container>

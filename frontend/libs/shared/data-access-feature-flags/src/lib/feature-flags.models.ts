@@ -6,8 +6,8 @@ import * as z from 'zod/mini';
  * A new flag: add the property there (appsettings + GitHub secret
  * FEATUREFLAGS_SETTINGS) and its name here.
  */
-export type FeatureFlag =
-  'dashboard' | 'finance' | 'management' | 'marketplace';
+/** `dashboard`: the /app panel; `management`: the admin panel; `photoDrop`: the "Zbiórka zdjęć" module. */
+export type FeatureFlag = 'dashboard' | 'management' | 'photoDrop';
 
 export type FeatureFlagMap = Readonly<Record<FeatureFlag, boolean>>;
 
@@ -17,9 +17,8 @@ export type FeatureFlagMap = Readonly<Record<FeatureFlag, boolean>>;
  */
 export const DEFAULT_FEATURE_FLAGS: FeatureFlagMap = {
   dashboard: true,
-  finance: false,
   management: false,
-  marketplace: false,
+  photoDrop: false,
 };
 
 /** A flag the backend does not send (yet) is off. */
@@ -28,7 +27,6 @@ const flag = z._default(z.boolean(), false);
 /** Response of GET /FeatureFlags/GetFeatureFlags; unknown flags are ignored. */
 export const featureFlagsSchema = z.object({
   dashboard: flag,
-  finance: flag,
   management: flag,
-  marketplace: flag,
+  photoDrop: flag,
 });

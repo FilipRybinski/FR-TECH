@@ -17,8 +17,9 @@ internal sealed class SmtpEmailSender(IOptions<MailboxConfiguration> options) : 
     {
         var configuration = options.Value;
         using var client = new SmtpClient();
-        // Auto: implicit TLS on 465, STARTTLS when the server offers it (587).
-        await client.ConnectAsync(configuration.Host, configuration.Port, SecureSocketOptions.Auto, cancellationToken);
+        // Require encryption before sending credentials or mail.
+        var security = configuration.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        await client.ConnectAsync(configuration.Host, configuration.Port, security, cancellationToken);
         if (!string.IsNullOrEmpty(configuration.Login))
         {
             await client.AuthenticateAsync(configuration.Login, configuration.Password, cancellationToken);

@@ -6,11 +6,10 @@ namespace MyApp.Notification.Tests.Unit;
 public class ValidatorTests
 {
     private readonly CreateAnnouncementRequestValidator _announcement = new();
-    private readonly SendMessageRequestValidator _message = new();
 
     [Theory]
     [InlineData(null)]
-    [InlineData("/app/calendar")]
+    [InlineData("/app/photo-drop")]
     [InlineData("https://fr-tech.pl/cv")]
     public void Safe_links_pass(string? link) =>
         Assert.True(_announcement.Validate(new CreateAnnouncementRequest("update", "Tytuł", "Treść", link, null)).IsValid);
@@ -39,9 +38,8 @@ public class ValidatorTests
     public void Lengths_are_limited()
     {
         Assert.False(_announcement.Validate(new CreateAnnouncementRequest("update", new string('a', 121), "x", null, null)).IsValid);
-        Assert.True(_message.Validate(new SendMessageRequest(Guid.CreateVersion7(), new string('a', 1000))).IsValid);
-        Assert.False(_message.Validate(new SendMessageRequest(Guid.CreateVersion7(), new string('a', 1001))).IsValid);
-        Assert.False(_message.Validate(new SendMessageRequest(Guid.CreateVersion7(), "   ")).IsValid);
-        Assert.False(_message.Validate(new SendMessageRequest(Guid.Empty, "hej")).IsValid);
+        Assert.True(_announcement.Validate(new CreateAnnouncementRequest("update", "x", new string('a', 1000), null, null)).IsValid);
+        Assert.False(_announcement.Validate(new CreateAnnouncementRequest("update", "x", new string('a', 1001), null, null)).IsValid);
+        Assert.False(_announcement.Validate(new CreateAnnouncementRequest("update", "x", "   ", null, null)).IsValid);
     }
 }

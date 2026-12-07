@@ -3,7 +3,11 @@ import { inject, Service } from '@angular/core';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 
-import type { AppNotification, NotificationFilter } from './models';
+import type {
+  AppNotification,
+  NotificationFilter,
+  NotificationPage,
+} from './models';
 import {
   deletedIdsSchema,
   notificationListSchema,
@@ -37,15 +41,21 @@ export class NotificationApi {
     return notificationListSchema.parse(body);
   }
 
-  /** Public and personal notifications of the signed-in user, newest first. */
-  async list(): Promise<AppNotification[]> {
+  /**
+   * Public and personal notifications of the signed-in user, newest first:
+   * one page, the next one from `cursor` (the previous page's `nextCursor`).
+   */
+  async list(cursor?: string): Promise<NotificationPage> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('Notification'), {
-        params: { filter: 'all', limit: PAGE_SIZE },
+        params: cursor
+          ? { filter: 'all', limit: PAGE_SIZE, cursor }
+          : { filter: 'all', limit: PAGE_SIZE },
         context: BACKGROUND,
       }),
     );
-    return notificationPageSchema.parse(body).items;
+    const page = notificationPageSchema.parse(body);
+    return { items: page.items, nextCursor: page.nextCursor ?? null };
   }
 
   async unreadCount(): Promise<number> {

@@ -1,0 +1,116 @@
+<ng-container *transloco="let t">
+  <app-admin-page-header title="admin.home.title" lead="admin.home.subtitle">
+    <a z-button zType="outline" [routerLink]="paths.users">
+      <ng-icon name="lucideUsers" size="16" aria-hidden="true" />
+      {{ t('admin.home.users') }}
+      @if (counts.data()?.pending; as pending) {
+        <span
+          class="rounded-full bg-primary px-2 text-xs text-primary-foreground"
+          >{{ pending }}</span
+        >
+      }
+    </a>
+    <a z-button zType="outline" [routerLink]="paths.sent">{{
+      t('admin.home.sent')
+    }}</a>
+    <a z-button [routerLink]="paths.compose">{{ t('admin.home.compose') }}</a>
+  </app-admin-page-header>
+
+  <p
+    class="-mt-3 mb-0 w-fit rounded-full bg-soft px-3 py-1 text-xs font-medium text-muted-foreground"
+  >
+    {{ t('admin.home.badge') }}
+  </p>
+
+  <div class="grid gap-4 md:grid-cols-3">
+    @for (c of cards; track c.type) {
+      <section [class]="card">
+        <span
+          class="inline-flex size-10 items-center justify-center rounded-xl bg-soft text-primary"
+        >
+          <ng-icon [name]="c.icon" size="20" aria-hidden="true" />
+        </span>
+        <p class="m-0 text-xs font-medium text-muted-foreground">
+          {{ t(c.audience) }}
+        </p>
+        <h2 class="m-0 text-lg font-semibold">{{ t(c.title) }}</h2>
+        <p class="m-0 flex-1 text-sm leading-normal text-muted-foreground">
+          {{ t(c.text) }}
+        </p>
+        <a
+          [routerLink]="paths.compose"
+          [queryParams]="{ type: c.type }"
+          [class]="link"
+          class="inline-flex items-center gap-1.5"
+        >
+          {{ t(c.action) }}
+          <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+        </a>
+      </section>
+    }
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <section [class]="card" aria-labelledby="admin-recent">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 id="admin-recent" class="m-0 text-lg font-semibold">
+            {{ t('admin.home.recent') }}
+          </h2>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ t('admin.home.recentText') }}
+          </p>
+        </div>
+        <a [routerLink]="paths.sent" [class]="link" class="text-sm">{{
+          t('admin.home.seeAll')
+        }}</a>
+      </div>
+      @if (recent.isPending()) {
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('admin.common.loading') }}
+        </p>
+      } @else if (recent.isError()) {
+        <p class="m-0 text-sm text-destructive">
+          {{ t('admin.common.loadError') }}
+        </p>
+      } @else {
+        <ul class="m-0 flex list-none flex-col divide-y divide-border p-0">
+          @for (item of recent.data(); track item.id) {
+            <li class="flex flex-wrap items-center gap-3 py-3">
+              <div class="flex min-w-0 flex-1 flex-col">
+                <span class="text-xs text-muted-foreground">
+                  {{ t('admin.kinds.' + item.kind) }} ·
+                  {{ item.createdAt | date: t('admin.common.dateTime') }}
+                </span>
+                <span class="truncate font-medium">{{ item.title }}</span>
+              </div>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                [class]="statusClass(item.status)"
+              >
+                {{ t('admin.sentStatus.' + item.status) }}
+              </span>
+            </li>
+          } @empty {
+            <li class="py-3 text-sm text-muted-foreground">
+              {{ t('admin.home.recentEmpty') }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section [class]="card" aria-labelledby="admin-who">
+      <h2 id="admin-who" class="m-0 text-lg font-semibold">
+        {{ t('admin.home.whoSees') }}
+      </h2>
+      <ul
+        class="m-0 flex list-disc flex-col gap-2 ps-5 text-sm leading-normal text-muted-foreground"
+      >
+        <li>{{ t('admin.home.whoUpdate') }}</li>
+        <li>{{ t('admin.home.whoAnnouncement') }}</li>
+        <li>{{ t('admin.home.whoDirect') }}</li>
+      </ul>
+    </section>
+  </div>
+</ng-container>

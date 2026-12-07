@@ -4,10 +4,7 @@ Cześć {{name}},
 
 {{notification_text}}
 
-{{#if message}}{{sender_name}} ({{sent_at}}):
-"{{message}}"
-
-{{/if}}{{cta_label}}: {{cta_url}}
+{{cta_label}}: {{cta_url}}
 
 --
 Masz włączone powiadomienia e-mail w FR-TECH.

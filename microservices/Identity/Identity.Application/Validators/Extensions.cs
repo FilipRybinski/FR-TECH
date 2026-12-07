@@ -1,3 +1,5 @@
+using Identity.Application.Admin;
+using Identity.Application.Dashboard;
 using Identity.Application.Commands.ForgotPassword;
 using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
@@ -27,6 +29,12 @@ internal static class Extensions
         services.AddScopedValidator<ResetPassword, ResetPasswordValidator>();
         services.AddScopedValidator<UpdatePreferences, UpdatePreferencesValidator>();
         services.AddScopedValidator<Unsubscribe, UnsubscribeValidator>();
+        services.AddScopedValidator<ChangeRoleRequest, ChangeRoleRequestValidator>();
+        services.AddScopedValidator<SetModulesRequest, SetModulesRequestValidator>();
+        services.AddScopedValidator<BlockUserRequest, BlockUserRequestValidator>();
+        services.AddScopedValidator<BulkUserRequest, BulkUserRequestValidator>();
+        services.AddScopedValidator<InternalUsersRequest, InternalUsersRequestValidator>();
+        services.AddScopedValidator<SaveDashboardLayoutRequest, SaveDashboardLayoutRequestValidator>();
         return services;
     }
 }

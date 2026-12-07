@@ -37,40 +37,29 @@ jobs:
         include:
           - name: "gateway"
             dockerPath: "./microservices/Gateway/Gateway.Api/Dockerfile"
-            settingsPath: "./microservices/Gateway/Gateway.Api/appsettings.json"
-            settings_secret: "GATEWAY_SETTINGS"
 
           - name: "identity"
             dockerPath: "./microservices/Identity/Identity.Api/Dockerfile"
-            settingsPath: "./microservices/Identity/Identity.Api/appsettings.json"
-            settings_secret: "IDENTITY_SETTINGS"
 
           - name: "featureflags"
             dockerPath: "./microservices/FeatureFlags/FeatureFlags.Api/Dockerfile"
-            settingsPath: "./microservices/FeatureFlags/FeatureFlags.Api/appsettings.json"
-            settings_secret: "FEATUREFLAGS_SETTINGS"
 
           - name: "mailer"
             dockerPath: "./microservices/Mailer/Mailer.Api/Dockerfile"
-            settingsPath: "./microservices/Mailer/Mailer.Api/appsettings.json"
-            settings_secret: "MAILER_SETTINGS"
 
           - name: "notification"
             dockerPath: "./microservices/Notification/Notification.Api/Dockerfile"
-            settingsPath: "./microservices/Notification/Notification.Api/appsettings.json"
-            settings_secret: "NOTIFICATION_SETTINGS"
+
+          - name: "photodrop"
+            dockerPath: "./microservices/PhotoDrop/PhotoDrop.Api/Dockerfile"
 
           - name: "actiontokens"
             dockerPath: "./microservices/ActionTokens/ActionTokens.Api/Dockerfile"
-            settingsPath: "./microservices/ActionTokens/ActionTokens.Api/appsettings.json"
-            settings_secret: "ACTIONTOKENS_SETTINGS"
 
           # Frontend PWA (nginx). The image build runs all checks and e2e tests.
           - name: "web"
             dockerPath: "./frontend/Dockerfile"
             context: "./frontend"
-            settingsPath: ""
-            settings_secret: ""
 
     steps:
       - name: Checkout Repository
@@ -81,16 +70,6 @@ jobs:
         with:
           username: ${{ github.actor }}
           password: ${{ secrets.REGISTRY_TOKEN }}
-
-      - name: Override settings
-        if: ${{ matrix.name != 'web' }}
-        uses: ./.github/actions/override-settings
-        with:
-          shared_settings_path: "./microservices/Shared/Shared.Infrastructure/sharedSettings.json"
-          shared_settings: ${{ secrets.SHARED_SETTINGS }}
-          service_name: ${{ matrix.name }}
-          service_settings_path: ${{ matrix.settingsPath }}
-          service_settings: ${{ secrets[matrix.settings_secret] }}
 
       - name: Build and Publish ${{ matrix.name }} Service
         uses: ./.github/actions/build-and-publish-docker

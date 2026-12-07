@@ -24,7 +24,6 @@ const item = (
   text: 'Treść',
   createdAt: '2026-12-05T10:00:00Z',
   read,
-  sender: null,
   link: null,
 });
 
@@ -57,6 +56,18 @@ function setup(signedIn: boolean) {
   return { store, http };
 }
 
+/** The visitor accepted functional storage in the cookie banner. */
+function acceptFunctionalStorage(): void {
+  localStorage.setItem(
+    'cookie-consent',
+    JSON.stringify({
+      version: 1,
+      functional: true,
+      decidedAt: new Date().toISOString(),
+    }),
+  );
+}
+
 describe('NotificationStore (guest)', () => {
   beforeEach(() => localStorage.clear());
 
@@ -78,6 +89,7 @@ describe('NotificationStore (guest)', () => {
   });
 
   it('keeps read and deleted state on this device, with undo', async () => {
+    acceptFunctionalStorage();
     const { store } = await loaded();
     await store.markRead('1');
     expect(store.unreadCount()).toBe(1);
@@ -116,7 +128,7 @@ describe('NotificationStore (signed in)', () => {
     ctx.http
       .expectOne((req) => req.url === '/Notification')
       .flush({
-        items: [item('1', 'user'), item('2', 'update')],
+        items: [item('1', 'admin'), item('2', 'update')],
         nextCursor: null,
       });
     ctx.http.expectOne('/Notification/unread-count').flush({ count: 7 });
@@ -179,5 +191,93 @@ describe('NotificationStore (signed in)', () => {
         ),
       );
     await undo;
+  });
+});
+
+describe('NotificationStore (older pages)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('appends the next page until the last one', async () => {
+    const { store, http } = setup(true);
+    TestBed.tick();
+    await settle();
+    http
+      .expectOne((req) => req.url === '/Notification')
+      .flush({ items: [item('1', 'admin')], nextCursor: 'c1' });
+    http.expectOne('/Notification/unread-count').flush({ count: 1 });
+    await settle();
+    expect(store.hasMore()).toBe(true);
+
+    const more = store.loadMore();
+    const page = http.expectOne(
+      (req) => req.url === '/Notification' && req.params.get('cursor') === 'c1',
+    );
+    page.flush({
+      items: [item('1', 'admin'), item('2', 'update')],
+      nextCursor: null,
+    });
+    await more;
+    await settle();
+    expect(store.notifications().map((n) => n.id)).toEqual(['1', '2']);
+    expect(store.hasMore()).toBe(false);
+  });
+});
+
+describe('NotificationStore (live updates)', () => {
+  beforeEach(() => localStorage.clear());
+
+  async function signedIn() {
+    const ctx = setup(true);
+    TestBed.tick();
+    await settle();
+    ctx.http
+      .expectOne((req) => req.url === '/Notification')
+      .flush({
+        items: [item('1', 'admin'), item('2', 'update')],
+        nextCursor: null,
+      });
+    ctx.http.expectOne('/Notification/unread-count').flush({ count: 2 });
+    await settle();
+    return ctx;
+  }
+
+  it('puts a new notification on top and counts it once', async () => {
+    const { store } = await signedIn();
+    store.applyCreated(item('3', 'admin'));
+    store.applyCreated(item('3', 'admin'));
+    expect(store.notifications().map((n) => n.id)).toEqual(['3', '1', '2']);
+    expect(store.unreadCount()).toBe(3);
+  });
+
+  it('repeats a change made on another tab with the server counter', async () => {
+    const { store } = await signedIn();
+    store.applyStateChange({ action: 'read', ids: ['1'], unreadCount: 1 });
+    expect(store.notifications().find((n) => n.id === '1')?.read).toBe(true);
+    expect(store.unreadCount()).toBe(1);
+    store.applyStateChange({ action: 'deleted', ids: ['2'], unreadCount: 0 });
+    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
+    expect(store.unreadCount()).toBe(0);
+  });
+
+  it('removes a withdrawn announcement and its unread mark', async () => {
+    const { store } = await signedIn();
+    store.applyWithdrawn('2');
+    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
+    expect(store.unreadCount()).toBe(1);
+    store.applyWithdrawn('unknown');
+    expect(store.unreadCount()).toBe(1);
+  });
+
+  it('removes a withdrawn announcement for a guest', async () => {
+    const ctx = setup(false);
+    TestBed.tick();
+    await settle();
+    ctx.http
+      .expectOne('/Notification/public')
+      .flush([item('1', 'update'), item('2', 'admin')]);
+    await settle();
+    ctx.store.applyWithdrawn('1');
+    expect(ctx.store.notifications().map((n) => n.id)).toEqual(['2']);
+    expect(ctx.store.unreadCount()).toBe(1);
   });
 });

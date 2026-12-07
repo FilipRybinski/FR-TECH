@@ -75,14 +75,12 @@ Formularz: **Imię, Nazwisko, E-mail, Hasło, Powtórz hasło, zgoda na regulami
   właścicielowi istniejącego konta można wysłać zwykły e-mail informacyjny (szablon `base`).
 
 ### 2.2 Potwierdzenie e-maila
-- `POST /Identity/confirm-email` `{ token }` → aktywuje konto, token jednorazowy (ActionTokens, ważność **24 h**).
-  Front woła go automatycznie po wejściu z linku i pokazuje ekran „Adres e-mail potwierdzony” – odpowiedź 200 zwraca `{ email }`
-  (wyświetlany na ekranie). Po potwierdzeniu można od razu zalogować użytkownika (ustawić cookie) – do decyzji, front obsłuży oba warianty.
-- Ponowne użycie / wygasły token → `TOKEN_INVALID` / `TOKEN_EXPIRED`; już potwierdzone → 200 (idempotentnie).
-- `POST /Identity/confirm-email/resend` `{ email }` → zawsze 202, limit np. 3 / godzinę na adres i IP.
-- Front ma ekran **„Link wygasł”** (ten sam dla `TOKEN_EXPIRED` i `TOKEN_INVALID`) z polem e-mail i przyciskiem „Wyślij nowy link”,
-  który woła ten endpoint. Odpowiedź nie może zdradzać, czy konto istnieje / czy jest już potwierdzone; przy limicie → `TOO_MANY_ATTEMPTS` + `Retry-After`.
-- Link w e-mailu: `{FrontendBaseUrl}{ConfirmEmailPath}?token=…` – ścieżka z konfiguracji (§ 8).
+- **Stan (2026-12-06): zrobione** jako `POST /Identity/ConfirmEmail { token }` → **204** (bez treści), `ResendConfirmationEmail` → 204 zawsze (§ 0).
+  Makiety frontu (`ConfirmEmail*`) **nie pokazują adresu e-mail** i nie zakładają auto-logowania – `{ email }` w odpowiedzi nie jest potrzebny.
+- Wygasły / użyty / zły token → 400 `InvalidAccountLink` (front pokazuje jeden ekran „Link wygasł”, więc rozróżnianie `TOKEN_EXPIRED` vs `TOKEN_INVALID`
+  nie jest wymagane – opcjonalne, gdyby kiedyś były różne ekrany).
+- Ponowna wysyłka: nowy link najwcześniej po 1 min (front odlicza 60 s); odpowiedź nie zdradza, czy konto istnieje.
+- Do decyzji (HANDOFF „Otwarte”): limity 429 z `Retry-After`.
 
 ### 2.3 Logowanie / wylogowanie
 - Formularz: e-mail, hasło, **„Zapamiętaj mnie”** (`rememberMe: bool`).
@@ -92,16 +90,12 @@ Formularz: **Imię, Nazwisko, E-mail, Hasło, Powtórz hasło, zgoda na regulami
 - Cookie `token`: `HttpOnly`, `Secure`, `SameSite=Lax` (dla aplikacji Capacitor sprawdzić `SameSite=None`).
 
 ### 2.4 Reset hasła
-- `POST /Identity/password/forgot` `{ email }` → **zawsze 202** (bez enumeracji), jeśli konto istnieje – e-mail `reset-password`
-  z tokenem jednorazowym ważnym **60 min**; nowy token unieważnia poprzedni.
-  Do e-maila `request_info`: data/godzina + przeglądarka i system z `User-Agent` (np. „5 grudnia 2026, 11:52 · Chrome, Windows”).
-- `POST /Identity/password/reset` `{ token, newPassword }` → te same zasady hasła co przy rejestracji; po zmianie unieważnić
-  istniejące sesje (np. `PasswordChangedAt` sprawdzane przy walidacji JWT) i wysłać krótkie potwierdzenie (szablon `base`).
-- Link: `{FrontendBaseUrl}{ResetPasswordPath}?token=…`.
-- Weryfikacja tokenu bez zmiany hasła: `GET /Identity/password/reset/validate?token=…` → 200 `{ maskedEmail: "a•••@przyklad.pl" }` / `TOKEN_EXPIRED` / `TOKEN_INVALID`
-  (zamaskowany adres jest pokazywany nad formularzem nowego hasła),
-  żeby front od razu po wejściu z linku pokazał formularz albo ekran „Link wygasł” (zamiast błędu dopiero po wpisaniu hasła).
-  Ekran „Link wygasł” dla resetu woła `POST /Identity/password/forgot`.
+- **Stan (2026-12-06): zrobione** jako `POST /Identity/ForgotPassword { email }` → 204 zawsze i `POST /Identity/ResetPassword { token, password }` → 204
+  (`PASSWORD_NEEDS_DIGIT`, 400 `InvalidAccountLink`); maile wysyłane w tle (§ 0).
+- Makiety (`ResetPassword*`) **nie pokazują zamaskowanego adresu** i nie mówią o wylogowaniu z innych urządzeń.
+- **`GET /Identity/password/reset/validate` nie istnieje** – pytanie otwarte w HANDOFF („robić?”). Bez niego front pokazuje formularz od razu,
+  a ekran „Link wygasł” dopiero po odpowiedzi 400 `InvalidAccountLink` z `ResetPassword`. Jeśli powstanie: 204 / 400 `InvalidAccountLink`, bez zużycia tokenu.
+- Opcjonalnie później: unieważnianie sesji po zmianie hasła, potwierdzenie mailem.
 
 ### 2.5 Profil i ustawienia
 - **Preferencje (nowe, 2026-12-05):** `GET /Identity/IsAuthorized` zwraca `IdentityDto` rozszerzone o

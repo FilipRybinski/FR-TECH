@@ -13,8 +13,7 @@
   },
   "CookieSettingsConfiguration": {
     "Path": "",
-    "Domain": "",
-    "ExpireTime": ""
+    "Domain": ""
   },
   "RabbitMqConfiguration": {
     "Host": ""
@@ -26,17 +25,14 @@
       "Check": "",
       "Revoke": ""
     },
-    "MailerRoutes": {
-      "SendConfirmationEmail": "",
-      "SendResetPasswordEmail": "",
-      "SendNotificationEmail": ""
-    },
     "NotificationRoutes": {
 
     },
     "IdentityRoutes": {
       "GetUser": "",
-      "CreateUnsubscribeLink": ""
+      "CreateUnsubscribeLink": "",
+      "GetUsers": "",
+      "GetAccessChanges": ""
     }
   }
 }

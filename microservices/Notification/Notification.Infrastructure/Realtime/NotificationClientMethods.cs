@@ -14,4 +14,7 @@ public static class NotificationClientMethods
     /// notifications on another connection.
     /// </summary>
     public const string NotificationStateChanged = "notificationStateChanged";
+
+    /// <summary>Payload: <see cref="Core.DTO.NotificationWithdrawnDto"/>, an announcement was withdrawn: remove it from the bell.</summary>
+    public const string NotificationWithdrawn = "notificationWithdrawn";
 }

@@ -15,9 +15,10 @@ import { DASHBOARD_ACTION, VISITOR, visibleLinks } from '../session/visitor';
  * and theme toggles, actions. Below 640 px only the logo, the toggle and a menu button
  * stay; the button opens a menu under the bar with all links and actions.
  *
- * Signed in (VISITOR): no guest actions (login, register); with the panel
- * on, one "Dashboard" button instead and no links to the landing page
- * (it redirects to the dashboard).
+ * Signed in (VISITOR): no guest actions (login, register) and no theme or
+ * language toggles (SPEC § 4.9: the sidebar and the preferences have them);
+ * with the panel on, one "Dashboard" button instead and no links to the
+ * landing page (it redirects to the dashboard).
  */
 @Component({
   selector: 'app-public-navbar',
@@ -48,6 +49,8 @@ export class PublicNavbar {
   protected readonly visibleLinks = computed(() =>
     visibleLinks(this.links(), this.visitor()),
   );
+  /** Guests only: a signed-in user changes theme and language in the panel. */
+  protected readonly showToggles = computed(() => !this.visitor().signedIn);
   protected readonly secondary = computed(() =>
     this.visitor().signedIn ? null : this.secondaryAction(),
   );

@@ -52,6 +52,16 @@ describe('PublicNavbar', () => {
     expect(el.textContent).toContain('Załóż konto');
   });
 
+  it('shows the theme and language toggles to a guest', async () => {
+    const { el } = await setup();
+    expect(
+      el.querySelector('[aria-label="Przełącz tryb jasny / ciemny"]'),
+    ).not.toBeNull();
+    expect(
+      el.querySelector('[aria-label="Język: polski. Zmień na angielski"]'),
+    ).not.toBeNull();
+  });
+
   it('opens and closes the mobile menu', async () => {
     const { fixture, el } = await setup();
     const button = el.querySelector<HTMLButtonElement>('[aria-expanded]');
@@ -81,5 +91,13 @@ describe('PublicNavbar', () => {
     expect(el.textContent).toContain('CV i współpraca');
     const dashboard = el.querySelector('a[href="/app/dashboard"]');
     expect(dashboard?.textContent?.trim()).toBe('Pulpit');
+  });
+
+  it('hides the theme and language toggles when signed in (SPEC § 4.9)', async () => {
+    const { fixture, el } = await setup(true);
+    el.querySelector<HTMLButtonElement>('[aria-expanded]')?.click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-theme-toggle')).toBeNull();
+    expect(el.querySelector('app-language-toggle')).toBeNull();
   });
 });

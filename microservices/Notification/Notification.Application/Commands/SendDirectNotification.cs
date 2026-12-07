@@ -43,17 +43,30 @@ public sealed class SendDirectNotificationHandler(
         var recipient = await userDirectory.FindAsync(command.RecipientId, cancellationToken)
                         ?? throw new RecipientNotFoundException(command.RecipientId);
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        // A message written by an administrator is a send of one in the "Wysłane" history; system notifications are not.
+        var batch = command.SenderId is { } adminId
+            ? new NotificationBatch(Guid.CreateVersion7(), command.Title, now, adminId,
+                await userDirectory.TryGetAuthorNameAsync(adminId, logger, cancellationToken), total: 1, sent: 1, failed: 0)
+            : null;
         var notification = NotificationItem.CreateDirect(recipient.Id, command.Title, command.Text, command.Link,
-            command.SenderId, timeProvider.GetUtcNow().UtcDateTime, command.Id);
+            command.SenderId, now, command.Id, batch?.Id, batch?.CreatedByName);
         var dto = notification.ToDto();
 
         repository.Add(notification);
+        if (batch is not null)
+        {
+            repository.AddBatch(batch);
+        }
+
         await publisher.PublishAsync(new NotificationPublished(notification.ToView(), recipient.Id), cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
 
-        if (command.SendEmail)
+        if (command.SendEmail
+            && await emailService.TrySendAsync(recipient, notification.ToView(), cancellationToken)
+            && batch is not null)
         {
-            await emailService.TrySendAsync(recipient, notification.ToView(), message: null, cancellationToken);
+            await repository.SetBatchEmailedAsync(batch.Id, 1, cancellationToken);
         }
 
         return dto;

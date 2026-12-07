@@ -61,4 +61,97 @@
   <data name="UserNotFound" xml:space="preserve">
     <value>Użytkownik nie istnieje.</value>
   </data>
+  <data name="AccountBlocked" xml:space="preserve">
+    <value>Twoje konto jest zablokowane bezterminowo.</value>
+  </data>
+  <data name="AccountBlockedUntil" xml:space="preserve">
+    <value>Twoje konto jest zablokowane do {0}.</value>
+  </data>
+  <data name="CannotModifyYourself" xml:space="preserve">
+    <value>Nie możesz tego zrobić z własnym kontem.</value>
+  </data>
+  <data name="LastAdministrator" xml:space="preserve">
+    <value>To ostatni aktywny administrator: najpierw nadaj tę rolę komuś innemu.</value>
+  </data>
+  <data name="EmailAlreadyConfirmed" xml:space="preserve">
+    <value>Ten adres e-mail jest już potwierdzony.</value>
+  </data>
+  <data name="ConfirmationThrottled" xml:space="preserve">
+    <value>Link potwierdzający został wysłany przed chwilą. Spróbuj ponownie za minutę.</value>
+  </data>
+  <data name="UserDeleted" xml:space="preserve">
+    <value>To konto jest usunięte. Najpierw je przywróć.</value>
+  </data>
+  <data name="InvalidCursor" xml:space="preserve">
+    <value>Nieprawidłowy kursor strony. Odśwież listę.</value>
+  </data>
+  <data name="InvalidFilter" xml:space="preserve">
+    <value>Nieznana wartość filtra „{0}”.</value>
+  </data>
+  <data name="InvalidRole" xml:space="preserve">
+    <value>Nieznana rola. Dozwolone: {0}.</value>
+  </data>
+  <data name="InvalidModule" xml:space="preserve">
+    <value>Nieznany moduł. Dozwolone: {0}.</value>
+  </data>
+  <data name="InvalidAction" xml:space="preserve">
+    <value>Nieznana akcja. Dozwolone: {0}.</value>
+  </data>
+  <data name="DateInPast" xml:space="preserve">
+    <value>Data musi być w przyszłości.</value>
+  </data>
+  <data name="TooManyItems" xml:space="preserve">
+    <value>Najwyżej {0} naraz.</value>
+  </data>
+  <data name="Field_Role" xml:space="preserve">
+    <value>Rola</value>
+  </data>
+  <data name="Field_DeniedModules" xml:space="preserve">
+    <value>Moduły</value>
+  </data>
+  <data name="Field_Until" xml:space="preserve">
+    <value>Zablokowane do</value>
+  </data>
+  <data name="Field_Reason" xml:space="preserve">
+    <value>Powód</value>
+  </data>
+  <data name="Field_Ids" xml:space="preserve">
+    <value>Konta</value>
+  </data>
+  <data name="Field_Action" xml:space="preserve">
+    <value>Akcja</value>
+  </data>
+  <data name="Field_Block" xml:space="preserve">
+    <value>Blokada</value>
+  </data>
+  <data name="DashboardConflict" xml:space="preserve">
+    <value>Pulpit zmienił się na innym urządzeniu. Odśwież, aby zobaczyć aktualny układ.</value>
+  </data>
+  <data name="TilesOverlap" xml:space="preserve">
+    <value>Kafelki nie mogą na siebie nachodzić.</value>
+  </data>
+  <data name="TooManyTiles" xml:space="preserve">
+    <value>Na pulpicie zmieści się najwyżej {0} kafelków.</value>
+  </data>
+  <data name="UnknownModule" xml:space="preserve">
+    <value>Nieznany moduł.</value>
+  </data>
+  <data name="InvalidTileLayout" xml:space="preserve">
+    <value>Położenie lub rozmiar kafelka wychodzi poza siatkę albo moduł występuje dwa razy.</value>
+  </data>
+  <data name="Field_Desktop" xml:space="preserve">
+    <value>Układ na komputerze</value>
+  </data>
+  <data name="Field_Mobile" xml:space="preserve">
+    <value>Układ na telefonie</value>
+  </data>
+  <data name="Field_Version" xml:space="preserve">
+    <value>Wersja</value>
+  </data>
+  <data name="SessionExpired" xml:space="preserve">
+    <value>Sesja wygasła. Zaloguj się ponownie.</value>
+  </data>
+  <data name="TooManySignInAttempts" xml:space="preserve">
+    <value>Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {0} min.</value>
+  </data>
 </root>

@@ -18,8 +18,8 @@ npm run graph        # project graph
 ## Docker (hosting the PWA)
 
 ```bash
-docker build -t myapp-web .     # runs ALL checks first (format, lint, unit, build, typecheck, deps, knip, e2e)
-docker run -p 8080:8080 -e API_UPSTREAM=http://gateway:8080 myapp-web
+docker build -t fr-tech/web .     # runs ALL checks first (format, lint, unit, build, typecheck, deps, knip, e2e)
+docker run -p 8080:8080 -e API_UPSTREAM=http://gateway:8080 fr-tech/web
 ```
 
 - nginx (non-root) on port 8080, SPA fallback, `no-cache` for `index.html`/`ngsw*`/manifest, a year of cache for hashed bundles, `/healthz` for health checks.

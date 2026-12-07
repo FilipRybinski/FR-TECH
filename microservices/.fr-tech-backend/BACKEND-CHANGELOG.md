@@ -2,6 +2,12 @@
 
 Najnowsze na górze. Każdy wpis to zmiana w designie/specyfikacji, która wymaga pracy po stronie backendu. Szczegóły: `BACKEND-FR-TECH.md`.
 
+## 2026-12-06 – makiety zgodne z kodem (informacyjnie)
+- Makiety i SPEC frontu dopasowane do działającego kontraktu: rejestracja z „Nazwiskiem” i `acceptTerms` (bez `username`), format błędów
+  `VALIDATION_FAILED`, panel `/app/dashboard`, zalogowany na `/cv` z przyciskiem „Pulpit”, strona `/unsubscribe`, `GetFeatureFlags` przy starcie.
+- `BACKEND-FR-TECH.md` § 2.2 i § 2.4 poprawione wg uwag z HANDOFF: `ConfirmEmail` bez `{ email }` (niepotrzebne), `password/reset/validate` nie istnieje
+  (pozostaje pytaniem otwartym). **Bez zmian w API.**
+
 ## 2026-12-05 – snackbar na froncie (informacyjnie)
 - Front pokazuje wynik akcji w snackbarze (bez przycisków akcji) i tłumaczy błędy po polu `code` z `{ code, reason }` – tabela tłumaczeń po stronie frontu.
   Nowe kody błędów domenowych (np. `UserNotFound`) zgłaszaj w tym changelogu, żeby front dodał komunikaty. 503 `InternalClient` = ogólny błąd.

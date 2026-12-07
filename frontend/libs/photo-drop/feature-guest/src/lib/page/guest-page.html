@@ -1,0 +1,550 @@
+<ng-container *transloco="let t">
+  <header
+    class="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6"
+  >
+    <app-logo [size]="24" />
+    <span class="truncate text-sm font-semibold text-muted-foreground"
+      >· {{ t('guest.brand') }}</span
+    >
+    <span class="flex-1"></span>
+    <app-theme-toggle />
+    <app-language-toggle />
+  </header>
+
+  @if (!online()) {
+    <div
+      role="alert"
+      class="border-b border-warning/40 bg-warning/10 px-4 py-2.5 text-sm sm:px-6"
+    >
+      <strong>{{ t('guest.offline') }}</strong> {{ t('guest.offlineText') }}
+    </div>
+  }
+
+  <main
+    class="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10"
+  >
+    @switch (state()) {
+      @case ('loading') {
+        <p class="m-0 text-sm text-muted-foreground" role="status">
+          {{ t('guest.loading') }}
+        </p>
+      }
+      @case ('ready') {
+        @if (event(); as e) {
+          <div
+            class="grid items-start gap-6"
+            [class.sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]]="
+              desktop().matches
+            "
+          >
+            <section
+              class="flex min-w-0 flex-col gap-3"
+              aria-labelledby="guest-title"
+            >
+              @if (e.hasCover) {
+                <img
+                  [src]="coverUrl()"
+                  [alt]="t('guest.coverAlt')"
+                  class="aspect-[16/9] w-full rounded-[14px] border border-border bg-muted object-cover"
+                />
+              }
+              <p class="m-0 text-sm text-muted-foreground">
+                @if (date(e.eventDate); as d) {
+                  {{ d }}
+                }
+                @if (e.organizerLabel) {
+                  @if (e.eventDate) {
+                    ·
+                  }
+                  {{ t('guest.organizer', { label: e.organizerLabel }) }}
+                }
+              </p>
+              <h1
+                id="guest-title"
+                class="m-0 font-heading text-[28px] leading-tight font-bold tracking-[-0.02em] break-words sm:text-[34px]"
+              >
+                {{ e.name }}
+              </h1>
+              @if (e.greeting) {
+                <p
+                  class="m-0 text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground"
+                >
+                  {{ e.greeting }}
+                </p>
+              }
+              @if (desktop().matches && phase() !== 'done') {
+                <div
+                  class="mt-4 flex items-center gap-4 rounded-[14px] border border-border bg-card p-4 shadow-card"
+                >
+                  <app-qr
+                    class="w-28 flex-none"
+                    [value]="qrValue()"
+                    [label]="t('guest.desktop.qrLabel')"
+                  />
+                  <div class="flex flex-col gap-1">
+                    <h2 class="m-0 text-base font-semibold">
+                      {{ t('guest.desktop.qrTitle') }}
+                    </h2>
+                    <p class="m-0 text-sm leading-normal text-muted-foreground">
+                      {{ t('guest.desktop.qrText') }}
+                    </p>
+                  </div>
+                </div>
+              }
+            </section>
+
+            <section
+              class="flex min-w-0 flex-col gap-4 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6"
+            >
+              @if (needsPin()) {
+                <app-pin-entry
+                  [busy]="pinBusy()"
+                  [error]="pinError()"
+                  (submitted)="submitPin($event)"
+                />
+              } @else if (phase() === 'done') {
+                <div class="flex flex-col gap-3" role="status">
+                  <h2 class="m-0 font-heading text-2xl font-bold">
+                    {{
+                      guestName().trim()
+                        ? t('guest.done.title', { name: guestName().trim() })
+                        : t('guest.done.titleNoName')
+                    }}
+                  </h2>
+                  <p class="m-0 text-[15px] leading-normal">
+                    {{ t('guest.done.sent') }}
+                    <strong>{{
+                      t('guest.done.files', { count: done() })
+                    }}</strong>
+                    {{
+                      e.organizerLabel
+                        ? t('guest.done.to', { label: e.organizerLabel })
+                        : t('guest.done.toNoLabel')
+                    }}
+                  </p>
+                  @if (e.limits.perDevice) {
+                    <p class="m-0 text-sm text-muted-foreground">
+                      {{
+                        t('guest.done.counter', {
+                          count: uploadedCount(),
+                          limit: e.limits.perDevice,
+                        })
+                      }}
+                    </p>
+                  }
+                  <button
+                    z-button
+                    type="button"
+                    class="self-start"
+                    (click)="addMore()"
+                  >
+                    {{ t('guest.done.more') }}
+                  </button>
+                  @if (!standalone && (canInstall() || ios)) {
+                    <div
+                      class="mt-2 flex flex-col gap-2 rounded-xl bg-soft p-4"
+                    >
+                      <strong class="text-sm">{{
+                        t('guest.done.shortcut')
+                      }}</strong>
+                      <p
+                        class="m-0 text-sm leading-normal text-muted-foreground"
+                      >
+                        {{ t('guest.done.shortcutText') }}
+                      </p>
+                      @if (canInstall()) {
+                        <button
+                          z-button
+                          zType="outline"
+                          zSize="sm"
+                          type="button"
+                          class="self-start"
+                          (click)="install()"
+                        >
+                          {{ t('guest.done.shortcut') }}
+                        </button>
+                      } @else {
+                        <p class="m-0 text-sm">
+                          {{ t('guest.done.shortcutIos') }}
+                        </p>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                @if (phase() === 'start') {
+                  @if (e.guestNameMode !== 'none') {
+                    <label class="flex flex-col gap-1.5">
+                      <span class="text-sm font-medium">
+                        {{ t('guest.name.label') }}
+                        @if (e.guestNameMode === 'optional') {
+                          <span class="font-normal text-muted-foreground">{{
+                            t('guest.name.optional')
+                          }}</span>
+                        }
+                      </span>
+                      <input
+                        type="text"
+                        autocomplete="given-name"
+                        maxlength="60"
+                        class="h-11 rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+                        [value]="guestName()"
+                        [attr.aria-invalid]="nameMissing()"
+                        [attr.aria-describedby]="
+                          nameMissing() ? 'guest-name-error' : 'guest-name-hint'
+                        "
+                        [required]="e.guestNameMode === 'required'"
+                        (input)="nameValue($event)"
+                      />
+                      @if (nameMissing()) {
+                        <span
+                          id="guest-name-error"
+                          role="alert"
+                          class="text-sm text-destructive"
+                          >{{ t('guest.name.required') }}</span
+                        >
+                      } @else {
+                        <span
+                          id="guest-name-hint"
+                          class="text-xs text-muted-foreground"
+                          >{{ t('guest.name.hint') }}</span
+                        >
+                      }
+                    </label>
+                  }
+
+                  @if (limitReached()) {
+                    <p
+                      class="m-0 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm"
+                    >
+                      {{ t('guest.limitReached') }}
+                    </p>
+                  } @else if (desktop().matches) {
+                    <h2 class="m-0 text-base font-semibold">
+                      {{ t('guest.desktop.addTitle') }}
+                    </h2>
+                    <label
+                      class="flex cursor-pointer flex-col items-center gap-1.5 rounded-[14px] border-2 border-dashed p-8 text-center text-sm"
+                      [class]="
+                        dragging()
+                          ? 'border-primary bg-accent'
+                          : 'border-border bg-background'
+                      "
+                      (dragover)="dragOver($event)"
+                      (dragleave)="dragging.set(false)"
+                      (drop)="dropped($event)"
+                    >
+                      <strong class="text-base">{{
+                        dragging()
+                          ? t('guest.desktop.dropActive')
+                          : t('guest.desktop.drop')
+                      }}</strong>
+                      <span class="text-muted-foreground">{{
+                        t('guest.desktop.or')
+                      }}</span>
+                      <span class="font-semibold text-brand underline">{{
+                        t('guest.desktop.pick')
+                      }}</span>
+                      <input
+                        type="file"
+                        multiple
+                        class="sr-only"
+                        [accept]="accept()"
+                        (change)="picked($event)"
+                      />
+                    </label>
+                  } @else {
+                    <div class="flex flex-col gap-2.5">
+                      <label
+                        z-button
+                        zSize="lg"
+                        class="h-12 w-full cursor-pointer"
+                      >
+                        {{ t('guest.camera') }}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          class="sr-only"
+                          (change)="picked($event)"
+                        />
+                      </label>
+                      <label
+                        z-button
+                        zType="outline"
+                        zSize="lg"
+                        class="h-12 w-full cursor-pointer"
+                      >
+                        {{ t('guest.gallery') }}
+                        <input
+                          type="file"
+                          multiple
+                          class="sr-only"
+                          [accept]="accept()"
+                          (change)="picked($event)"
+                        />
+                      </label>
+                    </div>
+                  }
+                  <p class="m-0 text-xs text-muted-foreground">
+                    @if (e.limits.perDevice) {
+                      {{ t('guest.perDevice', { count: e.limits.perDevice }) }}
+                      ·
+                    }
+                    {{
+                      e.limits.maxVideoBytes
+                        ? t('guest.limitsVideo', {
+                            photo: bytes(e.limits.maxPhotoBytes),
+                            video: bytes(e.limits.maxVideoBytes),
+                            types: types(),
+                          })
+                        : t('guest.limits', {
+                            photo: bytes(e.limits.maxPhotoBytes),
+                            types: types(),
+                          })
+                    }}
+                    @if (remaining() !== null && !limitReached()) {
+                      · {{ t('guest.remaining', { count: remaining() }) }}
+                    }
+                  </p>
+                }
+
+                @for (note of notes(); track $index) {
+                  <p
+                    role="alert"
+                    class="m-0 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-sm"
+                  >
+                    {{ t(note.key, note.params) }}
+                  </p>
+                }
+
+                @if (phase() === 'upload') {
+                  <div class="flex flex-col gap-2">
+                    <div class="flex items-baseline justify-between gap-3">
+                      <h2
+                        class="m-0 text-base font-semibold"
+                        aria-live="polite"
+                      >
+                        {{
+                          t(
+                            busyQueue()
+                              ? online()
+                                ? 'guest.upload.sending'
+                                : 'guest.upload.paused'
+                              : 'guest.upload.finished',
+                            {
+                              done: done(),
+                              total: total(),
+                            }
+                          )
+                        }}
+                      </h2>
+                      <span class="text-sm text-muted-foreground tabular-nums"
+                        >{{ percent() }}%</span
+                      >
+                    </div>
+                    <div
+                      role="progressbar"
+                      class="h-2 overflow-hidden rounded-full bg-muted"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="percent()"
+                      [attr.aria-label]="t('guest.upload.progress')"
+                    >
+                      <div
+                        class="h-full rounded-full bg-primary transition-[width]"
+                        [style.width.%]="percent()"
+                      ></div>
+                    </div>
+                  </div>
+                  <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                    @for (item of items(); track item.id) {
+                      <li
+                        class="flex items-center gap-3 rounded-xl border border-border p-2.5"
+                      >
+                        @if (item.preview) {
+                          <img
+                            [src]="item.preview"
+                            alt=""
+                            class="size-12 flex-none rounded-lg bg-muted object-cover"
+                          />
+                        } @else {
+                          <span
+                            aria-hidden="true"
+                            class="size-12 flex-none rounded-lg bg-muted"
+                          ></span>
+                        }
+                        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span class="truncate text-sm font-medium">{{
+                            item.name
+                          }}</span>
+                          <span
+                            class="text-xs"
+                            [class]="
+                              item.status === 'failed'
+                                ? 'text-destructive'
+                                : 'text-muted-foreground'
+                            "
+                          >
+                            @if (item.status === 'failed') {
+                              {{ t(errorKey(item)) }}
+                            } @else if (item.status === 'uploading') {
+                              {{
+                                t('guest.upload.bytes', {
+                                  sent: bytes(item.sent),
+                                  total: bytes(item.size),
+                                })
+                              }}
+                            } @else if (statusKey(item); as key) {
+                              {{ t(key) }}
+                            }
+                          </span>
+                        </span>
+                        @if (item.status === 'uploading') {
+                          <span class="text-sm font-semibold tabular-nums"
+                            >{{
+                              item.size
+                                ? ((item.sent / item.size) * 100
+                                  | number: '1.0-0')
+                                : 0
+                            }}%</span
+                          >
+                        }
+                        @if (item.status === 'failed') {
+                          <button
+                            z-button
+                            zType="outline"
+                            zSize="sm"
+                            type="button"
+                            (click)="retry(item.id)"
+                          >
+                            {{ t('guest.upload.retry') }}
+                          </button>
+                        }
+                        @if (
+                          item.status === 'failed' ||
+                          item.status === 'queued' ||
+                          item.status === 'waiting'
+                        ) {
+                          <button
+                            type="button"
+                            class="flex size-9 flex-none items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                            [attr.aria-label]="
+                              t('guest.upload.remove', { name: item.name })
+                            "
+                            (click)="remove(item.id)"
+                          >
+                            ✕
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <div class="flex flex-wrap gap-2">
+                    @if (!busyQueue() && done() > 0) {
+                      <button z-button type="button" (click)="showSummary()">
+                        {{ t('guest.upload.summary') }}
+                      </button>
+                    }
+                    @if (!limitReached()) {
+                      <label z-button zType="outline" class="cursor-pointer">
+                        {{ t('guest.upload.more') }}
+                        <input
+                          type="file"
+                          multiple
+                          class="sr-only"
+                          [accept]="accept()"
+                          (change)="picked($event)"
+                        />
+                      </label>
+                    }
+                  </div>
+                  @if (busyQueue()) {
+                    <p class="m-0 text-xs text-muted-foreground">
+                      {{ t('guest.upload.keepOpen') }}
+                    </p>
+                  }
+                }
+
+                <p class="m-0 text-xs leading-normal text-muted-foreground">
+                  {{ t('guest.consent') }}
+                  <a
+                    [routerLink]="termsPath"
+                    target="_blank"
+                    rel="noopener"
+                    class="font-semibold text-brand underline-offset-4 hover:underline"
+                    >{{ t('guest.terms') }}</a
+                  >
+                  {{ t('guest.and') }}
+                  <a
+                    [routerLink]="termsPath"
+                    fragment="privacy"
+                    target="_blank"
+                    rel="noopener"
+                    class="font-semibold text-brand underline-offset-4 hover:underline"
+                    >{{ t('guest.privacy') }}</a>.
+                </p>
+              }
+            </section>
+          </div>
+        }
+      }
+      @default {
+        @let s = state();
+        <section
+          class="mx-auto flex max-w-[480px] flex-col items-center gap-3 py-10 text-center"
+          role="alert"
+        >
+          @if (eventName(); as name) {
+            <p class="m-0 text-sm font-semibold text-muted-foreground">
+              {{ name }}
+            </p>
+          }
+          <h1 class="m-0 font-heading text-2xl font-bold">
+            {{
+              t(
+                s === 'invalid'
+                  ? 'guest.state.invalidTitle'
+                  : s === 'closed'
+                    ? 'guest.state.closedTitle'
+                    : s === 'busy'
+                      ? 'guest.state.busyTitle'
+                      : 'guest.state.unavailableTitle'
+              )
+            }}
+          </h1>
+          <p class="m-0 text-[15px] leading-normal text-muted-foreground">
+            {{
+              t(
+                s === 'invalid'
+                  ? 'guest.state.invalidText'
+                  : s === 'closed'
+                    ? 'guest.state.closedText'
+                    : s === 'busy'
+                      ? 'guest.state.busyText'
+                      : 'guest.state.unavailableText'
+              )
+            }}
+          </p>
+          @if (s === 'unavailable' || s === 'busy') {
+            <button z-button type="button" (click)="load()">
+              {{ t('guest.state.retry') }}
+            </button>
+          }
+        </section>
+      }
+    }
+  </main>
+
+  <footer
+    class="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground sm:px-6"
+  >
+    {{ t('guest.state.footer') }}
+    <a
+      [routerLink]="registerPath"
+      class="font-semibold text-brand hover:underline"
+      >{{ t('guest.state.footerLink') }}</a
+    >
+    {{ t('guest.state.footerEnd') }}
+  </footer>
+</ng-container>

@@ -11,6 +11,7 @@ namespace Identity.Application.Commands.ResetPassword;
 public sealed class ResetPasswordHandler(
     IActionTokensClient actionTokens,
     IUserIdentityRepository userIdentityRepository,
+    IRefreshTokenRepository refreshTokens,
     IPasswordManager passwordManager,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -29,10 +30,14 @@ public sealed class ResetPasswordHandler(
         // but the row lock orders them and the second one's consume fails, rolling its change back.
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            if (!await userIdentityRepository.ResetPasswordAsync(userId, securedPassword, timeProvider.GetUtcNow().UtcDateTime, ct))
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            if (!await userIdentityRepository.ResetPasswordAsync(userId, securedPassword, now, ct))
             {
                 throw new InvalidAccountLinkException();
             }
+
+            // A new password ends every session: whoever knew the old one is signed out everywhere.
+            await refreshTokens.RevokeAllForUserAsync(userId, now, ct);
 
             await actionTokens.ConsumeCheckedAsync(purpose, command.Token, userId, ct);
         }, cancellationToken);

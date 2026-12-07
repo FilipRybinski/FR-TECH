@@ -32,11 +32,11 @@ runs:
     - name: Build and Push Docker Image
       uses: docker/build-push-action@v7
       with:
-        # Explicit path context: keeps files changed by earlier steps
-        # (override-settings), which the default Git context would not.
         context: ${{ inputs.context }}
         file: ${{ inputs.dockerfile }}
         push: true
-        tags: ${{ inputs.registry }}/${{ inputs.namespace }}/${{ inputs.image_name }}:latest
+        tags: |
+          ${{ inputs.registry }}/${{ inputs.namespace }}/${{ inputs.image_name }}:latest
+          ${{ inputs.registry }}/${{ inputs.namespace }}/${{ inputs.image_name }}:sha-${{ github.sha }}
         cache-from: type=gha,scope=${{ inputs.image_name }}
         cache-to: type=gha,mode=max,scope=${{ inputs.image_name }}

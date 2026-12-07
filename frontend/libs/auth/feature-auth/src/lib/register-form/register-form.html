@@ -122,20 +122,29 @@
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <!-- No terms / privacy pages yet: plain text until they exist. -->
+      <!-- Links open in a new tab, so the filled form stays. -->
       <z-checkbox
         [formField]="form.terms"
         zId="register-terms"
         [zInvalid]="!!error('terms')"
         class="items-start text-sm leading-[1.45] text-muted-foreground"
         >{{ t('auth.register.termsBefore') }}
-        <span class="font-semibold text-brand">{{
-          t('auth.register.terms')
-        }}</span>
+        <a
+          [routerLink]="termsPath"
+          target="_blank"
+          rel="noopener"
+          data-testid="register-terms-link"
+          [class]="linkClass"
+          >{{ t('auth.register.terms') }}</a
+        >
         {{ t('auth.register.termsBetween') }}
-        <span class="font-semibold text-brand">{{
-          t('auth.register.privacy')
-        }}</span>.</z-checkbox
+        <a
+          [routerLink]="termsPath"
+          fragment="privacy"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.register.privacy') }}</a>.</z-checkbox
       >
       @if (error('terms'); as key) {
         <span id="register-terms-error" [class]="errorClass">{{ t(key) }}</span>

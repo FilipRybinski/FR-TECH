@@ -30,8 +30,10 @@
         aria-hidden="true"
         class="mx-1 hidden h-[22px] w-px bg-border sm:block"
       ></span>
-      <app-language-toggle class="hidden sm:block" />
-      <app-theme-toggle />
+      @if (showToggles()) {
+        <app-language-toggle class="hidden sm:block" />
+        <app-theme-toggle />
+      }
 
       @if (secondary(); as action) {
         <a
@@ -87,7 +89,9 @@
           >{{ t(item.labelKey) }}</a
         >
       }
-      <app-language-toggle variant="row" />
+      @if (showToggles()) {
+        <app-language-toggle variant="row" />
+      }
       @if (secondary(); as action) {
         <a
           [routerLink]="action.link"

@@ -1,0 +1,151 @@
+<ng-container *transloco="let t">
+  <app-admin-page-header
+    title="admin.sent.title"
+    lead="admin.sent.subtitle"
+    crumb="admin.sent.title"
+  >
+    <a z-button [routerLink]="paths.compose">{{ t('admin.home.compose') }}</a>
+  </app-admin-page-header>
+
+  <section [class]="card">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div
+        role="tablist"
+        class="flex flex-wrap gap-1"
+        [attr.aria-label]="t('admin.sent.title')"
+      >
+        @for (tab of tabs; track tab) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="type() === tab"
+            [class]="tabClass(type() === tab)"
+            (click)="type.set(tab)"
+          >
+            {{ t('admin.sent.tabs.' + (tab ?? 'all')) }}
+          </button>
+        }
+      </div>
+      <input
+        z-input
+        type="search"
+        class="w-full sm:w-64"
+        [value]="searchText()"
+        [placeholder]="t('admin.sent.search')"
+        [attr.aria-label]="t('admin.sent.search')"
+        (input)="onSearch(value($event))"
+      />
+    </div>
+
+    @if (sent.isPending()) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('admin.common.loading') }}
+      </p>
+    } @else if (sent.isError()) {
+      <p class="m-0 text-sm text-destructive">
+        {{ t('admin.common.loadError') }}
+      </p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] border-collapse text-sm">
+          <thead>
+            <tr
+              class="border-b border-border text-start text-xs text-muted-foreground"
+            >
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.kind') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.title') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.to') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.by') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.date') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.sent.columns.status') }}
+              </th>
+              <th scope="col" class="py-2 text-end font-medium">
+                {{ t('admin.sent.columns.actions') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr class="border-b border-border last:border-0">
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{ t('admin.kinds.' + item.kind) }}
+                </td>
+                <td class="max-w-[280px] truncate py-3 pe-3 font-medium">
+                  {{ item.title }}
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  @if (item.recipients; as r) {
+                    {{
+                      t('admin.audience.users', {
+                        sent: r.sent,
+                        total: r.total,
+                      })
+                    }}
+                  } @else {
+                    {{ t('admin.audience.everyone') }}
+                  }
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{ item.createdBy?.name || '—' }}
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{ item.createdAt | date: t('admin.common.dateTime') }}
+                </td>
+                <td class="py-3 pe-3">
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                    [class]="statusClass(item.status)"
+                  >
+                    {{ t('admin.sentStatus.' + item.status) }}
+                  </span>
+                </td>
+                <td class="py-3 text-end">
+                  @if (canWithdraw(item)) {
+                    <button
+                      z-button
+                      zType="ghost"
+                      zSize="sm"
+                      type="button"
+                      (click)="withdraw(item)"
+                    >
+                      {{ t('admin.sent.withdraw') }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="py-6 text-center text-muted-foreground">
+                  {{ t('admin.sent.empty') }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (sent.hasNextPage()) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="self-center"
+          [zLoading]="sent.isFetchingNextPage()"
+          (click)="sent.fetchNextPage()"
+        >
+          {{ t('admin.common.loadMore') }}
+        </button>
+      }
+    }
+  </section>
+</ng-container>

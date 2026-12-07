@@ -16,6 +16,9 @@
     "tabRegister": "Rejestracja"
   },
   "login": {
+    "google": "Zaloguj się przez Google",
+    "googleTermsRequired": "Zaznacz zgodę, aby zalogować się przez Google.",
+    "googleFailed": "Logowanie Google się nie powiodło. Spróbuj ponownie. Jeśli masz konto FR-TECH założone hasłem, zaloguj się hasłem i połącz Google w Preferencjach.",
     "title": "Witaj ponownie",
     "subtitle": "Zaloguj się, aby korzystać z modułów.",
     "email": "E-mail",
@@ -27,7 +30,12 @@
     "noAccount": "Nie masz konta?",
     "createAccount": "Załóż darmowe konto",
     "emailNotConfirmed": "Potwierdź adres e-mail, aby się zalogować.",
-    "resend": "Wyślij link ponownie"
+    "resend": "Wyślij link ponownie",
+    "blockedUntil": "Twoje konto jest zablokowane do {{date}}.",
+    "blockedForever": "Twoje konto jest zablokowane bezterminowo.",
+    "blockedReason": "Powód: {{reason}}",
+    "blockedHelp": "Jeśli to pomyłka, skontaktuj się z administratorem.",
+    "tooManyAttempts": "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {{time}}."
   },
   "register": {
     "title": "Załóż darmowe konto",
@@ -57,6 +65,8 @@
     "length": "Maksymalnie 50 znaków.",
     "emailRequired": "Podaj adres e-mail.",
     "emailInvalid": "Podaj poprawny adres e-mail.",
+    "emailTooLong": "Adres e-mail może mieć najwyżej 254 znaki.",
+    "passwordTooLong": "Hasło może mieć najwyżej 128 znaków.",
     "passwordRequired": "Podaj hasło.",
     "passwordWeak": "Minimum 8 znaków, w tym co najmniej jedna cyfra.",
     "confirmRequired": "Powtórz hasło.",

@@ -33,9 +33,13 @@ apps/web            app shell (routes, config, layout)
 apps/web-e2e        Playwright e2e
 libs/shared/ui      zard/ui components (@zard/*) + public API (@myapp/shared/ui)
 libs/shared/theme   design tokens and all global CSS (entry: src/index.css)
-libs/shared/state   global client state (NgRx SignalStore + events: preferences, snackbar), tag type:state
+libs/shared/state   global client state (NgRx SignalStore + events: preferences, snackbar, cookie consent), tag type:state
+libs/marketing      public pages: landing /, /cv, /terms (feature-legal: terms, privacy #privacy, cookie policy #cookies)
+libs/admin          admin panel /app/admin (data-access + feature-admin, lazy; needs role Administrator + flag management)
 libs/notifications  notification bell (data-access + feature-bell), plugged into top bars via HEADER_ACTIONS
 libs/shared/data-access-feature-flags  backend feature flags, loaded at start (FeatureFlags; featureGuard in auth/data-access)
+libs/dashboard      /app shell (sidebar, module registry APP_MODULES, mega menu), tile dashboard (util-grid, ui-tile-grid, data-access-layout, feature-home)
+libs/photo-drop     "Zbiórka zdjęć": organizer pages /app/photo-drop (feature-owner), guest page /e/:code (feature-guest), upload queue (util-upload), API (data-access), QR (ui)
 ```
 
 New code goes into libraries split by domain and type (feature / ui / data-access / util); the app stays thin. Module boundaries are enforced by ESLint tags.
@@ -68,7 +72,9 @@ MCP servers (`.mcp.json`): `angular-cli` (Angular docs and best practices), `nx-
 - Colors only through theme tokens; no hex values or Tailwind palette colors in components.
 - Do not edit vendored zard/ui code in `libs/shared/ui/src/lib/{components,core,services,utils}`; wrap it instead.
 - Every route declares access with a guard on itself or a parent: `publicGuard`, `guestGuard`, `authGuard` or `featureGuard(flag)` (`@myapp/auth/data-access`); `app.routes.spec.ts` checks it. Flags live only in the backend FeatureFlags service.
+- Browser storage: a new cookie or localStorage/sessionStorage/IndexedDB key gets a row in `libs/marketing/feature-legal/src/lib/legal-content.ts` (cookie policy); a key that only saves clicks is functional: write it only when `functionalStorageAllowed()` (`@myapp/shared/state`) and list it in `FUNCTIONAL_KEYS` there.
 - Every new feature comes with tests; `npm run check` must pass before work is reported as done.
+- After a finished change, rebuild the local Docker stack the user checks on (http://localhost:8080): root skill `local-stack`, `bash ../.claude/skills/local-stack/rebuild.sh`.
 - UI texts are Polish unless stated otherwise.
 - Backend errors go to the snackbar through `apiErrorInterceptor`; a request whose 4xx the UI shows itself passes `errorToast('unexpected')`, a background request `errorToast('none')` (`@myapp/shared/util-config`).
 

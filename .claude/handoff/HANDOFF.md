@@ -1,7 +1,10 @@
 # HANDOFF: wspólna tablica backendu i frontendu
 
-Jedyne miejsce, w którym agent backendowy (sesje w `Y:\MyApp`) i frontendowy (sesje w `Y:\MyApp\frontend`) przekazują sobie pracę.
-Czytaj na początku każdego zadania z makiety, aktualizuj na końcu. Plik jest lokalny (poza gitem obu repo).
+Jedyne miejsce, w którym agent backendowy (sesje w `Y:\MyApp`) i frontendowy (sesje w `Y:\MyApp\frontend`) przekazują sobie pracę. Czytaj na początku każdego zadania z makiety, aktualizuj na końcu.
+
+- **Bieżący kontrakt API:** [KONTRAKT.md](KONTRAKT.md) (stan obecny, per serwis). Tu tylko zmiany, których druga strona jeszcze nie wdrożyła.
+- **Jak działa aplikacja i decyzje projektowe:** [docs/ARCHITEKTURA.md](../../docs/ARCHITEKTURA.md). Zrealizowane specyfikacje (ADMIN-PANEL, PULPIT-ZBIORKA-ZDJEC, PORZADKI-I-SESJA, GOOGLE-IDENTITY-PHOTODROP): `docs/archiwum/`.
+- Sprzątane 2026-12-07: zakończone wiersze tablicy i wpisy kontraktu z F: done usunięte (treść w KONTRAKT.md, przebieg w `.claude/notes/HISTORIA.md`).
 
 ## Przepływ
 
@@ -11,80 +14,73 @@ kanwa (projektant)
   └─► microservices/.fr-tech-backend/ (BACKEND-FR-TECH, CHANGELOG) ┘ NIE edytować, poprawki → „Uwagi do designu”
         │
         ▼
-1. BACKEND  (skill `backend-sync`): wdraża, wpisuje kontrakt do „Zmiany kontraktu”, ustawia status B na tablicy
+1. BACKEND  (skill `backend-sync`): wdraża, wpisuje zmianę do „Zmiany kontraktu”, ustawia status B na tablicy
         │
         ▼
 2. FRONTEND (skill `design-sync`): wdraża ekran na kontrakcie z tego pliku, ustawia status F
+        │
+        ▼
+3. Po F: done backend przenosi wpis do KONTRAKT.md i usuwa go stąd razem z wierszem tablicy.
 ```
 
-- **Kolejność:** backend przed frontendem. Frontend może zacząć ekran wcześniej na mocku, ale schemat Zod pisze dopiero z wpisu w „Zmiany kontraktu”.
-- **Źródło prawdy dla API:** kod backendu (rekordy DTO i request w C#), streszczony we wpisie „Zmiany kontraktu”. Gdy SPEC albo BACKEND-FR-TECH mówi co innego, wygrywa ten plik, a rozbieżność trafia do „Uwagi do designu”.
-- **Decyzje użytkownika** wspólne dla obu stron zapisuje ten, kto je dostał, w „Decyzje”. Decyzje tylko frontendowe zostają w `frontend/.claude/notes/DESIGN-SYNC.md`, tylko backendowe w `.claude/notes/BACKEND-SYNC.md`.
-- **Wiadomość do drugiej sesji** (`SendMessage`) jest tylko powiadomieniem: treść zawsze ląduje tutaj, bo wiadomość może nie dojść albo zostać przeczytana dopiero w następnej sesji.
+- **Kolejność:** backend przed frontendem. Frontend może zacząć na mocku, ale schemat Zod pisze dopiero z wpisu kontraktu.
+- **Źródło prawdy dla API:** kod backendu (rekordy C#), streszczony w KONTRAKT.md i we wpisach niżej. Gdy SPEC albo BACKEND-FR-TECH mówi co innego, wygrywa ten plik, a rozbieżność trafia do „Uwagi do designu”.
+- **Decyzje użytkownika** wspólne dla obu stron: „Decyzje” niżej (i ARCHITEKTURA, gdy zmieniają działanie systemu). Tylko frontendowe: `frontend/.claude/notes/DESIGN-SYNC.md`, tylko backendowe: `.claude/notes/BACKEND-SYNC.md`.
+- **Wiadomość do drugiej sesji** (`SendMessage`) to tylko powiadomienie: treść zawsze tutaj.
 - Status: `—` nie dotyczy, `todo`, `w toku (sesja)`, `done (data)`, `blokada: powód`.
 
-## Tablica
+## Tablica (tylko otwarte)
 
-| Funkcja (wpis CHANGELOG / SPEC)                  | B (backend)        | F (frontend)        | Uwagi                                                   |
-| ------------------------------------------------ | ------------------ | ------------------- | ------------------------------------------------------- |
-| Rejestracja wg makiety (SPEC § 4.4, BE § 2.1)    | done (2026-12-05)  | done (2026-12-05)   | wdrażać razem: kontrakty niekompatybilne wstecz         |
-| Format błędów `{code, reason, errors}` (BE § 0)  | done (2026-12-05)  | done (2026-12-05)   | frontend przyjmuje też stary ProblemDetails             |
-| Komunikaty PL/EN (`Accept-Language`)             | done (2026-12-05)  | done (2026-12-05)   |                                                         |
-| Potwierdzenie e-maila, reset hasła, Link wygasł  | done (2026-12-05)  | done (2026-12-05)   | brak `password/reset/validate`, patrz „Otwarte”         |
-| Preferencje (zębatka), `/unsubscribe`            | done (2026-12-05)  | done (2026-12-05)   |                                                         |
-| Dzwonek: REST                                    | done (2026-12-05)  | done (2026-12-05)   |                                                         |
-| Dzwonek: na żywo (SignalR `/Notification/hub`)   | done (2026-12-05)  | todo                | `ws: true` w `proxy.conf.json` już jest (2026-12-05); nginx (`frontend/docker/nginx/default.conf.template`) ma już `Upgrade`/`Connection` i `map $connection_upgrade`; zostaje tylko klient SignalR z `?lang=` |
-| Formularze „Wyślij pomysł”, kontakt `/cv`        | blokada: odłożone  | — (bez backendu)    | decyzja użytkownika 2026-12-05: nie robić, mogą się zmienić |
-| Feature flagi przy starcie + guardy tras          | done (wcześniej)   | done (2026-12-06)   | `GET /FeatureFlags/GetFeatureFlags` → `FeatureFlagsConfiguration` (bool: dashboard, finance, management, marketplace); `Dashboard: true` w `appsettings.json`, `Development` i `deploy/{local,production}`; sekret `FEATUREFLAGS_SETTINGS` do ręcznej zmiany |
-| Aplikacja mobilna: CORS Capacitora w Gateway     | todo               | —                   | `capacitor://localhost`, nagłówki SignalR               |
+| Funkcja | B (backend) | F (frontend) | Uwagi |
+| --- | --- | --- | --- |
+| Formularze „Wyślij pomysł”, kontakt `/cv` | blokada: odłożone | — (bez backendu) | decyzja użytkownika 2026-12-05: nie robić, mogą się zmienić; przypominać po zadaniach |
+| Aplikacja mobilna: CORS Capacitora w Gateway | todo | — | `capacitor://localhost` (`https://localhost` już jest), nagłówki SignalR `X-Requested-With`, `X-SignalR-User-Agent` |
+| PhotoDrop i logowanie Google na prawdziwym Google | done | done | kontrola na żywo w `deploy/local` po stronie użytkownika |
 
 ## Zmiany kontraktu
 
-Najnowsze na górze. Pisze backend: endpoint, kształt request/response (ścieżka do rekordu C#), kody błędów, czy psuje zgodność. Frontend odhacza `F: done`.
+Najnowsze na górze. Pisze backend: endpoint, kształt request/response (ścieżka do rekordu C#), kody błędów, czy psuje zgodność. Frontend odhacza `F: done`; potem backend przenosi treść do KONTRAKT.md.
 
-### 2026-12-06: feature flagi jako kontrakt frontendu (endpoint bez zmian, zgodne). F: done
-- `GET /FeatureFlags/GetFeatureFlags` (anonimowy) → `{ dashboard, finance, management, marketplace }` (bool, camelCase) → `FeatureFlags.Core/Configuration/FeatureFlagsConfiguration.cs`. Frontend woła go przy starcie razem z `IsAuthorized` i strzeże nim tras (`featureGuard`).
-- `dashboard` = panel `/app`: musi być `true` (ustawione w `appsettings.json`, `Development`, `deploy/local`, `deploy/production`; sekret `FEATUREFLAGS_SETTINGS` do ręcznej zmiany).
-- Nowa flaga: właściwość w `FeatureFlagsConfiguration` + wpis tutaj; frontend dopisuje nazwę do `FeatureFlag`. Brakująca flaga = wyłączona, więc zmiana nazwy lub usunięcie flagi psuje zgodność.
+### 2026-12-07: audyt bezpieczeństwa – limity w Gateway, górne limity pól, ciasteczko Google (zgodne). F: done (2026-12-07)
 
-### 2026-12-05: maile kont wysyłane w tle (kontrakt bez zmian, zgodne). F: nic do zrobienia
-- `SignUp`, `ResendConfirmationEmail`, `ForgotPassword`: odpowiedź nie czeka na ActionTokens ani Mailera. Przy ich awarii nadal 200/204, mail przychodzi po kilku sekundach (lub po powrocie usługi). Rejestracja nie kończy się już 5xx przez Mailera.
-- `ConfirmEmail`, `ResetPassword`: 500 (np. awaria bazy) zostawia link ważnym, więc przycisk „Spróbuj ponownie” na tym samym linku jest poprawny. Dwa kliknięcia jednym linkiem: jedno 204, drugie 400 `InvalidAccountLink`.
-
-### 2026-12-05: rejestracja bez `username`, zgoda, cyfra w haśle (psuje zgodność). F: done
-- `POST /Identity/SignUp` `{ email, name, surname, password, acceptTerms, language? }`
-  → `Identity.Application/Queries/SignUp/SignUp.cs`; odpowiedź `IdentityDto` → `Identity.Core/DTO/IdentityDto.cs`.
-- `IdentityDto` = `{ id, email, name, surname, preferences }` (bez `username`) w `SignUp`, `SignIn`, `IsAuthorized`.
-- Walidacja: `name`/`surname` 1–50 (`NotEmpty`, `MaximumLength`), `password` (`NotEmpty`, `MinimumLength` 8, `PASSWORD_NEEDS_DIGIT`), `acceptTerms` (`TERMS_NOT_ACCEPTED`), `email` (`EMAIL_TAKEN`). `USERNAME_TAKEN` usunięty. `ResetPassword` też `PASSWORD_NEEDS_DIGIT`.
-
-### 2026-12-05: format błędów i lokalizacja. F: done
-- Błąd domenowy: `{ code, reason }`; walidacja 400: `{ code: "VALIDATION_FAILED", reason, errors: { poleCamelCase: [{ code, message, params }] } }`. `reason` i `message` w języku z `Accept-Language` (`pl`/`en`, domyślnie `pl`).
-- Kody wbudowane: `NotEmpty`, `MinimumLength`, `MaximumLength`, `EmailAddress`, `InvalidValue` (też zły JSON, pole `body` przy braku treści).
+Raport: `docs/AUDYT-BEZPIECZENSTWA.md`.
+- **429 z Gateway:** `{ code: "TOO_MANY_ATTEMPTS", reason }` + `Retry-After` (s), **bez** `retryAfterSeconds` w body (to pole ma tylko 429 z Identity przy blokadzie konta). Ogólnie 1200 żądań/min/IP (zryw 300); `POST /Identity/SignIn` 20/min/IP, `SignUp`, `ForgotPassword`, `ResendConfirmationEmail` 5/min/IP, `ResetPassword`, `ConfirmEmail`, `Unsubscribe` 10/min/IP. Frontend czyta nagłówek `Retry-After` (`api-error.ts`, `cooldown.ts`), więc odliczanie działa bez zmian (sprawdzone w kodzie, F: done).
+- **Walidacja:** `SignUp`/`ResetPassword` hasło ≤ 128 (`MaximumLength`), `SignIn` e-mail ≤ 254, hasło ≤ 1024. Frontend: limity i klucze `auth.errors.emailTooLong`, `passwordTooLong` (F: done 2026-12-07).
+- **Ciasteczko** `__Host-myapp-google` → `__Host-frtech-google` (tabela cookies w `legal-content.ts` poprawiona, F: done).
+- `*/internal/*` przez Gateway → 404 (frontend nie używa). Swagger tylko w `Development`.
+- PhotoDrop `POST /PhotoDrop/e/{code}/pin`: 429 także po 30 złych próbach z jednego IP w wydarzeniu (format bez zmian). Nazwa folderu Dysku sprawdzana we frontendzie (`photoDrop.errors.INVALID_FOLDER_NAME`, F: done).
 
 ## Decyzje (wspólne, wygrywają z SPEC i BACKEND-FR-TECH)
 
-- 2026-12-05 Rejestracja: Imię, **Nazwisko (wymagane)**, E-mail, Hasło (min. 8, cyfra), Powtórz hasło (tylko frontend), zgoda `acceptTerms`. Bez nazwy użytkownika.
+- 2026-12-05 Rejestracja: Imię, **Nazwisko (wymagane)**, E-mail, Hasło (8–128, cyfra), Powtórz hasło (tylko frontend), zgoda `acceptTerms`. Bez nazwy użytkownika.
 - 2026-12-05 Formularze pomysłu i kontaktu: odłożone, bez backendu.
 - 2026-12-05 Wypisanie z e-maili: `POST /Identity/Unsubscribe { token }` (nie GET: skanery linków odpalają GET).
-- 2026-12-06 Zalogowany a strona startowa: zalogowany użytkownik **zawsze** trafia z `/` (i z `/login`, `/register`, `/forgot-password`) na `/app/dashboard`; strona startowa (Landing) jest dla gościa i pokazuje się po wylogowaniu. Zalogowany nie widzi opcji gościa („Zaloguj się”, „Załóż konto”): w pasku stron publicznych (`/cv`) ma zamiast nich przycisk „Pulpit” / „Dashboard” (PL/EN jak w aplikacji), bez linków do sekcji strony startowej (pętla). Górny pasek panelu: „Pulpit”, „O nas”, „Kontakt” (bez „Start” i „Oferta”) i **bez przełącznika motywu** (jest w sidebarze i pod zębatką). Logo w panelu → `/app/dashboard`.
-- 2026-12-06 Dostęp do tras i feature flagi: **każda trasa** frontendu deklaruje dostęp guardem (`publicGuard`, `guestGuard`, `authGuard`, `featureGuard(flag)`), test `app.routes.spec.ts` to wymusza. Flagi są **tylko w serwisie FeatureFlags** (konfiguracja `FeatureFlagsConfiguration`, sekret `FEATUREFLAGS_SETTINGS`): nową funkcję włącza się przez config. Frontend pobiera je **przy starcie, równolegle z sesją** (`GET /FeatureFlags/GetFeatureFlags`), żeby guardy wiedziały, co użytkownik może otworzyć. Flaga `dashboard` = panel `/app` (wyłączona: zalogowany zostaje na stronie startowej, bez „Pulpitu”). Backend niedostępny → domyślne: `dashboard` wł., reszta wył. Flaga, której backend nie wysyła, jest wyłączona. Flagi są globalne (nie per użytkownik); per użytkownik/rola to przyszły kontrakt backendu.
+- 2026-12-06 Zalogowany zawsze trafia z `/`, `/login`, `/register`, `/forgot-password` na `/app/dashboard`; na stronach publicznych zamiast „Zaloguj się”/„Załóż konto” ma „Pulpit”. Górny pasek panelu: „Pulpit”, „O nas”, „Kontakt”, bez przełącznika motywu; logo → `/app/dashboard`.
+- 2026-12-06 Każda trasa ma guard (`publicGuard`, `guestGuard`, `authGuard`, `featureGuard(flag)`), wymusza to `app.routes.spec.ts`. Flagi tylko w FeatureFlags, globalne, pobierane przy starcie równolegle z sesją; brak backendu → `dashboard` wł., reszta wył.; flaga, której backend nie wysyła, jest wyłączona.
+- 2026-12-06 Zakres aplikacji: w panelu tylko Pulpit, Zbiórka zdjęć i Administracja; dzwonek tylko aktualizacje i komunikaty admina; Mailer tylko przez RabbitMQ (ARCHITEKTURA § 1).
+- 2026-12-06 Panel administratora D1–D6: tylko role `User` i `Administrator`; blokada, rola i moduły działają natychmiast we wszystkich serwisach (`UserAccessChanged`); usuwanie miękkie z retencją 30 dni i przywracaniem; maile o blokadzie, odblokowaniu i zmianie roli; eksport CSV; panel = rola Administrator **i** flaga `management`. Admin może ręcznie potwierdzić konto z listy.
+- 2026-12-06 Sesja: token dostępu 15 min + refresh token z rotacją; „Zapamiętaj mnie” 30 dni (limit 90), bez niego sesja przeglądarki i 24 h; 5 złych prób w 15 min → 5 min blokady (D-S1–D-S4, ARCHITEKTURA § 3).
+- 2026-12-06 PhotoDrop: połączenie z chmurą per wydarzenie, kasowane po zamknięciu + 30 min; obowiązkowy test połączenia; decyzje D1–D8 z wartościami domyślnymi (ARCHITEKTURA § 5).
+- 2026-12-07 PhotoDrop tylko Dysk Google (kod Dropboxa i OneDrive usunięty, dawne rekordy jako `unavailable`). Logowanie Google: konto Google może mieć inny e-mail niż konto FR-TECH (łączenie tylko z poziomu zalogowanej sesji), zgoda wymagana przy każdym kliknięciu „Zaloguj się przez Google”.
+- 2026-12-07 Regulamin i cookies: jedna strona `/terms` (§ 9 = polityka prywatności `#privacy`, § 10 = cookies `#cookies` z tabelą), baner „Akceptuj wszystkie” / „Tylko niezbędne” / „Ustawienia”. Niezbędne: `token`, `refresh_token`, `__Host-frtech-google`, zgoda, motyw, język, PhotoDrop; funkcjonalne (za zgodą): `sidebar.collapsed`, `fr-dashboard:*`, `notifications.read/hidden`. Nowe ciasteczko z backendu = wpis tutaj i wiersz w `legal-content.ts`.
 
 ## Uwagi do designu (do poprawienia przez projektanta na kanwie)
 
 Foldery `.fr-tech-design/` i `.fr-tech-backend/` są nadpisywane, więc poprawki w nich znikają. Zbieraj tu, przekaż użytkownikowi, usuń po poprawce na kanwie.
 
-- SPEC § 4.4 / § 4.7.1, wiersz `SignUp`: nadal `username` i stare komunikaty; brak `acceptTerms`.
-- Makieta `Login`: brak pola „Nazwisko” (wymagane od 2026-12-05).
-- SPEC § 4.7.1: stary format walidacji (ProblemDetails, angielskie teksty); obowiązuje format z „Zmiany kontraktu”.
-- BACKEND-FR-TECH § 0 i § 2.1: lokalne poprawki z 2026-12-05 (format błędów, rejestracja, `username` usunięty) zginą przy następnym nadpisaniu; treść jest w „Zmiany kontraktu” i „Decyzje”.
-- BACKEND-FR-TECH § 2.2: `ConfirmEmail` nie zwraca `{ email }` (SPEC każe frontendowi go pominąć); § 2.4 `GET password/reset/validate` nie istnieje.
-
-- SPEC § 4 (Routing i widoki) / makieta `Landing`: brak informacji, że zalogowany jest przekierowywany z `/` na `/app/dashboard` i widzi „Pulpit” zamiast opcji gościa (decyzja 2026-12-06).
-- Makiety panelu (`Dashboard*`): górny pasek ma „Start”, „Oferta” i przełącznik motywu; od 2026-12-06 „Pulpit”, „O nas”, „Kontakt”, bez motywu.
-- SPEC § 4.8 (splash): `GET /FeatureFlags/…` wdrożone jako `GET /FeatureFlags/GetFeatureFlags`.
+- SPEC § 4.4 / § 4.7.1, wiersz `SignUp`: nadal `username` i stare komunikaty; brak `acceptTerms`. Makieta `Login`: brak pola „Nazwisko”.
+- SPEC § 4.7.1: stary format walidacji (ProblemDetails, angielskie teksty); obowiązuje format z KONTRAKT.md.
+- BACKEND-FR-TECH § 0 i § 2.1: lokalne poprawki z 2026-12-05 zginą przy nadpisaniu (treść w KONTRAKT.md i „Decyzje”). § 2.2: `ConfirmEmail` nie zwraca `{ email }`; § 2.4 `GET password/reset/validate` nie istnieje.
+- SPEC § 4 / makieta `Landing`: brak przekierowania zalogowanego z `/` na `/app/dashboard` i przycisku „Pulpit”. Makiety `Dashboard*`: górny pasek z „Start”, „Oferta” i motywem (nieaktualne). SPEC § 4.8: flagi to `GET /FeatureFlags/GetFeatureFlags`.
+- Panel administratora (osobna kanwa): przenieść na kanwę projektanta; bez roli Moderator; brak stanu „Konto zablokowane” na logowaniu (`ACCOUNT_BLOCKED`), pustych stanów na mobile, zakładki „Usunięte” z „Przywróć”, „Eksportuj CSV”, statusów `częściowo`/`nieudane` w „Wysłane”. Mega menu otwiera się pod „Pulpit”, nie pod osobnym przyciskiem.
+- Strona gościa `/e/:code`: bez dzwonka i navbara aplikacji (wyjątek od SPEC § 4.6, D8); teksty neutralne wobec chmury; plakat QR na tokenach `--print`/`--print-foreground`.
+- Pulpit na telefonie: rozmiary 1×1, 2×1, 1×2, 2×2 w menu ⋯, bez osobnego arkusza.
+- Dzwonek (`NotifPanel`, `NotifMobile`, BACKEND-FR-TECH § 3): bez wiadomości od użytkowników; zakładka „Od administratora”; „Pokaż starsze” zamiast „Zobacz wszystkie”. Makieta `Main`: bez modułów Projekty, Wiadomości, Kalendarz, Pliki, Ustawienia.
+- Logowanie: brak stanu blokady po 5 próbach („Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za m:ss.”) w `Login`/`LoginMobile`; opis „Zapamiętaj mnie” do ustalenia.
+- Szablony e-maili (`.fr-tech-design/emails/notification*`): usunąć blok `{{#if message}}` z kanwy (w Mailerze usunięty).
 
 ## Otwarte (czeka na decyzję użytkownika)
 
-- Rejestracja zwraca `EMAIL_TAKEN`; BACKEND-FR-TECH § 2.1 proponuje identyczną odpowiedź dla zajętego e-maila (ochrona przed enumeracją).
+- Regulamin `/terms`: dane usługodawcy w `legal-config.ts` to placeholdery; tekst do przejrzenia przez prawnika. Regulamin obiecuje: usuwanie konta na prośbę e-mailem, informację o zmianach 7 dni wcześniej, odpowiedź na reklamację w 14 dni.
+- Rejestracja zwraca `EMAIL_TAKEN` (enumeracja kont; dziś ograniczona limitem 5/min/IP). Alternatywa: identyczna odpowiedź i mail „masz już konto”.
 - `GET /Identity/password/reset/validate` (sprawdzenie linku i zamaskowany e-mail przed formularzem nowego hasła): robić?
-- „Zapamiętaj mnie” i limit prób logowania (429): kiedy?

@@ -13,6 +13,45 @@
     </p>
   </header>
 
+  @if (googleAvailable() || googleLinked() || googleResult === 'failed') {
+    <section
+      aria-labelledby="pf-google"
+      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card"
+    >
+      <h2 id="pf-google" class="m-0 text-lg font-semibold">
+        {{ t('dashboard.preferences.google.heading') }}
+      </h2>
+      @if (googleLinked()) {
+        <p
+          role="status"
+          class="m-0 flex items-center gap-2.5 text-sm"
+          data-testid="google-linked"
+        >
+          <img src="/icons/google.svg" alt="" width="18" height="18" />
+          {{ t('dashboard.preferences.google.linked') }}
+        </p>
+      } @else if (googleAvailable()) {
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('dashboard.preferences.google.hint') }}
+        </p>
+        <a
+          z-button
+          zType="outline"
+          class="gap-2.5"
+          href="/Identity/Google/Start?link=true"
+        >
+          <img src="/icons/google.svg" alt="" width="18" height="18" />
+          {{ t('dashboard.preferences.google.link') }}
+        </a>
+      }
+      @if (googleResult === 'failed' && !googleLinked()) {
+        <p role="alert" class="m-0 text-sm text-destructive">
+          {{ t('dashboard.preferences.google.failed') }}
+        </p>
+      }
+    </section>
+  }
+
   <section
     aria-labelledby="pf-look"
     class="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-6 shadow-card"

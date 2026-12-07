@@ -46,6 +46,6 @@ public sealed class SignUpHandler(
             new SendAccountEmail(Guid.CreateVersion7(), user.Id, AccountEmailKind.Confirmation), cancellationToken);
         await userIdentityRepository.AddAsync(user, cancellationToken);
 
-        return user.ToDto();
+        return user.ToDto(defaultUserRole.Name);
     }
 }

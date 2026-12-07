@@ -10,7 +10,6 @@ const eslintConfig = [
       '**/out-tsc',
       '**/vitest.config.*.timestamp*',
       '.fr-tech-design/**',
-      // Capacitor native projects (copied web build, Gradle / Xcode files)
       'apps/web/android/**',
       'apps/web/ios/**',
     ],
@@ -83,6 +82,28 @@ const eslintConfig = [
               sourceTag: 'scope:dashboard',
               onlyDependOnLibsWithTags: [
                 'scope:dashboard',
+                // The admin panel lives in the /app layout (routes, sidebar links).
+                'scope:admin',
+                // "Zbiórka zdjęć": routes in /app and its dashboard tile.
+                'scope:photo-drop',
+                'scope:auth',
+                'scope:shared',
+              ],
+            },
+            // The admin panel checks the role of the signed-in user: it reads auth.
+            {
+              sourceTag: 'scope:admin',
+              onlyDependOnLibsWithTags: [
+                'scope:admin',
+                'scope:auth',
+                'scope:shared',
+              ],
+            },
+            // "Zbiórka zdjęć": the owner pages need the signed-in user (moduleGuard).
+            {
+              sourceTag: 'scope:photo-drop',
+              onlyDependOnLibsWithTags: [
+                'scope:photo-drop',
                 'scope:auth',
                 'scope:shared',
               ],
@@ -105,6 +126,8 @@ const eslintConfig = [
                 'scope:marketing',
                 'scope:dashboard',
                 'scope:notifications',
+                'scope:admin',
+                'scope:photo-drop',
               ],
             },
           ],

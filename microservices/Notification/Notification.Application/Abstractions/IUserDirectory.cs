@@ -6,6 +6,9 @@ public interface IUserDirectory
     /// <summary>Null when the user does not exist.</summary>
     Task<DirectoryUser?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Users by ids (one call); missing and deleted ones are left out.</summary>
+    Task<IReadOnlyList<DirectoryUser>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>Link that turns off the user's e-mail notifications without signing in; null when the user does not exist.</summary>
     Task<string?> CreateUnsubscribeUrlAsync(Guid id, CancellationToken cancellationToken);
 }

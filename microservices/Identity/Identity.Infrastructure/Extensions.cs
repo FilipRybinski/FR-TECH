@@ -10,6 +10,9 @@ using Identity.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Access;
+using Identity.Core.Configuration;
+using Identity.Infrastructure.Admin;
 
 namespace Identity.Infrastructure;
 
@@ -24,6 +27,14 @@ public static class Extensions
         services.AddScoped<IRequestLanguage, RequestLanguage>();
         services.AddClients(configuration);
         services.AddMessaging(configuration);
+        services.Configure<AdministrationConfiguration>(configuration.GetSection(nameof(AdministrationConfiguration)));
+        services.AddHostedService<DeletedAccountsPurgeService>();
+        services.Configure<RefreshTokenConfiguration>(configuration.GetSection(nameof(RefreshTokenConfiguration)));
+        services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));
+        services.AddHostedService<SessionCleanupService>();
+        // Identity reads recent access changes from its own database (registered before the default HTTP source).
+        services.AddScoped<IAccessChangesSource, DatabaseAccessChangesSource>();
+        services.AddAccessRevocation();
         services.AddSharedInfrastructure(configuration);
         services.AddMessages(IdentityMessages.ResourceManager);
         

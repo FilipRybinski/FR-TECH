@@ -1,5 +1,6 @@
 using Identity.Application.Commands.ResetPassword;
 using Identity.Application.Messages;
+using Identity.Application.Queries.SignIn;
 using Identity.Application.Queries.SignUp;
 using Identity.Application.Validators;
 using Identity.Core.Configuration;
@@ -69,6 +70,22 @@ public class SignUpTests
     [InlineData("password1", true)]
     public void Reset_password_needs_a_digit_too(string password, bool valid) =>
         Assert.Equal(valid, new ResetPasswordValidator().Validate(new ResetPassword("token", password)).IsValid);
+
+    [Theory]
+    [InlineData(128, true)]
+    [InlineData(129, false)]
+    public void New_password_has_an_upper_limit(int length, bool valid) =>
+        Assert.Equal(valid,
+            new ResetPasswordValidator().Validate(new ResetPassword("token", "1" + new string('a', length - 1))).IsValid);
+
+    [Fact]
+    public void Sign_in_refuses_oversized_input()
+    {
+        var validator = new SignInValidator();
+        Assert.True(validator.Validate(new SignIn("anna@example.com", new string('a', 200))).IsValid);
+        Assert.False(validator.Validate(new SignIn(new string('a', 250) + "@x.pl", "password1")).IsValid);
+        Assert.False(validator.Validate(new SignIn("anna@example.com", new string('a', 1025))).IsValid);
+    }
 
     private SignUpHandler Handler(FakeMessagePublisher publisher, string termsVersion = "2026-12-05") => new(
         _users,

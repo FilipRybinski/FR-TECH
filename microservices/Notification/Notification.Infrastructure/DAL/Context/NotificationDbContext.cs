@@ -9,6 +9,7 @@ internal sealed class NotificationDbContext(DbContextOptions<NotificationDbConte
     public DbSet<NotificationItem> Notifications => Set<NotificationItem>();
     public DbSet<NotificationState> NotificationStates => Set<NotificationState>();
     public DbSet<NotificationEmailThrottle> NotificationEmailThrottles => Set<NotificationEmailThrottle>();
+    public DbSet<NotificationBatch> NotificationBatches => Set<NotificationBatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

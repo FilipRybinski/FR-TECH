@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Shared.Core.Configuration;
+using Shared.Core.Policies;
 
 namespace InternalClient.Tokens;
 
@@ -30,6 +31,7 @@ internal sealed class InternalTokenFactory(IOptions<InternalAuthorizationConfigu
             new(ClaimTypes.NameIdentifier, ServiceName),
             new(JwtRegisteredClaimNames.Sub, ServiceName),
             new(JwtRegisteredClaimNames.UniqueName, ServiceName),
+            new(AuthPolicies.TokenUseClaim, AuthPolicies.InternalTokenUse),
         };
 
         var jwt = new JwtSecurityToken(_issuer, _audience, claims, now, now.Add(_expiry), _signingCredentials);

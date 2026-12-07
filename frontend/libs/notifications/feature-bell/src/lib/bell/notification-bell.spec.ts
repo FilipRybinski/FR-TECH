@@ -21,13 +21,12 @@ const item = (
   text: 'Treść',
   createdAt: new Date().toISOString(),
   read,
-  sender: type === 'user' ? { id: 'u', name: 'Anna K.', initials: 'AK' } : null,
 });
 
 function fakeStore(guest: boolean) {
   const notifications = signal<AppNotification[]>([
     item('1', 'update'),
-    item('2', 'user', true),
+    item('2', 'admin', true),
   ]);
   const lastRemoved = signal<string[] | null>(null);
   return {
@@ -35,6 +34,9 @@ function fakeStore(guest: boolean) {
     lastRemoved,
     isGuest: signal(guest),
     isLoading: signal(false),
+    hasMore: signal(!guest),
+    loadingMore: signal(false),
+    loadMore: vi.fn(async () => undefined),
     unreadCount: () => notifications().filter((n) => !n.read).length,
     refresh: vi.fn(),
     markRead: vi.fn(async () => undefined),
@@ -92,7 +94,7 @@ describe('NotificationBell', () => {
     const dialog = el.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('Tytuł 1');
     expect(dialog?.textContent).toContain('Aktualizacja');
-    expect(dialog?.textContent).toContain('AK');
+    expect(dialog?.textContent).toContain('Administrator');
     expect(dialog?.textContent).toContain('Zaloguj się');
   });
 
@@ -139,7 +141,8 @@ describe('NotificationBell', () => {
     expect(store.removeAll).toHaveBeenCalledWith('all');
     expect(el.textContent).toContain('Usunięto 2 powiadomienia.');
     expect(el.textContent).toContain('Nie masz żadnych powiadomień.');
-    expect(el.textContent).toContain('Zobacz wszystkie powiadomienia');
+    button('Pokaż starsze')?.click();
+    expect(store.loadMore).toHaveBeenCalled();
   });
 
   it('closes on Escape and on a click outside', async () => {

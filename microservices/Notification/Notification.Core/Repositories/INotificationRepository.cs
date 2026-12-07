@@ -34,15 +34,30 @@ public interface INotificationRepository
     /// <summary>Undeletes the given notifications; returns the ids that were deleted and are visible again.</summary>
     Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken);
 
-    /// <summary>User-to-user messages the sender created since <paramref name="since"/>, oldest first (creation times).</summary>
-    Task<IReadOnlyList<DateTime>> GetMessageTimesSinceAsync(Guid senderId, DateTime since, CancellationToken cancellationToken);
-
     /// <summary>
     /// Atomically claims the right to e-mail the user: true when no e-mail went out in the last <paramref name="interval"/>.
     /// </summary>
     Task<bool> TryClaimEmailSlotAsync(Guid userId, DateTime now, TimeSpan interval, CancellationToken cancellationToken);
 
     void Add(NotificationItem notification);
+
+    void AddBatch(NotificationBatch batch);
+
+    Task SetBatchEmailedAsync(Guid batchId, int emailed, CancellationToken cancellationToken);
+
+    /// <summary>A public notification, tracked for <see cref="SaveChangesAsync"/>; null when missing or personal.</summary>
+    Task<NotificationItem?> GetAnnouncementAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// "Wysłane": public announcements and admin sends to chosen users, newest first, older than <paramref name="createdBefore"/>.
+    /// </summary>
+    /// <param name="kind">update | announcement | direct, or null for all.</param>
+    /// <param name="titleContains">Case-insensitive part of the title, or null.</param>
+    Task<IReadOnlyList<SentItemDto>> GetSentAsync(string? kind, string? titleContains, DateTime? createdBefore, int take,
+        DateTime now, CancellationToken cancellationToken);
+
+    /// <summary>Removes what belongs to a removed account: its personal notifications, read states and e-mail throttle.</summary>
+    Task DeleteUserDataAsync(Guid userId, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 

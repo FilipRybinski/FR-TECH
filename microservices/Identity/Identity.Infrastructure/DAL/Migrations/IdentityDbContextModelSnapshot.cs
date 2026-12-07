@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205221250_AddMessagingOutbox";
+    public override string LastMigrationId => "20261207120000_AddGoogleSubject";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,115 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Identity.Core.Entities.AdminAuditEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<Guid?>("ActorId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ActorName")
+                    .HasMaxLength(101)
+                    .HasColumnType("character varying(101)");
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("DetailsJson")
+                    .HasColumnType("jsonb");
+
+                b.Property<Guid>("TargetUserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TargetUserId", "At", "Id");
+
+                b.ToTable("AdminAuditEntries");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.DashboardLayout", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Desktop")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.Property<string>("Mobile")
+                    .HasColumnType("jsonb");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("UserId");
+
+                b.ToTable("DashboardLayouts");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("FamilyExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("FamilyId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("RememberMe")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("ReplacedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid?>("ReplacedById")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .IsFixedLength();
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("FamilyId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RefreshTokens");
+            });
 
         modelBuilder.Entity("Identity.Core.Entities.Role", b =>
             {
@@ -43,6 +152,40 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Roles");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.SignInAttempt", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<int>("FailedCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("LockedUntil")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("WindowStartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Key");
+
+                b.ToTable("SignInAttempts");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.UserDeniedModule", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Module")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("UserId", "Module");
+
+                b.ToTable("UserDeniedModules");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.UserPreferences", b =>
@@ -81,14 +224,49 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<DateTime?>("AccessChangedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("AccessStamp")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("BlockReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("BlockedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid?>("BlockedById")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("BlockedUntil")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid?>("DeletedById")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasColumnType("text");
 
                 b.Property<DateTime?>("EmailConfirmedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("GoogleSubject")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime?>("LastSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("LastSignInAt")
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<string>("Name")
@@ -101,6 +279,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("RoleId")
                     .HasColumnType("uuid");
+
+                b.Property<bool>("ShowBlockReason")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Surname")
                     .IsRequired()
@@ -115,10 +296,18 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("AccessChangedAt");
+
+                b.HasIndex("DeletedAt");
+
                 b.HasIndex("Email")
                     .IsUnique();
 
+                b.HasIndex("GoogleSubject").IsUnique();
+
                 b.HasIndex("RoleId");
+
+                b.HasIndex("CreatedAt", "Id");
 
                 b.ToTable("Identities");
             });
@@ -291,6 +480,44 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("OutboxState");
             });
 
+        modelBuilder.Entity("Identity.Core.Entities.AdminAuditEntry", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("TargetUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.DashboardLayout", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", "User")
+                    .WithOne()
+                    .HasForeignKey("Identity.Core.Entities.DashboardLayout", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.RefreshToken", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.UserDeniedModule", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany("DeniedModules")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Identity.Core.Entities.UserPreferences", b =>
             {
                 b.HasOne("Identity.Core.Entities._Identity", "User")
@@ -332,6 +559,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Identity.Core.Entities._Identity", b =>
             {
+                b.Navigation("DeniedModules");
+
                 b.Navigation("Preferences");
             });
 #pragma warning restore 612, 618

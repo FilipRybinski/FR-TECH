@@ -16,7 +16,7 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205111755_Initial";
+    public override string LastMigrationId => "20261206213323_RemoveUserMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -195,6 +195,45 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("OutboxState");
             });
 
+        modelBuilder.Entity("Notification.Core.Entities.NotificationBatch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreatedByName")
+                    .HasMaxLength(101)
+                    .HasColumnType("character varying(101)");
+
+                b.Property<int>("Emailed")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Failed")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Sent")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<int>("Total")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.ToTable("NotificationBatches");
+            });
+
         modelBuilder.Entity("Notification.Core.Entities.NotificationEmailThrottle", b =>
             {
                 b.Property<Guid>("UserId")
@@ -218,6 +257,13 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("AuthorName")
+                    .HasMaxLength(101)
+                    .HasColumnType("character varying(101)");
+
+                b.Property<Guid?>("BatchId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -234,14 +280,6 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("SenderId")
                     .HasColumnType("uuid");
 
-                b.Property<string>("SenderInitials")
-                    .HasMaxLength(4)
-                    .HasColumnType("character varying(4)");
-
-                b.Property<string>("SenderName")
-                    .HasMaxLength(64)
-                    .HasColumnType("character varying(64)");
-
                 b.Property<string>("Text")
                     .IsRequired()
                     .HasMaxLength(1000)
@@ -257,15 +295,18 @@ partial class NotificationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<DateTime?>("WithdrawnAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.HasKey("Id");
+
+                b.HasIndex("BatchId");
 
                 b.HasIndex("ExpiresAt");
 
                 b.HasIndex("Audience", "CreatedAt");
 
                 b.HasIndex("RecipientId", "CreatedAt");
-
-                b.HasIndex("SenderId", "CreatedAt");
 
                 b.ToTable("Notifications");
             });

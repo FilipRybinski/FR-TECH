@@ -4,10 +4,7 @@ Hi {{name}},
 
 {{notification_text}}
 
-{{#if message}}{{sender_name}} ({{sent_at}}):
-"{{message}}"
-
-{{/if}}{{cta_label}}: {{cta_url}}
+{{cta_label}}: {{cta_url}}
 
 --
 E-mail notifications are turned on in FR-TECH.

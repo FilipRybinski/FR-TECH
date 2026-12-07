@@ -184,9 +184,15 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
             <p style="margin: 0; font-size: 15px; color: var(--muted-foreground)">Zajmie Ci to mniej niż minutę.</p>
           </div>
           <form style="display: flex; flex-direction: column; gap: 16px">
-            <div style="display: flex; flex-direction: column; gap: 6px">
-              <label for="rn" class="lb">Imię</label>
-              <input id="rn" class="fld" type="text" autocomplete="given-name">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px">
+              <div style="flex: 1 1 140px; display: flex; flex-direction: column; gap: 6px">
+                <label for="rn" class="lb">Imię</label>
+                <input id="rn" class="fld" type="text" autocomplete="given-name" required>
+              </div>
+              <div style="flex: 1 1 140px; display: flex; flex-direction: column; gap: 6px">
+                <label for="rs" class="lb">Nazwisko</label>
+                <input id="rs" class="fld" type="text" autocomplete="family-name" required>
+              </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 6px">
               <label for="re" class="lb">E-mail</label>

@@ -15,14 +15,14 @@ internal sealed class NotificationItemConfiguration : IEntityTypeConfiguration<N
         builder.Property(n => n.Title).HasMaxLength(NotificationItem.TitleMaxLength);
         builder.Property(n => n.Text).HasMaxLength(NotificationItem.TextMaxLength);
         builder.Property(n => n.Link).HasMaxLength(NotificationItem.LinkMaxLength);
-        builder.Property(n => n.SenderName).HasMaxLength(NotificationItem.SenderNameMaxLength);
-        builder.Property(n => n.SenderInitials).HasMaxLength(NotificationItem.SenderInitialsMaxLength);
+        builder.Property(n => n.AuthorName).HasMaxLength(NotificationItem.AuthorNameMaxLength);
+
+        // The recipients of one admin send.
+        builder.HasIndex(n => n.BatchId);
 
         // Lists: public feed and personal notifications, newest first.
         builder.HasIndex(n => new { n.Audience, n.CreatedAt });
         builder.HasIndex(n => new { n.RecipientId, n.CreatedAt });
-        // Message limit per sender and hour.
-        builder.HasIndex(n => new { n.SenderId, n.CreatedAt });
         // Cleanup of expired notifications.
         builder.HasIndex(n => n.ExpiresAt);
 

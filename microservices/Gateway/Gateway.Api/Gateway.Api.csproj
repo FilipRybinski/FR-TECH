@@ -19,6 +19,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="MyApp.Gateway.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\..\Shared\Shared.Core\Shared.Core.csproj" />
       <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
     </ItemGroup>

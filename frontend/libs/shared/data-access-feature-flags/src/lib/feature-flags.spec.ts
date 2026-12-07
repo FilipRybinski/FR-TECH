@@ -29,14 +29,13 @@ describe('FeatureFlags', () => {
     const loading = flags.load();
     http
       .expectOne('/FeatureFlags/GetFeatureFlags')
-      .flush({ dashboard: false, finance: true, somethingNew: true });
+      .flush({ dashboard: false, photoDrop: true, somethingNew: true });
     expect(await loading).toEqual({
       dashboard: false,
-      finance: true,
       management: false,
-      marketplace: false,
+      photoDrop: true,
     });
-    expect(flags.isEnabled('finance')).toBe(true);
+    expect(flags.isEnabled('photoDrop')).toBe(true);
     expect(flags.enabled('dashboard')()).toBe(false);
   });
 
@@ -47,6 +46,6 @@ describe('FeatureFlags', () => {
       .expectOne('/FeatureFlags/GetFeatureFlags')
       .flush(null, { status: 404, statusText: 'Not Found' });
     expect((await loading).dashboard).toBe(true);
-    expect(flags.isEnabled('finance')).toBe(false);
+    expect(flags.isEnabled('photoDrop')).toBe(false);
   });
 });

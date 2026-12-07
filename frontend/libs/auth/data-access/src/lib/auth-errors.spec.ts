@@ -75,6 +75,40 @@ describe('toAuthError', () => {
     expect(toAuthError(error).code).toBe('emailNotConfirmed');
   });
 
+  it('maps a blocked account with its end and reason', () => {
+    const result = toAuthError(
+      new HttpErrorResponse({
+        status: 403,
+        error: {
+          code: 'ACCOUNT_BLOCKED',
+          reason: 'Twoje konto jest zablokowane.',
+          blockedUntil: '2026-12-20T12:00:00Z',
+          blockReason: 'Spam',
+        },
+      }),
+    );
+    expect(result).toEqual({
+      code: 'accountBlocked',
+      fields: {},
+      block: { until: '2026-12-20T12:00:00Z', reason: 'Spam' },
+    });
+  });
+
+  it('maps an indefinite block without a shown reason', () => {
+    const result = toAuthError(
+      new HttpErrorResponse({
+        status: 403,
+        error: {
+          code: 'ACCOUNT_BLOCKED',
+          reason: 'x',
+          blockedUntil: null,
+          blockReason: null,
+        },
+      }),
+    );
+    expect(result.block).toEqual({ until: null, reason: null });
+  });
+
   it('recognises an invalid account link', () => {
     expect(
       isInvalidAccountLink(badRequest({ code: 'InvalidAccountLink' })),

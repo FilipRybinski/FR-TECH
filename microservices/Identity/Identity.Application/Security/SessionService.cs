@@ -1,0 +1,121 @@
+using Identity.Core.Configuration;
+using Identity.Core.Entities;
+using Identity.Core.Exceptions;
+using Identity.Core.Repositories;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Identity.Application.Security;
+
+/// <summary>
+/// Sign-in sessions: a short JWT (cookie <c>token</c>) renewed by a refresh token with rotation and reuse detection
+/// (docs/archiwum/PORZADKI-I-SESJA.md § 4). The account state is read again on every renewal, so a block, a deletion or
+/// a role change applies to the next token.
+/// </summary>
+public sealed class SessionService(
+    IRefreshTokenRepository refreshTokens,
+    IUserIdentityRepository users,
+    IAuthenticator authenticator,
+    IHttpContextTokenService cookies,
+    TimeProvider timeProvider,
+    IOptions<RefreshTokenConfiguration> options,
+    ILogger<SessionService> logger)
+{
+    private RefreshTokenConfiguration Configuration => options.Value;
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    /// <summary>Starts a new session on this device (a new token family) and sets both cookies.</summary>
+    public async Task StartAsync(_Identity user, bool rememberMe, CancellationToken cancellationToken)
+    {
+        var now = Now;
+        var raw = RefreshTokenValue.Create();
+        var token = new RefreshToken(user.Id, Guid.CreateVersion7(), RefreshTokenValue.Hash(raw), rememberMe, now,
+            now + Lifetime(rememberMe), now + Configuration.AbsoluteLifetime);
+        await refreshTokens.AddAsync(token, cancellationToken);
+
+        IssueAccessToken(user);
+        cookies.SetRefreshToken(raw, rememberMe ? token.ExpiresAt : null);
+    }
+
+    /// <summary>
+    /// Renews the session from the refresh cookie: a new JWT and, unless another request has just done it, a new
+    /// refresh token. Null when there is no usable refresh token (the cookies are removed when one was sent).
+    /// </summary>
+    /// <exception cref="AccountBlockedException">The account is blocked; its sessions are ended.</exception>
+    public async Task<_Identity?> RenewAsync(CancellationToken cancellationToken)
+    {
+        if (cookies.ReadRefreshToken() is not { Length: > 0 } raw)
+        {
+            return null;
+        }
+
+        var now = Now;
+        var token = await refreshTokens.GetByHashAsync(RefreshTokenValue.Hash(raw), cancellationToken);
+        if (token is null || token.IsRevoked || token.IsExpiredAt(now))
+        {
+            cookies.Remove();
+            return null;
+        }
+
+        if (token.IsReplaced && now - token.ReplacedAt > Configuration.ReuseGracePeriod)
+        {
+            // A token that was already exchanged comes back: someone has a copy. End the whole sign-in.
+            logger.LogWarning("Reused refresh token of user {UserId}, family {FamilyId} revoked", token.UserId, token.FamilyId);
+            await refreshTokens.RevokeFamilyAsync(token.FamilyId, now, cancellationToken);
+            cookies.Remove();
+            return null;
+        }
+
+        var user = await users.GetSessionUserAsync(token.UserId, cancellationToken);
+        if (user is null)
+        {
+            await refreshTokens.RevokeFamilyAsync(token.FamilyId, now, cancellationToken);
+            cookies.Remove();
+            return null;
+        }
+
+        if (user.IsBlockedAt(now))
+        {
+            await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+            cookies.Remove();
+            throw new AccountBlockedException(user.BlockedUntil, user.ShowBlockReason ? user.BlockReason : null);
+        }
+
+        // Within the grace period (a parallel renewal won): only a new JWT, the browser already has the newer refresh cookie.
+        if (!token.IsReplaced)
+        {
+            var expiresAt = Min(now + Lifetime(token.RememberMe), token.FamilyExpiresAt);
+            var newRaw = RefreshTokenValue.Create();
+            var replacement = new RefreshToken(user.Id, token.FamilyId, RefreshTokenValue.Hash(newRaw), token.RememberMe,
+                now, expiresAt, token.FamilyExpiresAt);
+            if (await refreshTokens.TryReplaceAsync(token.Id, replacement, now, cancellationToken))
+            {
+                cookies.SetRefreshToken(newRaw, token.RememberMe ? expiresAt : null);
+            }
+        }
+
+        IssueAccessToken(user);
+        return user;
+    }
+
+    /// <summary>Signs out on this device: revokes the token family of the cookie and removes the cookies.</summary>
+    public async Task EndAsync(CancellationToken cancellationToken)
+    {
+        if (cookies.ReadRefreshToken() is { Length: > 0 } raw
+            && await refreshTokens.GetByHashAsync(RefreshTokenValue.Hash(raw), cancellationToken) is { } token)
+        {
+            await refreshTokens.RevokeFamilyAsync(token.FamilyId, Now, cancellationToken);
+        }
+
+        cookies.Remove();
+    }
+
+    /// <summary>Sets a JWT with the user's current role, access stamp and denied modules.</summary>
+    public void IssueAccessToken(_Identity user) =>
+        cookies.Set(authenticator.CreateToken(user.Id, user.Role.Name, user.AccessStamp,
+            user.DeniedModules.Select(m => m.Module)));
+
+    private TimeSpan Lifetime(bool rememberMe) => rememberMe ? Configuration.RememberMeLifetime : Configuration.Lifetime;
+
+    private static DateTime Min(DateTime a, DateTime b) => a <= b ? a : b;
+}

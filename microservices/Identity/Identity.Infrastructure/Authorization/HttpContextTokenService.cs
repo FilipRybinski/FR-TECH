@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Identity.Application.Security;
+using Identity.Core.Configuration;
 using Identity.Core.DTO;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using Shared.Core.Access;
 using Shared.Core.Configuration;
 using Shared.Core.Policies;
 
@@ -11,11 +13,13 @@ namespace Identity.Infrastructure.Authorization;
 
 internal sealed class HttpContextTokenService(
     IHttpContextAccessor httpContextAccessor,
-    IOptions<CookieSettingsConfiguration> cookieSettings)
+    IOptions<CookieSettingsConfiguration> cookieSettings,
+    IOptions<RefreshTokenConfiguration> refreshSettings)
     : IHttpContextTokenService
 {
     private const string CookieName = "token";
     private readonly CookieSettingsConfiguration _cookieSettings = cookieSettings.Value;
+    private readonly RefreshTokenConfiguration _refreshSettings = refreshSettings.Value;
 
     private HttpContext HttpContext =>
         httpContextAccessor.HttpContext ?? throw new InvalidOperationException("No active HTTP request.");
@@ -35,22 +39,48 @@ internal sealed class HttpContextTokenService(
             : null;
     }
 
+    public async Task<SessionToken?> ReadSessionAsync()
+    {
+        var result = await HttpContext.AuthenticateAsync(AuthPolicies.ExternalSession);
+        if (!result.Succeeded)
+        {
+            return null;
+        }
+
+        return Guid.TryParse(result.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var identifier)
+            ? new SessionToken(identifier, result.Principal.FindFirstValue(AccessClaims.AccessStamp))
+            : null;
+    }
+
     public void Set(JwtDto jwt) =>
-        HttpContext.Response.Cookies.Append(CookieName, jwt.AccessToken,
-            CreateCookieOptions(DateTimeOffset.UtcNow.AddDays(_cookieSettings.ExpireTime)));
+        HttpContext.Response.Cookies.Append(CookieName, jwt.AccessToken, CreateCookieOptions(_cookieSettings.Path, null));
 
-    public void Remove() =>
-        HttpContext.Response.Cookies.Append(CookieName, string.Empty,
-            CreateCookieOptions(DateTimeOffset.UtcNow.AddDays(-Math.Max(_cookieSettings.ExpireTime, 1))));
+    public string? ReadRefreshToken() =>
+        HttpContext.Request.Cookies.TryGetValue(_refreshSettings.CookieName, out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value
+            : null;
 
-    private CookieOptions CreateCookieOptions(DateTimeOffset expires) => new()
+    public void SetRefreshToken(string token, DateTime? expiresAt) =>
+        HttpContext.Response.Cookies.Append(_refreshSettings.CookieName, token, CreateCookieOptions(_refreshSettings.CookiePath,
+            expiresAt is { } end ? new DateTimeOffset(DateTime.SpecifyKind(end, DateTimeKind.Utc)) : null));
+
+    public void Remove()
+    {
+        var past = DateTimeOffset.UnixEpoch;
+        HttpContext.Response.Cookies.Append(CookieName, string.Empty, CreateCookieOptions(_cookieSettings.Path, past));
+        HttpContext.Response.Cookies.Append(_refreshSettings.CookieName, string.Empty,
+            CreateCookieOptions(_refreshSettings.CookiePath, past));
+    }
+
+    /// <param name="expires">Null = a browser-session cookie (gone when the browser closes).</param>
+    private CookieOptions CreateCookieOptions(string? path, DateTimeOffset? expires) => new()
     {
         Expires = expires,
         HttpOnly = true,
         Secure = true,
         IsEssential = true,
-        SameSite = SameSiteMode.None,
-        Path = _cookieSettings.Path,
+        SameSite = SameSiteMode.Lax,
+        Path = path,
         Domain = _cookieSettings.Domain,
     };
 }

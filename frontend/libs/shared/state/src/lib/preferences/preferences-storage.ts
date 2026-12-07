@@ -9,15 +9,17 @@ import {
 /** localStorage keys; `theme` is also read by the inline script in index.html. */
 const THEME_STORAGE_KEY = 'theme';
 const LANGUAGE_STORAGE_KEY = 'lang';
-const EMAIL_NOTIFICATIONS_STORAGE_KEY = 'emailNotifications';
+/** Written by older versions; removed on start (the e-mail switch is not stored locally). */
+const LEGACY_EMAIL_NOTIFICATIONS_KEY = 'emailNotifications';
 
 /** FR-TECH starts dark. */
 const DEFAULT_THEME: ThemePreference = 'dark';
 
 /**
- * The user's preferences. A copy always lives in localStorage (guests have
- * only that); for a signed-in user the server copy wins (PreferencesSync in
- * auth data-access).
+ * The user's preferences. Theme and language also live in localStorage
+ * (guests have only that); for a signed-in user the server copy wins
+ * (PreferencesSync in auth data-access). The e-mail switch exists only for a
+ * signed-in user, so it comes from the account and is not stored locally.
  */
 export type PreferencesState = UserPreferences;
 
@@ -28,18 +30,17 @@ export function readStoredPreferences(): PreferencesState {
   return {
     theme: isThemePreference(theme) ? theme : DEFAULT_THEME,
     language: isLanguage(language) ? language : DEFAULT_LANGUAGE,
-    emailNotifications: readItem(EMAIL_NOTIFICATIONS_STORAGE_KEY) !== 'false',
+    emailNotifications: true,
   };
 }
 
-export function storePreferences(state: PreferencesState): void {
+export function storePreferences(
+  state: Pick<PreferencesState, 'theme' | 'language'>,
+): void {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, state.theme);
     localStorage.setItem(LANGUAGE_STORAGE_KEY, state.language);
-    localStorage.setItem(
-      EMAIL_NOTIFICATIONS_STORAGE_KEY,
-      String(state.emailNotifications),
-    );
+    localStorage.removeItem(LEGACY_EMAIL_NOTIFICATIONS_KEY);
   } catch {
     // Private mode etc.: the choice is just not remembered.
   }

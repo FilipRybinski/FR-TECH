@@ -23,6 +23,11 @@
         "DebugTarget": "http"
       },
       {
+        "Path": "microservices\\PhotoDrop\\PhotoDrop.Api\\PhotoDrop.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
         "Path": "microservices\\FeatureFlags\\FeatureFlags.Api\\FeatureFlags.Api.csproj",
         "Action": "Start",
         "DebugTarget": "http"

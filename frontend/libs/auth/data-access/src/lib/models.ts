@@ -9,6 +9,8 @@ export type Identity = z.infer<typeof identitySchema>;
 export interface SignInRequest {
   email: string;
   password: string;
+  /** "Zapamiętaj mnie": signed in for 30 days instead of until the browser closes. */
+  rememberMe?: boolean;
 }
 
 export interface SignUpRequest {

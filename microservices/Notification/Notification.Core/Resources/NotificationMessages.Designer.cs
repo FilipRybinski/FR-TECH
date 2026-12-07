@@ -57,23 +57,16 @@ namespace Notification.Core.Resources {
             }
         }
         
+        
         /// <summary>
-        ///   Looks up a localized string similar to You cannot send a message to yourself..
+        ///   Looks up a localized string similar to Each recipient can be chosen only once..
         /// </summary>
-        public static string CannotMessageYourself {
+        public static string DuplicateIds {
             get {
-                return ResourceManager.GetString("CannotMessageYourself", resourceCulture);
+                return ResourceManager.GetString("DuplicateIds", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Reply.
-        /// </summary>
-        public static string Email_Reply {
-            get {
-                return ResourceManager.GetString("Email_Reply", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to View notification.
@@ -126,6 +119,15 @@ namespace Notification.Core.Resources {
         public static string Field_RecipientId {
             get {
                 return ResourceManager.GetString("Field_RecipientId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recipients.
+        /// </summary>
+        public static string Field_RecipientIds {
+            get {
+                return ResourceManager.GetString("Field_RecipientIds", resourceCulture);
             }
         }
         
@@ -193,6 +195,15 @@ namespace Notification.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Unknown type "{0}". Use update, admin or direct..
+        /// </summary>
+        public static string InvalidSentType {
+            get {
+                return ResourceManager.GetString("InvalidSentType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Administrator.
         /// </summary>
         public static string Label_Admin {
@@ -210,23 +221,7 @@ namespace Notification.Core.Resources {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to Message.
-        /// </summary>
-        public static string Label_User {
-            get {
-                return ResourceManager.GetString("Label_User", resourceCulture);
-            }
-        }
         
-        /// <summary>
-        ///   Looks up a localized string similar to {0} sent you a message.
-        /// </summary>
-        public static string MessageTitle {
-            get {
-                return ResourceManager.GetString("MessageTitle", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to The date must be in the future..
@@ -264,12 +259,13 @@ namespace Notification.Core.Resources {
             }
         }
         
+        
         /// <summary>
-        ///   Looks up a localized string similar to You are sending messages too often. Try again in {0} min..
+        ///   Looks up a localized string similar to You can send to at most {0} people at once..
         /// </summary>
-        public static string TooManyMessages {
+        public static string TooManyRecipients {
             get {
-                return ResourceManager.GetString("TooManyMessages", resourceCulture);
+                return ResourceManager.GetString("TooManyRecipients", resourceCulture);
             }
         }
     }

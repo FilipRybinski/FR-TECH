@@ -27,11 +27,25 @@ export const appRoutes: Route[] = [
       import('@myapp/marketing/feature-cv').then((m) => m.cvRoutes),
   },
   {
+    // Regulamin, privacy and cookie policy (#privacy, #cookies): for everyone.
+    path: 'terms',
+    canMatch: [publicGuard],
+    loadChildren: () =>
+      import('@myapp/marketing/feature-legal').then((m) => m.legalRoutes),
+  },
+  {
     // The panel: signed-in users, while the `dashboard` flag is on.
     path: 'app',
     canMatch: [authGuard, featureGuard('dashboard')],
     loadChildren: () =>
       import('@myapp/dashboard/feature-shell').then((m) => m.dashboardRoutes),
+  },
+  {
+    // "Zbiórka zdjęć": the anonymous guest page /e/:code (no panel code downloaded).
+    path: 'e',
+    canMatch: [publicGuard],
+    loadChildren: () =>
+      import('@myapp/photo-drop/feature-guest').then((m) => m.guestRoutes),
   },
   {
     // /login and /register (one route matcher inside).

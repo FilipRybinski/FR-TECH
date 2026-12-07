@@ -8,6 +8,13 @@ public class AuthorizationConfiguration
     public TimeSpan? Expiry { get; set; }
 }
 
-public sealed class ExternalAuthorizationConfiguration : AuthorizationConfiguration { }
+/// <summary>The session JWT (cookie <c>token</c>): short-lived, renewed by Identity's refresh token.</summary>
+public sealed class ExternalAuthorizationConfiguration : AuthorizationConfiguration
+{
+    /// <summary>Lifetime of a session JWT when <see cref="AuthorizationConfiguration.Expiry"/> is not set (D-S1).</summary>
+    public static readonly TimeSpan DefaultExpiry = TimeSpan.FromMinutes(15);
+
+    public TimeSpan TokenLifetime => Expiry ?? DefaultExpiry;
+}
 
 public sealed class InternalAuthorizationConfiguration : AuthorizationConfiguration { }

@@ -1,0 +1,302 @@
+<ng-container *transloco="let t">
+  <div class="flex flex-col gap-1.5">
+    <h2 class="m-0 text-xl font-semibold">
+      {{ t('photoDrop.wizard.cloud.title') }}
+    </h2>
+    <p class="m-0 text-sm leading-normal text-muted-foreground">
+      {{ t('photoDrop.wizard.cloud.lead1') }}
+      <strong class="text-foreground">{{
+        t('photoDrop.wizard.cloud.leadStrong')
+      }}</strong>{{ t('photoDrop.wizard.cloud.lead2') }}
+    </p>
+  </div>
+
+  <details class="rounded-xl border border-border bg-soft p-3">
+    <summary
+      class="cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-ring"
+    >
+      {{ t('photoDrop.wizard.cloud.guide') }}
+    </summary>
+    <div class="mt-3">
+      <app-photo-drop-guide [embedded]="true" />
+    </div>
+  </details>
+
+  @if (oauthErrorKey(); as key) {
+    <p
+      role="alert"
+      class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+    >
+      {{ t(key) }}
+    </p>
+  }
+  @if (expired()) {
+    <p
+      role="alert"
+      class="m-0 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm"
+    >
+      {{ t('photoDrop.wizard.cloud.expired') }}
+    </p>
+  }
+  @if (error(); as key) {
+    <p
+      role="alert"
+      class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+    >
+      {{ t(key) }}
+    </p>
+  }
+
+  @if (connection(); as c) {
+    <!-- Connected: account, folder, test -->
+    <div
+      class="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] border-primary bg-background p-3"
+    >
+      <span
+        aria-hidden="true"
+        class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-accent font-bold text-brand"
+        >{{ t('photoDrop.providerMono.' + c.provider) }}</span
+      >
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="font-semibold">{{ providerName(c.provider) }}</span>
+        <span class="truncate text-[13px] text-muted-foreground">{{
+          t('photoDrop.wizard.cloud.connectedAs', { email: c.accountEmail })
+        }}</span>
+      </span>
+      <span class="text-sm font-semibold text-success">{{
+        t('photoDrop.wizard.cloud.connected')
+      }}</span>
+      <button
+        z-button
+        zType="ghost"
+        zSize="sm"
+        type="button"
+        (click)="change()"
+      >
+        {{ t('photoDrop.wizard.cloud.change') }}
+      </button>
+    </div>
+
+    <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+      <legend [class]="label" class="mb-2.5 p-0">
+        {{ t('photoDrop.wizard.cloud.folder') }}
+      </legend>
+      <div
+        role="radiogroup"
+        class="grid gap-2.5 sm:grid-cols-2"
+        [attr.aria-label]="t('photoDrop.wizard.cloud.folder')"
+      >
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="folderMode() === 'new'"
+          [class]="choice(folderMode() === 'new')"
+          (click)="folderMode.set('new')"
+        >
+          <span class="font-semibold">{{
+            t('photoDrop.wizard.cloud.folderNew')
+          }}</span>
+          <span class="text-xs break-words text-muted-foreground"
+            >{{ rootPath(c.provider) }} ›
+            {{ folderName() || eventName() }}</span
+          >
+        </button>
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="folderMode() === 'existing'"
+          [class]="choice(folderMode() === 'existing')"
+          (click)="folderMode.set('existing')"
+        >
+          <span class="font-semibold">{{
+            t('photoDrop.wizard.cloud.folderExisting')
+          }}</span>
+          <span class="text-xs text-muted-foreground">{{
+            t('photoDrop.wizard.cloud.folderExistingHint')
+          }}</span>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-end gap-2.5">
+        @if (folderMode() === 'existing') {
+          @if (folders.data(); as list) {
+            @if (list.length === 0) {
+              <p [class]="hint" class="m-0">
+                {{ t('photoDrop.wizard.cloud.folderNone') }}
+              </p>
+            } @else {
+              <div class="flex min-w-[220px] flex-1 flex-col gap-1.5">
+                <span [class]="label" aria-hidden="true">{{
+                  t('photoDrop.wizard.cloud.folderPick')
+                }}</span>
+                <z-select
+                  zPlaceholder="—"
+                  [zValue]="folderId()"
+                  [zLabel]="t('photoDrop.wizard.cloud.folderPick')"
+                  (zSelectionChange)="pickFolder($event)"
+                >
+                  @for (folder of list; track folder.id) {
+                    <z-select-item [zValue]="folder.id">{{
+                      folder.name
+                    }}</z-select-item>
+                  }
+                </z-select>
+              </div>
+            }
+          }
+        } @else {
+          <label class="flex min-w-[220px] flex-1 flex-col gap-1.5">
+            <span [class]="label">{{
+              t('photoDrop.wizard.cloud.folderPick')
+            }}</span>
+            <input
+              z-input
+              maxlength="80"
+              [value]="folderName()"
+              (input)="folderName.set(value($event))"
+            />
+          </label>
+        }
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [zDisabled]="busy()"
+          (click)="saveFolder()"
+        >
+          {{ t('photoDrop.wizard.cloud.folderSave') }}
+        </button>
+      </div>
+      @if (folderSaved(); as folder) {
+        <p class="m-0 text-sm text-success">
+          ✓ {{ t('photoDrop.wizard.cloud.folderSaved', { name: folder.name }) }}
+        </p>
+      }
+      @if (quotaText(); as q) {
+        <p [class]="hint" class="m-0">{{ q }}</p>
+      }
+    </fieldset>
+
+    <section
+      class="flex flex-col gap-3 rounded-xl border border-border bg-soft p-4"
+      aria-labelledby="pd-test-title"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <h3 id="pd-test-title" class="m-0 text-base font-semibold">
+            {{ t('photoDrop.wizard.cloud.test') }}
+          </h3>
+          <p
+            class="m-0 max-w-xl text-[13px] leading-normal text-muted-foreground"
+          >
+            {{
+              folderSaved()
+                ? t('photoDrop.wizard.cloud.testLead')
+                : t('photoDrop.wizard.cloud.testNeedsFolder')
+            }}
+          </p>
+        </div>
+        <button
+          z-button
+          type="button"
+          [zDisabled]="!canTest()"
+          (click)="test()"
+        >
+          {{
+            runner.running()
+              ? t('photoDrop.wizard.cloud.testRunning')
+              : runner.result()
+                ? t('photoDrop.wizard.cloud.testAgain')
+                : t('photoDrop.wizard.cloud.testRun')
+          }}
+        </button>
+      </div>
+      @if (runner.steps().length > 0) {
+        <app-test-steps
+          [steps]="runner.steps()"
+          [label]="t('photoDrop.wizard.cloud.test')"
+        />
+      }
+      <div aria-live="polite">
+        @if (tested(); as r) {
+          <div
+            class="flex flex-col gap-1 rounded-[10px] border p-3 text-sm"
+            [class]="
+              r.ok
+                ? 'border-success/40 bg-success/10'
+                : 'border-destructive/40 bg-destructive/10'
+            "
+          >
+            <strong>{{
+              r.ok
+                ? t('photoDrop.wizard.cloud.testOk')
+                : t('photoDrop.wizard.cloud.testFail')
+            }}</strong>
+            <span class="text-muted-foreground">{{
+              r.ok
+                ? t('photoDrop.wizard.cloud.testOkText')
+                : t('photoDrop.wizard.cloud.testFailText')
+            }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <!-- Not connected yet: the list of clouds -->
+    @if (providers.data(); as list) {
+      @if (list.length === 0) {
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('photoDrop.wizard.cloud.noProviders') }}
+        </p>
+      }
+      <ul
+        class="m-0 flex list-none flex-col gap-2.5 p-0"
+        [attr.aria-label]="t('photoDrop.wizard.cloud.listLabel')"
+      >
+        @for (p of list; track p.key) {
+          <li
+            class="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] border-border bg-background p-3"
+          >
+            <span
+              aria-hidden="true"
+              class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-accent font-bold text-brand"
+              >{{ t('photoDrop.providerMono.' + p.key) }}</span
+            >
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="font-semibold">{{ providerName(p.key) }}</span>
+              <span class="text-[13px] text-muted-foreground">{{
+                t('photoDrop.wizard.cloud.notConnected', {
+                  hint: t('photoDrop.providerFree.' + p.key),
+                })
+              }}</span>
+            </span>
+            <button
+              z-button
+              type="button"
+              [zDisabled]="busy() || !p.enabled"
+              (click)="connect(p.key)"
+            >
+              {{ t('photoDrop.wizard.cloud.connect') }}
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('photoDrop.wizard.cloud.moreProviders') }}
+      </p>
+    } @else if (providers.isPending()) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('photoDrop.list.loading') }}
+      </p>
+    }
+    <div
+      class="flex flex-col gap-1 rounded-xl border border-border bg-soft p-4 text-[13px] leading-normal"
+    >
+      <strong class="text-sm">{{
+        t('photoDrop.wizard.cloud.privacyTitle')
+      }}</strong>
+      <span class="text-muted-foreground">{{
+        t('photoDrop.wizard.cloud.privacy')
+      }}</span>
+    </div>
+  }
+</ng-container>

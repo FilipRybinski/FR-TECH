@@ -1,0 +1,359 @@
+<ng-container *transloco="let t">
+  <app-admin-page-header
+    title="admin.users.title"
+    lead="admin.users.subtitle"
+    crumb="admin.users.title"
+  >
+    <button
+      z-button
+      zType="outline"
+      type="button"
+      [zLoading]="exporting()"
+      (click)="exportCsv()"
+    >
+      <ng-icon name="lucideDownload" size="16" aria-hidden="true" />
+      {{ t('admin.users.export') }}
+    </button>
+  </app-admin-page-header>
+
+  @if (counts.data()?.pending; as pending) {
+    @if (status() !== 'pending') {
+      <section
+        role="status"
+        class="flex flex-wrap items-center gap-3 rounded-[14px] border border-warning/40 bg-warning/10 p-4"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="m-0 font-semibold">
+            {{ t('admin.users.pendingBanner', { count: pending }) }}
+          </p>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ t('admin.users.pendingText') }}
+          </p>
+        </div>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          (click)="setStatus('pending')"
+        >
+          {{ t('admin.users.show') }}
+        </button>
+        <button
+          z-button
+          type="button"
+          [disabled]="busy()"
+          (click)="confirmAllPending()"
+        >
+          {{ t('admin.actions.confirmAll') }}
+        </button>
+      </section>
+    }
+  }
+
+  <section [class]="card">
+    <div
+      role="tablist"
+      class="flex flex-wrap gap-1"
+      [attr.aria-label]="t('admin.users.title')"
+    >
+      @for (tab of tabs; track tab) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="status() === tab"
+          [class]="tabClass(status() === tab)"
+          (click)="setStatus(tab)"
+        >
+          {{ t('admin.users.tabs.' + (tab ?? 'all')) }}
+          @if (count(tab); as n) {
+            <span
+              class="rounded-full bg-muted px-2 text-xs text-muted-foreground"
+              >{{ n }}</span
+            >
+          }
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <input
+        z-input
+        type="search"
+        class="min-w-0 flex-1 sm:max-w-sm"
+        [value]="searchText()"
+        [placeholder]="t('admin.users.search')"
+        [attr.aria-label]="t('admin.users.search')"
+        (input)="onSearch(value($event))"
+      />
+      <z-select
+        class="w-full sm:w-48"
+        [zValue]="role() ?? 'all'"
+        [zLabel]="t('admin.users.role')"
+        (zSelectionChange)="setRole($event)"
+      >
+        <z-select-item zValue="all">{{
+          t('admin.users.allRoles')
+        }}</z-select-item>
+        @for (r of roles; track r) {
+          <z-select-item [zValue]="r">{{
+            t('admin.roles.' + r)
+          }}</z-select-item>
+        }
+      </z-select>
+    </div>
+
+    @if (selected().length > 0) {
+      <div
+        class="flex flex-wrap items-center gap-2 rounded-xl bg-soft p-2.5"
+        role="region"
+        [attr.aria-label]="
+          t('admin.users.selected', { count: selected().length })
+        "
+      >
+        <span class="px-1.5 text-sm font-medium">{{
+          t('admin.users.selected', { count: selected().length })
+        }}</span>
+        @if (status() === 'deleted') {
+          <button
+            z-button
+            zSize="sm"
+            type="button"
+            [disabled]="busy()"
+            (click)="bulk('restore')"
+          >
+            {{ t('admin.actions.restoreShort') }}
+          </button>
+        } @else {
+          <button
+            z-button
+            zSize="sm"
+            zType="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="bulk('confirm-email')"
+          >
+            {{ t('admin.actions.confirmMany') }}
+          </button>
+          <button
+            z-button
+            zSize="sm"
+            zType="outline"
+            type="button"
+            (click)="message(selected())"
+          >
+            {{ t('admin.actions.message') }}
+          </button>
+          @if (status() === 'blocked') {
+            <button
+              z-button
+              zSize="sm"
+              zType="outline"
+              type="button"
+              [disabled]="busy()"
+              (click)="bulk('unblock')"
+            >
+              {{ t('admin.actions.unblockShort') }}
+            </button>
+          } @else {
+            <button
+              z-button
+              zSize="sm"
+              zType="outline"
+              type="button"
+              [disabled]="busy()"
+              (click)="bulk('block')"
+            >
+              {{ t('admin.actions.blockShort') }}
+            </button>
+          }
+          <button
+            z-button
+            zSize="sm"
+            zType="destructive"
+            type="button"
+            [disabled]="busy()"
+            (click)="bulk('delete')"
+          >
+            {{ t('admin.actions.deleteShort') }}
+          </button>
+        }
+        <button
+          z-button
+          zSize="sm"
+          zType="ghost"
+          type="button"
+          (click)="clear()"
+        >
+          {{ t('admin.users.clear') }}
+        </button>
+      </div>
+    }
+
+    @if (users.isPending()) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('admin.common.loading') }}
+      </p>
+    } @else if (users.isError()) {
+      <p class="m-0 text-sm text-destructive">
+        {{ t('admin.common.loadError') }}
+      </p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[820px] border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-border text-xs text-muted-foreground">
+              <th scope="col" class="w-10 py-2 text-start">
+                <app-check-box
+                  labelHidden
+                  [checked]="allSelected()"
+                  (checkedChange)="toggleAll()"
+                  >{{ t('admin.users.selectAll') }}</app-check-box
+                >
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.users.columns.user') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.users.columns.role') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.users.columns.status') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.users.columns.created') }}
+              </th>
+              <th scope="col" class="py-2 pe-3 text-start font-medium">
+                {{ t('admin.users.columns.seen') }}
+              </th>
+              <th scope="col" class="py-2 text-end font-medium">
+                {{ t('admin.users.columns.actions') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of items(); track u.id) {
+              <tr class="border-b border-border last:border-0">
+                <td class="py-3">
+                  <app-check-box
+                    labelHidden
+                    [checked]="selectedIds().has(u.id)"
+                    (checkedChange)="toggle(u.id)"
+                    >{{
+                      t('admin.users.select', {
+                        name: u.name + ' ' + u.surname,
+                      })
+                    }}</app-check-box
+                  >
+                </td>
+                <td class="py-3 pe-3">
+                  <a
+                    [routerLink]="[paths.users, u.id]"
+                    class="flex items-center gap-3 rounded-lg"
+                  >
+                    <span
+                      class="inline-flex size-9 flex-none items-center justify-center rounded-full bg-soft text-xs font-semibold"
+                      >{{ u.initials }}</span
+                    >
+                    <span class="flex min-w-0 flex-col">
+                      <span class="truncate font-medium hover:underline"
+                        >{{ u.name }} {{ u.surname }}</span
+                      >
+                      <span class="truncate text-xs text-muted-foreground">{{
+                        u.email
+                      }}</span>
+                    </span>
+                  </a>
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{ t('admin.roles.' + u.role) }}
+                </td>
+                <td class="py-3 pe-3">
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                    [class]="statusClass(u.status)"
+                  >
+                    {{ t('admin.status.' + u.status) }}
+                  </span>
+                  @if (u.purgeAt) {
+                    <span class="mt-1 block text-xs text-muted-foreground">
+                      {{
+                        t('admin.users.purgeAt', {
+                          date: (u.purgeAt | date: t('admin.common.date')),
+                        })
+                      }}
+                    </span>
+                  }
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{ u.createdAt | date: t('admin.common.date') }}
+                </td>
+                <td class="py-3 pe-3 whitespace-nowrap">
+                  {{
+                    u.lastSeenAt
+                      ? (u.lastSeenAt | date: t('admin.common.dateTime'))
+                      : t('admin.common.never')
+                  }}
+                </td>
+                <td class="py-3 text-end whitespace-nowrap">
+                  @if (u.status === 'pending') {
+                    <button
+                      z-button
+                      zType="outline"
+                      zSize="sm"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="confirmOne(u)"
+                    >
+                      {{ t('admin.actions.confirm') }}
+                    </button>
+                  }
+                  @if (u.status === 'deleted') {
+                    <button
+                      z-button
+                      zType="outline"
+                      zSize="sm"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="restoreOne(u)"
+                    >
+                      {{ t('admin.actions.restoreShort') }}
+                    </button>
+                  }
+                  <a
+                    z-button
+                    zType="ghost"
+                    zSize="sm"
+                    [routerLink]="[paths.users, u.id]"
+                    >{{ t('admin.users.details') }}</a
+                  >
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="py-6 text-center text-muted-foreground">
+                  {{ t('admin.users.empty') }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-muted-foreground">{{
+          t('admin.users.shown', { shown: items().length, total: total() })
+        }}</span>
+        @if (users.hasNextPage()) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zLoading]="users.isFetchingNextPage()"
+            (click)="users.fetchNextPage()"
+          >
+            {{ t('admin.common.loadMore') }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+</ng-container>

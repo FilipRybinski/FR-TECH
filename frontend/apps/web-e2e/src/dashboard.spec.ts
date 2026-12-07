@@ -1,9 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import { mockIdentity } from './support/identity-mock';
+import { mockPhotoDrop } from './support/photo-drop-mock';
 
 test.beforeEach(async ({ page }) => {
   await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page);
 });
 
 /** Signs out from the visible user panel; returns to the landing page. */
@@ -18,16 +20,15 @@ test(
   async ({ page }) => {
     await page.goto('/app');
     await expect(page).toHaveURL(/\/app\/dashboard$/);
-    await page.getByRole('link', { name: 'Kalendarz' }).click();
-    await expect(page).toHaveURL(/\/app\/calendar$/);
+    await page.getByRole('link', { name: 'Zbiórka zdjęć' }).click();
+    await expect(page).toHaveURL(/\/app\/photo-drop$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Kalendarz',
+      'Zbiórka zdjęć',
     );
-    await expect(page).toHaveTitle('Kalendarz | FR-TECH');
-    await expect(page.getByRole('link', { name: 'Kalendarz' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(page).toHaveTitle('Zbiórka zdjęć | FR-TECH');
+    await expect(
+      page.getByRole('link', { name: 'Zbiórka zdjęć' }),
+    ).toHaveAttribute('aria-current', 'page');
   },
 );
 
@@ -47,12 +48,14 @@ test(
   async ({ page }) => {
     await page.goto('/app/dashboard');
     await page.getByRole('button', { name: 'Otwórz menu' }).click();
-    const files = page.getByRole('link', { name: 'Pliki' });
-    await expect(files).toBeVisible();
-    await files.click();
-    await expect(page).toHaveURL(/\/app\/files$/);
-    await expect(files).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pliki');
+    const photos = page.getByRole('link', { name: 'Zbiórka zdjęć' });
+    await expect(photos).toBeVisible();
+    await photos.click();
+    await expect(page).toHaveURL(/\/app\/photo-drop$/);
+    await expect(photos).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Zbiórka zdjęć',
+    );
   },
 );
 

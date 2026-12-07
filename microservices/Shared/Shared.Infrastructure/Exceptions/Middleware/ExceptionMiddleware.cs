@@ -30,7 +30,10 @@ internal sealed class ExceptionMiddleware(MessageCatalog messages, ILogger<Excep
         {
             statusCode = custom.StatusCode;
             // Translated into the request language; the English message is the fallback.
-            error = new ErrorResponse(custom.Code, messages.Find(custom.MessageKey, custom.MessageArgs) ?? custom.Message);
+            error = new ErrorResponse(custom.Code, messages.Find(custom.MessageKey, custom.MessageArgs) ?? custom.Message)
+            {
+                Details = custom.Details?.ToDictionary(),
+            };
             if (custom.RetryAfter is { } retryAfter)
             {
                 context.Response.Headers[HeaderNames.RetryAfter] = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();

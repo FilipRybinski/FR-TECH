@@ -1,13 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { injectDispatch } from '@ngrx/signals/events';
-import { PreferencesSync } from '@myapp/auth/data-access';
+import { ActivatedRoute } from '@angular/router';
+import { AuthApi, AuthStore, PreferencesSync } from '@myapp/auth/data-access';
 import {
   preferencesEvents,
   PreferencesStore,
   SnackbarStore,
 } from '@myapp/shared/state';
 import type { Language, ThemePreference } from '@myapp/shared/util-models';
+import { ZardButtonComponent } from '@zard/components/button';
 
 import type { DashboardKey } from '../dashboard-keys';
 
@@ -70,11 +72,27 @@ const LANGUAGES: readonly LanguageOption[] = [
  */
 @Component({
   selector: 'app-preferences-page',
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, ZardButtonComponent],
   templateUrl: './preferences-page.html',
   host: { class: 'mx-auto flex w-full max-w-[880px] flex-col gap-5' },
 })
 export class PreferencesPage {
+  protected readonly googleAvailable = signal(false);
+  protected readonly googleResult =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('google');
+  /** Already connected (also right after signing up with Google): no "Connect" button. */
+  private readonly auth = inject(AuthStore);
+  protected readonly googleLinked = computed(
+    () => this.auth.user()?.googleLinked === true,
+  );
+
+  constructor() {
+    void inject(AuthApi)
+      .googleAvailable()
+      .then((available) => {
+        this.googleAvailable.set(available);
+      });
+  }
   protected readonly preferences = inject(PreferencesStore);
   private readonly dispatch = injectDispatch(preferencesEvents);
   private readonly sync = inject(PreferencesSync);

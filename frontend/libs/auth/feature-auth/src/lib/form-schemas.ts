@@ -6,13 +6,30 @@ import type { AuthKey } from './auth-keys';
 /** A validation message is a translation key; this keeps it typed. */
 const message = (key: AuthKey): string => key;
 
-/** Required, then a valid e-mail (one message at a time). */
+/** Required, at most 254 characters (backend limit), then a valid e-mail (one message at a time). */
 const emailField = z.pipe(
   z
     .string()
-    .check(z.trim(), z.minLength(1, message('auth.errors.emailRequired'))),
+    .check(
+      z.trim(),
+      z.minLength(1, message('auth.errors.emailRequired')),
+      z.maxLength(SIGN_UP_RULES.emailMax, message('auth.errors.emailTooLong')),
+    ),
   z.email(message('auth.errors.emailInvalid')),
 );
+
+/** A password the user sets: 8–128 characters and a digit (backend `AccountRules.NewPassword`). */
+const newPasswordField = z
+  .string()
+  .check(
+    z.minLength(1, message('auth.errors.passwordRequired')),
+    z.minLength(SIGN_UP_RULES.passwordMin, message('auth.errors.passwordWeak')),
+    z.maxLength(
+      SIGN_UP_RULES.passwordMax,
+      message('auth.errors.passwordTooLong'),
+    ),
+    z.regex(/\d/, message('auth.errors.passwordWeak')),
+  );
 
 /** Name and surname: required (not only spaces), at most 50 characters. */
 const nameField = (required: AuthKey) =>
@@ -42,16 +59,7 @@ export const registerSchema = z.object({
   name: nameField('auth.errors.nameRequired'),
   surname: nameField('auth.errors.surnameRequired'),
   email: emailField,
-  password: z
-    .string()
-    .check(
-      z.minLength(1, message('auth.errors.passwordRequired')),
-      z.minLength(
-        SIGN_UP_RULES.passwordMin,
-        message('auth.errors.passwordWeak'),
-      ),
-      z.regex(/\d/, message('auth.errors.passwordWeak')),
-    ),
+  password: newPasswordField,
   confirmPassword: z
     .string()
     .check(z.minLength(1, message('auth.errors.confirmRequired'))),
@@ -70,16 +78,7 @@ export type EmailModel = z.input<typeof emailSchema>;
  * checklist uses PASSWORD_RULES; matching is a cross-field rule of the form.
  */
 export const resetPasswordSchema = z.object({
-  password: z
-    .string()
-    .check(
-      z.minLength(1, message('auth.errors.passwordRequired')),
-      z.minLength(
-        SIGN_UP_RULES.passwordMin,
-        message('auth.errors.passwordWeak'),
-      ),
-      z.regex(/\d/, message('auth.errors.passwordWeak')),
-    ),
+  password: newPasswordField,
   confirmPassword: z
     .string()
     .check(z.minLength(1, message('auth.errors.confirmRequired'))),

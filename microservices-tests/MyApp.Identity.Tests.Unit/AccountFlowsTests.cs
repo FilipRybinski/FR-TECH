@@ -7,6 +7,7 @@ using Identity.Application.Messages;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Services;
 using Identity.Core.Configuration;
+using Identity.Core.Entities;
 using Identity.Core.Exceptions;
 using Mailer.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,8 +32,10 @@ public class AccountFlowsTests
 
     private ConfirmEmailHandler ConfirmHandler => new(_tokens, _users, _unitOfWork, _time);
 
+    private readonly FakeRefreshTokenRepository _refreshTokens = new();
+
     private ResetPasswordHandler ResetHandler =>
-        new(_tokens, _users, new FakePasswordManager(), _unitOfWork, _time, NullLogger<ResetPasswordHandler>.Instance);
+        new(_tokens, _users, _refreshTokens, new FakePasswordManager(), _unitOfWork, _time, NullLogger<ResetPasswordHandler>.Instance);
 
     // --- background sending (SendAccountEmail consumer) ---
 
@@ -189,6 +192,22 @@ public class AccountFlowsTests
     }
 
     [Fact]
+    public async Task Reset_password_signs_the_user_out_everywhere()
+    {
+        var user = _users.AddUser();
+        var other = _users.AddUser("other@example.com");
+        var now = _time.GetUtcNow().UtcDateTime;
+        await _refreshTokens.AddAsync(new RefreshToken(user.Id, Guid.NewGuid(), new string('a', 64), true, now, now.AddDays(1), now.AddDays(90)), default);
+        await _refreshTokens.AddAsync(new RefreshToken(other.Id, Guid.NewGuid(), new string('b', 64), true, now, now.AddDays(1), now.AddDays(90)), default);
+        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+
+        await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
+
+        Assert.True(_refreshTokens.Tokens[0].IsRevoked);
+        Assert.False(_refreshTokens.Tokens[1].IsRevoked);
+    }
+
+    [Fact]
     public async Task Reset_password_is_rolled_back_when_the_token_was_used_in_the_meantime()
     {
         var user = _users.AddUser();
@@ -217,11 +236,11 @@ public class AccountFlowsTests
     public async Task Sign_in_with_an_unconfirmed_email_is_refused_without_a_session()
     {
         _users.AddUser(confirmed: false);
-        var cookies = new FakeHttpContextTokenService();
+        var kit = new SessionKit(_users, _time);
 
         await Assert.ThrowsAsync<EmailNotConfirmedException>(() =>
-            new SignInHandler(new FakeAuthenticator(), cookies, new FakePasswordManager(), _users)
-                .HandleAsync(new SignIn("anna@example.com", "password"), default));
-        Assert.Null(cookies.Cookie);
+            kit.SignIn.HandleAsync(new SignIn("anna@example.com", "password"), default));
+        Assert.Null(kit.Cookies.Cookie);
+        Assert.Null(kit.Cookies.RefreshToken);
     }
 }

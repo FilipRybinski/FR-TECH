@@ -28,8 +28,30 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<IdentityDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
-            ? new IdentityDto(user.Id, user.Email, user.Name, user.Surname, new PreferencesDto("dark", "pl", true))
+            ? new IdentityDto(user.Id, user.Email, user.Name, user.Surname, new PreferencesDto("dark", "pl", true), "User", [], user.GoogleSubject is not null)
             : null);
+
+    public Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.SingleOrDefault(u => u.Id == id && !u.IsDeleted));
+
+    public Dictionary<Guid, DateTime> LastSignIn { get; } = [];
+    public Dictionary<Guid, DateTime> LastSeen { get; } = [];
+
+    public Task SetLastSignInAsync(Guid id, DateTime now, CancellationToken cancellationToken)
+    {
+        LastSignIn[id] = now;
+        return Task.CompletedTask;
+    }
+
+    public Task TouchLastSeenAsync(Guid id, DateTime now, TimeSpan resolution, CancellationToken cancellationToken)
+    {
+        if (!LastSeen.TryGetValue(id, out var seen) || seen < now - resolution) LastSeen[id] = now;
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<InternalUserDto>>(Users.Where(u => ids.Contains(u.Id) && !u.IsDeleted)
+            .Select(u => new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, true, "pl")).ToList());
 
     public Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Email == email));
@@ -166,22 +188,57 @@ internal sealed class FakePasswordManager : IPasswordManager
 {
     public string Secure(string password) => $"hashed:{password}";
 
+    public const string WrongPassword = "wrong-password";
+
     public PasswordVerification Verify(string password, string? securedPassword) =>
-        securedPassword is not null ? PasswordVerification.Success : PasswordVerification.Failed;
+        securedPassword is not null && password != WrongPassword ? PasswordVerification.Success : PasswordVerification.Failed;
 }
 
 internal sealed class FakeAuthenticator : IAuthenticator
 {
-    public JwtDto CreateToken(Guid id, string role) => new() { AccessToken = "jwt" };
+    public List<(Guid Id, string Role, Guid Stamp)> Issued { get; } = [];
+
+    public JwtDto CreateToken(Guid id, string role, Guid accessStamp, IEnumerable<string> deniedModules)
+    {
+        Issued.Add((id, role, accessStamp));
+        return new JwtDto { AccessToken = $"jwt:{accessStamp}" };
+    }
 }
 
 internal sealed class FakeHttpContextTokenService : IHttpContextTokenService
 {
     public JwtDto? Cookie { get; private set; }
     public Guid? SignedInUserId { get; set; }
+    public string? SessionStamp { get; set; }
     public Task<Guid?> AuthenticateAsync() => Task.FromResult(SignedInUserId);
+
+    public Task<SessionToken?> ReadSessionAsync() =>
+        Task.FromResult(SignedInUserId is { } id ? new SessionToken(id, SessionStamp) : null);
     public void Set(JwtDto jwt) => Cookie = jwt;
-    public void Remove() => Cookie = null;
+
+    /// <summary>The refresh cookie the browser holds (set by the server or by the test).</summary>
+    public string? RefreshToken { get; set; }
+
+    /// <summary>End of the persistent refresh cookie; null = a browser-session cookie.</summary>
+    public DateTime? RefreshExpiresAt { get; private set; }
+
+    public int RefreshSets { get; private set; }
+
+    public string? ReadRefreshToken() => RefreshToken;
+
+    public void SetRefreshToken(string token, DateTime? expiresAt)
+    {
+        RefreshToken = token;
+        RefreshExpiresAt = expiresAt;
+        RefreshSets++;
+    }
+
+    public void Remove()
+    {
+        Cookie = null;
+        RefreshToken = null;
+        RefreshExpiresAt = null;
+    }
 }
 
 internal sealed class FakePreferencesRepository : IUserPreferencesRepository

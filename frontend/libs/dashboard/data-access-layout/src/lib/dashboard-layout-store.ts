@@ -1,0 +1,414 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { computed, DestroyRef, inject } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
+import { AuthStore } from '@myapp/auth/data-access';
+import {
+  deriveMobile,
+  DESKTOP_COLUMNS,
+  findSpot,
+  type GridTile,
+  MOBILE_COLUMNS,
+} from '@myapp/dashboard/util-grid';
+import { functionalStorageAllowed, SnackbarStore } from '@myapp/shared/state';
+import { apiErrorCode } from '@myapp/shared/util-config';
+import type { CommonKey } from '@myapp/shared/util-i18n';
+import type { TileModuleKey } from '@myapp/shared/util-models';
+
+import { injectAvailableModules } from './app-modules';
+import { DashboardLayoutApi } from './dashboard-layout-api';
+import type { DashboardLayout } from './schemas';
+
+/** Wait after the last change before saving (a drag is one change). */
+export const SAVE_DEBOUNCE_MS = 600;
+const CACHE_PREFIX = 'fr-dashboard:';
+
+/** Snackbar after a change (SPEC § 4.10, variant Sukces). */
+export type LayoutChange =
+  'pinned' | 'unpinned' | 'added' | 'moved' | 'resized';
+
+const CHANGE_TITLES: Readonly<Record<LayoutChange, CommonKey>> = {
+  pinned: 'dashboardLayout.pinned',
+  unpinned: 'dashboardLayout.unpinned',
+  added: 'dashboardLayout.added',
+  moved: 'dashboardLayout.moved',
+  resized: 'dashboardLayout.resized',
+};
+
+interface LayoutState {
+  /** Saved layout, also with modules the user cannot open now (they come back on the same place). */
+  desktop: readonly GridTile[];
+  /** null: the phone layout is derived from the desktop one. */
+  mobile: readonly GridTile[] | null;
+  version: number;
+  /** Whose layout this is (null: nobody loaded yet). */
+  owner: string | null;
+  loaded: boolean;
+  /** Changed locally, not saved yet (offline or waiting for the debounce). */
+  dirty: boolean;
+}
+
+const initialState: LayoutState = {
+  desktop: [],
+  mobile: null,
+  version: 0,
+  owner: null,
+  loaded: false,
+  dirty: false,
+};
+
+interface CachedLayout {
+  desktop: readonly GridTile[];
+  mobile: readonly GridTile[] | null;
+  version: number;
+}
+
+function isTileArray(value: unknown): value is GridTile[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (tile: unknown) =>
+        typeof tile === 'object' &&
+        tile !== null &&
+        'module' in tile &&
+        typeof tile.module === 'string' &&
+        'x' in tile &&
+        typeof tile.x === 'number' &&
+        'y' in tile &&
+        typeof tile.y === 'number' &&
+        'w' in tile &&
+        typeof tile.w === 'number' &&
+        'h' in tile &&
+        typeof tile.h === 'number',
+    )
+  );
+}
+
+function readCache(owner: string): CachedLayout | null {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + owner);
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (
+      typeof value === 'object' &&
+      value !== null &&
+      'desktop' in value &&
+      isTileArray(value.desktop) &&
+      'mobile' in value &&
+      (value.mobile === null || isTileArray(value.mobile)) &&
+      'version' in value &&
+      typeof value.version === 'number'
+    ) {
+      return {
+        desktop: value.desktop,
+        mobile: value.mobile,
+        version: value.version,
+      };
+    }
+  } catch {
+    // Storage unavailable or broken: start from the server.
+  }
+  return null;
+}
+
+/** A speed-up only: kept with functional cookie consent (cookie banner). */
+function writeCache(owner: string, layout: CachedLayout): void {
+  if (!functionalStorageAllowed()) return;
+  try {
+    localStorage.setItem(CACHE_PREFIX + owner, JSON.stringify(layout));
+  } catch {
+    // Private mode, full storage: the server copy is enough.
+  }
+}
+
+/** The part of a server layout the store keeps. */
+function fromServer(layout: DashboardLayout): CachedLayout {
+  return {
+    desktop: layout.desktop,
+    mobile: layout.mobile,
+    version: layout.version,
+  };
+}
+
+/**
+ * The dashboard layout of the signed-in account (PULPIT-ZBIORKA-ZDJEC § 2.4):
+ * one state for the dashboard and the pins in the sidebar. Changes apply at
+ * once (optimistic), are kept in localStorage (`fr-dashboard:{userId}`, also
+ * offline) and saved with `PUT /Identity/Dashboard` 600 ms after the last one.
+ * 409: another device saved first, its layout wins. Other failure: the last
+ * saved layout comes back.
+ */
+export const DashboardLayoutStore = signalStore(
+  { providedIn: 'root' },
+  withState(initialState),
+  withProps(() => {
+    /** Last layout the server confirmed (restored after a failed save). */
+    const saved: { value: CachedLayout | null } = { value: null };
+    const timer: { value: ReturnType<typeof setTimeout> | undefined } = {
+      value: undefined,
+    };
+    return {
+      _api: inject(DashboardLayoutApi),
+      _auth: inject(AuthStore),
+      _snackbar: inject(SnackbarStore),
+      _transloco: inject(TranslocoService),
+      _available: injectAvailableModules(),
+      _saved: saved,
+      _timer: timer,
+    };
+  }),
+  withComputed(({ desktop, mobile, _available }) => {
+    const visible = (tiles: readonly GridTile[]) => {
+      const keys = new Set<string>(_available().map((module) => module.key));
+      return tiles.filter((tile) => keys.has(tile.module));
+    };
+    const mobileLayout = computed(() => mobile() ?? deriveMobile(desktop()));
+    return {
+      /** Tiles to draw on a computer: modules without access are hidden, not removed. */
+      desktopTiles: computed(() => visible(desktop())),
+      mobileTiles: computed(() => visible(mobileLayout())),
+      pinnedKeys: computed(
+        () => new Set<string>(desktop().map((tile) => tile.module)),
+      ),
+    };
+  }),
+  withMethods((store) => {
+    const owner = () => store._auth.user()?.id ?? null;
+    const translate = (key: CommonKey) => store._transloco.translate(key);
+
+    const persist = () => {
+      const id = store.owner();
+      if (id) {
+        writeCache(id, {
+          desktop: store.desktop(),
+          mobile: store.mobile(),
+          version: store.version(),
+        });
+      }
+    };
+
+    const apply = (layout: CachedLayout) => {
+      store._saved.value = layout;
+      patchState(store, {
+        desktop: layout.desktop,
+        mobile: layout.mobile,
+        version: layout.version,
+        dirty: false,
+      });
+      persist();
+    };
+
+    const save = async (): Promise<void> => {
+      if (!store.dirty() || !store.owner()) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return; // sent on `online`
+      const sent = { desktop: store.desktop(), mobile: store.mobile() };
+      try {
+        const result = await store._api.save(
+          store.version(),
+          sent.desktop,
+          sent.mobile,
+        );
+        if (
+          store.desktop() === sent.desktop &&
+          store.mobile() === sent.mobile
+        ) {
+          apply(fromServer(result));
+        } else {
+          // Changed again while saving: keep the new tiles, take the new version.
+          store._saved.value = fromServer(result);
+          patchState(store, { version: result.version });
+          schedule();
+        }
+      } catch (error) {
+        if (apiErrorCode(error) === 'DASHBOARD_CONFLICT') {
+          try {
+            apply(fromServer(await store._api.get()));
+          } catch {
+            // Keep the local layout; the next change tries again.
+          }
+          store._snackbar.warning(
+            translate('dashboardLayout.conflict'),
+            translate('dashboardLayout.conflictText'),
+          );
+          return;
+        }
+        if (error instanceof HttpErrorResponse && error.status === 0) {
+          return; // offline: stays dirty, sent on `online`
+        }
+        const previous = store._saved.value;
+        if (previous) apply(previous);
+        store._snackbar.error(
+          translate('dashboardLayout.saveFailed'),
+          translate('dashboardLayout.saveFailedText'),
+        );
+      }
+    };
+
+    function schedule(): void {
+      clearTimeout(store._timer.value);
+      store._timer.value = setTimeout(() => void save(), SAVE_DEBOUNCE_MS);
+    }
+
+    const change = (
+      desktop: readonly GridTile[],
+      mobile: readonly GridTile[] | null,
+      kind: LayoutChange | null,
+    ) => {
+      patchState(store, { desktop, mobile, dirty: true });
+      persist();
+      schedule();
+      if (kind) {
+        store._snackbar.success(
+          translate(CHANGE_TITLES[kind]),
+          translate('dashboardLayout.savedText'),
+        );
+      }
+    };
+
+    /** Adds a module at the first free place of both layouts. */
+    const addTile = (
+      key: TileModuleKey,
+      w: number,
+      h: number,
+      kind: LayoutChange,
+    ) => {
+      const desktop = [
+        ...store.desktop(),
+        { module: key, ...findSpot(store.desktop(), w, h, DESKTOP_COLUMNS) },
+      ];
+      const current = store.mobile();
+      const mobile = current
+        ? [
+            ...current,
+            {
+              module: key,
+              ...findSpot(
+                current,
+                Math.min(w, MOBILE_COLUMNS),
+                h,
+                MOBILE_COLUMNS,
+              ),
+            },
+          ]
+        : null;
+      change(desktop, mobile, kind);
+    };
+
+    /**
+     * Draws the cached layout at once, then takes the server one. Again
+     * after another user signs in. Never throws.
+     */
+    const load = async (): Promise<void> => {
+      const id = owner();
+      if (!id) return;
+      if (store.owner() !== id) {
+        const cached = readCache(id);
+        patchState(store, {
+          ...initialState,
+          owner: id,
+          ...(cached ?? {}),
+          loaded: cached !== null,
+        });
+        store._saved.value = cached;
+      }
+      if (store.dirty()) {
+        await save();
+        return;
+      }
+      try {
+        apply(fromServer(await store._api.get()));
+      } catch {
+        // Offline or the server failed: the cached layout stays.
+      }
+      patchState(store, { loaded: true });
+    };
+
+    const remove = (key: string): void => {
+      const mobile = store.mobile();
+      change(
+        store.desktop().filter((tile) => tile.module !== key),
+        mobile ? mobile.filter((tile) => tile.module !== key) : null,
+        'unpinned',
+      );
+    };
+
+    return {
+      load,
+
+      /** Loads once per signed-in user (the sidebar on every page). */
+      ensureLoaded(): Promise<void> {
+        const id = owner();
+        return id && store.owner() === id && store.loaded()
+          ? Promise.resolve()
+          : load();
+      },
+
+      isPinned(key: string): boolean {
+        return store.pinnedKeys().has(key);
+      },
+
+      /** Pin in the sidebar: 1×1 on the first free place, or remove. */
+      toggle(key: TileModuleKey): void {
+        if (store.pinnedKeys().has(key)) {
+          remove(key);
+        } else {
+          addTile(key, 1, 1, 'pinned');
+        }
+      },
+
+      /** "Dodaj kafelek": the chosen size on the first free place. */
+      add(key: TileModuleKey, w: number, h: number): void {
+        if (!store.pinnedKeys().has(key)) addTile(key, w, h, 'added');
+      },
+
+      remove,
+
+      /**
+       * New positions from the grid. Hidden tiles (no access now) keep their
+       * places. The first change on a phone saves the phone layout explicitly.
+       */
+      arrange(
+        tiles: readonly GridTile[],
+        onPhone: boolean,
+        kind: LayoutChange,
+      ): void {
+        const changed = new Map(tiles.map((tile) => [tile.module, tile]));
+        const merge = (all: readonly GridTile[]) =>
+          all.map((tile) => changed.get(tile.module) ?? tile);
+        if (onPhone) {
+          const base = store.mobile() ?? deriveMobile(store.desktop());
+          change(store.desktop(), merge(base), kind);
+        } else {
+          change(merge(store.desktop()), store.mobile(), kind);
+        }
+      },
+
+      /** Sends what waits (after `online`, before leaving). */
+      flush(): Promise<void> {
+        clearTimeout(store._timer.value);
+        return save();
+      },
+    };
+  }),
+  withHooks({
+    onInit(store) {
+      const online = () => void store.flush();
+      if (typeof window !== 'undefined') {
+        window.addEventListener('online', online);
+        inject(DestroyRef).onDestroy(() =>
+          window.removeEventListener('online', online),
+        );
+      }
+    },
+  }),
+);
+
+export type DashboardLayoutStore = InstanceType<typeof DashboardLayoutStore>;

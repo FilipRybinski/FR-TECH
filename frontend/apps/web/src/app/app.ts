@@ -2,17 +2,20 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PreferencesStore } from '@myapp/shared/state';
 import { SnackbarHost } from '@myapp/shared/ui';
+import { CookieBanner } from '@myapp/shared/ui-layout';
 import { ZardSonnerComponent } from '@zard/components/sonner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SnackbarHost, ZardSonnerComponent],
+  imports: [RouterOutlet, SnackbarHost, ZardSonnerComponent, CookieBanner],
   template: `
     <router-outlet />
     <!-- Results of backend requests (SPEC § 4.10). -->
     <app-snackbar-host />
     <!-- Local messages with an action (new version, form thanks). -->
     <z-sonner [theme]="preferences.resolvedTheme()" position="bottom-center" />
+    <!-- Cookie consent until the visitor decides (policy on /terms#cookies). -->
+    <app-cookie-banner />
   `,
 })
 export class App {

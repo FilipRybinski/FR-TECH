@@ -168,7 +168,7 @@ describe('AuthStore', () => {
 
     const done = store.logout();
     http
-      .expectOne('/Identity/Logout')
+      .expectOne({ method: 'POST', url: '/Identity/Logout' })
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await done;
     expect(store.user()).toBeNull();

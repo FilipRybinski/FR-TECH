@@ -4,7 +4,7 @@ import {
   type FeatureFlag,
   FeatureFlags,
 } from '@myapp/shared/data-access-feature-flags';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS, type ModuleKey } from '@myapp/shared/util-models';
 
 import { AuthStore } from './auth-store';
 
@@ -15,6 +15,8 @@ import { AuthStore } from './auth-store';
  *   guestGuard             guests only (landing page, login, register...)
  *   authGuard              signed-in users only (/app)
  *   featureGuard(flag)     only while the backend feature flag is on
+ *   adminGuard             administrators, while the `management` flag is on
+ *   moduleGuard(key, flag) a panel module: its flag is on and the module is not in `deniedModules`
  * All are canMatch: a refused route's code is not even downloaded.
  */
 
@@ -74,6 +76,39 @@ export function featureGuard(flag: FeatureFlag): CanMatchFn {
     const flags = inject(FeatureFlags);
     const router = inject(Router);
     return (await flags.load())[flag] ? true : router.parseUrl(APP_PATHS.home);
+  };
+}
+
+/**
+ * The admin panel (/app/admin/**): role Administrator and the `management`
+ * flag (HANDOFF 2026-12-06, decision D6). Others go to their dashboard; the
+ * backend refuses them anyway (policy Admin).
+ */
+export const adminGuard: CanMatchFn = async () => {
+  const store = inject(AuthStore);
+  const flags = inject(FeatureFlags);
+  const router = inject(Router);
+  await ensureKnown(store);
+  const allowed = store.isAdmin() && (await flags.load()).management;
+  return allowed ? true : router.parseUrl(AFTER_LOGIN_PATH);
+};
+
+/**
+ * A module of the panel (PULPIT-ZBIORKA-ZDJEC § 1): its feature flag is on and
+ * an administrator did not take it away from this user (`deniedModules`).
+ * Others go to their dashboard; the backend refuses them anyway (403).
+ */
+export function moduleGuard(key: ModuleKey, flag: FeatureFlag): CanMatchFn {
+  return async () => {
+    const store = inject(AuthStore);
+    const flags = inject(FeatureFlags);
+    const router = inject(Router);
+    await ensureKnown(store);
+    const allowed =
+      store.isAuthenticated() &&
+      !store.deniedModules().includes(key) &&
+      (await flags.load())[flag];
+    return allowed ? true : router.parseUrl(AFTER_LOGIN_PATH);
   };
 }
 

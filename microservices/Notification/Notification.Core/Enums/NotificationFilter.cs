@@ -9,6 +9,6 @@ public enum NotificationFilter
     /// <summary>"Aktualizacje": <see cref="NotificationType.Update"/>.</summary>
     Updates = 1,
 
-    /// <summary>"Wiadomości": <see cref="NotificationType.Admin"/> and <see cref="NotificationType.User"/>.</summary>
+    /// <summary>"Od administratora" (key kept as <c>messages</c>): <see cref="NotificationType.Admin"/>.</summary>
     Messages = 2
 }

@@ -2,7 +2,18 @@ import type { Page, Route } from '@playwright/test';
 import * as z from 'zod/mini';
 
 /** Body of POST /Identity/SignIn, validated like a real backend would. */
-const signInBodySchema = z.object({ email: z.string(), password: z.string() });
+const signInBodySchema = z.object({
+  email: z.string(),
+  password: z.string(),
+  rememberMe: z.optional(z.boolean()),
+});
+
+/** Body of PUT /Identity/Dashboard. */
+const dashboardBodySchema = z.object({
+  version: z.number(),
+  desktop: z.array(z.unknown()),
+  mobile: z.nullable(z.array(z.unknown())),
+});
 
 /** IdentityDto as returned by the backend. */
 export interface IdentityDto {
@@ -60,9 +71,8 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
       200,
       options.featureFlags ?? {
         dashboard: true,
-        finance: true,
         management: true,
-        marketplace: true,
+        photoDrop: true,
       },
     ),
   );
@@ -70,8 +80,43 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await page.route('**/Identity/IsAuthorized', (route) =>
     json(route, 200, signedIn ? TEST_USER : null),
   );
+
+  // Dashboard layout (B-D1): starts empty; PUT bumps the version.
+  let layout: {
+    version: number;
+    desktop: unknown[];
+    mobile: unknown[] | null;
+  } = {
+    version: 0,
+    desktop: [],
+    mobile: null,
+  };
+  await page.route('**/Identity/Dashboard', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = dashboardBodySchema.parse(route.request().postDataJSON());
+      layout = {
+        version: layout.version + 1,
+        desktop: body.desktop,
+        mobile: body.mobile,
+      };
+    }
+    return json(route, 200, { ...layout, updatedAt: null });
+  });
   await page.route('**/Identity/SignIn', (route) => {
     const body = signInBodySchema.parse(route.request().postDataJSON());
+    if (body.email === LOCKED_EMAIL) {
+      // 5 failed attempts: locked for 5 minutes (D-S3).
+      return route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        headers: { 'Retry-After': '300' },
+        body: JSON.stringify({
+          code: 'TOO_MANY_ATTEMPTS',
+          reason: 'Zbyt wiele nieudanych prób logowania.',
+          retryAfterSeconds: 300,
+        }),
+      });
+    }
     if (body.email === UNCONFIRMED_EMAIL) {
       return json(route, 403, {
         code: 'EmailNotConfirmed',
@@ -99,7 +144,18 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     const response = options.signUp ?? { status: 200, body: TEST_USER };
     return json(route, response.status, response.body);
   });
+  // Refresh token: valid while signed in, otherwise SESSION_EXPIRED.
+  await page.route('**/Identity/Refresh', (route) =>
+    signedIn
+      ? json(route, 200, TEST_USER)
+      : json(route, 401, {
+          code: 'SESSION_EXPIRED',
+          reason: 'Sesja wygasła.',
+        }),
+  );
   await page.route('**/Identity/Logout', (route) => {
+    if (route.request().method() !== 'POST')
+      return route.fulfill({ status: 405 });
     signedIn = false;
     return json(route, 200, true);
   });
@@ -135,6 +191,9 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
 /** E-mail of an account that has not been confirmed yet (SignIn → 403). */
 export const UNCONFIRMED_EMAIL = 'nowa@example.pl';
 
+/** E-mail locked after too many failed sign-ins (SignIn → 429 TOO_MANY_ATTEMPTS). */
+export const LOCKED_EMAIL = 'zablokowana@example.pl';
+
 const tokenBodySchema = z.object({ token: z.string() });
 const signUpBodySchema = z.object({
   email: z.string(),
@@ -165,18 +224,21 @@ export const PUBLIC_NOTIFICATION = {
 
 export const USER_NOTIFICATION = {
   id: 'n-2',
-  type: 'user',
+  type: 'admin',
   audience: 'user',
-  label: 'Wiadomość',
-  title: 'Anna K. wysłała Ci wiadomość',
-  text: 'Cześć!',
+  label: 'Administrator',
+  title: 'Przerwa techniczna w sobotę',
+  text: 'Od 22:00 do 23:00.',
   createdAt: '2026-12-05T09:00:00Z',
   read: false,
-  sender: { id: 'u-2', name: 'Anna K.', initials: 'AK' },
 };
 
-/** Fakes the Notification API: public list for guests, one message for users. */
+/** Fakes the Notification API: public list for guests, one admin message for users. */
 async function mockNotifications(page: Page, signedIn: () => boolean) {
+  // No hub in the tests: the live bell retries in the background, HTTP works.
+  await page.route('**/Notification/hub/**', (route) =>
+    route.fulfill({ status: 404, body: '' }),
+  );
   let items = [PUBLIC_NOTIFICATION, USER_NOTIFICATION];
   await page.route('**/Notification/public', (route) =>
     json(route, 200, [PUBLIC_NOTIFICATION]),

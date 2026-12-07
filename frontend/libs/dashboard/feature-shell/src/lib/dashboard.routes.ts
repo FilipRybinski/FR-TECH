@@ -1,23 +1,26 @@
-import type { CanMatchFn, ResolveFn, Route } from '@angular/router';
-import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
+import { inject } from '@angular/core';
+import { type CanMatchFn, type Route, Router } from '@angular/router';
+import { adminGuard, AuthStore, moduleGuard } from '@myapp/auth/data-access';
+import { provideI18nScope } from '@myapp/shared/util-i18n';
+import { APP_PATHS } from '@myapp/shared/util-models';
 
 import { DASHBOARD_SCOPE } from './dashboard-keys';
-import { ModulePage } from './module-page/module-page';
 import { PreferencesPage } from './preferences-page/preferences-page';
-import { DEFAULT_MODULE, findModule } from './modules';
 import { DashboardShell } from './shell/dashboard-shell';
 
-/** Only the six known module slugs; anything else goes to the default. */
-const knownModule: CanMatchFn = (_route, segments) =>
-  findModule(segments[0]?.path) !== undefined;
-
-/** Browser tab title (a translation key) of the current module. */
-const moduleTitle: ResolveFn<TitleKey> = (route) =>
-  findModule(route.paramMap.get('module'))?.title ?? 'titles.dashboard';
+/**
+ * The dashboard can be taken away by an administrator (`deniedModules`): the
+ * user goes to the preferences, which every account keeps.
+ */
+const dashboardAllowed: CanMatchFn = () =>
+  inject(AuthStore).deniedModules().includes('dashboard')
+    ? inject(Router).parseUrl(APP_PATHS.preferences)
+    : true;
 
 /**
  * Routes of /app. The app protects them with authGuard on its `app` route,
- * so guests do not even download this code.
+ * so guests do not even download this code. Modules come from the registry
+ * (`@myapp/dashboard/data-access-layout`, PULPIT-ZBIORKA-ZDJEC § 1).
  */
 export const dashboardRoutes: Route[] = [
   {
@@ -30,19 +33,35 @@ export const dashboardRoutes: Route[] = [
       }),
     ],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: DEFAULT_MODULE },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        canMatch: [dashboardAllowed],
+        loadChildren: () =>
+          import('@myapp/dashboard/feature-home').then((m) => m.homeRoutes),
+      },
       {
         path: 'preferences',
         component: PreferencesPage,
         title: 'titles.preferences',
       },
       {
-        path: ':module',
-        canMatch: [knownModule],
-        component: ModulePage,
-        title: moduleTitle,
+        // "Zbiórka zdjęć": flag `photoDrop` and not in `deniedModules`.
+        path: 'photo-drop',
+        canMatch: [moduleGuard('photo-drop', 'photoDrop')],
+        loadChildren: () =>
+          import('@myapp/photo-drop/feature-owner').then(
+            (m) => m.photoDropRoutes,
+          ),
       },
-      { path: '**', redirectTo: DEFAULT_MODULE },
+      {
+        // Admin panel: role Administrator and flag `management` (HANDOFF 2026-12-06, D6).
+        path: 'admin',
+        canMatch: [adminGuard],
+        loadChildren: () =>
+          import('@myapp/admin/feature-admin').then((m) => m.adminRoutes),
+      },
+      { path: '**', redirectTo: 'dashboard' },
     ],
   },
 ];

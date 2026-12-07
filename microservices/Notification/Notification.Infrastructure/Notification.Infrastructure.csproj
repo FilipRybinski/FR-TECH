@@ -8,6 +8,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
       <ProjectReference Include="..\Notification.Application\Notification.Application.csproj" />
       <ProjectReference Include="..\Notification.Contracts\Notification.Contracts.csproj" />
       <ProjectReference Include="..\Notification.Core\Notification.Core.csproj" />

@@ -55,4 +55,33 @@ describe('form schemas', () => {
       messages(registerSchema.safeParse({ ...valid, terms: false })),
     ).toEqual(['auth.errors.terms']);
   });
+
+  it('caps the e-mail at 254 and a new password at 128 characters', () => {
+    const longPassword = '1' + 'a'.repeat(128);
+    expect(
+      messages(
+        registerSchema.safeParse({
+          ...valid,
+          password: longPassword,
+          confirmPassword: longPassword,
+        }),
+      ),
+    ).toEqual(['auth.errors.passwordTooLong']);
+    expect(
+      registerSchema.safeParse({
+        ...valid,
+        password: longPassword.slice(1),
+        confirmPassword: longPassword.slice(1),
+      }).success,
+    ).toBe(false);
+    expect(
+      messages(
+        loginSchema.safeParse({
+          email: `${'a'.repeat(250)}@x.pl`,
+          password: 'a',
+          remember: false,
+        }),
+      ),
+    ).toEqual(['auth.errors.emailTooLong']);
+  });
 });

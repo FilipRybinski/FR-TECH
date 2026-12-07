@@ -1,0 +1,23 @@
+{
+  "name": "photo-drop-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/photo-drop/ui/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:photo-drop"],
+  "// targets": "to see all targets run: nx show project photo-drop-ui --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/photo-drop/ui/tsconfig.lib.json --noEmit",
+          "tsc -p libs/photo-drop/ui/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

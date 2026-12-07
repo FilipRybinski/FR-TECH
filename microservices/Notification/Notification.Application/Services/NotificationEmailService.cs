@@ -24,19 +24,20 @@ public sealed class NotificationEmailService(
     TimeProvider timeProvider,
     ILogger<NotificationEmailService> logger)
 {
-    public async Task TrySendAsync(DirectoryUser recipient, NotificationView view, string? message,
+    /// <returns>True when the e-mail was queued.</returns>
+    public async Task<bool> TrySendAsync(DirectoryUser recipient, NotificationView view,
         CancellationToken cancellationToken)
     {
         if (!recipient.EmailNotifications)
         {
-            return;
+            return false;
         }
 
         var configuration = options.Value;
         if (string.IsNullOrWhiteSpace(configuration.FrontendBaseUrl))
         {
             logger.LogWarning("NotificationConfiguration.FrontendBaseUrl is not set, notification e-mails are disabled");
-            return;
+            return false;
         }
 
         try
@@ -45,17 +46,17 @@ public sealed class NotificationEmailService(
             if (!await repository.TryClaimEmailSlotAsync(recipient.Id, now, configuration.EmailInterval, cancellationToken))
             {
                 logger.LogDebug("Notification e-mail to {UserId} throttled", recipient.Id);
-                return;
+                return false;
             }
 
-            // Label, generated title and button in the recipient's language, not the sender's.
+            // Label and button in the recipient's language, not the sender's.
             var language = SupportedLanguages.Normalize(recipient.Language);
             NotificationDto notification;
             string ctaLabel;
             using (LanguageScope.Use(language))
             {
                 notification = view.ToDto();
-                ctaLabel = notification.Sender is null ? NotificationMessages.Email_ViewNotification : NotificationMessages.Email_Reply;
+                ctaLabel = NotificationMessages.Email_ViewNotification;
             }
 
             // A one-click link that works without signing in; the settings page is the fallback
@@ -73,18 +74,16 @@ public sealed class NotificationEmailService(
                 CtaUrl(configuration, notification.Link),
                 ctaLabel,
                 Preheader: notification.Title,
-                Message: message,
-                SenderName: notification.Sender?.Name,
-                SenderInitials: notification.Sender?.Initials,
-                SentAt: notification.CreatedAt,
                 UnsubscribeUrl: unsubscribeUrl,
                 Language: language), cancellationToken);
             await repository.SaveChangesAsync(cancellationToken);
+            return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The notification itself is saved and pushed; a failed e-mail must not fail the request.
             logger.LogError(exception, "Notification e-mail for {NotificationId} could not be queued", view.Id);
+            return false;
         }
     }
 
@@ -101,9 +100,12 @@ public sealed class NotificationEmailService(
         }
     }
 
-    private static string CtaUrl(NotificationConfiguration configuration, string? link)
+    internal static string CtaUrl(NotificationConfiguration configuration, string? link)
     {
-        if (link is not null && Uri.TryCreate(link, UriKind.Absolute, out var absolute))
+        // Only an https URL is used as it is. On Linux "/app/..." also parses as an absolute file:// URI, so an app path
+        // must not reach Uri.TryCreate as absolute.
+        if (link is not null && !link.StartsWith('/')
+            && Uri.TryCreate(link, UriKind.Absolute, out var absolute) && absolute.Scheme == Uri.UriSchemeHttps)
         {
             return absolute.ToString();
         }

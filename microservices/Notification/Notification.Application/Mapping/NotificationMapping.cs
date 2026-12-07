@@ -1,4 +1,3 @@
-using System.Globalization;
 using Notification.Core.DTO;
 using Notification.Core.Entities;
 using Notification.Core.Enums;
@@ -7,8 +6,8 @@ using Notification.Core.Resources;
 namespace Notification.Application.Mapping;
 
 /// <summary>
-/// Maps to the API shape. Label and the generated title of user messages are in the current UI culture
-/// (the request language, or the language set with <c>LanguageScope</c> for pushes and e-mails).
+/// Maps to the API shape. The label is in the current UI culture (the request language, or the language set
+/// with <c>LanguageScope</c> for pushes and e-mails); titles are shown as their authors wrote them.
 /// </summary>
 public static class NotificationMapping
 {
@@ -17,41 +16,28 @@ public static class NotificationMapping
         ToApi(view.Type),
         ToApi(view.Audience),
         Label(view.Type),
-        Title(view),
+        view.Title,
         view.Text,
         AsUtc(view.CreatedAt),
         view.Read,
-        // Only user messages show the author; admin and system notifications show the megaphone icon.
-        view is { Type: NotificationType.User, SenderId: { } senderId }
-            ? new NotificationSenderDto(senderId, view.SenderName ?? string.Empty, view.SenderInitials ?? string.Empty)
-            : null,
         view.Link);
 
     public static NotificationDto ToDto(this NotificationItem item) => item.ToView().ToDto();
 
     public static NotificationView ToView(this NotificationItem item) => new(
-        item.Id, item.Type, item.Audience, item.Title, item.Text, item.Link, item.CreatedAt, false,
-        item.SenderId, item.SenderName, item.SenderInitials);
+        item.Id, item.Type, item.Audience, item.Title, item.Text, item.Link, item.CreatedAt, false);
 
     public static string Label(NotificationType type) => type switch
     {
         NotificationType.Update => NotificationMessages.Label_Update,
         NotificationType.Admin => NotificationMessages.Label_Admin,
-        NotificationType.User => NotificationMessages.Label_User,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
-
-    /// <summary>User messages get the title in the reader's language; other titles are shown as their authors wrote them.</summary>
-    private static string Title(NotificationView view) =>
-        view is { Type: NotificationType.User, SenderName: { Length: > 0 } senderName }
-            ? string.Format(CultureInfo.CurrentUICulture, NotificationMessages.MessageTitle, senderName)
-            : view.Title;
 
     public static string ToApi(NotificationType type) => type switch
     {
         NotificationType.Update => "update",
         NotificationType.Admin => "admin",
-        NotificationType.User => "user",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 

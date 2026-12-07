@@ -10,6 +10,7 @@ using Notification.Infrastructure.Identity;
 using Notification.Infrastructure.Messaging;
 using Notification.Infrastructure.Realtime;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Access;
 
 namespace Notification.Infrastructure;
 
@@ -24,6 +25,8 @@ public static class Extensions
         services.AddRealtime(environment);
         services.AddScoped<IUserDirectory, IdentityUserDirectory>();
         services.AddSharedInfrastructure(configuration);
+        // Session tokens made stale by a block or role change are refused at once (decision D2).
+        services.AddAccessRevocation();
         services.AddMessages(NotificationMessages.ResourceManager);
         return services;
     }

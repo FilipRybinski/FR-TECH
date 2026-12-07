@@ -7,4 +7,5 @@ public static class ValidationCodes
     public const string MustBeFuture = "MUST_BE_FUTURE";
     public const string InvalidType = "INVALID_TYPE";
     public const string TooManyItems = "TOO_MANY_ITEMS";
+    public const string DuplicateItems = "DUPLICATE_ITEMS";
 }

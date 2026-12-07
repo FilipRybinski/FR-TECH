@@ -22,6 +22,9 @@ internal sealed class UserPreferencesConfiguration : IEntityTypeConfiguration<Us
         builder.HasKey(p => p.UserId);
         builder.Property(p => p.UserId).ValueGeneratedNever();
 
+        // Matches the soft-delete filter of the account, so preferences of a deleted account are hidden with it.
+        builder.HasQueryFilter(p => p.User.DeletedAt == null);
+
         builder.HasOne(p => p.User)
             .WithOne(u => u.Preferences)
             .HasForeignKey<UserPreferences>(p => p.UserId)

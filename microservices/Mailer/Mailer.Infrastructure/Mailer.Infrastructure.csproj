@@ -12,7 +12,6 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
-      <ProjectReference Include="..\Mailer.Application\Mailer.Application.csproj" />
       <ProjectReference Include="..\Mailer.Contracts\Mailer.Contracts.csproj" />
       <ProjectReference Include="..\Mailer.Core\Mailer.Core.csproj" />
     </ItemGroup>

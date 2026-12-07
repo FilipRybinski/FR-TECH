@@ -23,6 +23,7 @@ Start every backend task with the `backend` skill: it gives the work order and n
 | `backend-data`         | entities, EF configurations, repositories, migrations                        |
 | `backend-messaging`    | internal HTTP between services, RabbitMQ/MassTransit, SignalR                |
 | `backend-testing`      | unit tests, live checks in Docker, checks before finishing                   |
+| `local-stack`          | after every finished change (backend or frontend): rebuild `deploy/local` images |
 
 ## Working with the frontend agent
 

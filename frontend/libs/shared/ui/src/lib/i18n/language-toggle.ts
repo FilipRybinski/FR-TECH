@@ -37,6 +37,7 @@ import { preferencesEvents } from '@myapp/shared/state';
           type="button"
           class="inline-flex size-11 items-center justify-center rounded-lg text-[13px] font-bold text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           [attr.aria-label]="t('language.switch')"
+          [title]="t('language.switch')"
           (click)="dispatch.languageToggled()"
         >
           {{ t('language.short') }}

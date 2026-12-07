@@ -1,0 +1,218 @@
+using System.Globalization;
+using Microsoft.Extensions.Logging;
+using PhotoDrop.Application.Abstractions;
+using PhotoDrop.Application.Services;
+using PhotoDrop.Core.Entities;
+using PhotoDrop.Core.Enums;
+using PhotoDrop.Core.Repositories;
+using PhotoDrop.Core.Resources;
+using PhotoDrop.Core.Storage;
+using Shared.Core.Abstractions;
+
+namespace PhotoDrop.Application.UseCases;
+
+// Background work of § 4.1, called by the hosted services in Infrastructure (one instance at a time).
+
+/// <summary>Texts of the owner's notifications. The Notification contract has no language, so they are Polish (default UI language).</summary>
+internal static class OwnerTexts
+{
+    private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl");
+
+    public static string Get(string key, params object[] args) =>
+        string.Format(Polish, PhotoDropMessages.ResourceManager.GetString(key, Polish) ?? key, args);
+
+    public static string EventLink(Guid eventId) => $"/app/photo-drop/{eventId}";
+}
+
+/// <summary>Closes events whose <c>closesAt</c> passed and tells their owners.</summary>
+public sealed record AutoCloseEvents : ICommand;
+
+public sealed class AutoCloseEventsHandler(IPhotoEventRepository events, IOwnerNotifier notifier, IPhotoDropCache cache,
+    TimeProvider timeProvider) : ICommandHandler<AutoCloseEvents>
+{
+    public async Task HandleAsync(AutoCloseEvents command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var due = await events.ListDueForAutoCloseAsync(now, 100, cancellationToken);
+        foreach (var photoEvent in due.Where(e => e.CloseIfDue(now)))
+        {
+            await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_AutoClosedTitle"),
+                OwnerTexts.Get("Notify_AutoClosedText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+        }
+
+        await events.SaveChangesAsync(cancellationToken);
+        foreach (var owner in due.Select(e => e.OwnerUserId).Distinct())
+        {
+            await cache.RemoveAsync(CacheKeys.Summary(owner), cancellationToken);
+        }
+    }
+}
+
+/// <summary>Deletes (and by the rule revokes) tokens of events closed more than 30 minutes ago (§ 3.1, § 6.1).</summary>
+public sealed record ForgetEndedTokens : ICommand;
+
+public sealed class ForgetEndedTokensHandler(IPhotoEventRepository events, TokenRevoker revoker, TimeProvider timeProvider,
+    ILogger<ForgetEndedTokensHandler> logger) : ICommandHandler<ForgetEndedTokens>
+{
+    public async Task HandleAsync(ForgetEndedTokens command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var photoEvent in await events.ListTokensToForgetAsync(now, 100, cancellationToken))
+        {
+            if (photoEvent.Storage is not { } storage)
+            {
+                continue;
+            }
+
+            await revoker.RevokeAsync(photoEvent.OwnerUserId, storage, photoEvent.Id, null, cancellationToken);
+            storage.ForgetToken();
+            // Saved one by one, so a revoke that already happened is not repeated after a crash.
+            await events.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Cloud token of closed event {EventId} deleted", photoEvent.Id);
+        }
+    }
+}
+
+/// <summary>Uploads that never finished within 24 h become expired (the cloud creates the file only when finished).</summary>
+public sealed record ExpireStaleUploads : ICommand;
+
+public sealed class ExpireStaleUploadsHandler(IPhotoEventRepository events, TimeProvider timeProvider) : ICommandHandler<ExpireStaleUploads>
+{
+    public static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
+
+    public async Task HandleAsync(ExpireStaleUploads command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await events.ExpirePendingUploadsAsync(now - MaxAge, now, cancellationToken);
+    }
+}
+
+/// <summary>Wizard connections not used within 24 h: token revoked (by the rule) and deleted.</summary>
+public sealed record PurgePendingConnections : ICommand;
+
+public sealed class PurgePendingConnectionsHandler(IPendingConnectionRepository connections, TokenRevoker revoker,
+    TimeProvider timeProvider) : ICommandHandler<PurgePendingConnections>
+{
+    public async Task HandleAsync(PurgePendingConnections command, CancellationToken cancellationToken)
+    {
+        foreach (var connection in await connections.ListExpiredAsync(timeProvider.GetUtcNow().UtcDateTime, 100, cancellationToken))
+        {
+            await revoker.RevokeAsync(connection.OwnerUserId, connection, null, connection.Id, cancellationToken);
+            connections.Remove(connection);
+            await connections.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// Owner notifications: "27 nowych zdjęć w »…«" at most once an hour per event, and once per connection about a lost
+/// cloud or low space.
+/// </summary>
+public sealed record NotifyOwners : ICommand;
+
+public sealed class NotifyOwnersHandler(IPhotoEventRepository events, IOwnerNotifier notifier, TimeProvider timeProvider)
+    : ICommandHandler<NotifyOwners>
+{
+    public static readonly TimeSpan PhotoSummaryInterval = TimeSpan.FromHours(1);
+
+    public async Task HandleAsync(NotifyOwners command, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        foreach (var photoEvent in await events.ListToNotifyAsync(200, cancellationToken))
+        {
+            if (photoEvent is { NotifyOwner: true, UnnotifiedUploads: > 0 }
+                && (photoEvent.LastNotifiedAt is null || photoEvent.LastNotifiedAt <= now - PhotoSummaryInterval))
+            {
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_NewPhotosTitle"),
+                    OwnerTexts.Get("Notify_NewPhotosText", photoEvent.UnnotifiedUploads, photoEvent.Name),
+                    OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+                photoEvent.Notified(now);
+            }
+            else if (!photoEvent.NotifyOwner && photoEvent.UnnotifiedUploads > 0)
+            {
+                photoEvent.Notified(now);
+            }
+
+            if (photoEvent.Storage is { Status: StorageStatus.Error, ErrorNotifiedAt: null } failed)
+            {
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_StorageLostTitle"),
+                    OwnerTexts.Get("Notify_StorageLostText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+                failed.ErrorNotified(now);
+            }
+
+            if (photoEvent.Storage is { LowSpace: true, LowSpaceNotifiedAt: null, Status: StorageStatus.Active } low)
+            {
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_LowSpaceTitle"),
+                    OwnerTexts.Get("Notify_LowSpaceText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+                low.LowSpaceNotified(now);
+            }
+        }
+
+        await events.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Daily health test of every active event's connection (§ 4.7 steps 1, 3, 5–7).</summary>
+public sealed record CheckConnectionsHealth : ICommand;
+
+public sealed class CheckConnectionsHealthHandler(IPhotoEventRepository events, ConnectionTester tester,
+    ILogger<CheckConnectionsHealthHandler> logger) : ICommandHandler<CheckConnectionsHealth>
+{
+    public async Task HandleAsync(CheckConnectionsHealth command, CancellationToken cancellationToken)
+    {
+        foreach (var photoEvent in await events.ListActiveWithStorageAsync(500, cancellationToken))
+        {
+            if (photoEvent.Storage is not { HasToken: true } storage)
+            {
+                continue;
+            }
+
+            var result = await tester.RunServerOnlyAsync(storage, storage.Scopes, storage.FolderId, storage.FolderName, cancellationToken);
+            storage.Tested(result);
+            if (!result.Ok && result.Steps.FirstOrDefault(s => s.Status == TestStepStatus.Fail) is { Code: { } code })
+            {
+                storage.Failed(code);
+                logger.LogWarning("Health check of event {EventId} failed: {Code}", photoEvent.Id, code);
+            }
+
+            await events.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
+
+/// <summary>Identity removed an account for good (<c>UserDeleted</c>): its tokens, events and uploads go. Idempotent.</summary>
+public sealed record DeleteOwnerData(Guid UserId) : ICommand;
+
+public sealed class DeleteOwnerDataHandler(IPhotoEventRepository events, IPendingConnectionRepository connections,
+    TokenRevoker revoker) : ICommandHandler<DeleteOwnerData>
+{
+    public async Task HandleAsync(DeleteOwnerData command, CancellationToken cancellationToken)
+    {
+        var revoked = new HashSet<(StorageProviderKey, string)>();
+        async Task RevokeOnceAsync(ICloudCredentials credentials)
+        {
+            if (credentials.EncryptedRefreshToken is not null && revoked.Add((credentials.Provider, credentials.AccountSubject)))
+            {
+                await revoker.RevokeAsync(command.UserId, credentials, null, null, cancellationToken, allOfOwnerGo: true);
+            }
+        }
+
+        foreach (var connection in await connections.ListByOwnerAsync(command.UserId, cancellationToken))
+        {
+            await RevokeOnceAsync(connection);
+            connections.Remove(connection);
+        }
+
+        foreach (var photoEvent in await events.ListByOwnerAsync(command.UserId, cancellationToken))
+        {
+            if (photoEvent.Storage is { } storage)
+            {
+                await RevokeOnceAsync(storage);
+            }
+
+            events.Remove(photoEvent);
+        }
+
+        await events.SaveChangesAsync(cancellationToken);
+    }
+}

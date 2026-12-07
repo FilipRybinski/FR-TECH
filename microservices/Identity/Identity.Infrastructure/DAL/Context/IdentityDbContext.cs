@@ -10,6 +10,11 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     public DbSet<_Identity> Identities { get; set; }
     public DbSet<Role> Roles { get; set; }
     public DbSet<UserPreferences> UserPreferences { get; set; }
+    public DbSet<UserDeniedModule> UserDeniedModules { get; set; }
+    public DbSet<AdminAuditEntry> AdminAuditEntries { get; set; }
+    public DbSet<DashboardLayout> DashboardLayouts { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<SignInAttempt> SignInAttempts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

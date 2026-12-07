@@ -1,0 +1,67 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="event.isError() ? base : [base, eventId()]"
+    [label]="
+      t(
+        event.isError()
+          ? 'photoDrop.detail.back'
+          : 'photoDrop.navigation.backToEvent'
+      )
+    "
+  />
+  @if (event.data(); as e) {
+    <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <h1 class="m-0 font-heading text-2xl font-bold">
+        {{ t('photoDrop.poster.title') }}
+      </h1>
+      <div class="flex gap-2">
+        <button z-button type="button" (click)="print()">
+          {{ t('photoDrop.poster.print') }}
+        </button>
+      </div>
+    </div>
+    <article
+      class="photo-drop-poster mx-auto flex aspect-[148/210] w-full max-w-[560px] flex-col items-center gap-4 rounded-[14px] border border-border bg-print p-8 text-center text-print-foreground shadow-card print:max-w-none print:rounded-none print:border-0 print:shadow-none"
+    >
+      <p class="m-0 text-sm font-semibold tracking-wide uppercase">
+        {{ t('photoDrop.poster.heading') }}
+      </p>
+      <h2 class="m-0 font-heading text-3xl leading-tight font-bold break-words">
+        {{ e.name }}
+      </h2>
+      @if (date(); as d) {
+        <p class="m-0 text-base">{{ d }}</p>
+      }
+      <app-qr
+        class="w-[55%]"
+        [value]="e.guestUrl"
+        [label]="t('photoDrop.share.qrAria', { name: e.name })"
+      />
+      <p class="m-0 text-base leading-snug">
+        {{ t('photoDrop.poster.lead') }}<br />{{ t('photoDrop.poster.lead2') }}
+      </p>
+      <ol
+        class="m-0 flex list-none justify-center gap-5 p-0 text-sm font-semibold"
+      >
+        @for (n of [1, 2, 3]; track n) {
+          <li class="flex items-center gap-1.5">
+            <span
+              class="flex size-6 items-center justify-center rounded-full border-2 border-current text-xs"
+              >{{ n }}</span
+            >
+            {{ t('photoDrop.poster.step' + n) }}
+          </li>
+        }
+      </ol>
+      <p class="m-0 mt-auto text-sm">
+        {{ t('photoDrop.poster.orType') }}
+        <span class="font-mono font-semibold">{{ short(e.guestUrl) }}</span>
+      </p>
+      <app-logo [size]="28" />
+    </article>
+  } @else {
+    <p class="m-0 text-sm text-muted-foreground">
+      {{ t('photoDrop.list.loading') }}
+    </p>
+  }
+</ng-container>

@@ -4,12 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="CannotMessageYourself" xml:space="preserve">
-    <value>Nie możesz wysłać wiadomości do siebie.</value>
-  </data>
-  <data name="Email_Reply" xml:space="preserve">
-    <value>Odpowiedz</value>
-  </data>
   <data name="Email_ViewNotification" xml:space="preserve">
     <value>Zobacz powiadomienie</value>
   </data>
@@ -55,12 +49,6 @@
   <data name="Label_Update" xml:space="preserve">
     <value>Aktualizacja</value>
   </data>
-  <data name="Label_User" xml:space="preserve">
-    <value>Wiadomość</value>
-  </data>
-  <data name="MessageTitle" xml:space="preserve">
-    <value>{0} wysłał(a) Ci wiadomość</value>
-  </data>
   <data name="MustBeFuture" xml:space="preserve">
     <value>Data musi być w przyszłości.</value>
   </data>
@@ -73,7 +61,16 @@
   <data name="TooManyIds" xml:space="preserve">
     <value>Naraz możesz przywrócić najwyżej {0} powiadomień.</value>
   </data>
-  <data name="TooManyMessages" xml:space="preserve">
-    <value>Wysyłasz wiadomości zbyt często. Spróbuj ponownie za {0} min.</value>
+  <data name="TooManyRecipients" xml:space="preserve">
+    <value>Naraz możesz wysłać najwyżej do {0} osób.</value>
+  </data>
+  <data name="DuplicateIds" xml:space="preserve">
+    <value>Każdego odbiorcę można wybrać tylko raz.</value>
+  </data>
+  <data name="Field_RecipientIds" xml:space="preserve">
+    <value>Odbiorcy</value>
+  </data>
+  <data name="InvalidSentType" xml:space="preserve">
+    <value>Nieznany typ „{0}”. Użyj update, admin lub direct.</value>
   </data>
 </root>

@@ -12,10 +12,10 @@ description: Architecture and coding rules of the MyApp .NET microservices - ser
 | Service          | Owns                                                                                  | Reached by                         |
 | ---------------- | ------------------------------------------------------------------------------------- | ---------------------------------- |
 | **Gateway**      | routing, CORS, output cache (Redis)                                                   | browser                            |
-| **Identity**     | accounts, sign-in (JWT cookie), e-mail confirmation, password reset, preferences      | Gateway `Identity/`, internal HTTP |
+| **Identity**     | accounts, sessions (JWT 15 min + rotating refresh token, sign-in limit), e-mail confirmation, password reset, preferences, admin | Gateway `Identity/`, internal HTTP |
 | **ActionTokens** | one-time / reusable / timed tokens (only SHA-256 stored)                              | internal HTTP only                 |
-| **Mailer**       | e-mail rendering (Handlebars, PL/EN) and SMTP delivery                                | internal HTTP, RabbitMQ            |
-| **Notification** | notification bell, messages, SignalR hub, e-mail throttling                           | Gateway, RabbitMQ                  |
+| **Mailer**       | e-mail rendering (Handlebars, PL/EN) and SMTP delivery; no HTTP API (removed 2026-12-06) | RabbitMQ only                      |
+| **Notification** | notification bell (application updates, messages from the administrator; no user-to-user messages since 2026-12-06), SignalR hub, e-mail throttling | Gateway, RabbitMQ |
 | **FeatureFlags** | global flags from configuration; the frontend loads them at start and guards routes | Gateway                            |
 | Shared, InternalClient | libraries, not services (below)                                                 | project reference                  |
 
@@ -77,6 +77,12 @@ public sealed class MarkAsReadHandler(INotificationRepository repository, TimePr
 | `InternalClient`        | `IInternalRequestSender` (signed service-to-service HTTP), `IInternalTokenFactory`                                             |
 
 Something two services need goes to Shared only when it is infrastructure (auth, errors, localization). Domain types never go to Shared.
+
+**Access revocation (decision D2, 2026-12-06).** Session JWTs carry `access_stamp`; Identity renews it on block, role, module change and delete and publishes `UserAccessChanged`. A service that accepts `External` tokens must opt in, or a blocked user keeps access there for up to an hour: `services.AddAccessRevocation()` after `AddSharedInfrastructure`, and in its MassTransit setup `AddAccessRevocationConsumer()` + `ConfigureAccessRevocationEndpoint(context, AccessRevocationEndpointName(prefix))` (a per-instance auto-delete queue: skip it in `ConfigureEndpoints` with `IsAccessRevocationEndpoint`). Needs `RoutesConfiguration.IdentityRoutes.GetAccessChanges` for the startup seed. Identity and Notification do it; copy from `Notification.Infrastructure/Messaging/Extensions.cs`. `IsAuthorized` uses the `ExternalSession` scheme (no stamp check) to hand out a fresh token.
+
+**Sessions (2026-12-06, `docs/archiwum/PORZADKI-I-SESJA.md` § 4).** Access JWT 15 min (`ExternalAuthorizationConfiguration.TokenLifetime`) in a browser-session cookie; `refresh_token` cookie (`Path=/Identity`) rotated by `POST /Identity/Refresh` through `Identity.Application/Security/SessionService` (families, 30 s grace, reuse revokes the family). Anything that takes access away for good (password reset, block, delete) must also call `IRefreshTokenRepository.RevokeAllForUserAsync` in the same transaction. Sign-in limit: `SignInThrottle` (5 failures / 15 min → 5 min, 429 `TOO_MANY_ATTEMPTS`).
+
+**Times in JSON** are written as UTC with `Z` by `UtcDateTimeConverter` (registered in `AddSharedInfrastructure`); store UTC, never local time.
 
 ## Configuration and deploy
 

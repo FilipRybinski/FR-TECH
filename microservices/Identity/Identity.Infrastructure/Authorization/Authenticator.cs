@@ -5,6 +5,7 @@ using Identity.Application.Security;
 using Identity.Core.DTO;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Shared.Core.Access;
 using Shared.Core.Configuration;
 
 namespace Identity.Infrastructure.Authorization;
@@ -12,14 +13,14 @@ namespace Identity.Infrastructure.Authorization;
 internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration> options) : IAuthenticator
 {
     private readonly string _audience = options.Value.Audience;
-    private readonly TimeSpan _expiry = options.Value.Expiry ?? TimeSpan.FromHours(1);
+    private readonly TimeSpan _expiry = options.Value.TokenLifetime;
     private readonly string _issuer = options.Value.Issuer;
     private readonly JwtSecurityTokenHandler _jwtSecurityTokenHandler = new JwtSecurityTokenHandler();
     private readonly SigningCredentials _signingCredentials = new(
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.SigningKey)),
         SecurityAlgorithms.HmacSha256);
 
-    public JwtDto CreateToken(Guid id, string roleName)
+    public JwtDto CreateToken(Guid id, string roleName, Guid accessStamp, IEnumerable<string> deniedModules)
     {
         var now = DateTime.UtcNow;
         var expires = now.Add(_expiry);
@@ -28,8 +29,10 @@ internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration>
             new(ClaimTypes.NameIdentifier,id.ToString()),
             new(JwtRegisteredClaimNames.Sub, id.ToString()),
             new(JwtRegisteredClaimNames.UniqueName, id.ToString()),
-            new(ClaimTypes.Role, roleName)
+            new(ClaimTypes.Role, roleName),
+            new(AccessClaims.AccessStamp, accessStamp.ToString()),
         };
+        claims.AddRange(deniedModules.Select(module => new Claim(AccessClaims.DeniedModule, module)));
 
         var jwt = new JwtSecurityToken(_issuer, _audience, claims, now, expires, _signingCredentials);
         var accessToken = _jwtSecurityTokenHandler.WriteToken(jwt);

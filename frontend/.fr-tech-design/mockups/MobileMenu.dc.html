@@ -49,10 +49,10 @@ header .fx-drop{right:12px}
       <button class="z-icon" aria-label="Otwórz menu" onClick="{{openMenu}}">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
       </button>
-      <div style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <a href="Mobile.dc.html" aria-label="FR-TECH – pulpit" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: inherit; text-decoration: none">
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40" style="flex: none"><rect x="3" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="29" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="3" y="16" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="16" width="10" height="10" rx="3" style="fill: var(--mk2)"></rect><rect x="3" y="29" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><circle cx="34" cy="34" r="5" style="fill: var(--mk2)"></circle></svg>
-        <span style="font-family: \'Space Grotesk\', Inter, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
-      </div>
+        <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
+      </a>
       <div style="position: static; display: inline-flex">
         <button class="fx-bell" aria-label="{{unreadLabel}}" aria-haspopup="true" aria-expanded="{{notifOpen}}" onClick="{{toggleNotif}}">
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
@@ -168,7 +168,7 @@ header .fx-drop{right:12px}
     <aside aria-label="Menu boczne" style="position: absolute; z-index: 51; top: 0; left: 0; bottom: 0; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--border); box-shadow: 8px 0 30px rgba(0,0,0,.25)">
       <div style="display: flex; align-items: center; gap: 10px; height: 68px; padding: 0 12px 0 18px; border-bottom: 1px solid var(--border)">
         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 40 40" style="flex: none"><rect x="3" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="29" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="3" y="16" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="16" width="10" height="10" rx="3" style="fill: var(--mk2)"></rect><rect x="3" y="29" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><circle cx="34" cy="34" r="5" style="fill: var(--mk2)"></circle></svg>
-        <span style="font-family: \'Space Grotesk\', Inter, sans-serif; flex: 1; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
+        <span style="font-family: 'Space Grotesk', Inter, sans-serif; flex: 1; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
         <button class="z-icon" aria-label="Zamknij menu" onClick="{{closeMenu}}" style="border: 0; background: transparent">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
         </button>
@@ -203,6 +203,8 @@ header .fx-drop{right:12px}
 <script type="text/x-dc" data-dc-script data-props='{"startGearOpen":{"editor":"boolean","default":false},"startNotifOpen":{"editor":"boolean","default":false},"startDark":{"editor":"boolean","default":true},"startMenuOpen":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   prefVals(s) {
+    const sbMini = s.sbMini ?? (this.props.startCollapsed ?? false);
+    this._sb = { sbCls: sbMini ? 'mini' : '', sbMini, sbWide: !sbMini, sbToggleLabel: sbMini ? 'Rozwiń menu' : 'Zwiń menu', toggleSb: () => this.setState({ sbMini: !sbMini }) };
     const lang = s.lang || 'pl';
     const gOpen = s.gOpen ?? (this.props.startGearOpen ?? false);
     return {
@@ -212,7 +214,8 @@ class Component extends DCLogic {
       toggleLang: () => this.setState({ lang: lang === 'pl' ? 'en' : 'pl', saved: true }),
       gearOpen: gOpen,
       toggleGear: () => this.setState({ gOpen: !gOpen, nOpen: false }),
-      closeGear: () => this.setState({ gOpen: false })
+      closeGear: () => this.setState({ gOpen: false }),
+      ...this._sb
     };
   }
   notifVals(s, loggedIn) {
@@ -270,7 +273,7 @@ class Component extends DCLogic {
     const dark = s.dark ?? (this.props.startDark ?? true);
     const menuOpen = s.menu ?? (this.props.startMenuOpen ?? true);
     const tab = s.tab || 'pulpit';
-    const nav = s.nav || 'start';
+    const nav = s.nav || 'pulpit';
     const T = [
       { key: 'pulpit', label: 'Pulpit', d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', desc: 'Przegląd najważniejszych informacji w jednym miejscu.' },
       { key: 'projekty', label: 'Projekty', d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', desc: 'Wszystkie Twoje projekty i ich postępy.' },
@@ -279,7 +282,7 @@ class Component extends DCLogic {
       { key: 'pliki', label: 'Pliki', d: 'M6 3h8l4 4v14H6zM14 3v4h4', desc: 'Dokumenty i materiały w jednym miejscu.' },
       { key: 'ustawienia', label: 'Ustawienia', d: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4', desc: 'Konfiguracja konta i preferencji.' }
     ];
-    const N = [{ key: 'start', label: 'Start' }, { key: 'oferta', label: 'Oferta' }, { key: 'o-nas', label: 'O nas' }, { key: 'kontakt', label: 'Kontakt' }];
+    const N = [{ key: 'pulpit', label: 'Pulpit' }, { key: 'o-nas', label: 'O nas' }, { key: 'kontakt', label: 'Kontakt' }];
     const cur = T.find((t) => t.key === tab) || T[0];
     return {
       ...this.notifVals(s, true),

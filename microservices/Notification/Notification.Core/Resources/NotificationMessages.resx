@@ -4,14 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="CannotMessageYourself" xml:space="preserve">
-    <value>You cannot send a message to yourself.</value>
-    <comment>Exception key.</comment>
-  </data>
-  <data name="Email_Reply" xml:space="preserve">
-    <value>Reply</value>
-    <comment>E-mail button for a user message.</comment>
-  </data>
   <data name="Email_ViewNotification" xml:space="preserve">
     <value>View notification</value>
     <comment>E-mail button.</comment>
@@ -64,14 +56,6 @@
     <value>Update</value>
     <comment>Label of type update.</comment>
   </data>
-  <data name="Label_User" xml:space="preserve">
-    <value>Message</value>
-    <comment>Label of type user.</comment>
-  </data>
-  <data name="MessageTitle" xml:space="preserve">
-    <value>{0} sent you a message</value>
-    <comment>Title of a user message. {0} = "Anna K.".</comment>
-  </data>
   <data name="MustBeFuture" xml:space="preserve">
     <value>The date must be in the future.</value>
     <comment>Validation, code MUST_BE_FUTURE.</comment>
@@ -88,8 +72,20 @@
     <value>You can restore at most {0} notifications at once.</value>
     <comment>Validation, code TOO_MANY_ITEMS. {0} = limit.</comment>
   </data>
-  <data name="TooManyMessages" xml:space="preserve">
-    <value>You are sending messages too often. Try again in {0} min.</value>
-    <comment>Exception key. {0} = minutes.</comment>
+  <data name="TooManyRecipients" xml:space="preserve">
+    <value>You can send to at most {0} people at once.</value>
+    <comment>Validation, code TOO_MANY_ITEMS. {0} = limit.</comment>
+  </data>
+  <data name="DuplicateIds" xml:space="preserve">
+    <value>Each recipient can be chosen only once.</value>
+    <comment>Validation, code DUPLICATE_ITEMS.</comment>
+  </data>
+  <data name="Field_RecipientIds" xml:space="preserve">
+    <value>Recipients</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="InvalidSentType" xml:space="preserve">
+    <value>Unknown type "{0}". Use update, admin or direct.</value>
+    <comment>GET admin/sent, code VALIDATION_FAILED. {0} = value sent.</comment>
   </data>
 </root>

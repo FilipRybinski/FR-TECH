@@ -20,6 +20,7 @@ internal static class Extensions
             config.AddConsumer<ConfirmationEmailConsumer>();
             config.AddConsumer<ResetPasswordEmailConsumer>();
             config.AddConsumer<NotificationEmailConsumer>();
+            config.AddConsumer<AccountNoticeEmailConsumer>();
 
             config.UsingRabbitMq((context, cfg) =>
             {

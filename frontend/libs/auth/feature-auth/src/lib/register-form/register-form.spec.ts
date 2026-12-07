@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AuthStore } from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
@@ -13,6 +14,7 @@ describe('RegisterForm', () => {
     store.register.mockReset();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideI18nTesting({ auth: authPl }),
         { provide: AuthStore, useValue: store },
       ],
@@ -125,5 +127,13 @@ describe('RegisterForm', () => {
     expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Coś poszło nie tak. Spróbuj ponownie później.',
     );
+  });
+
+  it('links the terms and the privacy section in a new tab', async () => {
+    const { el } = await render();
+    const link = el.querySelector('[data-testid="register-terms-link"]');
+    expect(link?.getAttribute('href')).toBe('/terms');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(el.querySelector('a[href="/terms#privacy"]')).not.toBeNull();
   });
 });

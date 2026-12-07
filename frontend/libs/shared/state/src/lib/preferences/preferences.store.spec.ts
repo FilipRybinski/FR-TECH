@@ -141,12 +141,13 @@ describe('PreferencesStore', () => {
     expect(localStorage.getItem('theme')).toBe('dark');
   });
 
-  it('remembers the e-mail notifications switch', () => {
+  it('keeps the e-mail notifications switch in memory only', () => {
+    localStorage.setItem('emailNotifications', 'false');
     const { store, dispatch } = setup();
     expect(store.emailNotifications()).toBe(true);
     dispatch.emailNotificationsChanged(false);
     TestBed.tick();
     expect(store.emailNotifications()).toBe(false);
-    expect(localStorage.getItem('emailNotifications')).toBe('false');
+    expect(localStorage.getItem('emailNotifications')).toBeNull();
   });
 });

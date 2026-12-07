@@ -17,9 +17,11 @@ import {
 
 import { AuthStore } from './auth-store';
 import {
+  adminGuard,
   authGuard,
   featureGuard,
   guestGuard,
+  moduleGuard,
   publicGuard,
   safeReturnUrl,
 } from './guards';
@@ -27,19 +29,22 @@ import {
 function setup(
   authenticated: boolean,
   enabled: readonly FeatureFlag[] = ['dashboard'],
+  admin = false,
+  denied: readonly string[] = [],
 ) {
   const fakeFlags = {
     load: vi.fn(async () => ({
       dashboard: enabled.includes('dashboard'),
-      finance: enabled.includes('finance'),
       management: enabled.includes('management'),
-      marketplace: enabled.includes('marketplace'),
+      photoDrop: enabled.includes('photoDrop'),
     })),
   };
   const status = signal<'unknown' | 'authenticated' | 'anonymous'>('unknown');
   const fakeStore = {
     status,
     isAuthenticated: () => status() === 'authenticated',
+    isAdmin: () => status() === 'authenticated' && admin,
+    deniedModules: () => denied,
     restoreSession: vi.fn(async () => {
       status.set(authenticated ? 'authenticated' : 'anonymous');
     }),
@@ -130,14 +135,60 @@ describe('publicGuard', () => {
 
 describe('featureGuard', () => {
   it('lets in while the flag is on', async () => {
-    setup(false, ['finance']);
-    expect(await run(featureGuard('finance'), segments('finance'))).toBe(true);
+    setup(false, ['photoDrop']);
+    expect(await run(featureGuard('photoDrop'), segments('photo-drop'))).toBe(
+      true,
+    );
   });
 
   it('sends to the start page while the flag is off', async () => {
     setup(true, ['dashboard']);
-    expect(await redirectOf(run(featureGuard('finance'), segments()))).toBe(
+    expect(await redirectOf(run(featureGuard('photoDrop'), segments()))).toBe(
       '/',
+    );
+  });
+});
+
+describe('adminGuard', () => {
+  it('lets an administrator in while the `management` flag is on', async () => {
+    setup(true, ['dashboard', 'management'], true);
+    expect(await run(adminGuard, segments('admin'))).toBe(true);
+  });
+
+  it('sends an administrator to the dashboard while the flag is off', async () => {
+    setup(true, ['dashboard'], true);
+    expect(await redirectOf(run(adminGuard, segments('admin')))).toBe(
+      '/app/dashboard',
+    );
+  });
+
+  it('sends a user without the role to the dashboard', async () => {
+    setup(true, ['dashboard', 'management'], false);
+    expect(await redirectOf(run(adminGuard, segments('admin')))).toBe(
+      '/app/dashboard',
+    );
+  });
+});
+
+describe('moduleGuard', () => {
+  const photoDrop = moduleGuard('photo-drop', 'photoDrop');
+
+  it('opens a module while its flag is on', async () => {
+    setup(true, ['dashboard', 'photoDrop']);
+    expect(await run(photoDrop, segments('photo-drop'))).toBe(true);
+  });
+
+  it('sends the user to the dashboard while the flag is off', async () => {
+    setup(true, ['dashboard']);
+    expect(await redirectOf(run(photoDrop, segments('photo-drop')))).toBe(
+      '/app/dashboard',
+    );
+  });
+
+  it('sends the user to the dashboard when an administrator took the module away', async () => {
+    setup(true, ['dashboard', 'photoDrop'], false, ['photo-drop']);
+    expect(await redirectOf(run(photoDrop, segments('photo-drop')))).toBe(
+      '/app/dashboard',
     );
   });
 });

@@ -39,34 +39,52 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .fx-act{border:0;background:none;padding:6px 0;font:600 13px Inter,sans-serif;cursor:pointer;color:var(--brand)}.fx-act.mut{color:var(--muted-foreground)}.fx-act:disabled{opacity:.45;cursor:default}
 .fx-btn{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font:600 13px Inter,sans-serif;cursor:pointer}.fx-btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
 .fx-mi{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-top:1px solid var(--border);color:var(--foreground);text-decoration:none;font-size:14px}.fx-mi:hover{background:var(--accent)}
+.sb{transition:flex-basis .2s ease}
+.sb.mini{flex:0 0 76px!important}
+.sb.mini .sb-label,.sb.mini .sb-wide{display:none!important}
+.sb.mini .z-menu{justify-content:center!important;padding:0!important;gap:0}
+.sb.mini .sb-head{justify-content:center;padding:0!important}.sb.mini .sb-user{justify-content:center;padding:8px 0!important}
+.sb-code{font-weight:700;font-size:13px;margin-left:auto}.sb.mini .sb-code{margin-left:0}
+@media (prefers-reduced-motion:reduce){.sb{transition:none}}
 </style>
 </helmet>
 <div class="app {{mode}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--background); color: var(--foreground); font-family: Inter, system-ui, sans-serif; font-size: 14px">
 
-  <aside aria-label="Menu boczne" style="flex: 1 1 240px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--border)">
-    <div style="display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-bottom: 1px solid var(--border)">
+  <aside aria-label="Menu boczne" class="sb {{sbCls}}" style="flex: 1 1 240px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--border)">
+    <a href="Main.dc.html" class="sb-head" aria-label="FR-TECH – pulpit" style="display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 18px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none">
       <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" style="flex: none"><rect x="3" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="29" y="3" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="3" y="16" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><rect x="16" y="16" width="10" height="10" rx="3" style="fill: var(--mk2)"></rect><rect x="3" y="29" width="10" height="10" rx="3" style="fill: var(--mk1)"></rect><circle cx="34" cy="34" r="5" style="fill: var(--mk2)"></circle></svg>
-      <span style="font-family: \'Space Grotesk\', Inter, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
-    </div>
+      <span class="sb-label" style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.01em">FR<span style="color: var(--brand)">-TECH</span></span>
+    </a>
 
     <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 16px 12px">
-      <p style="margin: 0 10px 8px; font-size: 12px; font-weight: 500; color: var(--muted-foreground)">Nawigacja</p>
+      <p class="sb-label" style="margin: 0 10px 8px; font-size: 12px; font-weight: 500; color: var(--muted-foreground)">Nawigacja</p>
       <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
-        <button class="z-menu {{t.cls}}" onClick="{{t.pick}}">
+        <button class="z-menu {{t.cls}}" onClick="{{t.pick}}" aria-label="{{t.label}}" title="{{t.label}}">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>
-          {{t.label}}
+          <span class="sb-label">{{t.label}}</span>
         </button>
       </sc-for>
     </div>
 
     <div style="padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px">
-      <button role="switch" aria-checked="{{isDark}}" onClick="{{toggle}}" class="z-menu" style="justify-content: space-between">
-        <span>Tryb ciemny</span>
-        <span class="z-switch"><i></i></span>
+      <button type="button" onClick="{{toggleSb}}" class="z-menu" aria-label="{{sbToggleLabel}}" aria-expanded="{{sbWide}}" title="{{sbToggleLabel}}">
+        <sc-if value="{{sbWide}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg></sc-if>
+        <sc-if value="{{sbMini}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"></path></svg></sc-if>
+        <span class="sb-label">Zwiń menu</span>
       </button>
-      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px">
+      <button role="switch" aria-checked="{{isDark}}" onClick="{{toggle}}" class="z-menu" aria-label="Tryb ciemny" title="Tryb ciemny">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+        <span class="sb-label">Tryb ciemny</span>
+        <span class="z-switch sb-wide" style="margin-left: auto"><i></i></span>
+      </button>
+      <button type="button" onClick="{{toggleLang}}" class="z-menu" aria-label="{{langAria}}" title="{{langAria}}">
+        <span class="sb-wide" style="display: flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></span>
+        <span class="sb-label">Język</span>
+        <span class="sb-code">{{langLabel}}</span>
+      </button>
+      <div class="sb-user" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px" title="[Imię Nazwisko]">
         <span style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent); flex: none"></span>
-        <div style="display: flex; flex-direction: column; min-width: 0">
+        <div class="sb-label" style="display: flex; flex-direction: column; min-width: 0">
           <span style="font-weight: 600">[Imię Nazwisko]</span>
           <span style="font-size: 12px; color: var(--muted-foreground)">[email@domena.pl]</span>
         </div>
@@ -82,16 +100,6 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
         <sc-for list="{{navItems}}" as="n" hint-placeholder-count="4">
           <a href="#" class="z-btn-ghost {{n.cls}}" onClick="{{n.pick}}">{{n.label}}</a>
         </sc-for>
-        <span aria-hidden="true" style="width: 1px; height: 22px; background: var(--border); margin: 0 4px"></span>
-        <button aria-label="{{langAria}}" onClick="{{toggleLang}}" class="z-btn-ghost" style="width: 44px; min-height: 44px; padding: 0; font-weight: 700; font-size: 13px">{{langLabel}}</button>
-        <button aria-label="Przełącz tryb jasny / ciemny" onClick="{{toggle}}" class="z-btn-ghost" style="width: 44px; min-height: 44px; padding: 0">
-          <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-          </sc-if>
-          <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-          </sc-if>
-        </button>
       </nav>
       <div style="flex: 1; display: flex; justify-content: flex-end; gap: 10px">
       <div style="position: relative; z-index: 45; display: inline-flex">
@@ -210,9 +218,11 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"startGearOpen":{"editor":"boolean","default":false},"startNotifOpen":{"editor":"boolean","default":false},"startDark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"startCollapsed":{"editor":"boolean","default":false},"startGearOpen":{"editor":"boolean","default":false},"startNotifOpen":{"editor":"boolean","default":false},"startDark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   prefVals(s) {
+    const sbMini = s.sbMini ?? (this.props.startCollapsed ?? false);
+    this._sb = { sbCls: sbMini ? 'mini' : '', sbMini, sbWide: !sbMini, sbToggleLabel: sbMini ? 'Rozwiń menu' : 'Zwiń menu', toggleSb: () => this.setState({ sbMini: !sbMini }) };
     const lang = s.lang || 'pl';
     const gOpen = s.gOpen ?? (this.props.startGearOpen ?? false);
     return {
@@ -222,7 +232,8 @@ class Component extends DCLogic {
       toggleLang: () => this.setState({ lang: lang === 'pl' ? 'en' : 'pl', saved: true }),
       gearOpen: gOpen,
       toggleGear: () => this.setState({ gOpen: !gOpen, nOpen: false }),
-      closeGear: () => this.setState({ gOpen: false })
+      closeGear: () => this.setState({ gOpen: false }),
+      ...this._sb
     };
   }
   notifVals(s, loggedIn) {
@@ -279,7 +290,7 @@ class Component extends DCLogic {
     const s = this.state || {};
     const dark = s.dark ?? (this.props.startDark ?? true);
     const tab = s.tab || 'pulpit';
-    const nav = s.nav || 'start';
+    const nav = s.nav || 'pulpit';
     const T = [
       { key: 'pulpit', label: 'Pulpit', d: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', desc: 'Przegląd najważniejszych informacji w jednym miejscu.' },
       { key: 'projekty', label: 'Projekty', d: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', desc: 'Wszystkie Twoje projekty i ich postępy.' },
@@ -288,7 +299,7 @@ class Component extends DCLogic {
       { key: 'pliki', label: 'Pliki', d: 'M6 3h8l4 4v14H6zM14 3v4h4', desc: 'Dokumenty i materiały w jednym miejscu.' },
       { key: 'ustawienia', label: 'Ustawienia', d: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4', desc: 'Konfiguracja konta i preferencji.' }
     ];
-    const N = [{ key: 'start', label: 'Start' }, { key: 'oferta', label: 'Oferta' }, { key: 'o-nas', label: 'O nas' }, { key: 'kontakt', label: 'Kontakt' }];
+    const N = [{ key: 'pulpit', label: 'Pulpit' }, { key: 'o-nas', label: 'O nas' }, { key: 'kontakt', label: 'Kontakt' }];
     const cur = T.find((t) => t.key === tab) || T[0];
     return {
       ...this.notifVals(s, true),

@@ -16,8 +16,13 @@ internal static class Extensions
         services.RegisterPostgres<IdentityDbContext>(configuration);
         services.AddHostedService<DatabaseInitializer>();
         services.AddScoped<IUserIdentityRepository, PostgresUserIdentityRepository>();
+        services.AddScoped<IGoogleAccountRepository, PostgresGoogleAccountRepository>();
         services.AddScoped<IRoleRepository, PostgresRoleRepository>();
         services.AddScoped<IUserPreferencesRepository, PostgresUserPreferencesRepository>();
+        services.AddScoped<IAdminUserRepository, PostgresAdminUserRepository>();
+        services.AddScoped<IDashboardLayoutRepository, PostgresDashboardLayoutRepository>();
+        services.AddScoped<IRefreshTokenRepository, PostgresRefreshTokenRepository>();
+        services.AddScoped<ISignInAttemptRepository, PostgresSignInAttemptRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }

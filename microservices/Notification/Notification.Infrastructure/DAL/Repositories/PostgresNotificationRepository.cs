@@ -12,11 +12,10 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
     public async Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken) =>
         await dbContext.Notifications
             .AsNoTracking()
-            .Where(n => n.Audience == NotificationAudience.Public && (n.ExpiresAt == null || n.ExpiresAt > now))
+            .Where(n => n.Audience == NotificationAudience.Public && n.WithdrawnAt == null && (n.ExpiresAt == null || n.ExpiresAt > now))
             .OrderByDescending(n => n.CreatedAt)
             .Take(take)
-            .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt, false,
-                n.SenderId, n.SenderName, n.SenderInitials))
+            .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt, false))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter,
@@ -32,8 +31,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             .OrderByDescending(n => n.CreatedAt)
             .Take(take)
             .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt,
-                n.States.Any(s => s.UserId == userId && s.ReadAt != null),
-                n.SenderId, n.SenderName, n.SenderInitials))
+                n.States.Any(s => s.UserId == userId && s.ReadAt != null)))
             .ToListAsync(cancellationToken);
     }
 
@@ -116,15 +114,6 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
         return ids;
     }
 
-    public async Task<IReadOnlyList<DateTime>> GetMessageTimesSinceAsync(Guid senderId, DateTime since,
-        CancellationToken cancellationToken) =>
-        await dbContext.Notifications
-            .AsNoTracking()
-            .Where(n => n.SenderId == senderId && n.Type == NotificationType.User && n.CreatedAt >= since)
-            .OrderBy(n => n.CreatedAt)
-            .Select(n => n.CreatedAt)
-            .ToListAsync(cancellationToken);
-
     public async Task<bool> TryClaimEmailSlotAsync(Guid userId, DateTime now, TimeSpan interval,
         CancellationToken cancellationToken)
     {
@@ -140,6 +129,89 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
     }
 
     public void Add(NotificationItem notification) => dbContext.Notifications.Add(notification);
+
+    public void AddBatch(NotificationBatch batch) => dbContext.NotificationBatches.Add(batch);
+
+    public Task SetBatchEmailedAsync(Guid batchId, int emailed, CancellationToken cancellationToken) =>
+        dbContext.NotificationBatches
+            .Where(b => b.Id == batchId)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.Emailed, emailed), cancellationToken);
+
+    public Task<NotificationItem?> GetAnnouncementAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Notifications.SingleOrDefaultAsync(n => n.Id == id && n.Audience == NotificationAudience.Public, cancellationToken);
+
+    public async Task<IReadOnlyList<SentItemDto>> GetSentAsync(string? kind, string? titleContains, DateTime? createdBefore,
+        int take, DateTime now, CancellationToken cancellationToken)
+    {
+        // Two sources with the same order; each gives at most `take` rows, merged here (keyset on CreatedAt).
+        var pattern = titleContains is null ? null : $"%{EscapeLike(titleContains)}%";
+        var result = new List<SentItemDto>();
+
+        if (kind is null or "update" or "announcement")
+        {
+            var announcements = dbContext.Notifications.AsNoTracking().Where(n => n.Audience == NotificationAudience.Public);
+            if (kind == "update") announcements = announcements.Where(n => n.Type == NotificationType.Update);
+            if (kind == "announcement") announcements = announcements.Where(n => n.Type == NotificationType.Admin);
+            if (createdBefore is { } before) announcements = announcements.Where(n => n.CreatedAt < before);
+            if (pattern is not null) announcements = announcements.Where(n => EF.Functions.ILike(n.Title, pattern, "\\"));
+
+            var rows = await announcements
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(take)
+                .Select(n => new { n.Id, n.Type, n.Title, n.CreatedAt, n.SenderId, n.AuthorName, n.ExpiresAt, n.WithdrawnAt })
+                .ToListAsync(cancellationToken);
+
+            result.AddRange(rows.Select(n => new SentItemDto(
+                n.Id,
+                n.Type == NotificationType.Update ? "update" : "announcement",
+                n.Title,
+                AsUtc(n.CreatedAt),
+                n.SenderId is { } senderId ? new AuthorDto(senderId, n.AuthorName ?? string.Empty) : null,
+                "everyone",
+                null,
+                n.ExpiresAt is { } expiresAt ? AsUtc(expiresAt) : null,
+                n.WithdrawnAt is not null,
+                n.WithdrawnAt is not null ? "withdrawn" : n.ExpiresAt is { } end && end <= now ? "expired" : "active")));
+        }
+
+        if (kind is null or "direct")
+        {
+            var batches = dbContext.NotificationBatches.AsNoTracking();
+            if (createdBefore is { } before) batches = batches.Where(b => b.CreatedAt < before);
+            if (pattern is not null) batches = batches.Where(b => EF.Functions.ILike(b.Title, pattern, "\\"));
+
+            var rows = await batches.OrderByDescending(b => b.CreatedAt).Take(take).ToListAsync(cancellationToken);
+            result.AddRange(rows.Select(b => new SentItemDto(
+                b.Id,
+                "direct",
+                b.Title,
+                AsUtc(b.CreatedAt),
+                new AuthorDto(b.CreatedById, b.CreatedByName ?? string.Empty),
+                "users",
+                new SentRecipientsDto(b.Total, b.Sent, b.Failed, b.Emailed),
+                null,
+                false,
+                b.Failed == 0 ? "sent" : b.Sent == 0 ? "failed" : "partial")));
+        }
+
+        return result.OrderByDescending(i => i.CreatedAt).Take(take).ToList();
+    }
+
+    public async Task DeleteUserDataAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        // States of the user's personal notifications go with them (cascade); then the user's states of public ones.
+        await dbContext.Notifications
+            .Where(n => n.Audience == NotificationAudience.User && n.RecipientId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await dbContext.NotificationStates.Where(s => s.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await dbContext.NotificationEmailThrottles.Where(t => t.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>% and _ typed by the administrator are searched for literally (escape character: backslash).</summary>
+    private static string EscapeLike(string text) =>
+        text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
+    private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => dbContext.SaveChangesAsync(cancellationToken);
 
@@ -163,6 +235,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
         dbContext.Notifications
             .AsNoTracking()
             .Where(n => (n.Audience == NotificationAudience.Public || n.RecipientId == userId)
+                        && n.WithdrawnAt == null
                         && (n.ExpiresAt == null || n.ExpiresAt > now)
                         && !n.States.Any(s => s.UserId == userId && s.DeletedAt != null));
 
@@ -173,7 +246,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
         filter switch
         {
             NotificationFilter.Updates => query.Where(n => n.Type == NotificationType.Update),
-            NotificationFilter.Messages => query.Where(n => n.Type != NotificationType.Update),
+            NotificationFilter.Messages => query.Where(n => n.Type == NotificationType.Admin),
             _ => query
         };
 }

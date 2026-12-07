@@ -35,7 +35,8 @@ Each step ends on its **done** line.
 5. **Integration** (`backend-messaging`), when the use case talks to another service. Done: the other side's contract is a `*.Contracts` record, never a reference to its Application project.
 6. **Tests** (`backend-testing`). Unit tests for every rule and branch of the handler and validator. Done: every new rule has a test that fails without it.
 7. **Verify** (`backend-testing`, Before finishing). Build the solution, run all tests, run the flow live against Docker when HTTP, DB or messaging changed. Done: green, or failures reported with output.
-8. **Handoff and record.** Contract entry and board status in `HANDOFF.md`, spec discrepancies in its "Uwagi do designu"; `.claude/notes/PODSUMOWANIE.md` (CLAUDE.local.md rule); new secrets/config in PODSUMOWANIE "Do zrobienia"; notify the `frontend-*` session with `SendMessage` pointing at the entry. Done: the frontend agent can build the screen from `HANDOFF.md` alone.
+8. **Local stack** (`local-stack`). Rebuild the outdated images of `deploy/local` (`bash .claude/skills/local-stack/rebuild.sh`, in the background) so the user checks the change on http://localhost:8080. Done: the script exits 0, or its failing step is reported.
+9. **Handoff and record.** Contract entry and board status in `HANDOFF.md`, spec discrepancies in its "Uwagi do designu"; `.claude/notes/PODSUMOWANIE.md` (CLAUDE.local.md rule); new secrets/config in PODSUMOWANIE "Do zrobienia"; notify the `frontend-*` session with `SendMessage` pointing at the entry. Done: the frontend agent can build the screen from `HANDOFF.md` alone.
 
 ## 3. Keeping this router current
 

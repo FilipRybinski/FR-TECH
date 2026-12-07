@@ -7,6 +7,8 @@ using Notification.Infrastructure.DAL.Context;
 using Notification.Infrastructure.Messaging.Consumers;
 using Shared.Core.Configuration;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Access;
+using AccessRevocation = Shared.Infrastructure.Access.Extensions;
 
 namespace Notification.Infrastructure.Messaging;
 
@@ -29,6 +31,7 @@ internal static class Extensions
         services.Configure<RabbitMqConfiguration>(configuration.GetSection(nameof(RabbitMqConfiguration)));
         var rabbitMq = configuration.GetOptions<RabbitMqConfiguration>(nameof(RabbitMqConfiguration));
         var realtimeEndpoint = $"{RealtimeEndpointPrefix}{Environment.MachineName.ToLowerInvariant()}-{Guid.NewGuid():N}";
+        var accessEndpoint = AccessRevocation.AccessRevocationEndpointName(EndpointPrefix);
 
         services.AddScoped<IIntegrationEventPublisher, IntegrationEventPublisher>();
 
@@ -38,7 +41,9 @@ internal static class Extensions
 
             config.AddConsumer<PublishAnnouncementConsumer>();
             config.AddConsumer<SendUserNotificationConsumer>();
+            config.AddConsumer<UserDeletedConsumer>();
             config.AddConsumer<RealtimeNotificationConsumer>().ExcludeFromConfigureEndpoints();
+            config.AddAccessRevocationConsumer();
 
             config.AddEntityFrameworkOutbox<NotificationDbContext>(outbox =>
             {
@@ -50,7 +55,8 @@ internal static class Extensions
 
             config.AddConfigureEndpointsCallback((context, name, endpoint) =>
             {
-                if (!name.StartsWith(RealtimeEndpointPrefix, StringComparison.Ordinal))
+                if (!name.StartsWith(RealtimeEndpointPrefix, StringComparison.Ordinal)
+                    && !AccessRevocation.IsAccessRevocationEndpoint(name))
                 {
                     endpoint.UseEntityFrameworkOutbox<NotificationDbContext>(context);
                 }
@@ -64,6 +70,7 @@ internal static class Extensions
                         .LogWarning("RabbitMqConfiguration.Host is empty: in-memory bus, realtime works for this instance only");
                     bus.ReceiveEndpoint(realtimeEndpoint, endpoint =>
                         endpoint.ConfigureConsumer<RealtimeNotificationConsumer>(context));
+                    bus.ConfigureAccessRevocationEndpoint(context, accessEndpoint);
                     bus.ConfigureEndpoints(context);
                 });
                 return;
@@ -79,6 +86,7 @@ internal static class Extensions
                     endpoint.Durable = false;
                     endpoint.ConfigureConsumer<RealtimeNotificationConsumer>(context);
                 });
+                bus.ConfigureAccessRevocationEndpoint(context, accessEndpoint);
                 bus.ConfigureEndpoints(context);
             });
         });

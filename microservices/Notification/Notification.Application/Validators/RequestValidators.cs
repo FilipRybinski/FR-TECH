@@ -31,12 +31,22 @@ internal sealed class SendDirectNotificationRequestValidator : AbstractValidator
     }
 }
 
-internal sealed class SendMessageRequestValidator : AbstractValidator<SendMessageRequest>
+internal sealed class SendDirectBatchRequestValidator : AbstractValidator<SendDirectBatchRequest>
 {
-    public SendMessageRequestValidator()
+    public SendDirectBatchRequestValidator()
     {
-        RuleFor(r => r.RecipientId).NotEmpty();
+        RuleFor(r => r.RecipientIds)
+            .NotEmpty()
+            .Must(ids => ids is null || ids.Count <= Commands.SendDirectBatchHandler.MaxRecipients)
+            .WithErrorCode(ValidationCodes.TooManyItems)
+            .WithMessage(_ => string.Format(NotificationMessages.TooManyRecipients, Commands.SendDirectBatchHandler.MaxRecipients))
+            .Must(ids => ids is null || ids.Distinct().Count() == ids.Count)
+            .WithErrorCode(ValidationCodes.DuplicateItems)
+            .WithMessage(_ => NotificationMessages.DuplicateIds);
+        RuleForEach(r => r.RecipientIds).NotEmpty();
+        RuleFor(r => r.Title).NotificationTitle();
         RuleFor(r => r.Text).NotificationText();
+        RuleFor(r => r.Link).NotificationLink();
     }
 }
 

@@ -1,0 +1,52 @@
+using Identity.Core.Configuration;
+using Identity.Core.Repositories;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Identity.Infrastructure.Security;
+
+/// <summary>
+/// Hourly clean-up of refresh tokens that stopped working more than <see cref="RefreshTokenConfiguration.Retention"/>
+/// ago and of old sign-in failure counts. Harmless on several instances at once (plain deletes).
+/// </summary>
+internal sealed class SessionCleanupService(
+    IServiceProvider serviceProvider,
+    IOptions<RefreshTokenConfiguration> options,
+    TimeProvider timeProvider,
+    ILogger<SessionCleanupService> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
+    private static readonly TimeSpan AttemptRetention = TimeSpan.FromDays(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval, timeProvider);
+        do
+        {
+            try
+            {
+                await CleanAsync(stoppingToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogError(exception, "Session clean-up failed, next try in {Interval}", Interval);
+            }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task CleanAsync(CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await using var scope = serviceProvider.CreateAsyncScope();
+        var tokens = await scope.ServiceProvider.GetRequiredService<IRefreshTokenRepository>()
+            .DeleteStaleAsync(now - options.Value.Retention, cancellationToken);
+        var attempts = await scope.ServiceProvider.GetRequiredService<ISignInAttemptRepository>()
+            .DeleteStaleAsync(now - AttemptRetention, now, cancellationToken);
+        if (tokens + attempts > 0)
+        {
+            logger.LogInformation("Removed {Tokens} old refresh tokens and {Attempts} old sign-in counts", tokens, attempts);
+        }
+    }
+}

@@ -51,6 +51,8 @@
   --color-logo-2: var(--logo-2);
   --color-nav: var(--nav);
   --color-scrim: var(--scrim);
+  --color-print: var(--print);
+  --color-print-foreground: var(--print-foreground);
   --color-accent-soft: var(--accent-soft);
 
   --font-sans: var(--font-sans);

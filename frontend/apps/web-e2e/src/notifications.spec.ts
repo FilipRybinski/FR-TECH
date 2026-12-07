@@ -24,7 +24,7 @@ test('a guest sees public notifications and a hint to sign in', async ({
 });
 
 test(
-  'a user reads a message; the gear opens the preferences',
+  'a user reads a message from the administrator; the gear opens the preferences',
   { tag: '@desktop' },
   async ({ page }) => {
     await mockIdentity(page, { signedIn: true });
@@ -35,7 +35,7 @@ test(
     await expect(bell).toHaveAccessibleName('Powiadomienia, nowe: 2');
     await bell.click();
     const panel = page.getByRole('dialog', { name: 'Powiadomienia' });
-    await panel.getByRole('tab', { name: 'Wiadomości' }).click();
+    await panel.getByRole('tab', { name: 'Od administratora' }).click();
     await panel.getByText(USER_NOTIFICATION.title).click();
     await expect(bell).toHaveAccessibleName('Powiadomienia, nowe: 1');
 

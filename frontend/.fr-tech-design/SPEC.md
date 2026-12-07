@@ -64,18 +64,26 @@ Promienie: przyciski/pola 8–10 px, karty 12–16 px, pigułki 999 px. Cienie: 
 | Ścieżka | Widok | Makieta |
 |---|---|---|
 | `/` | Strona startowa | `Landing.dc.html` |
-| `/cv` | CV i współpraca | `About.dc.html` |
+| `/cv` | CV i współpraca (gość / zalogowany) | `About*`, zalogowany: `AboutAuth*` |
 | `/logowanie` | Logowanie | `Login.dc.html` (zakładka Logowanie) |
 | `/rejestracja` | Rejestracja | `Login.dc.html` (zakładka Rejestracja) |
 | `/confirm-email?token=…` | Potwierdzenie e-maila (link z e-maila) | `ConfirmEmail*`, `ConfirmEmailLoading`, `TokenExpiredConfirm*` |
 | `/forgot-password` | „Nie pamiętasz hasła?” – prośba o link | `ForgotPassword*`, `ForgotPasswordSent` |
 | `/reset-password?token=…` | Ustawienie nowego hasła (link z e-maila) | `ResetPassword*`, `ResetPasswordDone`, `TokenExpiredReset*` |
-| `/unsubscribe?token=…` | Wyłączenie powiadomień e-mail (link z e-maila, bez logowania) | brak makiety – układ jak `ConfirmEmail*` (§ 4.7.2) |
+| `/unsubscribe?token=…` | Wyłączenie powiadomień e-mail (link z e-maila, bez logowania) | `Unsubscribe*`, `UnsubscribeDone`, `UnsubscribeInvalid` (§ 4.7.2) |
 | `/app/preferences` | Preferencje użytkownika (zębatka) | `Preferences*`, `GearPanel`, `GearMobile` |
-| `/app` → `/app/pulpit` | Panel aplikacji (sidebar) | `Main.dc.html`, mobile: `MobileMenu.dc.html` |
+| `/app` → `/app/dashboard` | Panel aplikacji (sidebar) – „Pulpit” | `Main.dc.html`, mobile: `MobileMenu.dc.html` |
 | `/app/:modul` | pulpit, projekty, wiadomosci, kalendarz, pliki, ustawienia | `Main.dc.html` |
 
 Wszystkie teksty (nagłówki, opisy, etykiety) bierz dosłownie z makiet.
+
+**Dostęp do tras (decyzja 2026-12-06):**
+- Każda trasa deklaruje dostęp guardem: `publicGuard`, `guestGuard`, `authGuard`, `featureGuard(flag)` (test `app.routes.spec.ts`).
+- **Zalogowany zawsze trafia z `/`** (oraz z `/login`, `/register`, `/forgot-password`) **na `/app/dashboard`**. Strona startowa (`Landing*`) jest tylko dla gościa
+  i pokazuje się po wylogowaniu.
+- Na stronach publicznych (np. `/cv`) zalogowany **nie widzi opcji gościa** („Zaloguj się”, „Załóż konto”) ani linków do sekcji strony startowej
+  (pętla przekierowań) – zamiast nich przycisk **„Pulpit” / „Dashboard”** (ikona siatki, `primary`) → `/app/dashboard`; logo też prowadzi do pulpitu (makieta `AboutAuth*`).
+- Panel `/app` jest za flagą `dashboard` (`GET /FeatureFlags/GetFeatureFlags`); wyłączona → zalogowany zostaje na stronie startowej, bez „Pulpitu”.
 
 Ścieżki w aplikacji są angielskie (`APP_PATHS` w `@myapp/shared/util-models`, obecnie `/login`, `/register`); polskie nazwy w tabeli
 to opis widoku. **`/confirm-email` i `/reset-password` muszą zostać dokładnie takie**: te adresy wstawia backend do linków w e-mailach
@@ -107,7 +115,8 @@ Dane osobowe w nawiasach `[...]` zostaw jako łatwe do podmiany stałe/konfigura
   Prawa: link „Strona główna”, przełącznik motywu, karta formularza (max 420 px).
 - W karcie przełącznik zakładek **Logowanie | Rejestracja** (ZardUI Tabs / segmented) – zmiana zakładki zmienia też URL.
 - Logowanie: e-mail, hasło (przycisk pokaż/ukryj), „Nie pamiętasz hasła?”, „Zapamiętaj mnie”, „Zaloguj się”.
-- Rejestracja: imię, e-mail, hasło (podpowiedź: min. 8 znaków, cyfra), powtórz hasło, zgoda na regulamin i politykę prywatności.
+- Rejestracja: **imię i nazwisko** (obok siebie, na mobile pod sobą; oba wymagane), e-mail, hasło (podpowiedź: min. 8 znaków, cyfra), powtórz hasło
+  (sprawdza tylko frontend), zgoda na regulamin i politykę prywatności (`acceptTerms`). Bez nazwy użytkownika.
 - Reactive Forms + walidacja (wymagane pola, e-mail, długość hasła, zgodność haseł, zaznaczona zgoda).
   Komunikaty błędów pod polami w kolorze `--destructive` (jest już w motywie).
 - Backend auth działa (Identity przez Gateway, cookie `token`) – integracja w `libs/auth/data-access`. Kontrakt API: § 4.7.1.
@@ -122,10 +131,17 @@ Dane osobowe w nawiasach `[...]` zostaw jako łatwe do podmiany stałe/konfigura
 - **Sidebar na całą wysokość ekranu** po lewej (szer. ok. 256 px, tło `--sidebar`, prawa ramka):
   góra – logo (wys. 64 px, linia pod spodem); środek – etykieta „Nawigacja” i 6 pozycji z ikonami
   (Pulpit, Projekty, Wiadomości, Kalendarz, Pliki, Ustawienia; aktywna: tło `--primary`, biały tekst);
-  dół – przełącznik „Tryb ciemny” (ZardUI Switch) i profil użytkownika (avatar, imię, e-mail).
-- Obszar treści: na górze **wycentrowany navbar-pigułka** (linki + przełącznik motywu), pod nim nagłówek zakładki
+  dół (nad profilem): „Zwiń menu”, **„Tryb ciemny”** (ikona księżyca + ZardUI Switch) i **„Język”** (ikona globu + „PL”/„EN”, klik przełącza),
+  potem profil użytkownika (avatar, imię, e-mail).
+- **Zwijany sidebar (desktop, makiety `SidebarCollapsed*`):** przycisk „Zwiń menu” / „Rozwiń menu” (`aria-expanded`, ikona podwójnej strzałki).
+  Zwinięty ma **76 px** i pokazuje same ikony: znak logo, ikony zakładek (aktywna dalej na tle `primary`), strzałkę rozwijania, księżyc, kod języka
+  „PL”/„EN” i avatar. Etykiety znikają – każda ikona ma `aria-label` i `title` (podpowiedź). Animacja szerokości 200 ms (bez niej przy
+  `prefers-reduced-motion`). Stan zapamiętany w `localStorage`. Na mobile sidebar się nie zwija (jest wysuwany, z pełnymi etykietami).
+- Logo w sidebarze (i w górnym pasku mobile) prowadzi do `/app/dashboard`.
+- Obszar treści: na górze **wycentrowany navbar-pigułka** z linkami **„Pulpit”, „O nas”, „Kontakt”** (bez „Start” i „Oferta”)
+  – **bez przełącznika motywu i bez „PL / EN”** (zalogowany zmienia je tylko w sidebarze i w Preferencjach, § 4.9); obok po prawej dzwonek i zębatka. Pod nim nagłówek zakładki
   (tytuł + opis + „Eksportuj” / „+ Dodaj nowy”) i treść modułu (na razie karty i lista – szkielety z makiety).
-- Mobile (< 640 px): sidebar znika; górny pasek z przyciskiem menu (hamburger), logo i przełącznikiem motywu;
+- Mobile (< 640 px): sidebar znika; górny pasek: hamburger, logo, dzwonek, zębatka (bez przełącznika motywu);
   sidebar otwiera się jako **wysuwany panel z lewej na całą wysokość** z przyciemnieniem (`--scrim`) – ZardUI Sheet/Drawer.
 
 ### 4.6 Powiadomienia (dzwonek) – wszystkie widoki
@@ -199,13 +215,15 @@ Dane osobowe w nawiasach `[...]` zostaw jako łatwe do podmiany stałe/konfigura
 
 #### 4.7.1 Kontrakt API Identity (stan backendu 2026-12-05 – używaj tego)
 Gateway: `Identity/{**catch-all}` → serwis Identity (w dev nginx/proxy przekazuje `/Identity` do Gateway). Wszystko `POST`, JSON,
-`withCredentials` (cookie `token`). Odpowiedzi błędów: domenowe `{ code, reason }`, walidacja ASP.NET ProblemDetails `{ errors: { Field: [..] } }`
-(klucze pól z wielkiej litery, np. `Password`, `Email`). Ścieżki i kody poniżej **zastępują** wersje z `BACKEND-FR-TECH.md` (`/Identity/confirm-email`,
+`withCredentials` (cookie `token`). Odpowiedzi błędów: domenowe `{ code, reason }`, walidacja (od 2026-12-05) 400
+`{ code: "VALIDATION_FAILED", reason, errors: { poleCamelCase: [{ code, message, params }] } }`; `reason` i `message` w języku z `Accept-Language` (pl/en).
+Kody pól: `NotEmpty`, `MinimumLength`, `MaximumLength`, `EmailAddress`, `InvalidValue`, `EMAIL_TAKEN`, `PASSWORD_NEEDS_DIGIT`, `TERMS_NOT_ACCEPTED`,
+`INVALID_LANGUAGE`, `INVALID_THEME`, `INVALID_LINK`. Komunikat pod polem: `message` z odpowiedzi (albo własne tłumaczenie po `code`). Ścieżki i kody poniżej **zastępują** wersje z `BACKEND-FR-TECH.md` (`/Identity/confirm-email`,
 `TOKEN_INVALID`, `EMAIL_NOT_CONFIRMED` itp. – tam jest pierwotna propozycja, zaimplementowano tak):
 
 | Endpoint | Body | Sukces | Błędy |
 |---|---|---|---|
-| `POST /Identity/SignUp` | `{ email, username, name, surname, password, language? }` | 200 `IdentityDto` (bez logowania, wysyłany e-mail z linkiem) | 400 walidacja (`This email is already in use`, `This username is already in use`) |
+| `POST /Identity/SignUp` | `{ email, name, surname, password, acceptTerms, language? }` | 200 `IdentityDto` `{ id, email, name, surname, preferences }` (bez logowania, e-mail z linkiem wysyłany w tle) | 400 walidacja (`EMAIL_TAKEN`, `PASSWORD_NEEDS_DIGIT`, `TERMS_NOT_ACCEPTED`, `NotEmpty`/`MaximumLength` dla imienia i nazwiska) |
 | `POST /Identity/SignIn` | `{ email, password }` | 200 `IdentityDto` + cookie | 400 `InvalidCredentials`, **403 `EmailNotConfirmed`** |
 | `POST /Identity/ConfirmEmail` | `{ token }` | **204** | 400 `InvalidAccountLink` (zły, wygasły, użyty), 400 walidacja (pusty token) |
 | `POST /Identity/ResendConfirmationEmail` | `{ email }` | **204 zawsze** (też dla nieistniejącego / potwierdzonego konta) | 400 walidacja (zły format e-maila) |
@@ -226,7 +244,7 @@ Gateway: `Identity/{**catch-all}` → serwis Identity (w dev nginx/proxy przekaz
 
 #### 4.7.2 Wyłączenie powiadomień e-mail `/unsubscribe?token=…`
 Link „Zarządzaj powiadomieniami e-mail” w e-mailach o powiadomieniach (backend gotowy 2026-12-05). Działa **bez logowania**.
-- Układ i komponenty jak `ConfirmEmail*` (karta na środku, ikona, nagłówek, opis, przyciski), dzwonek i przełącznik motywu/języka w górnym pasku.
+- Makiety `Unsubscribe*` (pytanie), `UnsubscribeDone` (sukces), `UnsubscribeInvalid` (link nieaktualny); układ jak `ConfirmEmail*`, dzwonek i przełącznik motywu/języka w górnym pasku.
 - **Nie wołaj API automatycznie przy wejściu** (skanery linków w poczcie otwierają strony i wypisywałyby użytkowników): stan początkowy
   „Wyłączyć powiadomienia e-mail?”, opis „Nie będziemy wysyłać e-maili o nowych powiadomieniach. Powiadomienia w aplikacji zostaną bez zmian.”,
   przycisk główny „Wyłącz powiadomienia e-mail” → `POST /Identity/Unsubscribe { token }` (stan ładowania na przycisku).
@@ -247,7 +265,7 @@ Makiety `Splash*`, `SplashError*`. Widoczny przy wejściu, zanim aplikacja ma da
 - **Status** (zmienia się co ~1,4 s, `role="status"`): „Wczytywanie aplikacji…” → „Pobieranie Twoich ustawień…” → „Sprawdzanie powiadomień…” → „Prawie gotowe…”.
 - **Implementacja:** splash w czystym HTML/CSS w `index.html` (widać go, zanim załaduje się bundle Angulara) + inline'owy skrypt,
   który **przed pierwszym renderem** ustawia klasę `.dark` z `localStorage` (bez mignięcia złego motywu).
-  `provideAppInitializer` wykonuje równolegle: `GET /Identity/IsAuthorized` (`null` = gość), `GET /FeatureFlags/…`, dla zalogowanego
+  `provideAppInitializer` wykonuje równolegle: `GET /Identity/IsAuthorized` (`null` = gość), `GET /FeatureFlags/GetFeatureFlags` (`{ dashboard, finance, management, marketplace }`, brak backendu → `dashboard` wł., reszta wył.), dla zalogowanego
   `GET /Notification/unread-count`, dla gościa `GET /Notification/public`; po zakończeniu splash znika (fade 200 ms).
 - **Czasy:** minimalnie ~400 ms widoczności (bez migania przy szybkim łączu), limit 10 s – potem stan błędu.
 - **Błąd** (`SplashError`): logo bez animacji, „Nie udało się połączyć” w `--destructive`, opis, przycisk „Spróbuj ponownie”
@@ -257,25 +275,29 @@ Makiety `Splash*`, `SplashError*`. Widoczny przy wejściu, zanim aplikacja ma da
 ### 4.9 Preferencje użytkownika (zębatka)
 Makiety `GearPanel`, `GearMobile`, `Preferences*`.
 - **Zębatka tylko dla zalogowanych** – w panelu `/app` po prawej stronie, **obok dzwonka** (kolejność: dzwonek, zębatka; ten sam styl przycisku 44×44).
-  Na mobile w górnym pasku: hamburger, logo, dzwonek, zębatka (przełącznik motywu jest w wysuwanym menu).
+  Na mobile w górnym pasku: hamburger, logo, dzwonek, zębatka (motyw i język są w wysuwanym menu, nad profilem).
 - Klik → dropdown (`role="menu"`, ~270 px, wyrównany do prawej): nagłówek z avatarem, imieniem i e-mailem (z `IdentityDto`), pozycja **„Preferencje”**
-  („Motyw, język i więcej”) → `/app/preferences`. Otwarcie zębatki zamyka dzwonek i odwrotnie. Docelowo tu dojdą kolejne pozycje (np. „Wyloguj”).
+  („Motyw, język i więcej”) → `/app/preferences`. **Bez przełączników w samym menu** – motyw i język zmienia się w Preferencjach albo w sidebarze.
+  Otwarcie zębatki zamyka dzwonek i odwrotnie. Docelowo tu dojdą kolejne pozycje (np. „Wyloguj”).
 - **Widok `/app/preferences`** (w layoucie panelu, sidebar bez aktywnej zakładki): „Konto / Preferencje”, nagłówek, „Zmiany zapisują się automatycznie”,
   znaczek „✓ Zapisano” (`role="status"`) po każdej zmianie. Karty:
   - **Wygląd** – `radiogroup` z 3 kafelkami z podglądem: Jasny / Ciemny / **Systemowy** (`prefers-color-scheme`); wybrany: ramka `primary` + poświata,
   - **Język** – `radiogroup`: PL Polski / EN Angielski (English),
   - **Powiadomienia** – przełącznik „Powiadomienia e-mail”,
   - dopisek „Kolejne opcje pojawią się tutaj wkrótce.”
-- **Synchronizacja z górnym paskiem:** przycisk słońce/księżyc i nowy przycisk **„PL / EN”** w navbarze zmieniają te same ustawienia
-  co widok preferencji (jeden stan w `PreferencesService` – signal). Przycisk motywu przy trybie „Systemowy” przełącza na jawny jasny/ciemny.
+- **Gdzie zalogowany zmienia motyw i język (decyzja 2026-12-06) – tylko tu:** na dole sidebara (obok profilu; na mobile w wysuwanym menu)
+  oraz w widoku Preferencje (zębatka → „Preferencje”). Oba miejsca to ten sam stan (`PreferencesService` – signal). **Nigdzie indziej**:
+  w panelu nie ma przełączników w górnym pasku ani w menu zębatki, a zalogowany na stronach publicznych (`/cv`, makieta `AboutAuth*`) nie widzi
+  przycisków motywu i „PL / EN”. Przełącznik motywu w sidebarze przy trybie „Systemowy” przełącza na jawny jasny/ciemny.
+- **Gość** (strona startowa, `/cv`, logowanie/rejestracja, linki z e-maili) ma w górnym pasku słońce/księżyc i „PL / EN” – zapis tylko w `localStorage`.
 - **Zapis (backend gotowy, 2026-12-05):** preferencje są w `IdentityDto.preferences` `{ theme, language, emailNotifications }`
   (odpowiedzi `SignIn`, `SignUp`, `IsAuthorized`), zapis `POST /Identity/UpdatePreferences` `{ theme?, language?, emailNotifications? }` → 200 pełne `preferences`
-  (400 walidacja, 401, 404 `UserNotFound`). Zalogowany – zapis optymistyczny przy każdej zmianie (widok i przyciski w navbarze), przy błędzie przywróć
+  (400 walidacja, 401, 404 `UserNotFound`). Zalogowany – zapis optymistyczny przy każdej zmianie (Preferencje i sidebar), przy błędzie przywróć
   poprzednią wartość i pokaż snackbar „Nie udało się zapisać” (§ 4.10); kopia w `localStorage`. Gość – tylko `localStorage`.
   Przy starcie (§ 4.8) wartości z `IsAuthorized` mają pierwszeństwo. Przy rejestracji wyślij w `SignUp` pole `language` (język wybrany w navbarze).
 - **Język:** przygotuj i18n (np. `@angular/localize` albo Transloco) – na razie tylko PL, EN do uzupełnienia; atrybut `lang` na `<html>` zgodny z wyborem.
-- **Przycisk języka w navbarze** jest we wszystkich widokach (także dla gości i na logowaniu/rejestracji). Na mobile stron publicznych
-  przeniesiony do rozwijanego menu (pozycja „Język … PL”), w panelu mobile – do wysuwanego menu pod „Tryb ciemny”.
+- **Przycisk języka „PL / EN” w navbarze** jest tylko w widokach gościa (strona startowa, `/cv` dla gościa, logowanie/rejestracja, linki z e-maili).
+  Na mobile stron publicznych – w rozwijanym menu (pozycja „Język … PL”).
 
 ### 4.10 Snackbar – wynik akcji z backendu
 Makiety `Snackbar*` (z przyciskami do podglądu wariantów), w użyciu: `Preferences*` (każda zmiana → „Zapisano zmiany”).
@@ -292,7 +314,7 @@ Makiety `Snackbar*` (z przyciskami do podglądu wariantów), w użyciu: `Prefere
   | Informacja | `brand` | neutralny wynik (np. „Link został wysłany”) | 5 s | `status` |
   | Ostrzeżenie (warning) | `--warning` | offline, 401 w trakcie pracy („Sesja wygasła – zaloguj się ponownie”), limity | 8 s | `status` |
 
-- **Bez snackbara:** błędy walidacji (400 ProblemDetails) → pod polem formularza; błędy, które mają już własny ekran
+- **Bez snackbara:** błędy walidacji (400 `VALIDATION_FAILED`) → pod polem formularza; błędy, które mają już własny ekran
   (`InvalidAccountLink` → „Link wygasł”, `EmailNotConfirmed` → komunikat w karcie logowania).
 - **Implementacja:** `SnackbarService` (signal z kolejką, `success()`, `error()`, `info()`, `warning()`), komponent hosta w layoucie aplikacji
   (jeden na całą aplikację), `HttpInterceptor` mapujący błędy HTTP / `{ code, reason }` na komunikaty po polsku (tabela tłumaczeń kodów w jednym pliku).
@@ -316,6 +338,6 @@ Makiety `Snackbar*` (z przyciskami do podglądu wariantów), w użyciu: `Prefere
 1. Konfiguracja: Tailwind v4 + ZardUI + fonty + motyw + ThemeService + favicon.
 2. Komponenty wspólne: Logo, ThemeToggle, PublicNavbar (z menu mobilnym), Footer.
 3. Strona startowa → CV → logowanie/rejestracja.
-4. Panel `/app` z sidebarem, routingiem zakładek i widokiem mobilnym.
+4. Panel `/app` (`/app/dashboard`) z sidebarem, routingiem zakładek i widokiem mobilnym.
 5. Powiadomienia: NotificationService + dzwonek z dropdownem we wszystkich layoutach; ekrany `/potwierdz` i `/reset-hasla`.
 6. Przegląd: oba motywy, szerokości 390 / 768 / 1440 px, nawigacja klawiaturą.

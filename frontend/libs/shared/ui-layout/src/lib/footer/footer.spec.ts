@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CookieConsentStore } from '@myapp/shared/state';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import { VISITOR } from '../session/visitor';
@@ -44,5 +45,27 @@ describe('Footer', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('a[href="/#modules"]')).toBeNull();
     expect(el.querySelector('a[href="/cv"]')).not.toBeNull();
+  });
+
+  it('always links the terms and reopens the cookie settings', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideI18nTesting()],
+    });
+    const consent = TestBed.inject(CookieConsentStore);
+    consent.acceptAll();
+    const fixture = TestBed.createComponent(Footer);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(
+      el.querySelector('[data-testid="footer-terms"]')?.getAttribute('href'),
+    ).toBe('/terms');
+    expect(consent.visible()).toBe(false);
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="footer-cookie-settings"]',
+    )?.click();
+    expect(consent.visible()).toBe(true);
+    expect(consent.settingsOpen()).toBe(true);
+    localStorage.clear();
   });
 });

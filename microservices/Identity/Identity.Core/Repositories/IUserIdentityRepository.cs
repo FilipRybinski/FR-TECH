@@ -8,7 +8,7 @@ public interface IUserIdentityRepository
     /// <summary>Profile of a user, without the password hash; null when the user does not exist.</summary>
     Task<IdentityDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>User with the role, for signing in. <paramref name="email"/> must be normalized.</summary>
+    /// <summary>User with the role, preferences and denied modules, for signing in. <paramref name="email"/> must be normalized.</summary>
     Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
@@ -30,6 +30,17 @@ public interface IUserIdentityRepository
 
     /// <summary><paramref name="email"/> must be normalized.</summary>
     bool IsEmailAlreadyExists(string email);
+
+    /// <summary>User with the role, preferences and denied modules (not tracked), for the session check; null when missing or deleted.</summary>
+    Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken);
+
+    Task SetLastSignInAsync(Guid id, DateTime now, CancellationToken cancellationToken);
+
+    /// <summary>Writes "last seen" unless it was written less than <paramref name="resolution"/> ago (one conditional UPDATE).</summary>
+    Task TouchLastSeenAsync(Guid id, DateTime now, TimeSpan resolution, CancellationToken cancellationToken);
+
+    /// <summary>Users for other services; missing and deleted ids are left out.</summary>
+    Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>Recipient data for an account e-mail; null when the user no longer exists.</summary>
     Task<AccountEmailRecipient?> GetEmailRecipientAsync(Guid id, CancellationToken cancellationToken);

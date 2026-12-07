@@ -1,0 +1,159 @@
+import { expect, type Page, type Route, test } from '@playwright/test';
+
+import { mockIdentity, TEST_USER } from './support/identity-mock';
+
+const json = (route: Route, status: number, body: unknown) =>
+  route.fulfill({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+
+const ANNA = {
+  id: '7d1f6c1e-0000-4000-8000-000000000002',
+  email: 'anna@example.pl',
+  name: 'Anna',
+  surname: 'Nowak',
+  initials: 'AN',
+  role: 'User',
+  status: 'active',
+  deniedModules: [],
+  createdAt: '2026-12-01T10:00:00Z',
+  lastSeenAt: null,
+  deletedAt: null,
+  purgeAt: null,
+};
+
+const ANNA_DETAIL = {
+  ...ANNA,
+  emailConfirmedAt: '2026-12-01T10:05:00Z',
+  lastSignInAt: null,
+  termsAcceptedAt: '2026-12-01T10:00:00Z',
+  termsVersion: '1',
+  preferences: { language: 'pl', emailNotifications: true },
+  block: null,
+};
+
+/** The signed-in user is an administrator; the admin API answers. */
+async function mockAdmin(
+  page: Page,
+  role: 'User' | 'Administrator' = 'Administrator',
+) {
+  await mockIdentity(page, { signedIn: true });
+  await page.route('**/Identity/IsAuthorized', (route) =>
+    json(route, 200, { ...TEST_USER, role, deniedModules: [] }),
+  );
+  await page.route(/\/Identity\/admin\/users(\?.*)?$/, (route) =>
+    json(route, 200, {
+      items: [ANNA],
+      nextCursor: null,
+      total: 1,
+      counts: { all: 1, active: 1, pending: 0, blocked: 0, deleted: 0 },
+    }),
+  );
+  await page.route(`**/Identity/admin/users/${ANNA.id}`, (route) =>
+    json(route, 200, ANNA_DETAIL),
+  );
+  await page.route(/\/Identity\/admin\/users\/[^/]+\/audit(\?.*)?$/, (route) =>
+    json(route, 200, { items: [], nextCursor: null }),
+  );
+  await page.route(`**/Identity/admin/users/${ANNA.id}/block`, (route) =>
+    json(route, 200, {
+      ...ANNA_DETAIL,
+      status: 'blocked',
+      block: {
+        blockedAt: '2026-12-06T10:00:00Z',
+        until: null,
+        reason: null,
+        showReason: false,
+        blockedBy: { id: TEST_USER.id, name: 'Ala Kowalska' },
+      },
+    }),
+  );
+  await page.route(/\/Notification\/admin\/sent(\?.*)?$/, (route) =>
+    json(route, 200, { items: [], nextCursor: null }),
+  );
+}
+
+test('a user without the role does not get into the admin panel', async ({
+  page,
+}) => {
+  await mockAdmin(page, 'User');
+  await page.goto('/app/admin/users');
+  await expect(page).toHaveURL(/\/app\/dashboard$/);
+});
+
+test(
+  'an administrator opens a user from the list and blocks the account',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await mockAdmin(page);
+    // Links of the panel show in the sidebar inside /app/admin (§ 1).
+    await page.goto('/app/admin');
+    await page
+      .getByRole('link', { name: 'Użytkownicy' })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/app\/admin\/users$/);
+    await expect(page.getByRole('link', { name: /Anna Nowak/ })).toBeVisible();
+
+    await page.getByRole('link', { name: /Anna Nowak/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Anna Nowak',
+    );
+
+    await page.getByRole('button', { name: 'Zablokuj konto' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Zablokuj' })
+      .click();
+    await expect(
+      page.getByText('Konto zablokowane bezterminowo').first(),
+    ).toBeVisible();
+  },
+);
+
+test(
+  'hovering "Pulpit" opens every section of the panel, admin included',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await mockAdmin(page);
+    await page.goto('/app/dashboard');
+    const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+    await nav.getByRole('link', { name: 'Pulpit' }).hover();
+    const menu = page.getByRole('region', { name: 'Wszystkie sekcje panelu' });
+    await expect(menu).toBeVisible();
+    await expect(
+      menu.getByRole('link', { name: /Zbiórka zdjęć/ }),
+    ).toBeVisible();
+    await expect(
+      nav.getByRole('button', { name: 'Pokaż wszystkie sekcje panelu' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    await menu.getByRole('link', { name: /Opublikuj aktualizację/ }).click();
+    await expect(page).toHaveURL(/\/app\/admin\/messages\/new\?type=update$/);
+    await expect(menu).toBeHidden();
+  },
+);
+
+test(
+  'the "Pulpit" menu of a user has no admin section and closes with Escape',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await mockAdmin(page, 'User');
+    await page.goto('/app/dashboard');
+    const toggle = page.getByRole('button', {
+      name: 'Pokaż wszystkie sekcje panelu',
+    });
+    await toggle.click();
+    const menu = page.getByRole('region', { name: 'Wszystkie sekcje panelu' });
+    await expect(
+      menu.getByRole('link', { name: /Zbiórka zdjęć/ }),
+    ).toBeVisible();
+    await expect(menu).not.toContainText('Administracja');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(toggle).toBeFocused();
+  },
+);

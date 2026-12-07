@@ -22,11 +22,6 @@ internal sealed class NotificationEmailMailboxHandler(
             ["cta_url"] = message.CtaUrl,
             ["cta_label"] = message.CtaLabel,
             ["preheader"] = message.Preheader ?? message.NotificationText,
-            // User content: the templates print it with {{ }}, so it is HTML-escaped.
-            ["message"] = message.Message,
-            ["sender_name"] = message.SenderName,
-            ["sender_initials"] = message.SenderInitials,
-            ["sent_at"] = message.SentAt is { } sentAt ? language.FormatDate(sentAt) : null,
             ["unsubscribe_url"] = message.UnsubscribeUrl,
         });
 

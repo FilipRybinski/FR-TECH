@@ -22,7 +22,7 @@ public static class Extensions
         // Requests are validated by the shared validation filter (Shared.Infrastructure).
         services.AddScopedValidator<CreateAnnouncementRequest, CreateAnnouncementRequestValidator>();
         services.AddScopedValidator<SendDirectNotificationRequest, SendDirectNotificationRequestValidator>();
-        services.AddScopedValidator<SendMessageRequest, SendMessageRequestValidator>();
+        services.AddScopedValidator<SendDirectBatchRequest, SendDirectBatchRequestValidator>();
         services.AddScopedValidator<RestoreNotificationsRequest, RestoreNotificationsRequestValidator>();
         services.AddScopedValidator<PublishAnnouncement, PublishAnnouncementValidator>();
         services.AddScopedValidator<SendUserNotification, SendUserNotificationValidator>();

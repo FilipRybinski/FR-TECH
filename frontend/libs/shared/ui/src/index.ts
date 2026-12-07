@@ -14,3 +14,5 @@ export * from './lib/snackbar';
 // Animation helpers are in @myapp/shared/ui/motion (src/motion.ts): kept out
 // of this barrel, which the app loads at start, so GSAP stays in lazy chunks.
 export { provideGsap } from './lib/motion/gsap-config';
+export * from './lib/module-art/module-art';
+export { CheckBox } from './lib/check-box/check-box';

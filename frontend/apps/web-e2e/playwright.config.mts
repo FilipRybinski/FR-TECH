@@ -15,6 +15,29 @@ const workers =
     : (e2eWorkers ?? '50%');
 
 /**
+ * Tests start as a visitor who already accepted all cookies, so the cookie
+ * banner does not cover the page; legal.spec.ts starts without a decision.
+ */
+const cookieConsent = {
+  cookies: [],
+  origins: [
+    {
+      origin: new URL(baseURL).origin,
+      localStorage: [
+        {
+          name: 'cookie-consent',
+          value: JSON.stringify({
+            version: 1,
+            functional: true,
+            decidedAt: new Date().toISOString(),
+          }),
+        },
+      ],
+    },
+  ],
+};
+
+/**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
  */
@@ -41,6 +64,7 @@ export default defineConfig({
     /* The production build registers the Angular service worker; requests it
        makes skip page.route(), so the API mocks would not apply. */
     serviceWorkers: 'block',
+    storageState: cookieConsent,
   },
   webServer: {
     command: isCI ? 'npx nx run web:serve-static' : 'npx nx run web:serve',

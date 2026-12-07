@@ -1,8 +1,12 @@
-import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSettings, lucideSlidersHorizontal } from '@ng-icons/lucide';
+import {
+  lucideLogOut,
+  lucideSettings,
+  lucideSlidersHorizontal,
+} from '@ng-icons/lucide';
 import { AuthStore } from '@myapp/auth/data-access';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { APP_PATHS } from '@myapp/shared/util-models';
@@ -13,14 +17,16 @@ import { fullName, initials } from '../user-display';
 const MENU_ID = 'gear';
 
 /**
- * The gear of the panel top bar (SPEC § 4.9): account menu with the user and
- * "Preferencje". Opening it closes the bell and the other way round
+ * The gear of the panel top bar (SPEC § 4.9): account menu with the user,
+ * "Preferencje" and "Wyloguj". Opening it closes the bell and the other way round
  * (HeaderMenus). Closes on Esc, a click outside or choosing an item.
  */
 @Component({
   selector: 'app-gear-menu',
   imports: [RouterLink, TranslocoDirective, NgIcon, ZardAvatarComponent],
-  viewProviders: [provideIcons({ lucideSettings, lucideSlidersHorizontal })],
+  viewProviders: [
+    provideIcons({ lucideLogOut, lucideSettings, lucideSlidersHorizontal }),
+  ],
   template: `
     <ng-container *transloco="let t">
       <button
@@ -78,6 +84,25 @@ const MENU_ID = 'gear';
               </span>
             </a>
           </div>
+          <div class="border-t border-border p-1.5">
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="gear-logout"
+              class="flex min-h-12 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-60"
+              [disabled]="loggingOut()"
+              (click)="logout()"
+            >
+              <span
+                class="flex size-9 flex-none items-center justify-center rounded-[10px] bg-accent text-muted-foreground"
+              >
+                <ng-icon name="lucideLogOut" size="18" aria-hidden="true" />
+              </span>
+              <span class="font-semibold">{{
+                t('dashboard.gear.logout')
+              }}</span>
+            </button>
+          </div>
         </div>
       }
     </ng-container>
@@ -99,6 +124,21 @@ export class GearMenu {
   protected readonly user = this.auth.user;
   protected readonly name = computed(() => fullName(this.user()));
   protected readonly initials = computed(() => initials(this.user()));
+  protected readonly loggingOut = signal<boolean>(false);
+  private readonly router = inject(Router);
+
+  /** "Wyloguj": ends the session and goes to the home page. */
+  protected async logout(): Promise<void> {
+    if (this.loggingOut()) return;
+    this.loggingOut.set(true);
+    try {
+      await this.auth.logout();
+      this.menus.close(MENU_ID);
+      await this.router.navigateByUrl(APP_PATHS.home);
+    } finally {
+      this.loggingOut.set(false);
+    }
+  }
 
   protected onDocumentClick(event: MouseEvent): void {
     // Outside every gear: the panel has one in the mobile and one in the

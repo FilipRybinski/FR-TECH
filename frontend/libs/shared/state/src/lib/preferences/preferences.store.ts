@@ -101,7 +101,6 @@ export const PreferencesStore = signalStore(
         storePreferences({
           theme: store.theme(),
           language: store.language(),
-          emailNotifications: store.emailNotifications(),
         });
       });
     },

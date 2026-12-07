@@ -6,7 +6,8 @@
     "!/**/*.*",
     "!/**/*__*",
     "!/**/*__*/**",
-    "!/Identity/**"
+    "!/Identity/**",
+    "!/PhotoDrop/**"
   ],
   "assetGroups": [
     {

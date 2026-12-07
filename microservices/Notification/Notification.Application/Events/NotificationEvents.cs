@@ -21,3 +21,6 @@ public static class NotificationStateActions
     public const string Deleted = "deleted";
     public const string Restored = "restored";
 }
+
+/// <summary>An announcement was withdrawn: every connection removes it from the bell.</summary>
+public sealed record NotificationWithdrawn(Guid NotificationId);

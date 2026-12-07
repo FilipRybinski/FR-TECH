@@ -1,9 +1,11 @@
 import { computed, inject } from '@angular/core';
 import {
+  patchState,
   signalStore,
   withComputed,
   withMethods,
   withProps,
+  withState,
 } from '@ngrx/signals';
 import { injectDispatch } from '@ngrx/signals/events';
 import { featureFlagsQueryKey } from '@myapp/shared/data-access-feature-flags';
@@ -30,6 +32,8 @@ import type {
  */
 export const AuthStore = signalStore(
   { providedIn: 'root' },
+  /** `renewals`: bumped on every refresh-token renewal (the hub reconnects with the new cookie). */
+  withState({ renewals: 0 }),
   withProps(() => {
     const api = inject(AuthApi);
     return {
@@ -51,9 +55,16 @@ export const AuthStore = signalStore(
         return user() ? 'authenticated' : 'anonymous';
       }),
       isAuthenticated: computed(() => user() !== null),
+      /** Role Administrator (the admin panel also needs the `management` flag: adminGuard). */
+      isAdmin: computed(() => user()?.role === 'Administrator'),
+      /** Modules the administrator took away from this user. */
+      deniedModules: computed<readonly string[]>(
+        () => user()?.deniedModules ?? [],
+      ),
     };
   }),
-  withMethods(({ _api, _queryClient, _dispatch, _preferences }) => {
+  withMethods((store) => {
+    const { _api, _queryClient, _dispatch, _preferences } = store;
     const setSession = (identity: Identity | null) =>
       _queryClient.setQueryData(authQueryKeys.session(), identity);
 
@@ -68,6 +79,26 @@ export const AuthStore = signalStore(
           });
         } catch {
           setSession(null);
+        }
+      },
+
+      /**
+       * Renews the session after a 401: the 15-minute token expired, or an
+       * administrator changed this user's role or modules (the old token is
+       * refused everywhere, HANDOFF 2026-12-06). `POST Identity/Refresh` hands
+       * out new cookies from the refresh token; when it is gone, expired or the
+       * account is blocked or deleted, the session ends. The user, or null.
+       */
+      async refreshSession(): Promise<Identity | null> {
+        try {
+          const identity = await _api.refresh();
+          setSession(identity);
+          patchState(store, (state) => ({ renewals: state.renewals + 1 }));
+          return identity;
+        } catch {
+          setSession(null);
+          _dispatch.signedOut();
+          return null;
         }
       },
 

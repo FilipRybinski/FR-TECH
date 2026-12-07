@@ -6,7 +6,7 @@ public sealed class NotificationConfiguration
     /// <summary>How many notifications <c>GET /Notification/public</c> returns.</summary>
     public int PublicFeedSize { get; set; } = 20;
 
-    /// <summary>Lifetime of <c>GET /Notification/public</c> in browsers and the gateway cache.</summary>
+    /// <summary>Lifetime of <c>GET /Notification/public</c> in the gateway cache (<c>s-maxage</c>; browsers always revalidate).</summary>
     public TimeSpan PublicFeedMaxAge { get; set; } = TimeSpan.FromSeconds(60);
 
     public int DefaultPageSize { get; set; } = 20;

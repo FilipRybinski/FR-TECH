@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AuthStore, type Identity } from '@myapp/auth/data-access';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
@@ -21,7 +21,13 @@ describe('GearMenu', () => {
       providers: [
         provideRouter([]),
         provideI18nTesting({ dashboard: dashboardPl }),
-        { provide: AuthStore, useValue: { user: signal(user) } },
+        {
+          provide: AuthStore,
+          useValue: {
+            user: signal(user),
+            logout: vi.fn(async () => undefined),
+          },
+        },
       ],
     });
   });
@@ -77,5 +83,22 @@ describe('GearMenu', () => {
     expect(first.nativeElement.querySelector('[role="menu"]')).not.toBeNull();
     first.nativeElement.remove();
     second.nativeElement.remove();
+  });
+
+  it('"Wyloguj się" signs out, closes the menu and goes home', async () => {
+    const { fixture, el, button } = await render();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    button()?.click();
+    await fixture.whenStable();
+    const logout = el.querySelector<HTMLButtonElement>(
+      '[data-testid="gear-logout"]',
+    );
+    expect(logout?.textContent).toContain('Wyloguj się');
+    logout?.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(AuthStore).logout).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/');
+    expect(el.querySelector('[role="menu"]')).toBeNull();
   });
 });

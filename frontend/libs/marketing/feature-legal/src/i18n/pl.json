@@ -1,0 +1,190 @@
+{
+  "header": {
+    "badge": "Dokumenty",
+    "title": "Regulamin i polityka cookies",
+    "lead": "Zasady korzystania z FR-TECH: konto, Zbiórka zdjęć, Twoje dane i pliki cookies. Napisaliśmy je możliwie prostym językiem.",
+    "effective": "Obowiązuje od 7 grudnia 2026 r.",
+    "version": "Wersja {{ version }}",
+    "toc": "Spis treści",
+    "cookieSettings": "Ustawienia cookies",
+    "contact": "Pytania: {{ email }}"
+  },
+  "sections": {
+    "general": {
+      "title": "Postanowienia ogólne",
+      "p1": "Regulamin określa zasady korzystania z serwisu FR-TECH dostępnego pod adresem {{ domain }} oraz w aplikacjach mobilnych FR-TECH (dalej: Serwis).",
+      "p2": "Serwis prowadzi {{ operator }}, {{ address }}, e-mail: {{ email }} (dalej: Usługodawca).",
+      "p3": "Serwis udostępnia bezpłatne narzędzia internetowe. Korzystanie z niego nic nie kosztuje i nie wymaga żadnych zakupów.",
+      "p4": "Regulamin jest dostępny bezpłatnie na tej stronie, w formie, którą można zapisać i wydrukować. Zakładając konto albo korzystając z Serwisu, akceptujesz Regulamin."
+    },
+    "definitions": {
+      "title": "Definicje",
+      "p1": "Użytkownik – osoba, która korzysta z Serwisu, z kontem albo bez niego. Konto może założyć osoba, która ukończyła 16 lat.",
+      "p2": "Konto – zbiór danych Użytkownika w Serwisie (e-mail, imię, nazwisko, ustawienia), dostępny po zalogowaniu.",
+      "p3": "Moduł – narzędzie dostępne w Serwisie, na przykład Zbiórka zdjęć. Moduły widać na pulpicie i w menu bocznym.",
+      "p4": "Zbiórka – wydarzenie utworzone w module Zbiórka zdjęć, do którego goście wysyłają zdjęcia przez link albo kod QR.",
+      "p5": "Organizator – Użytkownik, który utworzył Zbiórkę i połączył z nią swoją Chmurę.",
+      "p6": "Gość – osoba, która wysyła zdjęcia do Zbiórki ze strony Zbiórki, bez zakładania konta.",
+      "p7": "Chmura – konto Organizatora w usłudze Google Dysk, Dropbox albo Microsoft OneDrive, do którego trafiają zdjęcia."
+    },
+    "requirements": {
+      "title": "Wymagania techniczne",
+      "p1": "Do korzystania z Serwisu potrzebujesz urządzenia z dostępem do internetu i aktualnej przeglądarki z włączonym JavaScriptem, plikami cookies i pamięcią przeglądarki (localStorage).",
+      "p2": "Do założenia konta potrzebujesz adresu e-mail. Logowanie przez Google wymaga konta Google.",
+      "p3": "Organizator Zbiórki potrzebuje konta w jednej z obsługiwanych Chmur. Gość potrzebuje tylko przeglądarki; zdjęcia może zrobić aparatem albo wybrać z galerii."
+    },
+    "account": {
+      "title": "Konto",
+      "p1": "Konto zakładasz, podając e-mail, imię, nazwisko i hasło oraz akceptując Regulamin. Na podany adres wyślemy link aktywacyjny; zalogujesz się po kliknięciu w niego.",
+      "p2": "Możesz też zalogować się kontem Google. Jeśli konto z tym samym adresem e-mail już istnieje, logowanie Google zostanie z nim połączone.",
+      "p3": "Opcja „Zapamiętaj mnie” utrzymuje sesję na tym urządzeniu do 30 dni od ostatniej wizyty, najdłużej 90 dni. Bez niej sesja kończy się po jednym dniu bez aktywności.",
+      "p4": "Chronimy konto przed odgadywaniem hasła: po 5 nieudanych próbach w ciągu 15 minut logowanie zostaje wstrzymane na 5 minut.",
+      "p5": "Hasło jest tylko Twoje: nie udostępniaj go innym. Jeśli je zapomnisz, ustawisz nowe przez link wysłany na e-mail.",
+      "p6": "Usługodawca może zablokować konto, które narusza Regulamin; zablokowany Użytkownik nie może się zalogować. Od blokady możesz się odwołać przez reklamację (§ 12).",
+      "p7": "Możesz w każdej chwili poprosić o usunięcie konta, pisząc na {{ email }}. Usunięte konto można przywrócić przez 30 dni, potem jego dane są trwale usuwane."
+    },
+    "rules": {
+      "title": "Zasady korzystania",
+      "p1": "Korzystaj z Serwisu zgodnie z prawem, Regulaminem i dobrymi obyczajami.",
+      "p2": "Zabronione jest w szczególności: przesyłanie treści bezprawnych, obraźliwych albo naruszających prawa innych osób (w tym wizerunek i prawa autorskie), wysyłanie spamu, próby obejścia zabezpieczeń, przeciążania Serwisu albo uzyskania dostępu do cudzych kont.",
+      "p3": "Nie wolno masowo ani automatycznie zakładać kont ani wysyłać zdjęć w sposób, który omija limity Zbiórki.",
+      "p4": "Za treści, które publikujesz albo wysyłasz przez Serwis (nazwy, opisy, okładki, zdjęcia), odpowiadasz Ty."
+    },
+    "notifications": {
+      "title": "Powiadomienia i e-maile",
+      "p1": "Dzwonek w Serwisie pokazuje ogłoszenia dla wszystkich i wiadomości od administratora. Niezalogowany Użytkownik widzi tylko ogłoszenia publiczne.",
+      "p2": "Wiadomości potrzebne do działania konta (link aktywacyjny, reset hasła) wysyłamy zawsze. E-maile o nowych powiadomieniach możesz wyłączyć w preferencjach albo linkiem „Wypisz się” w każdym takim e-mailu.",
+      "p3": "Nie wysyłamy reklam ani newsletterów i nie przekazujemy Twojego adresu e-mail innym firmom w celach marketingowych."
+    },
+    "dashboard": {
+      "title": "Pulpit i preferencje",
+      "p1": "Po zalogowaniu masz pulpit z kafelkami modułów, które możesz przypinać, przestawiać i zmieniać ich rozmiar. Układ zapisujemy na Twoim koncie.",
+      "p2": "Motyw (jasny, ciemny, systemowy), język (polski, angielski) i zgodę na e-maile ustawisz w preferencjach. Bez logowania motyw i język są pamiętane tylko w przeglądarce."
+    },
+    "photoDrop": {
+      "title": "Zbiórka zdjęć",
+      "p1": "Organizator tworzy Zbiórkę, łączy ją ze swoją Chmurą i udostępnia gościom link albo kod QR. Może ustawić limit zdjęć na osobę, kod PIN, wysyłanie filmów, wymóg podania imienia oraz datę zamknięcia Zbiórki.",
+      "p2": "Zdjęcia i filmy trafiają prosto do Chmury Organizatora: przy Google Dysku i Dropboksie przeglądarka Gościa wysyła je bezpośrednio do tej usługi, przy OneDrive przechodzą przez nasz serwer bez zapisywania. Usługodawca nie przechowuje zdjęć ani filmów.",
+      "p3": "Serwis ma dostęp tylko do plików i folderów, które sam utworzył w Chmurze (Google: dostęp do plików używanych przez aplikację; Dropbox i OneDrive: folder aplikacji). Dane dostępowe do Chmury przechowujemy w postaci zaszyfrowanej. Organizator może w każdej chwili odłączyć Chmurę.",
+      "p4": "Organizator odpowiada za swoją Zbiórkę: za jej nazwę, opis i okładkę, za poinformowanie gości, kto i w jakim celu zbiera zdjęcia, oraz za dalsze wykorzystanie zdjęć zgodnie z prawem, w tym z przepisami o ochronie danych i wizerunku.",
+      "p5": "Gość wysyła tylko zdjęcia, do których ma prawa, i tylko takie, na których udostępnienie Organizatorowi zgodziły się widoczne na nich osoby. Wysyłając zdjęcia, Gość przekazuje je Organizatorowi.",
+      "p6": "O Gościu zapisujemy tylko podane przez niego imię (jeśli je poda) i losowy identyfikator urządzenia, potrzebny do limitu zdjęć. Nie zapisujemy adresu IP ani adresu e-mail Gościa. Te dane usuwamy razem ze Zbiórką.",
+      "p7": "Usunięcie Zbiórki w Serwisie usuwa jej dane po naszej stronie; folder i zdjęcia zostają w Chmurze Organizatora.",
+      "p8": "Miejsce na zdjęcia i zasady przechowywania plików określa dostawca Chmury. Usługodawca nie odpowiada za działanie usług Google, Dropbox i Microsoft ani za pliki w Chmurze."
+    },
+    "privacy": {
+      "title": "Dane osobowe i prywatność",
+      "p1": "Administratorem danych osobowych jest Usługodawca ({{ operator }}, {{ email }}).",
+      "p2": "Przetwarzamy: e-mail, imię, nazwisko, skrót hasła (nie samo hasło), preferencje, układ pulpitu, historię sesji i prób logowania, powiadomienia oraz dane Zbiórek (w tym imiona Gości i identyfikatory ich urządzeń).",
+      "p3": "Robimy to, żeby świadczyć usługi z Regulaminu (art. 6 ust. 1 lit. b RODO) oraz żeby chronić Serwis i konta przed nadużyciami (art. 6 ust. 1 lit. f RODO, prawnie uzasadniony interes).",
+      "p4": "Dane konta przechowujemy, dopóki masz konto, a po jego usunięciu jeszcze 30 dni (możliwość przywrócenia). Dane Zbiórki przechowujemy, dopóki Organizator jej nie usunie.",
+      "p5": "Dane przetwarzają w naszym imieniu dostawcy serwerów i poczty e-mail. Gdy logujesz się przez Google albo łączysz Chmurę, dane trafiają też do tej usługi, na jej zasadach.",
+      "p6": "Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przeniesienia oraz do sprzeciwu. Napisz na {{ email }}. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
+      "p7": "Podanie danych jest dobrowolne, ale bez adresu e-mail, imienia i nazwiska nie da się założyć konta."
+    },
+    "cookies": {
+      "title": "Pliki cookies i pamięć przeglądarki",
+      "p1": "Pliki cookies to małe pliki zapisywane przez przeglądarkę. Oprócz nich korzystamy z pamięci przeglądarki (localStorage, sessionStorage, IndexedDB, pamięć podręczna aplikacji). Wszystkie te dane zapisuje sam Serwis; nie używamy cookies firm trzecich.",
+      "p2": "Niezbędne pliki pozwalają się zalogować, chronią konto, pamiętają wybrany motyw i język oraz kolejkę wysyłki zdjęć. Działają zawsze, bo bez nich Serwis nie działa.",
+      "p3": "Funkcjonalne pliki zapisujemy tylko za Twoją zgodą. Nie używamy plików analitycznych ani reklamowych i nie śledzimy Cię między stronami.",
+      "p4": "Zgodę zmienisz w każdej chwili przyciskiem poniżej albo „Ustawienia cookies” w stopce. Możesz też usunąć dane w ustawieniach przeglądarki; wtedy zostaniesz wylogowany, a ustawienia wrócą do domyślnych. Twój wybór pamiętamy 12 miesięcy."
+    },
+    "liability": {
+      "title": "Odpowiedzialność i dostępność",
+      "p1": "Dbamy o to, żeby Serwis działał bez przerw, ale mogą się zdarzyć prace techniczne i awarie. O dłuższych przerwach informujemy w powiadomieniach.",
+      "p2": "Moduły mogą być rozwijane, zmieniane albo wyłączane. O wyłączeniu modułu, z którego korzystasz, poinformujemy z wyprzedzeniem.",
+      "p3": "Serwis jest bezpłatny. W granicach dopuszczalnych przez prawo Usługodawca nie odpowiada za szkody wynikłe z przerw w działaniu Serwisu, działania usług zewnętrznych (Google, Dropbox, Microsoft) ani z treści przesyłanych przez Użytkowników.",
+      "p4": "Postanowienia Regulaminu nie ograniczają praw, które konsumentom przysługują z mocy prawa."
+    },
+    "complaints": {
+      "title": "Reklamacje",
+      "p1": "Reklamację dotyczącą Serwisu wyślij na {{ email }}. Opisz problem i podaj adres e-mail konta, jeśli dotyczy konta.",
+      "p2": "Odpowiemy w ciągu 14 dni od otrzymania reklamacji, na adres, z którego przyszła.",
+      "p3": "Konsument może też skorzystać z pozasądowych sposobów rozwiązywania sporów, na przykład pomocy miejskiego lub powiatowego rzecznika konsumentów."
+    },
+    "changes": {
+      "title": "Zmiany Regulaminu i postanowienia końcowe",
+      "p1": "Regulamin możemy zmienić z ważnych powodów, takich jak nowe funkcje, zmiany prawa albo bezpieczeństwo. O zmianach poinformujemy co najmniej 7 dni wcześniej w Serwisie i e-mailem.",
+      "p2": "Jeśli nie akceptujesz zmian, możesz przed ich wejściem w życie usunąć konto. Dalsze korzystanie z konta oznacza akceptację nowego Regulaminu.",
+      "p3": "W sprawach nieuregulowanych stosuje się prawo polskie. Spory rozstrzyga sąd właściwy według przepisów ogólnych.",
+      "p4": "Regulamin obowiązuje od 7 grudnia 2026 r."
+    }
+  },
+  "table": {
+    "caption": "Pliki i dane zapisywane w przeglądarce",
+    "name": "Nazwa",
+    "type": "Rodzaj",
+    "category": "Kategoria",
+    "purpose": "Cel",
+    "lifetime": "Ważność",
+    "types": {
+      "cookie": "Cookie",
+      "localStorage": "localStorage",
+      "sessionStorage": "sessionStorage",
+      "indexedDb": "IndexedDB",
+      "cacheStorage": "Pamięć aplikacji"
+    },
+    "categories": {
+      "necessary": "Niezbędne",
+      "functional": "Funkcjonalne"
+    },
+    "rows": {
+      "token": {
+        "purpose": "Sesja logowania (niedostępna dla skryptów)",
+        "lifetime": "15 min, odnawiana automatycznie"
+      },
+      "refreshToken": {
+        "purpose": "Odnawianie sesji, „Zapamiętaj mnie”",
+        "lifetime": "1 dzień albo 30 dni (maks. 90)"
+      },
+      "googleSignIn": {
+        "purpose": "Zabezpieczenie logowania przez Google",
+        "lifetime": "10 min"
+      },
+      "consent": {
+        "purpose": "Twój wybór dotyczący cookies",
+        "lifetime": "12 miesięcy"
+      },
+      "themeLanguage": {
+        "purpose": "Wybrany motyw i język",
+        "lifetime": "Do zmiany lub wyczyszczenia"
+      },
+      "loginEmail": {
+        "purpose": "E-mail w formularzu logowania, tylko po zaznaczeniu „Zapamiętaj mnie”",
+        "lifetime": "Do odznaczenia"
+      },
+      "photoDropDevice": {
+        "purpose": "Losowy identyfikator urządzenia Gościa (limit zdjęć w Zbiórce)",
+        "lifetime": "Do wyczyszczenia"
+      },
+      "photoDropPin": {
+        "purpose": "Potwierdzenie podania kodu PIN Zbiórki",
+        "lifetime": "Do zamknięcia karty (maks. 12 h)"
+      },
+      "photoDropDraft": {
+        "purpose": "Szkic nowej Zbiórki podczas łączenia Chmury",
+        "lifetime": "Do zamknięcia karty"
+      },
+      "uploadQueue": {
+        "purpose": "Kolejka zdjęć do wysłania, gdy brakuje internetu",
+        "lifetime": "Do wysłania zdjęć"
+      },
+      "appCache": {
+        "purpose": "Pliki aplikacji do szybkiego startu i pracy offline",
+        "lifetime": "Do nowej wersji aplikacji"
+      },
+      "sidebar": {
+        "purpose": "Zwinięte lub rozwinięte menu boczne",
+        "lifetime": "Do zmiany lub wycofania zgody"
+      },
+      "dashboardLayout": {
+        "purpose": "Kopia układu pulpitu, żeby ładował się szybciej",
+        "lifetime": "Do wycofania zgody"
+      },
+      "guestNotifications": {
+        "purpose": "Przeczytane i ukryte ogłoszenia, gdy nie jesteś zalogowany",
+        "lifetime": "Do wycofania zgody"
+      }
+    }
+  }
+}

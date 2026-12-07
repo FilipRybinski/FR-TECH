@@ -72,4 +72,120 @@
     <value>The user does not exist.</value>
     <comment>Exception key.</comment>
   </data>
+  <data name="AccountBlocked" xml:space="preserve">
+    <value>Your account is blocked indefinitely.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="AccountBlockedUntil" xml:space="preserve">
+    <value>Your account is blocked until {0}.</value>
+    <comment>Exception key; {0} = end of the block.</comment>
+  </data>
+  <data name="CannotModifyYourself" xml:space="preserve">
+    <value>You cannot do this to your own account.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="LastAdministrator" xml:space="preserve">
+    <value>This is the last active administrator: appoint another one first.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailAlreadyConfirmed" xml:space="preserve">
+    <value>This e-mail address is already confirmed.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="ConfirmationThrottled" xml:space="preserve">
+    <value>A confirmation link was sent a moment ago. Try again in a minute.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="UserDeleted" xml:space="preserve">
+    <value>This account is deleted. Restore it first.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidCursor" xml:space="preserve">
+    <value>The page cursor is invalid. Reload the list.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidFilter" xml:space="preserve">
+    <value>Unknown value of the filter "{0}".</value>
+    <comment>Exception key; {0} = parameter name.</comment>
+  </data>
+  <data name="InvalidRole" xml:space="preserve">
+    <value>Unknown role. Allowed: {0}.</value>
+    <comment>Validation message; {0} = roles.</comment>
+  </data>
+  <data name="InvalidModule" xml:space="preserve">
+    <value>Unknown module. Allowed: {0}.</value>
+    <comment>Validation message; {0} = module keys.</comment>
+  </data>
+  <data name="InvalidAction" xml:space="preserve">
+    <value>Unknown action. Allowed: {0}.</value>
+    <comment>Validation message; {0} = actions.</comment>
+  </data>
+  <data name="DateInPast" xml:space="preserve">
+    <value>The date must be in the future.</value>
+    <comment>Validation message.</comment>
+  </data>
+  <data name="TooManyItems" xml:space="preserve">
+    <value>At most {0} at a time.</value>
+    <comment>Validation message; {0} = limit.</comment>
+  </data>
+  <data name="Field_Role" xml:space="preserve">
+    <value>Role</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_DeniedModules" xml:space="preserve">
+    <value>Modules</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Until" xml:space="preserve">
+    <value>Blocked until</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Reason" xml:space="preserve">
+    <value>Reason</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Ids" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Action" xml:space="preserve">
+    <value>Action</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Block" xml:space="preserve">
+    <value>Block</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="DashboardConflict" xml:space="preserve">
+    <value>The dashboard was changed on another device. Refresh to see the current layout.</value>
+  </data>
+  <data name="TilesOverlap" xml:space="preserve">
+    <value>Tiles must not overlap.</value>
+  </data>
+  <data name="TooManyTiles" xml:space="preserve">
+    <value>The dashboard can hold at most {0} tiles.</value>
+  </data>
+  <data name="UnknownModule" xml:space="preserve">
+    <value>Unknown module.</value>
+  </data>
+  <data name="InvalidTileLayout" xml:space="preserve">
+    <value>The tile position or size is outside the grid, or a module appears twice.</value>
+  </data>
+  <data name="Field_Desktop" xml:space="preserve">
+    <value>Desktop layout</value>
+  </data>
+  <data name="Field_Mobile" xml:space="preserve">
+    <value>Phone layout</value>
+  </data>
+  <data name="Field_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TooManySignInAttempts" xml:space="preserve">
+    <value>Too many failed sign-in attempts. Try again in {0} min.</value>
+    <comment>Exception key.</comment>
+  </data>
 </root>

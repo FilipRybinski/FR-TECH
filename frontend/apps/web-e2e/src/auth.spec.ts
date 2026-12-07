@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  LOCKED_EMAIL,
   mockIdentity,
   TEST_PASSWORD,
   TEST_USER,
@@ -13,7 +14,41 @@ test('signs in and opens the dashboard', async ({ page }) => {
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
   await expect(page).toHaveURL(/\/app\/dashboard$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pulpit');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Dzień dobry, Ala',
+  );
+});
+
+test('"Zapamiętaj mnie" is sent with the sign-in', async ({ page }) => {
+  await mockIdentity(page);
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(TEST_USER.email);
+  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
+  const remember = page.getByLabel('Zapamiętaj mnie');
+  await expect(remember).toHaveCSS('width', '16px');
+  await expect(remember).toHaveCSS('height', '16px');
+  await remember.check();
+  const request = page.waitForRequest('**/Identity/SignIn');
+  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  expect((await request).postDataJSON()).toMatchObject({ rememberMe: true });
+  await expect(page).toHaveURL(/\/app\/dashboard$/);
+});
+
+test('too many failed attempts lock the sign-in with a countdown', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(LOCKED_EMAIL);
+  await page.getByLabel('Hasło', { exact: true }).fill('zlehaslo');
+  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Zbyt wiele nieudanych prób logowania',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Zaloguj się' }),
+  ).toBeDisabled();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('shows an error for a wrong password', async ({ page }) => {
@@ -32,12 +67,12 @@ test('a guest is sent to the login page and back after signing in', async ({
   page,
 }) => {
   await mockIdentity(page);
-  await page.goto('/app/files');
-  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fapp%2Ffiles$/);
+  await page.goto('/app/preferences');
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fapp%2Fpreferences$/);
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
-  await expect(page).toHaveURL(/\/app\/files$/);
+  await expect(page).toHaveURL(/\/app\/preferences$/);
 });
 
 test('tabs switch between login and registration', async ({ page }) => {
@@ -87,9 +122,9 @@ test('successful registration asks to check the inbox', async ({ page }) => {
   await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
   await page.getByText('Akceptuję').click();
   await page.getByRole('button', { name: 'Załóż konto' }).click();
-  await expect(page.getByRole('status')).toContainText(
-    `Wysłaliśmy link na ${TEST_USER.email}.`,
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sprawdź skrzynkę' }),
+  ).toContainText(`Wysłaliśmy link na ${TEST_USER.email}.`);
   await page.getByRole('button', { name: 'Wróć do logowania' }).click();
   await expect(page).toHaveURL(/\/login$/);
 });

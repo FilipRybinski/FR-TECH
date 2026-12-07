@@ -64,16 +64,14 @@ public class TemplateRenderingTests
     public async Task User_content_is_escaped_in_html()
     {
         await new NotificationEmailMailboxHandler(_renderer, _composer, _sender).HandleAsync(
-            new NotificationEmail(Guid.NewGuid(), "anna@example.com", "<b>Anna</b>", "Nowa wiadomość", "Masz wiadomość",
-                "Treść", "https://fr-tech.pl/app", "Otwórz", Message: "<script>alert(1)</script>", SenderName: "Jan",
-                SenderInitials: "J", SentAt: new DateTime(2026, 12, 5, 13, 3, 0, DateTimeKind.Utc), UnsubscribeUrl: "https://fr-tech.pl/settings"), default);
+            new NotificationEmail(Guid.NewGuid(), "anna@example.com", "<b>Anna</b>", "Od administratora", "Przerwa techniczna",
+                "<script>alert(1)</script>", "https://fr-tech.pl/app", "Otwórz", UnsubscribeUrl: "https://fr-tech.pl/settings"), default);
 
         var message = _sender.Sent.Single();
-        Assert.Equal("Masz wiadomość – FR-TECH", message.Subject);
+        Assert.Equal("Przerwa techniczna – FR-TECH", message.Subject);
         Assert.DoesNotContain("<script>", message.HtmlBody);
         Assert.Contains("&lt;script&gt;", message.HtmlBody);
         Assert.DoesNotContain("<b>Anna</b>", message.HtmlBody);
-        Assert.Contains("5 grudnia 2026, 14:03", message.HtmlBody);
     }
 
     [Fact]
@@ -84,8 +82,7 @@ public class TemplateRenderingTests
         await new ResetPasswordEmailMailboxHandler(_renderer, _composer, _sender).HandleAsync(
             new ResetPasswordEmail(Guid.NewGuid(), "anna@example.com", "Anna", "https://x/r?token=t", TimeSpan.FromHours(1), Language: "EN"), default);
         await new NotificationEmailMailboxHandler(_renderer, _composer, _sender).HandleAsync(
-            new NotificationEmail(Guid.NewGuid(), "anna@example.com", "Anna", "Message", "Hello", "Text", "https://x/app", "Reply",
-                Message: "Hi!", SenderName: "Bob", SenderInitials: "B", SentAt: new DateTime(2026, 12, 5, 13, 3, 0, DateTimeKind.Utc),
+            new NotificationEmail(Guid.NewGuid(), "anna@example.com", "Anna", "From admin", "Hello", "Text", "https://x/app", "View",
                 UnsubscribeUrl: "https://x/unsubscribe?token=u", Language: "en"), default);
 
         var (confirm, reset, notification) = (_sender.Sent[0], _sender.Sent[1], _sender.Sent[2]);
@@ -95,7 +92,7 @@ public class TemplateRenderingTests
         Assert.Contains("The link is valid for 24 hours.", confirm.TextBody);
         Assert.Equal("Password reset – FR-TECH", reset.Subject);
         Assert.Contains("60 minutes", reset.HtmlBody);
-        Assert.Contains("5 December 2026, 14:03", notification.HtmlBody);
+        Assert.Contains("Hi Anna,", notification.HtmlBody);
         Assert.Contains("https://x/unsubscribe?token=u", notification.TextBody);
         Assert.Contains("Manage e-mail notifications", notification.HtmlBody);
 
@@ -114,16 +111,5 @@ public class TemplateRenderingTests
             new ConfirmationEmail(Guid.NewGuid(), "anna@example.com", "Anna", "https://x/c?token=t", TimeSpan.FromHours(24), Language: "de"), default);
 
         Assert.Equal("Potwierdź swój adres e-mail – FR-TECH", _sender.Sent.Single().Subject);
-    }
-
-    private sealed class CapturingSender : IEmailSender
-    {
-        public List<MimeMessage> Sent { get; } = [];
-
-        public Task SendAsync(MimeMessage message, CancellationToken cancellationToken)
-        {
-            Sent.Add(message);
-            return Task.CompletedTask;
-        }
     }
 }

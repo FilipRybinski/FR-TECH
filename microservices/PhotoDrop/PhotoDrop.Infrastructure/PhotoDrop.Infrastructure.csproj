@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
+      <ProjectReference Include="..\..\Notification\Notification.Contracts\Notification.Contracts.csproj" />
+      <ProjectReference Include="..\PhotoDrop.Application\PhotoDrop.Application.csproj" />
+      <ProjectReference Include="..\PhotoDrop.Core\PhotoDrop.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="MassTransit.EntityFrameworkCore" Version="8.5.12" />
+      <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.12" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+      <PackageReference Include="StackExchange.Redis" Version="2.8.31" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <InternalsVisibleTo Include="MyApp.PhotoDrop.Tests.Unit" />
+      <InternalsVisibleTo Include="PhotoDrop.Api" />
+    </ItemGroup>
+
+</Project>

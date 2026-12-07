@@ -9,6 +9,7 @@
     <ItemGroup>
       <ProjectReference Include="..\..\ActionTokens\ActionTokens.Contracts\ActionTokens.Contracts.csproj" />
       <ProjectReference Include="..\..\Mailer\Mailer.Contracts\Mailer.Contracts.csproj" />
+      <ProjectReference Include="..\Identity.Contracts\Identity.Contracts.csproj" />
       <ProjectReference Include="..\Identity.Core\Identity.Core.csproj" />
     </ItemGroup>
 

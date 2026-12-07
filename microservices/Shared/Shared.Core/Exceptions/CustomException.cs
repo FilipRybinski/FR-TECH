@@ -27,4 +27,10 @@ public abstract class CustomException : Exception
 
     /// <summary>When set, sent as the <c>Retry-After</c> header (for 429 responses).</summary>
     public virtual TimeSpan? RetryAfter => null;
+
+    /// <summary>
+    /// Extra top-level fields of the error body next to <c>code</c> and <c>reason</c> (camelCase names), e.g.
+    /// <c>blockedUntil</c> for <c>ACCOUNT_BLOCKED</c>. Part of the frontend contract like the code itself.
+    /// </summary>
+    public virtual IReadOnlyDictionary<string, object?>? Details => null;
 }

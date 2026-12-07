@@ -15,7 +15,7 @@ public sealed class OutputCacheConfiguration
     public string? RedisConnectionString { get; set; }
 
     /// <summary>Prefix of every Redis key, so several apps can share one Redis.</summary>
-    public string InstanceName { get; set; } = "myapp:gateway:";
+    public string InstanceName { get; set; } = "fr-tech:gateway:";
 
     /// <summary>How long a response stays cached when neither the route nor the service says otherwise.</summary>
     public TimeSpan DefaultExpiration { get; set; } = TimeSpan.FromSeconds(60);

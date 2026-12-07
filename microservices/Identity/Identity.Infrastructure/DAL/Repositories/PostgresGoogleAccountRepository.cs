@@ -1,0 +1,28 @@
+using Identity.Core.Entities;
+using Identity.Core.Repositories;
+using Identity.Infrastructure.DAL.Context;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Identity.Infrastructure.DAL.Repositories;
+
+internal sealed class PostgresGoogleAccountRepository(IdentityDbContext dbContext) : IGoogleAccountRepository
+{
+    public Task<_Identity?> FindAsync(string subject, CancellationToken cancellationToken) =>
+        dbContext.Identities.AsNoTracking().Include(user => user.Role).Include(user => user.DeniedModules)
+            .SingleOrDefaultAsync(user => user.GoogleSubject == subject, cancellationToken);
+
+    public async Task<bool> LinkAsync(Guid userId, string subject, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await dbContext.Identities
+                .Where(user => user.Id == userId && (user.GoogleSubject == null || user.GoogleSubject == subject))
+                .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.GoogleSubject, subject), cancellationToken) == 1;
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return false;
+        }
+    }
+}

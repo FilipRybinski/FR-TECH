@@ -13,6 +13,10 @@ public sealed record ErrorResponse(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyDictionary<string, IReadOnlyList<FieldError>>? Errors = null)
 {
+    /// <summary>Extra fields of a domain error (<see cref="Shared.Core.Exceptions.CustomException.Details"/>), written at the top level.</summary>
+    [JsonExtensionData]
+    public IDictionary<string, object?>? Details { get; init; }
+
     public const string ValidationFailedCode = "VALIDATION_FAILED";
 }
 

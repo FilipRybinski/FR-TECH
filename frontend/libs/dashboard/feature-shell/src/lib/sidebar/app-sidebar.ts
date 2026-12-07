@@ -1,25 +1,45 @@
-import { Component, computed, inject, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideCalendar,
-  lucideFile,
-  lucideFolder,
+  lucideCamera,
+  lucideChevronsLeft,
+  lucideChevronsRight,
   lucideHouse,
   lucideLogOut,
-  lucideMessageSquare,
-  lucideSlidersHorizontal,
+  lucideHistory,
+  lucidePin,
+  lucideSend,
+  lucideShieldCheck,
+  lucideUsers,
 } from '@ng-icons/lucide';
 import { AuthStore } from '@myapp/auth/data-access';
+import {
+  type AppModuleDef,
+  DashboardLayoutStore,
+} from '@myapp/dashboard/data-access-layout';
 import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
-import { APP_MODULES } from '../modules';
+import { ADMIN_LINKS, injectPanelNav } from '../nav/panel-nav';
 import { fullName, initials } from '../user-display';
 
-/** Sidebar content: logo, module navigation, theme switch, profile. */
+/**
+ * Sidebar content: logo, "Pulpit", the modules with pins (design `Sidebar`,
+ * PULPIT-ZBIORKA-ZDJEC § 1, § 2.1), the admin sub-pages inside /app/admin,
+ * theme and language, profile. Collapsed (SPEC § 4.5): icons only, each with
+ * a title and aria-label. In the mobile sheet (not collapsible) the pins are
+ * 44 × 44 and always visible.
+ */
 @Component({
   selector: 'app-sidebar',
   imports: [
@@ -34,13 +54,16 @@ import { fullName, initials } from '../user-display';
   ],
   viewProviders: [
     provideIcons({
-      lucideCalendar,
-      lucideFile,
-      lucideFolder,
+      lucideCamera,
+      lucideChevronsLeft,
+      lucideChevronsRight,
       lucideHouse,
       lucideLogOut,
-      lucideMessageSquare,
-      lucideSlidersHorizontal,
+      lucideHistory,
+      lucidePin,
+      lucideSend,
+      lucideShieldCheck,
+      lucideUsers,
     }),
   ],
   templateUrl: './app-sidebar.html',
@@ -50,15 +73,43 @@ export class AppSidebar {
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
 
+  /** Shows the "Zwiń menu" / "Rozwiń menu" button (desktop only, not in the mobile sheet). */
+  readonly collapsible = input(false);
+  /** Icons only, 76 px wide. */
+  readonly collapsed = model(false);
+
   /** Emits after a navigation link was used (the mobile sheet closes). */
   readonly navigated = output<void>();
 
-  protected readonly modules = APP_MODULES;
-  protected readonly appPath = APP_PATHS.app;
+  private readonly nav = injectPanelNav();
+  private readonly layout = inject(DashboardLayoutStore);
+  protected readonly showDashboard = this.nav.showDashboard;
+  protected readonly modules = this.nav.modules;
+  protected readonly showAdminLinks = computed(
+    () => this.nav.showAdmin() && this.nav.inAdmin(),
+  );
+  protected readonly adminLinks = ADMIN_LINKS;
   protected readonly dashboardPath = APP_PATHS.dashboard;
+  /** Pins only make sense while the user has a dashboard. */
+  protected readonly canPin = this.showDashboard;
+  /** Empty dashboard: the pin of the first module shows at once as a hint (§ 2.1). */
+  protected readonly hintKey = computed(() =>
+    this.layout.loaded() && this.layout.pinnedKeys().size === 0
+      ? (this.modules()[0]?.key ?? null)
+      : null,
+  );
+  protected readonly pinned = this.layout.pinnedKeys;
   protected readonly user = this.auth.user;
   protected readonly fullName = computed(() => fullName(this.user()));
   protected readonly initials = computed(() => initials(this.user()));
+
+  constructor() {
+    void this.layout.ensureLoaded();
+  }
+
+  protected togglePin(module: AppModuleDef): void {
+    this.layout.toggle(module.key);
+  }
 
   protected async logout(): Promise<void> {
     await this.auth.logout();

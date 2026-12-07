@@ -8,8 +8,8 @@
 #             Dependency Cruiser, Knip, Playwright e2e. Any failure stops the build.
 #   runtime - nginx (non-root, port 8080) with the production build only.
 #
-# Build:  docker build -t myapp-web .                   (run in frontend/)
-# Run:    docker run -p 8080:8080 -e API_UPSTREAM=http://gateway:8080 myapp-web
+# Build:  docker build -t fr-tech/web .                   (run in frontend/)
+# Run:    docker run -p 8080:8080 -e API_UPSTREAM=http://gateway:8080 fr-tech/web
 
 ARG NODE_VERSION=24.23.0
 ARG NGINX_VERSION=1.29

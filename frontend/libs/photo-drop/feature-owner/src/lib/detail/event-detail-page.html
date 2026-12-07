@@ -1,0 +1,660 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="base"
+    [label]="t('photoDrop.detail.back')"
+    [query]="{ status: event.data()?.status ?? null }"
+  />
+  @if (event.data(); as e) {
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <nav
+          class="text-[13px] text-muted-foreground"
+          [attr.aria-label]="t('photoDrop.breadcrumb')"
+        >
+          <a
+            [routerLink]="base"
+            class="hover:text-foreground hover:underline"
+            >{{ t('photoDrop.breadcrumb') }}</a
+          >
+          <span aria-hidden="true"> / </span>
+          <span aria-current="page">{{ t('photoDrop.detail.crumb') }}</span>
+        </nav>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1
+            class="m-0 font-heading text-[30px] leading-tight font-bold tracking-[-0.02em] break-words"
+          >
+            {{ e.name }}
+          </h1>
+          <app-status-pill [label]="t(statusKey(e))" [tone]="tone(e)" />
+        </div>
+        <p class="m-0 text-sm text-muted-foreground">
+          @if (date(e); as d) {
+            {{ d }} ·
+          }
+          @if (folderPath(e); as path) {
+            {{ t('photoDrop.detail.folder', { path }) }}
+          }
+          @if (e.storage?.folder?.webUrl; as url) {
+            ·
+            <a
+              class="font-medium text-primary hover:underline"
+              [href]="url"
+              target="_blank"
+              rel="noopener"
+              >{{ t('photoDrop.detail.openFolder') }}</a
+            >
+          }
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @switch (e.status) {
+          @case ('active') {
+            <a z-button zType="outline" [routerLink]="[base, e.id, 'edit']">{{
+              t('photoDrop.detail.edit')
+            }}</a>
+            <button
+              z-button
+              type="button"
+              [zDisabled]="busy()"
+              (click)="closeArchive.set(false); closeOpen.set(true)"
+            >
+              {{ t('photoDrop.detail.close') }}
+            </button>
+          }
+          @case ('closed') {
+            <a z-button zType="outline" [routerLink]="[base, e.id, 'edit']">{{
+              t('photoDrop.detail.edit')
+            }}</a>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              [zDisabled]="busy()"
+              (click)="archive()"
+            >
+              {{ t('photoDrop.detail.archive') }}
+            </button>
+            <a z-button [routerLink]="[base, e.id, 'connect']">{{
+              t('photoDrop.detail.reopen')
+            }}</a>
+          }
+          @case ('archived') {
+            <button
+              z-button
+              type="button"
+              [zDisabled]="busy()"
+              (click)="restore()"
+            >
+              {{ t('photoDrop.detail.restore') }}
+            </button>
+          }
+        }
+      </div>
+    </header>
+
+    @if (e.status === 'active' && e.storage?.status === 'error') {
+      <div
+        role="alert"
+        class="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
+      >
+        <span class="flex-1"
+          ><strong>{{ t('photoDrop.detail.errorBanner') }}</strong>
+          {{ t('photoDrop.detail.errorBannerText') }}</span
+        >
+        <a z-button zSize="sm" [routerLink]="[base, e.id, 'connect']">{{
+          t('photoDrop.detail.reconnect')
+        }}</a>
+      </div>
+    } @else if (e.status === 'active' && e.storage?.lowSpace) {
+      <div
+        role="status"
+        class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
+      >
+        <strong>{{ t('photoDrop.detail.lowSpace') }}</strong>
+        {{ t('photoDrop.detail.lowSpaceText') }}
+      </div>
+    }
+    @if (e.status === 'closed') {
+      <div
+        role="status"
+        class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
+      >
+        {{ t('photoDrop.detail.closedBanner', { date: short(e.closedAt) }) }}
+      </div>
+    } @else if (e.status === 'archived') {
+      <div
+        role="status"
+        class="rounded-xl border border-border bg-muted p-4 text-sm"
+      >
+        {{ t('photoDrop.detail.archivedBanner') }}
+      </div>
+    }
+
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div class="flex min-w-0 flex-col gap-5">
+        <section id="share" [class]="card" aria-labelledby="pd-share-title">
+          <h2 id="pd-share-title" class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.share.title') }}
+          </h2>
+          <app-share-panel
+            [eventId]="e.id"
+            [name]="e.name"
+            [url]="e.guestUrl"
+            [active]="e.status === 'active'"
+          />
+          @if (e.status === 'active') {
+            <div
+              class="flex flex-wrap items-center gap-3 border-t border-border pt-3"
+            >
+              <button
+                z-button
+                zType="ghost"
+                zSize="sm"
+                type="button"
+                [zDisabled]="busy()"
+                (click)="rotate()"
+              >
+                {{ t('photoDrop.share.rotate') }}
+              </button>
+              <span class="text-xs text-muted-foreground">{{
+                t('photoDrop.share.rotateText')
+              }}</span>
+            </div>
+          }
+        </section>
+
+        <section
+          class="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          [attr.aria-label]="t('photoDrop.detail.stats.photos')"
+        >
+          @let st = stats.data();
+          @for (
+            row of [
+              {
+                l: 'photoDrop.detail.stats.photos',
+                v: (st?.photos ?? e.stats.photos) + '',
+              },
+              {
+                l: 'photoDrop.detail.stats.guests',
+                v: (st?.guests ?? e.stats.guests) + '',
+              },
+              {
+                l: 'photoDrop.detail.stats.size',
+                v: bytes(st?.bytes ?? e.stats.bytes),
+              },
+              {
+                l: 'photoDrop.detail.stats.last',
+                v: e.stats.lastUploadAt
+                  ? short(e.stats.lastUploadAt)
+                  : t('photoDrop.detail.stats.lastNone'),
+              },
+            ];
+            track row.l
+          ) {
+            <div
+              class="flex flex-col gap-1 rounded-[14px] border border-border bg-card p-4 shadow-card"
+            >
+              <span class="text-xs text-muted-foreground">{{ t(row.l) }}</span>
+              <span class="font-heading text-2xl font-bold tabular-nums">{{
+                row.v
+              }}</span>
+            </div>
+          }
+        </section>
+
+        <section [class]="card" aria-labelledby="pd-recent-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="pd-recent-title" class="m-0 text-lg font-semibold">
+              {{ t('photoDrop.detail.recent') }}
+            </h2>
+            @if (e.storage?.folder?.webUrl; as url) {
+              <a
+                class="text-sm font-medium text-primary hover:underline"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                >{{ t('photoDrop.detail.allInCloud') }}</a
+              >
+            }
+          </div>
+          @if (active()) {
+            @if (thumbs().length === 0) {
+              <p class="m-0 text-sm text-muted-foreground">
+                {{ t('photoDrop.detail.noPhotos') }}
+              </p>
+            } @else {
+              <ul
+                class="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 xl:grid-cols-6"
+              >
+                @for (u of thumbs(); track u.id) {
+                  <li class="relative flex flex-col gap-1">
+                    <img
+                      [src]="thumbnail(u.id)"
+                      alt=""
+                      loading="lazy"
+                      class="aspect-square w-full rounded-lg border border-border bg-muted object-cover"
+                    />
+                    <span class="truncate text-xs text-muted-foreground">
+                      {{ u.guestName || t('photoDrop.detail.anonymous') }} ·
+                      {{ short(u.createdAt) }}
+                    </span>
+                    <button
+                      type="button"
+                      class="absolute end-1 top-1 flex size-8 items-center justify-center rounded-md bg-card/90 text-foreground shadow-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                      [attr.aria-label]="t('photoDrop.detail.photoMenu')"
+                      [attr.aria-expanded]="menuFor() === u.id"
+                      (click)="menuFor.set(menuFor() === u.id ? null : u.id)"
+                    >
+                      ⋯
+                    </button>
+                    @if (menuFor() === u.id) {
+                      <div
+                        class="absolute end-1 top-10 z-10 rounded-lg border border-border bg-popover p-1 shadow-card"
+                      >
+                        <button
+                          type="button"
+                          class="rounded-md px-3 py-2 text-sm whitespace-nowrap text-destructive hover:bg-accent"
+                          (click)="menuFor.set(null); photoToDelete.set(u.id)"
+                        >
+                          {{ t('photoDrop.detail.deletePhoto') }}
+                        </button>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            <p class="m-0 text-xs text-muted-foreground">
+              {{ t('photoDrop.detail.thumbNote') }}
+            </p>
+          } @else {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t('photoDrop.detail.thumbClosed') }}
+            </p>
+          }
+        </section>
+
+        <section [class]="card" aria-labelledby="pd-rules-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="pd-rules-title" class="m-0 text-lg font-semibold">
+              {{ t('photoDrop.detail.rules') }}
+            </h2>
+            @if (e.status !== 'archived') {
+              <a
+                class="text-sm font-medium text-primary hover:underline"
+                [routerLink]="[base, e.id, 'edit']"
+                >{{ t('photoDrop.detail.editRules') }}</a
+              >
+            }
+          </div>
+          <dl class="m-0 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.ruleClose') }}
+              </dt>
+              <dd class="m-0 font-medium">{{ closeRule(e) }}</dd>
+            </div>
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.ruleName') }}
+              </dt>
+              <dd class="m-0 font-medium">{{ t(nameRule(e)) }}</dd>
+            </div>
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.ruleLimit') }}
+              </dt>
+              <dd class="m-0 font-medium">
+                {{
+                  e.rules.perDeviceLimit
+                    ? t('photoDrop.wizard.rules.limitFiles', {
+                        count: e.rules.perDeviceLimit,
+                      })
+                    : t('photoDrop.wizard.rules.noLimit')
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.ruleFiles') }}
+              </dt>
+              <dd class="m-0 font-medium">
+                {{
+                  t(
+                    e.rules.allowVideos
+                      ? 'photoDrop.detail.ruleFilesVideos'
+                      : 'photoDrop.detail.ruleFilesPhotos'
+                  )
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.rulePin') }}
+              </dt>
+              <dd class="m-0 font-medium">
+                {{
+                  t(
+                    e.rules.requiresPin
+                      ? 'photoDrop.detail.rulePinOn'
+                      : 'photoDrop.detail.rulePinOff'
+                  )
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted-foreground">
+                {{ t('photoDrop.detail.ruleNotify') }}
+              </dt>
+              <dd class="m-0 font-medium">
+                {{
+                  t(
+                    e.rules.notifyOwner
+                      ? 'photoDrop.detail.ruleNotifyOn'
+                      : 'photoDrop.detail.ruleNotifyOff'
+                  )
+                }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-5">
+        <section [class]="card" aria-labelledby="pd-conn-title">
+          <div class="flex items-start gap-3">
+            @if (e.storage; as s) {
+              <span
+                aria-hidden="true"
+                class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-accent font-bold text-brand"
+                >{{ t('photoDrop.providerMono.' + s.provider) }}</span
+              >
+              <div class="flex min-w-0 flex-col gap-1">
+                <h2 id="pd-conn-title" class="m-0 text-base font-semibold">
+                  {{
+                    t('photoDrop.detail.conn', {
+                      provider: t('photoDrop.providers.' + s.provider),
+                    })
+                  }}
+                </h2>
+                <app-status-pill
+                  [label]="t(connStatus(e))"
+                  [tone]="
+                    s.status === 'active'
+                      ? 'success'
+                      : s.status === 'error'
+                        ? 'destructive'
+                        : 'muted'
+                  "
+                />
+              </div>
+            }
+          </div>
+          <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+            {{
+              e.status === 'active'
+                ? t('photoDrop.detail.connLine')
+                : t('photoDrop.detail.connLineClosed')
+            }}
+          </p>
+          @if (e.storage; as s) {
+            <dl class="m-0 grid gap-2 text-sm">
+              <div class="flex justify-between gap-3">
+                <dt class="text-muted-foreground">
+                  {{ t('photoDrop.detail.account') }}
+                </dt>
+                <dd class="m-0 truncate font-medium">{{ s.accountEmail }}</dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-muted-foreground">
+                  {{ t('photoDrop.detail.lastTest') }}
+                </dt>
+                <dd class="m-0 font-medium">
+                  {{
+                    s.lastTestAt
+                      ? full(s.lastTestAt) + (s.lastTestOk ? ' ✓' : ' ✕')
+                      : t('photoDrop.detail.lastTestNone')
+                  }}
+                </dd>
+              </div>
+              <div class="flex justify-between gap-3">
+                <dt class="text-muted-foreground">
+                  {{ t('photoDrop.detail.expires') }}
+                </dt>
+                <dd class="m-0 text-end font-medium">{{ expiry(e) }}</dd>
+              </div>
+            </dl>
+          }
+          @if (e.status === 'active') {
+            @if (runner.steps().length > 0) {
+              <app-test-steps
+                [steps]="runner.steps()"
+                [label]="t('photoDrop.wizard.cloud.test')"
+              />
+            }
+            <div class="flex flex-wrap gap-2">
+              <button
+                z-button
+                zSize="sm"
+                type="button"
+                [zDisabled]="runner.running()"
+                (click)="test()"
+              >
+                {{
+                  runner.running()
+                    ? t('photoDrop.detail.testing')
+                    : t('photoDrop.detail.test')
+                }}
+              </button>
+              <a
+                z-button
+                zSize="sm"
+                zType="outline"
+                [routerLink]="[base, e.id, 'connect']"
+                >{{ t('photoDrop.detail.change') }}</a
+              >
+              @if (e.storage) {
+                <a
+                  z-button
+                  zSize="sm"
+                  zType="ghost"
+                  [routerLink]="guidePath"
+                  [queryParams]="{ guideEvent: e.id }"
+                  >{{ t('photoDrop.detail.guide') }}</a
+                >
+              }
+            </div>
+          } @else {
+            @if (e.storage?.folder?.webUrl; as url) {
+              <a
+                class="text-sm font-medium text-primary hover:underline"
+                [href]="url"
+                target="_blank"
+                rel="noopener"
+                >{{ t('photoDrop.detail.openFolder') }}</a
+              >
+            }
+            @if (e.status === 'closed') {
+              <p class="m-0 text-xs text-muted-foreground">
+                {{ t('photoDrop.detail.reopenNote') }}
+              </p>
+            }
+          }
+        </section>
+
+        <section [class]="card" aria-labelledby="pd-top-title">
+          <h2 id="pd-top-title" class="m-0 text-base font-semibold">
+            {{ t('photoDrop.detail.top') }}
+          </h2>
+          @let top = stats.data()?.topGuests ?? [];
+          @if (top.length === 0) {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t('photoDrop.detail.topNone') }}
+            </p>
+          } @else {
+            <ol class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (g of top; track $index) {
+                <li class="flex items-center gap-3 text-sm">
+                  <span
+                    aria-hidden="true"
+                    class="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-brand"
+                    >{{ initials(g.name) }}</span
+                  >
+                  <span class="flex-1 truncate">{{
+                    g.name || t('photoDrop.detail.anonymous')
+                  }}</span>
+                  <span class="font-semibold tabular-nums">{{ g.count }}</span>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+
+        <section [class]="card" aria-labelledby="pd-del-title">
+          <h2 id="pd-del-title" class="m-0 text-base font-semibold">
+            {{ t('photoDrop.detail.delete') }}
+          </h2>
+          <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+            {{ t('photoDrop.detail.deleteText') }}
+          </p>
+          <button
+            z-button
+            zType="destructive"
+            zSize="sm"
+            type="button"
+            class="self-start"
+            (click)="deleteName.set(''); deleteOpen.set(true)"
+          >
+            {{ t('photoDrop.detail.delete') }}
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <z-dialog [(zVisible)]="closeOpen">
+      <z-dialog-header>
+        <z-dialog-title>{{ t('photoDrop.detail.closeTitle') }}</z-dialog-title>
+        <z-dialog-description>{{
+          t('photoDrop.detail.closeText')
+        }}</z-dialog-description>
+      </z-dialog-header>
+      <div
+        role="radiogroup"
+        class="flex flex-col gap-2.5"
+        [attr.aria-label]="t('photoDrop.detail.closeTitle')"
+      >
+        @for (arch of [false, true]; track arch) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="closeArchive() === arch"
+            [class]="choice(closeArchive() === arch)"
+            (click)="closeArchive.set(arch)"
+          >
+            <span class="font-semibold">{{
+              t(
+                arch
+                  ? 'photoDrop.detail.closeArchive'
+                  : 'photoDrop.detail.closeOnly'
+              )
+            }}</span>
+            <span class="text-xs leading-normal text-muted-foreground">{{
+              t(
+                arch
+                  ? 'photoDrop.detail.closeArchiveText'
+                  : 'photoDrop.detail.closeOnlyText'
+              )
+            }}</span>
+          </button>
+        }
+      </div>
+      <p class="m-0 text-xs leading-normal text-muted-foreground">
+        {{ t('photoDrop.detail.closeNote') }}
+      </p>
+      <z-dialog-footer>
+        <button z-button zType="outline" type="button" z-dialog-close>
+          {{ t('photoDrop.detail.cancel') }}
+        </button>
+        <button z-button type="button" [zDisabled]="busy()" (click)="close()">
+          {{
+            t(
+              closeArchive()
+                ? 'photoDrop.detail.closeArchiveConfirm'
+                : 'photoDrop.detail.closeConfirm'
+            )
+          }}
+        </button>
+      </z-dialog-footer>
+    </z-dialog>
+
+    <z-dialog [(zVisible)]="deleteOpen">
+      <z-dialog-header>
+        <z-dialog-title>{{ t('photoDrop.detail.deleteTitle') }}</z-dialog-title>
+        <z-dialog-description>{{
+          t('photoDrop.detail.deleteText')
+        }}</z-dialog-description>
+      </z-dialog-header>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium">{{
+          t('photoDrop.detail.deleteConfirmLabel')
+        }}</span>
+        <input
+          z-input
+          [value]="deleteName()"
+          [placeholder]="e.name"
+          (input)="deleteName.set(value($event))"
+        />
+      </label>
+      <z-dialog-footer>
+        <button z-button zType="outline" type="button" z-dialog-close>
+          {{ t('photoDrop.detail.cancel') }}
+        </button>
+        <button
+          z-button
+          zType="destructive"
+          type="button"
+          [zDisabled]="busy() || deleteName().trim() !== e.name.trim()"
+          (click)="deleteEvent()"
+        >
+          {{ t('photoDrop.detail.delete') }}
+        </button>
+      </z-dialog-footer>
+    </z-dialog>
+
+    <z-dialog
+      [zVisible]="photoToDelete() !== null"
+      (zVisibleChange)="photoDialog($event)"
+    >
+      <z-dialog-header>
+        <z-dialog-title>{{
+          t('photoDrop.detail.deletePhotoTitle')
+        }}</z-dialog-title>
+        <z-dialog-description>{{
+          t('photoDrop.detail.deletePhotoText')
+        }}</z-dialog-description>
+      </z-dialog-header>
+      <z-dialog-footer>
+        <button z-button zType="outline" type="button" z-dialog-close>
+          {{ t('photoDrop.detail.cancel') }}
+        </button>
+        <button
+          z-button
+          zType="destructive"
+          type="button"
+          [zDisabled]="busy()"
+          (click)="deletePhoto()"
+        >
+          {{ t('photoDrop.detail.deletePhoto') }}
+        </button>
+      </z-dialog-footer>
+    </z-dialog>
+  } @else if (event.isError()) {
+    <div class="flex flex-col items-start gap-3">
+      <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
+    </div>
+  } @else {
+    <p class="m-0 text-sm text-muted-foreground">
+      {{ t('photoDrop.list.loading') }}
+    </p>
+  }
+</ng-container>

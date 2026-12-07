@@ -18,12 +18,18 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
         var user = await dbContext.Identities
             .AsNoTracking()
             .Where(u => u.Id == id)
-            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences })
+            .Select(u => new
+            {
+                u.Id, u.Email, u.Name, u.Surname, u.Preferences, Role = u.Role.Name,
+                DeniedModules = u.DeniedModules.Select(m => m.Module).ToList(),
+                GoogleLinked = u.GoogleSubject != null,
+            })
             .SingleOrDefaultAsync(cancellationToken);
 
         return user is null
             ? null
-            : new IdentityDto(user.Id, user.Email, user.Name, user.Surname, user.Preferences.ToDto());
+            : new IdentityDto(user.Id, user.Email, user.Name, user.Surname, user.Preferences.ToDto(), user.Role,
+                user.DeniedModules.Order(StringComparer.Ordinal).ToList(), user.GoogleLinked);
     }
 
     public Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
@@ -31,7 +37,50 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
             .AsNoTracking()
             .Include(u => u.Role)
             .Include(u => u.Preferences)
+            .Include(u => u.DeniedModules)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+    public Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Identities
+            .AsNoTracking()
+            .Include(u => u.Role)
+            .Include(u => u.Preferences)
+            .Include(u => u.DeniedModules)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public Task SetLastSignInAsync(Guid id, DateTime now, CancellationToken cancellationToken) =>
+        dbContext.Identities
+            .Where(u => u.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastSignInAt, now).SetProperty(u => u.LastSeenAt, now), cancellationToken);
+
+    public Task TouchLastSeenAsync(Guid id, DateTime now, TimeSpan resolution, CancellationToken cancellationToken)
+    {
+        // Conditional, so the frequent IsAuthorized calls write at most once per resolution.
+        var threshold = now - resolution;
+        return dbContext.Identities
+            .Where(u => u.Id == id && (u.LastSeenAt == null || u.LastSeenAt < threshold))
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastSeenAt, now), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken)
+    {
+        var users = await dbContext.Identities
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences })
+            .ToListAsync(cancellationToken);
+
+        return users
+            .Select(u =>
+            {
+                var preferences = u.Preferences.ToDto();
+                return new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, preferences.EmailNotifications, preferences.Language);
+            })
+            .ToList();
+    }
 
     public async Task AddAsync(_Identity user, CancellationToken cancellationToken)
     {

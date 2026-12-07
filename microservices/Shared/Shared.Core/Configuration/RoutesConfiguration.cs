@@ -2,17 +2,9 @@ namespace Shared.Core.Configuration;
 
 public sealed class RoutesConfiguration
 {
-    public MailerRoutes MailerRoutes { get; set; }
     public NotificationRoutes NotificationRoutes { get; set; }
     public IdentityRoutes IdentityRoutes { get; set; }
     public ActionTokensRoutes ActionTokensRoutes { get; set; }
-}
-
-public sealed class MailerRoutes
-{
-     public string SendConfirmationEmail { get; set; }
-     public string SendResetPasswordEmail { get; set; }
-     public string SendNotificationEmail { get; set; }
 }
 
 /// <summary>ActionTokens is internal only: call it directly, never through the public Gateway.</summary>
@@ -39,4 +31,10 @@ public sealed class IdentityRoutes
 
     /// <summary>Internal: creates a link that turns off e-mail notifications; <c>{0}</c> is replaced with the user id.</summary>
     public string CreateUnsubscribeLink { get; set; }
+
+    /// <summary>Internal batch lookup of users (POST, body <c>{ ids }</c>), e.g. for the recipients of an admin message.</summary>
+    public string GetUsers { get; set; }
+
+    /// <summary>Internal: access changes since <c>?since=</c>, read by every service at start-up (decision D2).</summary>
+    public string GetAccessChanges { get; set; }
 }

@@ -13,7 +13,7 @@ namespace Notification.Infrastructure.Messaging.Consumers;
 /// to that language's group.
 /// </summary>
 internal sealed class RealtimeNotificationConsumer(IHubContext<NotificationHub> hubContext)
-    : IConsumer<NotificationPublished>, IConsumer<NotificationStateChanged>
+    : IConsumer<NotificationPublished>, IConsumer<NotificationStateChanged>, IConsumer<NotificationWithdrawn>
 {
     public async Task Consume(ConsumeContext<NotificationPublished> context)
     {
@@ -40,5 +40,13 @@ internal sealed class RealtimeNotificationConsumer(IHubContext<NotificationHub> 
         var groups = SupportedLanguages.All.Select(l => NotificationHub.UserGroup(context.Message.UserId, l)).ToList();
         return hubContext.Clients.Groups(groups)
             .SendAsync(NotificationClientMethods.NotificationStateChanged, context.Message.Change, context.CancellationToken);
+    }
+
+    public Task Consume(ConsumeContext<NotificationWithdrawn> context)
+    {
+        // Public notifications reach guests too, so every public group hears about it.
+        var groups = SupportedLanguages.All.Select(NotificationHub.PublicGroup).ToList();
+        return hubContext.Clients.Groups(groups).SendAsync(NotificationClientMethods.NotificationWithdrawn,
+            new Core.DTO.NotificationWithdrawnDto(context.Message.NotificationId), context.CancellationToken);
     }
 }
