@@ -47,6 +47,7 @@
     "paused": "Paused: {{ done }} of {{ total }}",
     "finished": "Sent: {{ done }} of {{ total }}",
     "bytes": "{{ sent }} of {{ total }}",
+    "finishing": "Finishing…",
     "progress": "Upload progress",
     "keepOpen": "Do not close the page until sending ends. With a weak signal we resume where it stopped.",
     "more": "Add more photos",

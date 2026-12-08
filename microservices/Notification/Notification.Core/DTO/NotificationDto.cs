@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace Notification.Core.DTO;
 
 /// <summary>
@@ -6,8 +7,8 @@ namespace Notification.Core.DTO;
 /// </summary>
 public sealed record NotificationDto(
     Guid Id,
-    string Type,
-    string Audience,
+    [property: AllowedValues("update", "admin")] string Type,
+    [property: AllowedValues("public", "user")] string Audience,
     string Label,
     string Title,
     string Text,

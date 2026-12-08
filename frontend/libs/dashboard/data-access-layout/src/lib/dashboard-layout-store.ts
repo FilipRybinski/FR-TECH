@@ -25,7 +25,7 @@ import type { TileModuleKey } from '@myapp/shared/util-models';
 
 import { injectAvailableModules } from './app-modules';
 import { DashboardLayoutApi } from './dashboard-layout-api';
-import type { DashboardLayout } from './schemas';
+import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
 
 /** Wait after the last change before saving (a drag is one change). */
 export const SAVE_DEBOUNCE_MS = 600;
@@ -130,7 +130,7 @@ function writeCache(owner: string, layout: CachedLayout): void {
 }
 
 /** The part of a server layout the store keeps. */
-function fromServer(layout: DashboardLayout): CachedLayout {
+function fromServer(layout: DashboardLayoutDto): CachedLayout {
   return {
     desktop: layout.desktop,
     mobile: layout.mobile,

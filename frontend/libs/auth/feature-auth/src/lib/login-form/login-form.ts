@@ -25,6 +25,7 @@ import {
   AuthStore,
   toAuthError,
 } from '@myapp/auth/data-access';
+import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
@@ -42,6 +43,7 @@ import {
 import { loginSchema, type LoginModel } from '../form-schemas';
 import { createCooldown } from '../shared/cooldown';
 import { InboxStatus } from '../shared/inbox-status';
+import { SignInStepPanel } from './sign-in-step';
 
 export const REMEMBERED_LOGIN_EMAIL = 'myapp.login.email';
 
@@ -80,6 +82,7 @@ type LoginField = 'email' | 'password';
     ZardCheckboxComponent,
     ZardInputComponent,
     InboxStatus,
+    SignInStepPanel,
   ],
   viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
   templateUrl: './login-form.html',
@@ -95,8 +98,24 @@ export class LoginForm {
   protected readonly googleTermsError = computed(
     () => this.googleAttempted() && !this.googleTerms(),
   );
-  protected readonly googleFailed =
-    inject(ActivatedRoute).snapshot.queryParamMap.get('google') === 'failed';
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly googleFailed = this.query.get('google') === 'failed';
+  /** Back from Google with a deactivated or deleted account (`?reactivate=`, D-U8). */
+  private readonly googleReactivation = this.query.get('reactivate');
+  /** The second step of the sign-in (2FA code, reactivation), or null for the form. */
+  protected readonly step = signal<SignInStepDto | null>(
+    this.googleReactivation
+      ? {
+          code: 'ACCOUNT_DEACTIVATED',
+          challenge: null,
+          reactivation: this.googleReactivation,
+          deletionAt: null,
+        }
+      : null,
+  );
+  protected readonly stepFromGoogle = signal(!!this.googleReactivation);
+  /** "Zapamiętaj mnie" of the first step, applied once the step signs in. */
+  private rememberedAfterStep: string | null = null;
 
   constructor() {
     void inject(AuthApi)
@@ -200,6 +219,18 @@ export class LoginForm {
     }
   }
 
+  /** The step finished the sign-in. */
+  protected stepSignedIn(): void {
+    if (!this.stepFromGoogle()) updateRememberedEmail(this.rememberedAfterStep);
+    this.loggedIn.emit();
+  }
+
+  protected leaveStep(): void {
+    this.step.set(null);
+    this.stepFromGoogle.set(false);
+    this.model.update((model) => ({ ...model, password: '' }));
+  }
+
   private async signIn(): Promise<void> {
     this.serverError.set(null);
     this.unconfirmedEmail.set(null);
@@ -208,11 +239,17 @@ export class LoginForm {
     const { email, password, remember } = this.model();
     if (this.lockout.active()) return;
     try {
-      await this.store.login({
+      const result = await this.store.login({
         email: email.trim(),
         password,
         rememberMe: remember,
       });
+      if (result.kind === 'step') {
+        this.rememberedAfterStep = remember ? email.trim() : null;
+        this.stepFromGoogle.set(false);
+        this.step.set(result.step);
+        return;
+      }
       updateRememberedEmail(remember ? email.trim() : null);
       this.loggedIn.emit();
     } catch (error) {

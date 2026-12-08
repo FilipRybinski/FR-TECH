@@ -1,0 +1,53 @@
+<ng-container *transloco="let t">
+  @if (account.isPending()) {
+    <app-skeleton-page [aside]="false" />
+  } @else if (account.data(); as data) {
+    <section
+      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 class="text-lg font-semibold">
+        {{ t('settings.actions.deactivate') }}
+      </h2>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+        <li>{{ t('settings.flow.deactivateSession') }}</li>
+        <li>{{ t('settings.flow.deactivateEvents') }}</li>
+        <li>{{ t('settings.flow.deactivateHint') }}</li>
+      </ul>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        (click)="
+          actions.open('deactivate', {
+            hasPassword: data.hasPassword !== false,
+          })
+        "
+      >
+        {{ t('settings.actions.deactivate') }}
+      </button>
+    </section>
+    <section
+      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 class="text-lg font-semibold">{{ t('settings.actions.delete') }}</h2>
+      <p class="text-sm text-muted-foreground">
+        {{ t('settings.flow.deleteHint') }}
+      </p>
+      <button
+        z-button
+        zType="destructive"
+        type="button"
+        (click)="
+          actions.open('delete', { hasPassword: data.hasPassword !== false })
+        "
+      >
+        {{ t('settings.actions.delete') }}
+      </button>
+    </section>
+  } @else {
+    <p role="alert">{{ t('settings.loadFailed') }}</p>
+    <button z-button zType="outline" type="button" (click)="account.refetch()">
+      {{ t('settings.retry') }}
+    </button>
+  }
+</ng-container>

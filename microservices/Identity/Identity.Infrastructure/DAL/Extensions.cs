@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using Identity.Application.Services;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Context;
@@ -14,14 +15,16 @@ internal static class Extensions
     public static IServiceCollection AddPostgres(this IServiceCollection services, IConfiguration configuration)
     {
         services.RegisterPostgres<IdentityDbContext>(configuration);
-        services.AddHostedService<DatabaseInitializer>();
+        services.AddRuntimeHostedService<DatabaseInitializer>();
         services.AddScoped<IUserIdentityRepository, PostgresUserIdentityRepository>();
+        services.AddScoped<IAccountRepository, PostgresAccountRepository>();
         services.AddScoped<IGoogleAccountRepository, PostgresGoogleAccountRepository>();
         services.AddScoped<IRoleRepository, PostgresRoleRepository>();
         services.AddScoped<IUserPreferencesRepository, PostgresUserPreferencesRepository>();
         services.AddScoped<IAdminUserRepository, PostgresAdminUserRepository>();
         services.AddScoped<IDashboardLayoutRepository, PostgresDashboardLayoutRepository>();
         services.AddScoped<IRefreshTokenRepository, PostgresRefreshTokenRepository>();
+        services.AddScoped<IUserSessionRepository, PostgresUserSessionRepository>();
         services.AddScoped<ISignInAttemptRepository, PostgresSignInAttemptRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;

@@ -6,6 +6,7 @@ import {
   lucideLogOut,
   lucideSettings,
   lucideSlidersHorizontal,
+  lucideUserCog,
 } from '@ng-icons/lucide';
 import { AuthStore } from '@myapp/auth/data-access';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
@@ -25,7 +26,12 @@ const MENU_ID = 'gear';
   selector: 'app-gear-menu',
   imports: [RouterLink, TranslocoDirective, NgIcon, ZardAvatarComponent],
   viewProviders: [
-    provideIcons({ lucideLogOut, lucideSettings, lucideSlidersHorizontal }),
+    provideIcons({
+      lucideLogOut,
+      lucideSettings,
+      lucideSlidersHorizontal,
+      lucideUserCog,
+    }),
   ],
   template: `
     <ng-container *transloco="let t">
@@ -83,6 +89,27 @@ const MENU_ID = 'gear';
                 }}</span>
               </span>
             </a>
+            <a
+              role="menuitem"
+              [routerLink]="settingsPath"
+              data-testid="gear-settings"
+              class="flex min-h-12 items-center gap-3 rounded-lg px-2.5 py-2 outline-none hover:bg-accent focus-visible:bg-accent"
+              (click)="menus.close(menuId)"
+            >
+              <span
+                class="flex size-9 flex-none items-center justify-center rounded-[10px] bg-accent text-brand"
+              >
+                <ng-icon name="lucideUserCog" size="18" aria-hidden="true" />
+              </span>
+              <span class="flex flex-col">
+                <span class="font-semibold">{{
+                  t('dashboard.gear.settings')
+                }}</span>
+                <span class="text-xs text-muted-foreground">{{
+                  t('dashboard.gear.settingsHint')
+                }}</span>
+              </span>
+            </a>
           </div>
           <div class="border-t border-border p-1.5">
             <button
@@ -121,6 +148,7 @@ export class GearMenu {
   protected readonly menuId = MENU_ID;
   protected readonly open = this.menus.isOpen(MENU_ID);
   protected readonly preferencesPath = APP_PATHS.preferences;
+  protected readonly settingsPath = APP_PATHS.settings;
   protected readonly user = this.auth.user;
   protected readonly name = computed(() => fullName(this.user()));
   protected readonly initials = computed(() => initials(this.user()));

@@ -17,6 +17,7 @@ public interface IUserIdentityRepository
     /// </summary>
     Task AddAsync(_Identity user, CancellationToken cancellationToken);
 
+    /// <summary>Re-hashes the password of a successful sign-in; it also records that the user knows it (D-U1).</summary>
     Task UpdatePasswordAsync(Guid id, string securedPassword, CancellationToken cancellationToken);
 
     /// <summary>Marks the e-mail address as confirmed (keeps the first confirmation time). False when the user does not exist.</summary>

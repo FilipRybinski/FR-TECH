@@ -1,20 +1,25 @@
 using ActionTokens.Contracts;
+using Identity.Application.Account;
 using Identity.Application.Security;
 using Identity.Application.Services;
 using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
+using Mailer.Contracts;
 using Microsoft.Extensions.Logging;
 using Shared.Core.Abstractions;
 
 namespace Identity.Application.Commands.ResetPassword;
 
+/// <summary>
+/// A new password from the reset (or "Ustaw hasło", D-U1) link. Every device is signed out at once (D-U4): sessions are
+/// revoked and the stamp change makes the session tokens stale in every service.
+/// </summary>
 public sealed class ResetPasswordHandler(
     IActionTokensClient actionTokens,
-    IUserIdentityRepository userIdentityRepository,
-    IRefreshTokenRepository refreshTokens,
+    IAccountRepository accounts,
+    AccountActions actions,
     IPasswordManager passwordManager,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider,
     ILogger<ResetPasswordHandler> logger) : ICommandHandler<ResetPassword>
 {
     public async Task HandleAsync(ResetPassword command, CancellationToken cancellationToken)
@@ -27,17 +32,20 @@ public sealed class ResetPasswordHandler(
         var securedPassword = passwordManager.Secure(command.Password);
 
         // Change first, consume last, in one transaction: two requests with the same link both pass the check,
-        // but the row lock orders them and the second one's consume fails, rolling its change back.
+        // but the second one's consume fails, rolling its change back.
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            if (!await userIdentityRepository.ResetPasswordAsync(userId, securedPassword, now, ct))
-            {
-                throw new InvalidAccountLinkException();
-            }
+            var user = await accounts.GetForUpdateAsync(userId, ct) ?? throw new InvalidAccountLinkException();
+            var now = actions.Now;
+            user.SetPassword(securedPassword, now);
+            // The link reached the mailbox, so it also confirms the address.
+            user.ConfirmEmail(now);
 
             // A new password ends every session: whoever knew the old one is signed out everywhere.
-            await refreshTokens.RevokeAllForUserAsync(userId, now, ct);
+            await actions.EndSessionsAsync(user, keepCurrent: false, ct);
+            await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, ct);
+            await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
+            await unitOfWork.SaveChangesAsync(ct);
 
             await actionTokens.ConsumeCheckedAsync(purpose, command.Token, userId, ct);
         }, cancellationToken);

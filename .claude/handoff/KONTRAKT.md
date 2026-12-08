@@ -11,6 +11,29 @@ Wspólne:
 
 ## Identity
 
+**Ustawienia konta i logowanie wieloetapowe**
+
+Wszystko w `Identity.Api/Controllers/AccountController.cs` (XML-doc przy akcjach), zalogowany (`token`) chyba że **[anon]**. Błędy jak zwykle `{ code, reason }`; złe hasło/kod liczy się do blokady logowania adresu (429 `TOO_MANY_ATTEMPTS` + `retryAfterSeconds`). Rekordy: `Identity.Core/DTO/AccountDto.cs`, `SessionDto.cs`, requesty w `Identity.Application/Account/*UseCases.cs`.
+
+- **Logowanie** `POST /Identity/SignIn`: 200 `IdentityDto` (ciasteczka) **albo** bez ciasteczek `{ code: "TWO_FACTOR_REQUIRED", challenge }` lub `{ code: "ACCOUNT_DEACTIVATED" | "ACCOUNT_PENDING_DELETION", reactivation, deletionAt? }` (`SignInStepDto`; pola nieużyte = `null`). Rozróżnienie: obecność `code`.
+- **[anon]** `POST /Identity/SignIn/TwoFactor { challenge, code?, recoveryCode? }` → jak wyżej (użytkownik albo krok konta dezaktywowanego). Błędy: `INVALID_TWO_FACTOR_CODE`, `TWO_FACTOR_CHALLENGE_EXPIRED` (5 min), `ACCOUNT_BLOCKED`. Walidacja: `code` 6 cyfr (spacje dozwolone) albo `recoveryCode` `xxxx-xxxx`.
+- **[anon]** `POST /Identity/ReactivateAccount { reactivation }` → `IdentityDto` (ciasteczka); `REACTIVATION_EXPIRED` (5 min). Google: dezaktywowane konto wraca na `/login?reactivate=<ticket>` (ten sam bilet).
+- `IdentityDto` + `hasPassword`, `twoFactorEnabled`. `GET /Identity/Account` + `hasPassword`, `pendingEmail?`, `twoFactorEnabled`, `recoveryCodesLeft`, `google.email` (adres konta Google, `null` dla połączonych przed tą wersją).
+- `POST ChangePassword { currentPassword, newPassword }` → 204 (inne urządzenia wylogowane, to dostaje nowy token). `INVALID_PASSWORD`, `PASSWORD_REQUIRED` (konto bez hasła); pola: `PASSWORD_UNCHANGED`, `PASSWORD_NEEDS_DIGIT`, `MinimumLength` 8, `MaximumLength` 128.
+- `POST SendSetPasswordLink` → 204 (mail z linkiem na `/reset-password?token=`); `PASSWORD_ALREADY_SET`.
+- `POST RequestEmailChange { newEmail, password }` → 204; `INVALID_PASSWORD`, `PASSWORD_REQUIRED`, `EMAIL_UNCHANGED`, `EMAIL_TAKEN`; pole `newEmail`: `INVALID_EMAIL`, `MaximumLength` 254. `POST ResendEmailChange`, `POST CancelEmailChange` → 204; `NO_PENDING_EMAIL_CHANGE`.
+- **[anon]** `POST ConfirmEmailChange { token }` → `{ email }`; `InvalidAccountLink`, `EMAIL_TAKEN`. Strona `/confirm-email-change?token=`; po zmianie wszystkie sesje wylogowane.
+- `POST TwoFactor/Setup { password }` → `{ secret, otpauthUri }` (QR z `otpauthUri`, ważne 10 min); `TWO_FACTOR_ALREADY_ENABLED`. `POST TwoFactor/Enable { code }` → `{ recoveryCodes: string[10] }`; `INVALID_TWO_FACTOR_CODE`, `TWO_FACTOR_SETUP_EXPIRED`. `POST TwoFactor/Disable { password, code }` (kod z aplikacji lub zapasowy) → 204; `TWO_FACTOR_NOT_ENABLED`. `POST TwoFactor/RecoveryCodes { password }` → `{ recoveryCodes }`.
+- `POST Google/Unlink { password }` → 204; `PASSWORD_REQUIRED` (najpierw ustaw hasło), `GOOGLE_NOT_LINKED`.
+- `GET Sessions` → `SessionDto[]` `{ id, current, browser, os, device: "desktop"|"mobile"|"tablet", method: "password"|"google", ipMasked?, createdAt, lastSeenAt }`, bieżąca pierwsza; `browser`/`os` puste = nieznane (sesje sprzed wersji). `DELETE Sessions/{id}` → 204; 404 `SESSION_NOT_FOUND`, `CANNOT_REVOKE_CURRENT`. `POST Sessions/RevokeOthers` → `{ revoked }`.
+- `POST DeactivateAccount { password? }` → 204 (wylogowany) lub 202 (konto bez hasła: link mailem); `INVALID_PASSWORD`, 409 `LAST_ADMINISTRATOR`. `POST DeleteAccount { password?, confirmation }` → 200 `{ action: "delete", deletionAt }` (wylogowany) lub 202; `confirmation` = `USUŃ`/`DELETE` (bez wielkości liter) → inaczej `CONFIRMATION_MISMATCH`.
+- **[anon]** `POST ConfirmAccountAction { token }` → `{ action: "deactivate"|"delete", deletionAt? }`; `InvalidAccountLink`. Strona `/confirm-account-action?token=`.
+- **Admin:** `AdminUserListItemDto`/`AdminUserDto` + `deletedBySelf`, `twoFactorEnabled`, `AdminUserDto.deactivatedAt?`; status `deactivated` (filtr `status=deactivated`, licznik `counts.deactivated`; blokada wygrywa). `POST /Identity/admin/users/{id}/two-factor/disable` → `AdminUserDto` (audyt `two-factor-disabled`).
+- **Gateway** limity/min/IP: `SignIn/TwoFactor` 20; `ChangePassword`, `RequestEmailChange`, `TwoFactor/*`, `Google/Unlink`, `DeactivateAccount`, `DeleteAccount`, `ConfirmEmailChange`, `ConfirmAccountAction`, `ReactivateAccount` 10; `SendSetPasswordLink`, `ResendEmailChange` 5.
+- Inne: dezaktywowane konto nie dostaje maili o powiadomieniach, jego strony gości Zbiórki zdjęć dają 404 (`UserAccountSuspended`), po trwałym usunięciu (30 dni) mail „Konto usunięte”.
+
+
+
 **Konto i sesja** (`Identity.Api/Controllers/IdentityController.cs`; `IdentityDto` → `Identity.Core/DTO/IdentityDto.cs`)
 - `IdentityDto { id, email, name, surname, role: "User"|"Administrator", deniedModules: string[], googleLinked: bool, preferences: { theme, language, emailNotifications } }`.
 - `POST /Identity/SignUp { email (≤ 254), name (1–50), surname (1–50), password (8–128, cyfra), acceptTerms, language? }` → `IdentityDto`. Kody: `EMAIL_TAKEN`, `PASSWORD_NEEDS_DIGIT`, `TERMS_NOT_ACCEPTED`, `INVALID_LANGUAGE`. Mail z potwierdzeniem w tle.

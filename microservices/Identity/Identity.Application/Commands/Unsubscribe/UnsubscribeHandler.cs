@@ -29,10 +29,10 @@ public sealed class UnsubscribeHandler(
         if (preferences is null)
         {
             preferences = UserPreferences.CreateDefault(userId, language: null, now);
-            preferences.Update(theme: null, language: null, emailNotifications: false, now);
+            preferences.Update(theme: null, language: null, emailNotifications: false, textScale: null, now);
             await preferencesRepository.SaveAsync(preferences, cancellationToken);
         }
-        else if (preferences.Update(theme: null, language: null, emailNotifications: false, now))
+        else if (preferences.Update(theme: null, language: null, emailNotifications: false, textScale: null, now))
         {
             await preferencesRepository.SaveAsync(preferences, cancellationToken);
         }

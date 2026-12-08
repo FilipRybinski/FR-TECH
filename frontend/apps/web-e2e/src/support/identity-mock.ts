@@ -1,4 +1,20 @@
 import type { Page, Route } from '@playwright/test';
+import type {
+  AccountActionDto,
+  AccountDto,
+  DashboardLayoutDto,
+  EmailChangedDto,
+  IdentityDto,
+  PreferencesDto,
+  RecoveryCodesDto,
+  RevokedSessionsDto,
+  SessionDto,
+  SignInStepDto,
+  TwoFactorSetupDto,
+  UnsubscribedDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
+import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
+import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
 import * as z from 'zod/mini';
 
 /** Body of POST /Identity/SignIn, validated like a real backend would. */
@@ -9,31 +25,35 @@ const signInBodySchema = z.object({
 });
 
 /** Body of PUT /Identity/Dashboard. */
+const tileSchema = z.object({
+  module: z.string(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+});
 const dashboardBodySchema = z.object({
   version: z.number(),
-  desktop: z.array(z.unknown()),
-  mobile: z.nullable(z.array(z.unknown())),
+  desktop: z.array(tileSchema),
+  mobile: z.nullable(z.array(tileSchema)),
 });
-
-/** IdentityDto as returned by the backend. */
-export interface IdentityDto {
-  id: string;
-  email: string;
-  name: string;
-  surname: string;
-  preferences: {
-    theme: 'light' | 'dark' | 'system';
-    language: 'pl' | 'en';
-    emailNotifications: boolean;
-  };
-}
 
 export const TEST_USER: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
   name: 'Ala',
   surname: 'Kowalska',
-  preferences: { theme: 'dark', language: 'pl', emailNotifications: true },
+  preferences: {
+    theme: 'dark',
+    language: 'pl',
+    emailNotifications: true,
+    textScale: 'md',
+  },
+  role: 'User',
+  deniedModules: [],
+  googleLinked: false,
+  hasPassword: true,
+  twoFactorEnabled: false,
 };
 
 /** Tokens the e-mail link pages accept; anything else is InvalidAccountLink. */
@@ -50,8 +70,8 @@ interface MockOptions {
   signUp?: { status: number; body: unknown };
   /** Status of POST /Identity/UpdatePreferences (default: 200). */
   updatePreferencesStatus?: number;
-  /** Body of GET /FeatureFlags/GetFeatureFlags (default: everything on). */
-  featureFlags?: Record<string, boolean>;
+  /** Flags of GET /FeatureFlags/GetFeatureFlags that are not on (default: everything on). */
+  featureFlags?: Partial<FeatureFlagsConfiguration>;
 }
 
 const json = (route: Route, status: number, body: unknown) =>
@@ -64,32 +84,223 @@ const json = (route: Route, status: number, body: unknown) =>
 /** Fakes the Identity API (through the Gateway) for one page. */
 export async function mockIdentity(page: Page, options: MockOptions = {}) {
   let signedIn = options.signedIn ?? false;
+  let identity: IdentityDto = { ...TEST_USER };
+  let password = TEST_PASSWORD;
+  let pendingEmail: string | null = null;
+  let accountState: 'active' | 'deactivated' | 'deleted' = 'active';
+  const deletionAt = '2027-01-07T10:00:00Z';
+  const createdAt = '2026-12-01T10:00:00Z';
+  const session: SessionDto = {
+    id: '7d1f6c1e-0000-4000-8000-0000000000c1',
+    current: true,
+    browser: 'Chromium',
+    os: 'Windows',
+    method: 'password',
+    device: 'desktop',
+    ipMasked: '192.168.x.x',
+    createdAt,
+    lastSeenAt: createdAt,
+  };
+  let sessions = [
+    session,
+    {
+      ...session,
+      id: '7d1f6c1e-0000-4000-8000-0000000000c2',
+      current: false,
+      browser: 'Firefox',
+    },
+  ];
+  const recoveryCodes = ['ABCD-EFGH', 'JKLM-NPQR'];
+  const credential = z.object({ password: z.string() });
+  const activation = z.object({ reactivation: z.string() });
+  const secondStep = z.object({
+    challenge: z.string(),
+    code: z.optional(z.string()),
+    recoveryCode: z.optional(z.string()),
+  });
+  const wrongPassword = (route: Route) =>
+    json(route, 400, { code: 'INVALID_PASSWORD' });
+
+  await page.route('**/Identity/Account', (route) =>
+    json(route, 200, {
+      id: identity.id,
+      email: identity.email,
+      name: identity.name,
+      surname: identity.surname,
+      createdAt,
+      emailConfirmedAt: createdAt,
+      hasPassword: identity.hasPassword,
+      pendingEmail,
+      twoFactorEnabled: identity.twoFactorEnabled,
+      recoveryCodesLeft: identity.twoFactorEnabled ? recoveryCodes.length : 0,
+      google: { linked: identity.googleLinked, email: null },
+    } satisfies AccountDto),
+  );
+  await page.route('**/Identity/Google/Available', (route) =>
+    json(route, 200, true),
+  );
+  await page.route('**/Identity/UpdateProfile', (route) => {
+    const changes = z
+      .object({ name: z.string(), surname: z.string() })
+      .parse(route.request().postDataJSON());
+    identity = { ...identity, ...changes };
+    return json(route, 200, identity);
+  });
+  await page.route('**/Identity/ChangePassword', (route) => {
+    const body = z
+      .object({ currentPassword: z.string(), newPassword: z.string() })
+      .parse(route.request().postDataJSON());
+    if (body.currentPassword !== password) return wrongPassword(route);
+    password = body.newPassword;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/RequestEmailChange', (route) => {
+    const body = z
+      .extend(credential, { newEmail: z.string() })
+      .parse(route.request().postDataJSON());
+    if (body.password !== password) return wrongPassword(route);
+    pendingEmail = body.newEmail;
+    return route.fulfill({ status: 204 });
+  });
+  for (const path of [
+    'SendSetPasswordLink',
+    'ResendEmailChange',
+    'Google/Unlink',
+  ]) {
+    await page.route(`**/Identity/${path}`, (route) =>
+      route.fulfill({ status: 204 }),
+    );
+  }
+  await page.route('**/Identity/CancelEmailChange', (route) => {
+    pendingEmail = null;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/ConfirmEmailChange', (route) => {
+    const body = tokenBodySchema.parse(route.request().postDataJSON());
+    if (body.token !== VALID_TOKEN || pendingEmail === null)
+      return json(route, 400, invalidLink);
+    identity = { ...identity, email: pendingEmail };
+    pendingEmail = null;
+    return json(route, 200, {
+      email: identity.email,
+    } satisfies EmailChangedDto);
+  });
+  await page.route('**/Identity/TwoFactor/Setup', (route) => {
+    if (credential.parse(route.request().postDataJSON()).password !== password)
+      return wrongPassword(route);
+    const secret = 'JBSWY3DPEHPK3PXP';
+    return json(route, 200, {
+      secret,
+      otpauthUri: `otpauth://totp/FR-TECH?secret=${secret}`,
+    } satisfies TwoFactorSetupDto);
+  });
+  await page.route('**/Identity/TwoFactor/Enable', (route) => {
+    const body = z
+      .object({ code: z.string() })
+      .parse(route.request().postDataJSON());
+    if (body.code !== '123456')
+      return json(route, 400, { code: 'INVALID_TWO_FACTOR_CODE' });
+    identity = { ...identity, twoFactorEnabled: true };
+    return json(route, 200, { recoveryCodes } satisfies RecoveryCodesDto);
+  });
+  await page.route('**/Identity/TwoFactor/Disable', (route) => {
+    if (credential.parse(route.request().postDataJSON()).password !== password)
+      return wrongPassword(route);
+    identity = { ...identity, twoFactorEnabled: false };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/TwoFactor/RecoveryCodes', (route) =>
+    credential.parse(route.request().postDataJSON()).password === password
+      ? json(route, 200, { recoveryCodes } satisfies RecoveryCodesDto)
+      : wrongPassword(route),
+  );
+  await page.route('**/Identity/Sessions', (route) =>
+    json(route, 200, sessions),
+  );
+  await page.route('**/Identity/Sessions/*', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').pop();
+    if (id === 'RevokeOthers') {
+      const revoked = sessions.filter((device) => !device.current).length;
+      sessions = sessions.filter((device) => device.current);
+      return json(route, 200, { revoked } satisfies RevokedSessionsDto);
+    }
+    if (id === session.id)
+      return json(route, 400, { code: 'CANNOT_REVOKE_CURRENT' });
+    sessions = sessions.filter((device) => device.id !== id);
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/DeactivateAccount', (route) => {
+    if (credential.parse(route.request().postDataJSON()).password !== password)
+      return wrongPassword(route);
+    signedIn = false;
+    accountState = 'deactivated';
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/DeleteAccount', (route) => {
+    if (credential.parse(route.request().postDataJSON()).password !== password)
+      return wrongPassword(route);
+    signedIn = false;
+    accountState = 'deleted';
+    return json(route, 200, {
+      action: 'delete',
+      deletionAt,
+    } satisfies AccountActionDto);
+  });
+  await page.route('**/Identity/ConfirmAccountAction', (route) => {
+    if (
+      tokenBodySchema.parse(route.request().postDataJSON()).token !==
+      VALID_TOKEN
+    )
+      return json(route, 400, invalidLink);
+    signedIn = false;
+    accountState = 'deactivated';
+    return json(route, 200, {
+      action: 'deactivate',
+      deletionAt: null,
+    } satisfies AccountActionDto);
+  });
+  await page.route('**/Identity/ReactivateAccount', (route) => {
+    if (
+      activation.parse(route.request().postDataJSON()).reactivation !==
+      VALID_TOKEN
+    )
+      return json(route, 400, invalidLink);
+    signedIn = true;
+    accountState = 'active';
+    return json(route, 200, identity);
+  });
+  await page.route('**/Identity/SignIn/TwoFactor', (route) => {
+    const body = secondStep.parse(route.request().postDataJSON());
+    if (
+      body.challenge !== VALID_TOKEN ||
+      !['123456', ...recoveryCodes].includes(
+        (body.code ?? body.recoveryCode ?? '').toUpperCase(),
+      )
+    )
+      return json(route, 400, { code: 'INVALID_TWO_FACTOR_CODE' });
+    signedIn = true;
+    return json(route, 200, identity);
+  });
 
   await page.route('**/FeatureFlags/GetFeatureFlags', (route) =>
-    json(
-      route,
-      200,
-      options.featureFlags ?? {
-        dashboard: true,
-        management: true,
-        photoDrop: true,
-      },
-    ),
+    json(route, 200, {
+      dashboard: true,
+      management: true,
+      photoDrop: true,
+      ...options.featureFlags,
+    } satisfies FeatureFlagsConfiguration),
   );
 
   await page.route('**/Identity/IsAuthorized', (route) =>
-    json(route, 200, signedIn ? TEST_USER : null),
+    json(route, 200, signedIn ? identity : null),
   );
 
   // Dashboard layout (B-D1): starts empty; PUT bumps the version.
-  let layout: {
-    version: number;
-    desktop: unknown[];
-    mobile: unknown[] | null;
-  } = {
+  let layout: DashboardLayoutDto = {
     version: 0,
     desktop: [],
     mobile: null,
+    updatedAt: null,
   };
   await page.route('**/Identity/Dashboard', (route) => {
     if (route.request().method() === 'PUT') {
@@ -98,9 +309,10 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
         version: layout.version + 1,
         desktop: body.desktop,
         mobile: body.mobile,
+        updatedAt: '2026-12-08T10:00:00Z',
       };
     }
-    return json(route, 200, { ...layout, updatedAt: null });
+    return json(route, 200, layout);
   });
   await page.route('**/Identity/SignIn', (route) => {
     const body = signInBodySchema.parse(route.request().postDataJSON());
@@ -123,9 +335,28 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
         reason: 'Email not confirmed',
       });
     }
-    if (body.email === TEST_USER.email && body.password === TEST_PASSWORD) {
+    if (body.email === identity.email && body.password === password) {
+      if (accountState !== 'active') {
+        return json(route, 200, {
+          code:
+            accountState === 'deleted'
+              ? 'ACCOUNT_PENDING_DELETION'
+              : 'ACCOUNT_DEACTIVATED',
+          challenge: null,
+          reactivation: VALID_TOKEN,
+          deletionAt: accountState === 'deleted' ? deletionAt : null,
+        } satisfies SignInStepDto);
+      }
+      if (identity.twoFactorEnabled) {
+        return json(route, 200, {
+          code: 'TWO_FACTOR_REQUIRED',
+          challenge: VALID_TOKEN,
+          reactivation: null,
+          deletionAt: null,
+        } satisfies SignInStepDto);
+      }
       signedIn = true;
-      return json(route, 200, TEST_USER);
+      return json(route, 200, identity);
     }
     return json(route, 400, {
       code: 'InvalidCredentials',
@@ -147,7 +378,7 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   // Refresh token: valid while signed in, otherwise SESSION_EXPIRED.
   await page.route('**/Identity/Refresh', (route) =>
     signedIn
-      ? json(route, 200, TEST_USER)
+      ? json(route, 200, identity)
       : json(route, 401, {
           code: 'SESSION_EXPIRED',
           reason: 'Sesja wygasła.',
@@ -176,14 +407,19 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await page.route('**/Identity/Unsubscribe', (route) => {
     const body = tokenBodySchema.parse(route.request().postDataJSON());
     return body.token === VALID_TOKEN
-      ? json(route, 200, { maskedEmail: 'a•••@example.pl' })
+      ? json(route, 200, {
+          maskedEmail: 'a•••@example.pl',
+        } satisfies UnsubscribedDto)
       : json(route, 400, invalidLink);
   });
   await page.route('**/Identity/UpdatePreferences', (route) => {
     const status = options.updatePreferencesStatus ?? 200;
     if (status !== 200) return json(route, status, null);
     const changes = preferencesBodySchema.parse(route.request().postDataJSON());
-    return json(route, 200, { ...TEST_USER.preferences, ...changes });
+    return json(route, 200, {
+      ...TEST_USER.preferences,
+      ...changes,
+    } satisfies PreferencesDto);
   });
   await mockNotifications(page, () => signedIn);
 }
@@ -204,15 +440,15 @@ const signUpBodySchema = z.object({
 });
 const preferencesBodySchema = z.partial(
   z.object({
-    theme: z.string(),
-    language: z.string(),
+    theme: z.enum(['light', 'dark', 'system']),
+    language: z.enum(['pl', 'en']),
     emailNotifications: z.boolean(),
+    textScale: z.enum(['sm', 'md', 'lg', 'xl']),
   }),
 );
 
-/** NotificationDto as returned by the backend. */
-export const PUBLIC_NOTIFICATION = {
-  id: 'n-1',
+export const PUBLIC_NOTIFICATION: NotificationDto = {
+  id: '0d6a0c1e-0000-4000-8000-000000000001',
   type: 'update',
   audience: 'public',
   label: 'Aktualizacja',
@@ -220,10 +456,11 @@ export const PUBLIC_NOTIFICATION = {
   text: 'Dodaliśmy powiadomienia.',
   createdAt: '2026-12-05T08:00:00Z',
   read: false,
+  link: null,
 };
 
-export const USER_NOTIFICATION = {
-  id: 'n-2',
+export const USER_NOTIFICATION: NotificationDto = {
+  id: '0d6a0c1e-0000-4000-8000-000000000002',
   type: 'admin',
   audience: 'user',
   label: 'Administrator',
@@ -231,6 +468,7 @@ export const USER_NOTIFICATION = {
   text: 'Od 22:00 do 23:00.',
   createdAt: '2026-12-05T09:00:00Z',
   read: false,
+  link: null,
 };
 
 /** Fakes the Notification API: public list for guests, one admin message for users. */

@@ -1,30 +1,32 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import type {
+  AdminUserDto,
+  AdminUserPageDto,
+  AuditPageDto,
+  BlockUserRequest,
+  BulkResultDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
+import {
+  zAdminUserDto,
+  zAdminUserPageDto,
+  zAuditPageDto,
+  zBulkResultDto,
+} from '@myapp/shared/util-api-contracts/identity/zod';
+import type {
+  CreateAnnouncementRequest,
+  DirectBatchResultDto,
+  SendDirectBatchRequest,
+  SentPageDto,
+} from '@myapp/shared/util-api-contracts/notification/types';
+import {
+  zDirectBatchResultDto,
+  zSentPageDto,
+} from '@myapp/shared/util-api-contracts/notification/zod';
 import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
 import { firstValueFrom, type Observable } from 'rxjs';
 
-import type {
-  AdminUser,
-  AdminUserFilter,
-  AdminUserPage,
-  AnnouncementRequest,
-  AuditPage,
-  BlockUserRequest,
-  BulkAction,
-  BulkResult,
-  DirectBatchRequest,
-  DirectBatchResult,
-  SentFilter,
-  SentPage,
-} from './models';
-import {
-  adminUserPageSchema,
-  adminUserSchema,
-  auditPageSchema,
-  bulkResultSchema,
-  directBatchResultSchema,
-  sentPageSchema,
-} from './schemas';
+import type { AdminUserFilter, BulkAction, SentFilter } from './models';
 
 const USERS = 'Identity/admin/users';
 
@@ -56,13 +58,13 @@ export class AdminApi {
     filter: AdminUserFilter,
     cursor: string | null,
     limit = 20,
-  ): Promise<AdminUserPage> {
+  ): Promise<AdminUserPageDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url(USERS), {
         params: params({ ...this.filterParams(filter), cursor, limit }),
       }),
     );
-    return adminUserPageSchema.parse(body);
+    return zAdminUserPageDto.parse(body);
   }
 
   /** CSV with the same filters (UTF-8 with BOM), as a file to save. */
@@ -75,19 +77,19 @@ export class AdminApi {
     );
   }
 
-  async getUser(id: string): Promise<AdminUser> {
-    return adminUserSchema.parse(
+  async getUser(id: string): Promise<AdminUserDto> {
+    return zAdminUserDto.parse(
       await firstValueFrom(this.http.get<unknown>(this.url(`${USERS}/${id}`))),
     );
   }
 
-  async audit(id: string, cursor: string | null): Promise<AuditPage> {
+  async audit(id: string, cursor: string | null): Promise<AuditPageDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url(`${USERS}/${id}/audit`), {
         params: params({ cursor }),
       }),
     );
-    return auditPageSchema.parse(body);
+    return zAuditPageDto.parse(body);
   }
 
   async confirmEmail(id: string): Promise<void> {
@@ -105,13 +107,16 @@ export class AdminApi {
     );
   }
 
-  changeRole(id: string, role: AdminUser['role']): Promise<AdminUser> {
+  changeRole(id: string, role: AdminUserDto['role']): Promise<AdminUserDto> {
     return this.userCall(
       this.http.put<unknown>(this.url(`${USERS}/${id}/role`), { role }),
     );
   }
 
-  setModules(id: string, deniedModules: readonly string[]): Promise<AdminUser> {
+  setModules(
+    id: string,
+    deniedModules: readonly string[],
+  ): Promise<AdminUserDto> {
     return this.userCall(
       this.http.put<unknown>(this.url(`${USERS}/${id}/modules`), {
         deniedModules,
@@ -119,13 +124,13 @@ export class AdminApi {
     );
   }
 
-  block(id: string, request: BlockUserRequest): Promise<AdminUser> {
+  block(id: string, request: BlockUserRequest): Promise<AdminUserDto> {
     return this.userCall(
       this.http.post<unknown>(this.url(`${USERS}/${id}/block`), request),
     );
   }
 
-  unblock(id: string): Promise<AdminUser> {
+  unblock(id: string): Promise<AdminUserDto> {
     return this.userCall(
       this.http.delete<unknown>(this.url(`${USERS}/${id}/block`)),
     );
@@ -136,7 +141,16 @@ export class AdminApi {
     await firstValueFrom(this.http.delete<unknown>(this.url(`${USERS}/${id}`)));
   }
 
-  restore(id: string): Promise<AdminUser> {
+  disableTwoFactor(id: string): Promise<AdminUserDto> {
+    return this.userCall(
+      this.http.post<unknown>(
+        this.url(`${USERS}/${id}/two-factor/disable`),
+        null,
+      ),
+    );
+  }
+
+  restore(id: string): Promise<AdminUserDto> {
     return this.userCall(
       this.http.post<unknown>(this.url(`${USERS}/${id}/restore`), null),
     );
@@ -146,7 +160,7 @@ export class AdminApi {
     action: BulkAction,
     ids: readonly string[],
     block?: BlockUserRequest,
-  ): Promise<BulkResult> {
+  ): Promise<BulkResultDto> {
     const body = await firstValueFrom(
       this.http.post<unknown>(this.url(`${USERS}/bulk`), {
         action,
@@ -154,14 +168,14 @@ export class AdminApi {
         block: block ?? null,
       }),
     );
-    return bulkResultSchema.parse(body);
+    return zBulkResultDto.parse(body);
   }
 
   async sent(
     filter: SentFilter,
     cursor: string | null,
     limit = 20,
-  ): Promise<SentPage> {
+  ): Promise<SentPageDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('Notification/admin/sent'), {
         params: params({
@@ -172,22 +186,22 @@ export class AdminApi {
         }),
       }),
     );
-    return sentPageSchema.parse(body);
+    return zSentPageDto.parse(body);
   }
 
-  async createAnnouncement(request: AnnouncementRequest): Promise<void> {
+  async createAnnouncement(request: CreateAnnouncementRequest): Promise<void> {
     await firstValueFrom(
       this.http.post<unknown>(this.url('Notification/announcements'), request),
     );
   }
 
   async sendDirectBatch(
-    request: DirectBatchRequest,
-  ): Promise<DirectBatchResult> {
+    request: SendDirectBatchRequest,
+  ): Promise<DirectBatchResultDto> {
     const body = await firstValueFrom(
       this.http.post<unknown>(this.url('Notification/direct/batch'), request),
     );
-    return directBatchResultSchema.parse(body);
+    return zDirectBatchResultDto.parse(body);
   }
 
   /** "Wycofaj": hides an announcement or update from everybody. */
@@ -197,8 +211,8 @@ export class AdminApi {
     );
   }
 
-  private async userCall(request: Observable<unknown>): Promise<AdminUser> {
-    return adminUserSchema.parse(await firstValueFrom(request));
+  private async userCall(request: Observable<unknown>): Promise<AdminUserDto> {
+    return zAdminUserDto.parse(await firstValueFrom(request));
   }
 
   private filterParams(filter: AdminUserFilter): Record<string, string | null> {

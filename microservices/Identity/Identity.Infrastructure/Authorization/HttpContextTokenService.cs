@@ -48,7 +48,8 @@ internal sealed class HttpContextTokenService(
         }
 
         return Guid.TryParse(result.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var identifier)
-            ? new SessionToken(identifier, result.Principal.FindFirstValue(AccessClaims.AccessStamp))
+            ? new SessionToken(identifier, result.Principal.FindFirstValue(AccessClaims.AccessStamp),
+                Guid.TryParse(result.Principal.FindFirstValue(SessionClaims.SessionId), out var sid) ? sid : null)
             : null;
     }
 

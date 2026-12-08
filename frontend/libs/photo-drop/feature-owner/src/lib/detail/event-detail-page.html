@@ -8,7 +8,7 @@
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div class="flex min-w-0 flex-col gap-1.5">
         <nav
-          class="text-[13px] text-muted-foreground"
+          class="text-[0.8125rem] text-muted-foreground"
           [attr.aria-label]="t('photoDrop.breadcrumb')"
         >
           <a
@@ -21,7 +21,7 @@
         </nav>
         <div class="flex flex-wrap items-center gap-3">
           <h1
-            class="m-0 font-heading text-[30px] leading-tight font-bold tracking-[-0.02em] break-words"
+            class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em] break-words"
           >
             {{ e.name }}
           </h1>
@@ -218,13 +218,25 @@
             }
           </div>
           @if (active()) {
-            @if (thumbs().length === 0) {
+            @if (uploads.isLoading()) {
+              <div role="status" aria-busy="true">
+                <span class="sr-only">{{ t('loading.label') }}</span>
+                <div
+                  class="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6"
+                  aria-hidden="true"
+                >
+                  @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                    <z-skeleton class="aspect-square rounded-lg" />
+                  }
+                </div>
+              </div>
+            } @else if (thumbs().length === 0) {
               <p class="m-0 text-sm text-muted-foreground">
                 {{ t('photoDrop.detail.noPhotos') }}
               </p>
             } @else {
               <ul
-                class="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 xl:grid-cols-6"
+                class="m-0 grid list-none grid-cols-3 gap-2 p-0 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in sm:grid-cols-4 xl:grid-cols-6"
               >
                 @for (u of thumbs(); track u.id) {
                   <li class="relative flex flex-col gap-1">
@@ -390,7 +402,7 @@
               </div>
             }
           </div>
-          <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+          <p class="m-0 text-[0.8125rem] leading-normal text-muted-foreground">
             {{
               e.status === 'active'
                 ? t('photoDrop.detail.connLine')
@@ -487,7 +499,14 @@
             {{ t('photoDrop.detail.top') }}
           </h2>
           @let top = stats.data()?.topGuests ?? [];
-          @if (top.length === 0) {
+          @if (stats.isPending()) {
+            <app-skeleton-list
+              [rows]="3"
+              avatar
+              [divided]="false"
+              rowClass="py-1"
+            />
+          } @else if (top.length === 0) {
             <p class="m-0 text-sm text-muted-foreground">
               {{ t('photoDrop.detail.topNone') }}
             </p>
@@ -514,7 +533,7 @@
           <h2 id="pd-del-title" class="m-0 text-base font-semibold">
             {{ t('photoDrop.detail.delete') }}
           </h2>
-          <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+          <p class="m-0 text-[0.8125rem] leading-normal text-muted-foreground">
             {{ t('photoDrop.detail.deleteText') }}
           </p>
           <button
@@ -653,8 +672,6 @@
       <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
     </div>
   } @else {
-    <p class="m-0 text-sm text-muted-foreground">
-      {{ t('photoDrop.list.loading') }}
-    </p>
+    <app-skeleton-page />
   }
 </ng-container>

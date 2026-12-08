@@ -1,3 +1,4 @@
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -23,7 +24,14 @@ import { formatEventDate, shortUrl } from '../shared/format';
  */
 @Component({
   selector: 'app-photo-drop-poster',
-  imports: [PhotoDropBack, TranslocoDirective, ZardButtonComponent, Qr, Logo],
+  imports: [
+    ZardSkeletonComponent,
+    PhotoDropBack,
+    TranslocoDirective,
+    ZardButtonComponent,
+    Qr,
+    Logo,
+  ],
   templateUrl: './poster-page.html',
   host: { class: 'flex flex-col gap-6' },
   // Global on purpose: printing shows only the poster, not the app shell.

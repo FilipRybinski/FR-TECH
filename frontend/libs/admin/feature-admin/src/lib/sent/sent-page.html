@@ -38,15 +38,15 @@
     </div>
 
     @if (sent.isPending()) {
-      <p class="m-0 text-sm text-muted-foreground">
-        {{ t('admin.common.loading') }}
-      </p>
+      <app-skeleton-table [rows]="6" [columns]="5" />
     } @else if (sent.isError()) {
       <p class="m-0 text-sm text-destructive">
         {{ t('admin.common.loadError') }}
       </p>
     } @else {
-      <div class="overflow-x-auto">
+      <div
+        class="overflow-x-auto motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+      >
         <table class="w-full min-w-[760px] border-collapse text-sm">
           <thead>
             <tr

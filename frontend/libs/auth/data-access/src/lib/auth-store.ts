@@ -10,18 +10,20 @@ import {
 import { injectDispatch } from '@ngrx/signals/events';
 import { featureFlagsQueryKey } from '@myapp/shared/data-access-feature-flags';
 import { PreferencesStore } from '@myapp/shared/state';
+import type {
+  AccountActionDto,
+  IdentityDto,
+  ResetPassword,
+  SignIn,
+  SignInTwoFactor,
+  SignUp,
+} from '@myapp/shared/util-api-contracts/identity/types';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { AuthApi } from './auth-api';
 import { authEvents } from './auth-events';
 import { authQueryKeys, sessionQueryOptions } from './auth-queries';
-import type {
-  AuthStatus,
-  Identity,
-  ResetPasswordRequest,
-  SignInRequest,
-  SignUpRequest,
-} from './models';
+import type { AuthStatus, SignInResult } from './models';
 
 /**
  * Who is signed in (NgRx SignalStore). The session itself is the HttpOnly
@@ -45,7 +47,7 @@ export const AuthStore = signalStore(
     };
   }),
   withComputed(({ _session }) => {
-    const user = computed<Identity | null>(() => _session.data() ?? null);
+    const user = computed<IdentityDto | null>(() => _session.data() ?? null);
     return {
       user,
       status: computed<AuthStatus>(() => {
@@ -65,8 +67,16 @@ export const AuthStore = signalStore(
   }),
   withMethods((store) => {
     const { _api, _queryClient, _dispatch, _preferences } = store;
-    const setSession = (identity: Identity | null) =>
+    const setSession = (identity: IdentityDto | null) =>
       _queryClient.setQueryData(authQueryKeys.session(), identity);
+    /** A finished sign-in starts the session; a step leaves it as it is. */
+    const signedIn = (result: SignInResult): SignInResult => {
+      if (result.kind === 'signedIn') {
+        setSession(result.identity);
+        _dispatch.signedIn(result.identity);
+      }
+      return result;
+    };
 
     return {
       /** Makes sure the session is known (app start, guards). Never throws. */
@@ -89,7 +99,7 @@ export const AuthStore = signalStore(
        * out new cookies from the refresh token; when it is gone, expired or the
        * account is blocked or deleted, the session ends. The user, or null.
        */
-      async refreshSession(): Promise<Identity | null> {
+      async refreshSession(): Promise<IdentityDto | null> {
         try {
           const identity = await _api.refresh();
           setSession(identity);
@@ -102,18 +112,37 @@ export const AuthStore = signalStore(
         }
       },
 
-      async login(request: SignInRequest): Promise<Identity> {
-        const identity = await _api.signIn(request);
+      /** Signs in, or returns the next step (2FA, reactivation) without a session. */
+      async login(request: SignIn): Promise<SignInResult> {
+        return signedIn(await _api.signIn(request));
+      },
+
+      /** Second step of a sign-in with 2FA (D-U5). */
+      async completeTwoFactor(request: SignInTwoFactor): Promise<SignInResult> {
+        return signedIn(await _api.signInTwoFactor(request));
+      },
+
+      /** Brings back a deactivated or deleted account and signs in (D-U8). */
+      async reactivate(reactivation: string): Promise<IdentityDto> {
+        const identity = await _api.reactivateAccount(reactivation);
         setSession(identity);
         _dispatch.signedIn(identity);
         return identity;
+      },
+
+      confirmEmailChange(token: string): Promise<string> {
+        return _api.confirmEmailChange(token);
+      },
+
+      confirmAccountAction(token: string): Promise<AccountActionDto> {
+        return _api.confirmAccountAction(token);
       },
 
       /**
        * Creates the account; the user still has to sign in afterwards. The
        * e-mails come in the language picked in the top bar.
        */
-      register(request: SignUpRequest): Promise<Identity> {
+      register(request: SignUp): Promise<IdentityDto> {
         return _api.signUp({ language: _preferences.language(), ...request });
       },
 
@@ -138,7 +167,7 @@ export const AuthStore = signalStore(
       },
 
       /** Sets a new password from the e-mail link. Does not sign in. */
-      resetPassword(request: ResetPasswordRequest): Promise<void> {
+      resetPassword(request: ResetPassword): Promise<void> {
         return _api.resetPassword(request);
       },
 

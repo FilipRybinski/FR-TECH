@@ -114,18 +114,22 @@ describe('NotificationRealtime', () => {
     await flush();
     const hub = connections[0];
 
-    hub.emit('notificationWithdrawn', { id: 'n1' });
+    hub.emit('notificationWithdrawn', {
+      id: '0d6a0c1e-0000-4000-8000-000000000001',
+    });
     hub.emit('notificationWithdrawn', { nope: true });
     hub.emit('notificationStateChanged', {
       action: 'read',
-      ids: ['a'],
+      ids: ['0d6a0c1e-0000-4000-8000-000000000002'],
       unreadCount: 3,
     });
     expect(store.applyWithdrawn).toHaveBeenCalledTimes(1);
-    expect(store.applyWithdrawn).toHaveBeenCalledWith('n1');
+    expect(store.applyWithdrawn).toHaveBeenCalledWith(
+      '0d6a0c1e-0000-4000-8000-000000000001',
+    );
     expect(store.applyStateChange).toHaveBeenCalledWith({
       action: 'read',
-      ids: ['a'],
+      ids: ['0d6a0c1e-0000-4000-8000-000000000002'],
       unreadCount: 3,
     });
   });

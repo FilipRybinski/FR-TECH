@@ -5,7 +5,7 @@ description: HTTP contract of the MyApp backend - controllers, request/response 
 
 # Backend API contract
 
-The frontend parses every response with a Zod schema written from what this skill produces, so the contract is a promise: change it only together with a `HANDOFF.md` entry.
+The frontend parses every response with a Zod schema generated from this service's OpenAPI document (docs/KONTRAKTY-API.md), so the contract is a promise: change it only together with a `HANDOFF.md` entry and regenerated contracts.
 
 ## Endpoint shape
 
@@ -14,6 +14,7 @@ The frontend parses every response with a Zod schema written from what this skil
 - The action only maps: read the user id from claims, build the command/query from the request record + route values, call the handler, return. No logic, no repository.
 - Body: a request record in `Application/Requests` (or the command record itself when it carries no server-side values, as Identity does). Server-side values (user id, time, language) never come from the body.
 - Responses: `ActionResult<TDto>` with a DTO record from `Core/DTO`; 200 with body, 204 for commands without a result. JSON is camelCase.
+- Nullability is the contract: a member without `?` is required in the generated schema, `string?`/`int?` is optional and nullable. Use `?` only where the value can really be empty. A fixed set of values the frontend switches on is a C# `enum` with `JsonStringEnumConverter`, not a `string`.
 - Private responses: `[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]` on the controller. A public, cacheable response sets `Cache-Control: public, max-age=N` itself; the Gateway caches only those.
 - XML `<summary>` on each action naming the screen or spec section it serves; it shows in Swagger, which is the browsable contract.
 
@@ -47,4 +48,10 @@ Two shapes, produced by Shared, never by hand:
 
 ## Publishing the contract
 
-After the endpoint works, add a `HANDOFF.md` "Zmiany kontraktu" entry (newest on top): method + path, request fields with types and optionality, response record path (`X.Core/DTO/...`), error codes, whether it breaks the current frontend. Then a board row status and a `SendMessage` to the frontend session. Removing or renaming a response field breaks the frontend's Zod parsing: mark it **psuje zgodność** and say they must ship together.
+How the record shapes the generated contract (docs/KONTRAKTY-API.md):
+
+- Every property of a response is written, nulls included, so all are required; `string?` means `string | null`. Use `?` only where the value can really be missing.
+- A string with a fixed set of values in a response record gets `[property: AllowedValues(...)]` (constants, e.g. `UserRoleDictionary.User`): the frontend gets a union and `z.enum`. On request records the set stays a FluentValidation rule (it has the error code); `AllowedValues` there would also trigger MVC model validation.
+- A shape no action returns directly (the second response of an action, a SignalR payload) gets `[OpenApiSchema(typeof(X))]` on the action or controller.
+
+After the endpoint works, regenerate the frontend contracts from `frontend/`: `npm run api:spec && npm run api:generate` (every Api project with `OpenApiDocumentsDirectory` in its csproj; no database needed), and keep the changed `frontend/openapi/*.json` and `libs/shared/util-api-contracts/src/generated/` in the same change. Then add a `HANDOFF.md` "Zmiany kontraktu" entry (newest on top): method + path, request fields with types and optionality, response record path (`X.Core/DTO/...`), error codes, whether it breaks the current frontend. Then a board row status and a `SendMessage` to the frontend session. Removing or renaming a response field breaks the frontend's Zod parsing: mark it **psuje zgodność** and say they must ship together.

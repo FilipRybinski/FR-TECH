@@ -213,3 +213,26 @@ public sealed class RestoreUserHandler(AdminUserChanges changes) : IQueryHandler
         return await changes.GetDetailsAsync(user.Id, cancellationToken);
     }
 }
+
+/// <summary>
+/// "Wyłącz 2FA" (docs/USTAWIENIA-KONTA.md D-U5): the user lost the phone and the recovery codes and proved who they are
+/// outside the app. Idempotent; written to the audit log; the user gets "Weryfikacja dwuetapowa wyłączona".
+/// </summary>
+public sealed record DisableUserTwoFactor(Guid ActorId, Guid UserId) : IQuery<AdminUserDto>;
+
+public sealed class DisableUserTwoFactorHandler(AdminUserChanges changes) : IQueryHandler<DisableUserTwoFactor, AdminUserDto>
+{
+    public async Task<AdminUserDto> HandleAsync(DisableUserTwoFactor command, CancellationToken cancellationToken)
+    {
+        var user = await changes.LoadActiveAsync(command.UserId, cancellationToken);
+        if (user.IsTwoFactorEnabled)
+        {
+            user.DisableTwoFactor();
+            await changes.AuditAsync(user.Id, command.ActorId, AuditActions.TwoFactorDisabled, null, cancellationToken);
+            await changes.SendNoticeAsync(user, AccountNoticeKind.TwoFactorDisabled, cancellationToken);
+            await changes.SaveAsync(cancellationToken);
+        }
+
+        return await changes.GetDetailsAsync(user.Id, cancellationToken);
+    }
+}

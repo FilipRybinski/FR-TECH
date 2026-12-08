@@ -1,9 +1,10 @@
+using System.ComponentModel.DataAnnotations;
 namespace PhotoDrop.Core.DTO;
 
 // Responses of § 5 (HANDOFF "Zmiany kontraktu" 2026-12-06). Never carry tokens or upload session URLs, except
 // UploadStartDto.UploadUrl, which goes to the guest's browser only (direct variant).
 
-public sealed record ProviderDto(string Key, string Name, bool Enabled, string FreeQuotaHint);
+public sealed record ProviderDto([property: AllowedValues("google", "unavailable")] string Key, string Name, bool Enabled, string FreeQuotaHint);
 
 public sealed record AuthorizationUrlDto(string AuthorizationUrl);
 
@@ -13,15 +14,15 @@ public sealed record OwnFolderDto(string Id, string Name, DateTime? CreatedAt);
 
 public sealed record QuotaDto(long UsedBytes, long? LimitBytes);
 
-public sealed record TestStepDto(string Key, string Status, string? Code, string Message, long DurationMs);
+public sealed record TestStepDto(string Key, [property: AllowedValues("ok", "warn", "fail", "skipped")] string Status, string? Code, string Message, long DurationMs);
 
 public sealed record TestResultDto(bool Ok, DateTime TestedAt, IReadOnlyList<TestStepDto> Steps);
 
-public sealed record PendingConnectionDto(Guid Id, string Provider, string AccountEmail, FolderDto? Folder,
+public sealed record PendingConnectionDto(Guid Id, [property: AllowedValues("google", "unavailable")] string Provider, string AccountEmail, FolderDto? Folder,
     TestResultDto? LastTest, DateTime ExpiresAt);
 
 /// <summary>Instructions for step 4 of the test: send <c>Size</c> bytes like a guest would.</summary>
-public sealed record BrowserUploadDto(string Mode, string? UploadUrl, string? Method, IReadOnlyDictionary<string, string> Headers,
+public sealed record BrowserUploadDto([property: AllowedValues("direct", "proxy")] string Mode, string? UploadUrl, string? Method, IReadOnlyDictionary<string, string> Headers,
     long Size, int ChunkSize, string? ProxyPath);
 
 /// <summary>Started test: steps 1–3 done; <c>BrowserUpload</c> null when they failed (then <c>Result</c> is final).</summary>
@@ -29,20 +30,20 @@ public sealed record TestStartDto(Guid TestId, IReadOnlyList<TestStepDto> Steps,
 
 public sealed record EventFolderDto(string Id, string Name, string? WebUrl);
 
-public sealed record EventStorageDto(string Provider, string AccountEmail, string Status, string? Error, EventFolderDto Folder,
+public sealed record EventStorageDto([property: AllowedValues("google", "unavailable")] string Provider, string AccountEmail, [property: AllowedValues("active", "error", "ended")] string Status, string? Error, EventFolderDto Folder,
     DateTime? LastTestAt, bool LastTestOk, bool LowSpace, DateTime? EndsAt);
 
-public sealed record EventRulesDto(DateTime? ClosesAt, string GuestNameMode, int? PerDeviceLimit, bool AllowVideos,
+public sealed record EventRulesDto(DateTime? ClosesAt, [property: AllowedValues("none", "optional", "required")] string GuestNameMode, int? PerDeviceLimit, bool AllowVideos,
     bool RequiresPin, bool NotifyOwner);
 
 public sealed record EventStatsDto(int Photos, int Guests, long Bytes, DateTime? LastUploadAt);
 
 public sealed record PhotoEventDto(Guid Id, string Name, DateOnly? EventDate, string? OrganizerLabel, string? Greeting,
-    bool HasCover, string Status, DateTime? ClosesAt, DateTime? ClosedAt, DateTime? ArchivedAt, string Code, string GuestUrl,
+    bool HasCover, [property: AllowedValues("active", "closed", "archived")] string Status, DateTime? ClosesAt, DateTime? ClosedAt, DateTime? ArchivedAt, string Code, string GuestUrl,
     EventStorageDto? Storage, EventRulesDto Rules, EventStatsDto Stats, DateTime CreatedAt);
 
-public sealed record PhotoEventListItemDto(Guid Id, string Name, DateOnly? EventDate, string Status, string? StorageStatus,
-    string? Provider, DateTime? ClosesAt, DateTime? ClosedAt, int Photos, int Guests, string Code, string GuestUrl, bool HasCover);
+public sealed record PhotoEventListItemDto(Guid Id, string Name, DateOnly? EventDate, [property: AllowedValues("active", "closed", "archived")] string Status, [property: AllowedValues("active", "error", "ended")] string? StorageStatus,
+    [property: AllowedValues("google", "unavailable")] string? Provider, DateTime? ClosesAt, DateTime? ClosedAt, int Photos, int Guests, string Code, string GuestUrl, bool HasCover);
 
 public sealed record EventCountsDto(int Active, int Closed, int Archived);
 
@@ -58,7 +59,7 @@ public sealed record TopGuestDto(string? Name, int Count);
 public sealed record EventFullStatsDto(int Photos, int Videos, int Guests, long Bytes, DateTime? LastUploadAt,
     IReadOnlyList<TopGuestDto> TopGuests);
 
-public sealed record SummaryEventDto(Guid Id, string Name, int Photos, DateTime? ClosesAt, string Status);
+public sealed record SummaryEventDto(Guid Id, string Name, int Photos, DateTime? ClosesAt, [property: AllowedValues("active", "closed", "archived")] string Status);
 
 public sealed record PhotoDropSummaryDto(int ActiveEvents, int PhotosTotal, int PhotosToday, IReadOnlyList<SummaryEventDto> Events);
 
@@ -67,13 +68,13 @@ public sealed record PhotoDropSummaryDto(int ActiveEvents, int PhotosTotal, int 
 public sealed record GuestLimitsDto(int? PerDevice, long MaxPhotoBytes, long? MaxVideoBytes, IReadOnlyList<string> Accept);
 
 public sealed record GuestEventDto(string Name, DateOnly? EventDate, string? OrganizerLabel, string? Greeting, bool HasCover,
-    string GuestNameMode, bool RequiresPin, GuestLimitsDto Limits, DateTime? ClosesAt);
+    [property: AllowedValues("none", "optional", "required")] string GuestNameMode, bool RequiresPin, GuestLimitsDto Limits, DateTime? ClosesAt);
 
 public sealed record PinTokenDto(string PinToken, DateTime ExpiresAt);
 
 public sealed record DeviceStatusDto(int UploadedCount, int? Remaining);
 
-public sealed record UploadStartDto(Guid UploadId, string Mode, string? UploadUrl, string? Method,
+public sealed record UploadStartDto(Guid UploadId, [property: AllowedValues("direct", "proxy")] string Mode, string? UploadUrl, string? Method,
     IReadOnlyDictionary<string, string>? Headers, int ChunkSize);
 
 public sealed record UploadCompletedDto(string Status, int UploadedCount, int? Remaining);

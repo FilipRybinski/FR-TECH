@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.ForgotPassword;
 using Identity.Application.Commands.ResendConfirmationEmail;
@@ -23,7 +24,7 @@ namespace Identity.Api.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class IdentityController(
     IQueryHandler<SignUp, IdentityDto> signUpHandler,
-    IQueryHandler<SignIn, IdentityDto> signInHandler,
+    IQueryHandler<SignIn, SignInOutcome> signInHandler,
     IQueryHandler<RefreshSession, IdentityDto> refreshSessionHandler,
     IAuthorizedHandler authorizedHandler,
     ILogoutHandler logoutHandler,
@@ -45,12 +46,16 @@ public sealed class IdentityController(
     /// Sign-in (screen <c>Login</c>). <c>rememberMe</c>: stay signed in for 30 days instead of until the browser closes.
     /// Sets the cookies <c>token</c> (JWT, 15 min) and <c>refresh_token</c> (path <c>/Identity</c>).
     /// 400 <c>InvalidCredentials</c>; 429 <c>TOO_MANY_ATTEMPTS</c> with <c>Retry-After</c> after 5 failures in 15 min (5 min lockout);
-    /// 403 <c>ACCOUNT_BLOCKED</c>; 400 <c>EmailNotConfirmed</c>.
+    /// 403 <c>ACCOUNT_BLOCKED</c>; 400 <c>EmailNotConfirmed</c>. Without cookies, 200 <c>{ code: TWO_FACTOR_REQUIRED,
+    /// challenge }</c> (then <c>SignIn/TwoFactor</c>) or <c>{ code: ACCOUNT_DEACTIVATED | ACCOUNT_PENDING_DELETION,
+    /// reactivation, deletionAt }</c> (then <c>ReactivateAccount</c>), docs/USTAWIENIA-KONTA.md § 3.
     /// </summary>
     [HttpPost]
-    public async Task<ActionResult<IdentityDto>> SignIn(SignIn command, CancellationToken cancellationToken)
+    [ProducesResponseType<IdentityDto>(StatusCodes.Status200OK)]
+    [OpenApiSchema(typeof(SignInStepDto))]
+    public async Task<IActionResult> SignIn(SignIn command, CancellationToken cancellationToken)
     {
-        return Ok(await signInHandler.HandleAsync(command, cancellationToken));
+        return SignInResponse.From(await signInHandler.HandleAsync(command, cancellationToken));
     }
 
     /// <summary>

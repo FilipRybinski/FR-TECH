@@ -1,3 +1,4 @@
+import { SkeletonTable } from '@myapp/shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -5,7 +6,6 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   AdminApi,
   adminQueryKeys,
-  type SentItem,
   sentQueryOptions,
   type SentType,
   ADMIN_PATHS,
@@ -20,6 +20,7 @@ import { AdminConfirm } from '../shared/confirm';
 import { AdminPageHeader } from '../shared/page-header';
 import { sentStatusClass } from '../shared/status';
 import { CARD, TAB, TAB_OFF, TAB_ON } from '../shared/styles';
+import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -27,6 +28,7 @@ const SEARCH_DELAY_MS = 250;
 @Component({
   selector: 'app-admin-sent',
   imports: [
+    SkeletonTable,
     DatePipe,
     RouterLink,
     TranslocoDirective,
@@ -58,7 +60,7 @@ export class SentPage {
   protected readonly sent = injectInfiniteQuery(() =>
     sentQueryOptions(this.api, { type: this.type(), query: this.query() }),
   );
-  protected readonly items = computed<SentItem[]>(
+  protected readonly items = computed<SentItemDto[]>(
     () => this.sent.data()?.pages.flatMap((p) => p.items) ?? [],
   );
 
@@ -80,11 +82,11 @@ export class SentPage {
   }
 
   /** Only public notifications that are still visible can be withdrawn. */
-  protected canWithdraw(item: SentItem): boolean {
+  protected canWithdraw(item: SentItemDto): boolean {
     return item.kind !== 'direct' && !item.withdrawn;
   }
 
-  protected async withdraw(item: SentItem): Promise<void> {
+  protected async withdraw(item: SentItemDto): Promise<void> {
     const ok = await this.confirm.ask({
       title: this.transloco.translate('admin.sent.withdrawTitle', {
         title: item.title,

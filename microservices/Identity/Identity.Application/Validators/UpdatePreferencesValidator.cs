@@ -20,5 +20,11 @@ internal sealed class UpdatePreferencesValidator : AbstractValidator<UpdatePrefe
             .When(p => p.Language is not null)
             .WithErrorCode(ValidationCodes.InvalidLanguage)
             .WithMessage(_ => string.Format(IdentityMessages.InvalidLanguage, string.Join(", ", PreferenceValues.Languages)));
+
+        RuleFor(p => p.TextScale)
+            .Must(value => PreferenceValues.TryParseTextScale(value, out _))
+            .When(p => p.TextScale is not null)
+            .WithErrorCode(ValidationCodes.InvalidTextScale)
+            .WithMessage(_ => string.Format(IdentityMessages.InvalidTextScale, string.Join(", ", PreferenceValues.TextScales)));
     }
 }

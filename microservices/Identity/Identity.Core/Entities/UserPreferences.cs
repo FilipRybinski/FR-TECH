@@ -11,17 +11,20 @@ public class UserPreferences
     public const UserTheme DefaultTheme = UserTheme.Dark;
     public const UserLanguage DefaultLanguage = UserLanguage.Pl;
     public const bool DefaultEmailNotifications = true;
+    public const UserTextScale DefaultTextScale = UserTextScale.Md;
 
     private UserPreferences()
     {
     }
 
-    public UserPreferences(Guid userId, UserTheme theme, UserLanguage language, bool emailNotifications, DateTime now)
+    public UserPreferences(Guid userId, UserTheme theme, UserLanguage language, bool emailNotifications, DateTime now,
+        UserTextScale textScale = DefaultTextScale)
     {
         UserId = userId;
         Theme = theme;
         Language = language;
         EmailNotifications = emailNotifications;
+        TextScale = textScale;
         UpdatedAt = now;
     }
 
@@ -34,11 +37,14 @@ public class UserPreferences
     /// <summary>Whether the user wants e-mails about new notifications.</summary>
     public bool EmailNotifications { get; private set; }
 
+    /// <summary>Size of the UI text (D-U9).</summary>
+    public UserTextScale TextScale { get; private set; }
+
     public DateTime UpdatedAt { get; private set; }
 
     public virtual _Identity User { get; private set; } = null!;
 
-    /// <summary>Defaults for a new account: dark theme, the given language (Polish when unknown), e-mails on.</summary>
+    /// <summary>Defaults for a new account: dark theme, the given language (Polish when unknown), e-mails on, standard text.</summary>
     public static UserPreferences CreateDefault(Guid userId, UserLanguage? language, DateTime now) =>
         new(userId, DefaultTheme, language ?? DefaultLanguage, DefaultEmailNotifications, now);
 
@@ -46,7 +52,7 @@ public class UserPreferences
     /// Partial update: only the given values change. Returns false when nothing changed,
     /// so repeating the same request does not write to the database.
     /// </summary>
-    public bool Update(UserTheme? theme, UserLanguage? language, bool? emailNotifications, DateTime now)
+    public bool Update(UserTheme? theme, UserLanguage? language, bool? emailNotifications, UserTextScale? textScale, DateTime now)
     {
         var changed = false;
         if (theme is { } newTheme && newTheme != Theme)
@@ -64,6 +70,12 @@ public class UserPreferences
         if (emailNotifications is { } newEmailNotifications && newEmailNotifications != EmailNotifications)
         {
             EmailNotifications = newEmailNotifications;
+            changed = true;
+        }
+
+        if (textScale is { } newTextScale && newTextScale != TextScale)
+        {
+            TextScale = newTextScale;
             changed = true;
         }
 

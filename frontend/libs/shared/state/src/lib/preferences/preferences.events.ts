@@ -2,6 +2,7 @@ import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
 import type {
   Language,
+  TextScale,
   ThemePreference,
   UserPreferences,
 } from '@myapp/shared/util-models';
@@ -19,6 +20,7 @@ export const preferencesEvents = eventGroup({
     languageSelected: type<Language>(),
     languageToggled: type<void>(),
     emailNotificationsChanged: type<boolean>(),
+    textScaleSelected: type<TextScale>(),
     /**
      * The server copy (sign-in, app start, or a rollback after a failed
      * save). Not a user change, so it is not saved back.

@@ -16,7 +16,7 @@
     @if (store.unreadCount() > 0) {
       <span
         aria-hidden="true"
-        class="absolute -end-[7px] -top-[7px] flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-primary px-[5px] text-[11px] leading-4 font-bold text-primary-foreground"
+        class="absolute -end-[7px] -top-[7px] flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-primary px-[5px] text-[0.6875rem] leading-4 font-bold text-primary-foreground"
         >{{ badge() }}</span
       >
     }
@@ -45,7 +45,7 @@
             [attr.data-filter]="f"
             [attr.aria-selected]="filter() === f"
             [attr.tabindex]="filter() === f ? 0 : -1"
-            class="min-h-8 rounded-lg px-3 text-[13px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="min-h-8 rounded-lg px-3 text-[0.8125rem] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             [class]="
               filter() === f
                 ? 'bg-accent text-foreground'
@@ -64,12 +64,12 @@
         role="tabpanel"
       >
         @if (store.isLoading()) {
-          <p
-            role="status"
-            class="m-0 border-t border-border px-4 py-7 text-center text-muted-foreground"
-          >
-            {{ t('notifications.loading') }}
-          </p>
+          <app-skeleton-list
+            [rows]="3"
+            avatar
+            [divided]="false"
+            rowClass="border-t border-border py-3.5 ps-5 pe-4"
+          />
         } @else {
           @for (item of visible(); track item.id) {
             <div
@@ -117,7 +117,7 @@
                     >{{ item.title }}</span
                   >
                   <span
-                    class="line-clamp-3 text-[13px] leading-[1.45] [overflow-wrap:anywhere] whitespace-pre-line text-muted-foreground"
+                    class="line-clamp-3 text-[0.8125rem] leading-[1.45] [overflow-wrap:anywhere] whitespace-pre-line text-muted-foreground"
                     >{{ item.text }}</span
                   >
                 </span>
@@ -152,32 +152,32 @@
         aria-live="polite"
       >
         @if (confirmingRemoveAll()) {
-          <span class="text-[13px] font-semibold">{{
+          <span class="text-[0.8125rem] font-semibold">{{
             t('notifications.confirmRemoveAll')
           }}</span>
           <span class="flex gap-1.5">
             <button
               type="button"
-              class="min-h-8 rounded-lg border border-border bg-card px-3 text-[13px] font-semibold"
+              class="min-h-8 rounded-lg border border-border bg-card px-3 text-[0.8125rem] font-semibold"
               (click)="confirmingRemoveAll.set(false)"
             >
               {{ t('notifications.cancel') }}
             </button>
             <button
               type="button"
-              class="min-h-8 rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground"
+              class="min-h-8 rounded-lg bg-primary px-3 text-[0.8125rem] font-semibold text-primary-foreground"
               (click)="removeAll()"
             >
               {{ t('notifications.confirm') }}
             </button>
           </span>
         } @else if (store.lastRemoved(); as removed) {
-          <span class="text-[13px] text-muted-foreground">{{
+          <span class="text-[0.8125rem] text-muted-foreground">{{
             t(removedKey(), { count: removed.length })
           }}</span>
           <button
             type="button"
-            class="py-1.5 text-[13px] font-semibold text-brand"
+            class="py-1.5 text-[0.8125rem] font-semibold text-brand"
             (click)="undo()"
           >
             {{ t('notifications.undo') }}
@@ -185,7 +185,7 @@
         } @else {
           <button
             type="button"
-            class="py-1.5 text-[13px] font-semibold text-brand disabled:cursor-default disabled:opacity-45"
+            class="py-1.5 text-[0.8125rem] font-semibold text-brand disabled:cursor-default disabled:opacity-45"
             [disabled]="!hasUnreadVisible()"
             (click)="markAllRead()"
           >
@@ -193,7 +193,7 @@
           </button>
           <button
             type="button"
-            class="py-1.5 text-[13px] font-semibold text-muted-foreground disabled:cursor-default disabled:opacity-45"
+            class="py-1.5 text-[0.8125rem] font-semibold text-muted-foreground disabled:cursor-default disabled:opacity-45"
             [disabled]="visible().length === 0"
             (click)="askRemoveAll()"
           >
@@ -204,7 +204,7 @@
 
       @if (store.isGuest()) {
         <p
-          class="m-0 border-t border-border px-5 py-3.5 text-[13px] leading-[1.45] text-muted-foreground"
+          class="m-0 border-t border-border px-5 py-3.5 text-[0.8125rem] leading-[1.45] text-muted-foreground"
         >
           <a
             class="font-semibold text-brand hover:underline"

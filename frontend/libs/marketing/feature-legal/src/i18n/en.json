@@ -41,7 +41,7 @@
       "p4": "We protect accounts against password guessing: after 5 failed attempts within 15 minutes, signing in is paused for 5 minutes.",
       "p5": "Your password is yours alone: do not share it. If you forget it, set a new one through the link we send by e-mail.",
       "p6": "The Provider may block an account that breaks the Terms; a blocked User cannot sign in. You can appeal a block with a complaint (§ 12).",
-      "p7": "You can ask for your account to be deleted at any time by writing to {{ email }}. A deleted account can be restored for 30 days; after that its data is erased."
+      "p7": "You can delete your account in Account settings. You can restore it within 30 days by signing in again. After that, the account data is permanently deleted."
     },
     "rules": {
       "title": "Rules of use",
@@ -146,7 +146,7 @@
         "lifetime": "12 months"
       },
       "themeLanguage": {
-        "purpose": "Chosen theme and language",
+        "purpose": "Chosen theme, language and text size",
         "lifetime": "Until changed or cleared"
       },
       "loginEmail": {

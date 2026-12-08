@@ -28,6 +28,32 @@ export function offsetFromRange(range: string | null): number {
   return match ? Number(match[1]) + 1 : 0;
 }
 
+const TYPES_BY_EXTENSION: Readonly<Record<string, string>> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  avif: 'image/avif',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  '3gp': 'video/3gpp',
+};
+
+/**
+ * MIME type of a picked file. Android pickers and some desktop browsers give
+ * an empty type for HEIC/HEIF and MOV: the extension decides then.
+ */
+export function fileType(file: { name: string; type: string }): string {
+  if (file.type) return file.type;
+  const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
+  return (extension && TYPES_BY_EXTENSION[extension]) || '';
+}
+
 export type FileProblem = 'type' | 'size' | null;
 
 export interface FileLimits {

@@ -1,3 +1,5 @@
+import { startOfToday } from 'date-fns';
+import { SkeletonPage } from '@myapp/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -13,7 +15,6 @@ import {
   eventQueryOptions,
   PhotoDropApi,
   photoDropKeys,
-  type TestResult,
 } from '@myapp/photo-drop/data-access';
 import { PreferencesStore, SnackbarStore } from '@myapp/shared/state';
 import { DateTimeField } from '@myapp/shared/ui/date-time';
@@ -26,6 +27,7 @@ import type { PhotoDropKey } from '../photo-drop-keys';
 import { errorKey } from '../shared/errors';
 import { fromLocalInput, toLocalInput } from '../shared/format';
 import { CARD, FIELD_LABEL, HINT } from '../shared/styles';
+import type { TestResultDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
 /**
  * /app/photo-drop/:eventId/connect (`EventDetail` "Połącz ponownie / zmień
@@ -35,6 +37,7 @@ import { CARD, FIELD_LABEL, HINT } from '../shared/styles';
 @Component({
   selector: 'app-photo-drop-connect',
   imports: [
+    SkeletonPage,
     PhotoDropBack,
     RouterLink,
     TranslocoDirective,
@@ -53,7 +56,7 @@ export class ConnectPage {
   private readonly transloco = inject(TranslocoService);
   protected readonly locale = inject(PreferencesStore).language;
   /** Days before today cannot be picked as the closing date. */
-  protected readonly today = new Date(new Date().setHours(0, 0, 0, 0));
+  protected readonly today = startOfToday();
 
   readonly eventId = input.required<string>();
   readonly pendingConnectionId = input<string | undefined>(undefined);
@@ -65,7 +68,7 @@ export class ConnectPage {
   protected readonly pendingId = linkedSignal<string | null>(
     () => this.pendingConnectionId() ?? null,
   );
-  protected readonly tested = signal<TestResult | null>(null);
+  protected readonly tested = signal<TestResultDto | null>(null);
   protected readonly closesAt = linkedSignal(() => {
     const at = this.event.data()?.closesAt ?? null;
     return at && new Date(at).getTime() > Date.now() ? toLocalInput(at) : '';

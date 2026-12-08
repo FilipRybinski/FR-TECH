@@ -55,7 +55,8 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
                     u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now),
                     u.EmailConfirmedAt != null,
                     u.DeniedModules.Select(m => m.Module).ToList(),
-                    u.CreatedAt, u.LastSeenAt, u.DeletedAt),
+                    u.CreatedAt, u.LastSeenAt, u.DeletedAt, u.DeactivatedAt != null, u.DeletedById == u.Id,
+                    u.TwoFactorEnabledAt != null),
                 u.EmailConfirmedAt,
                 u.LastSignInAt,
                 u.TermsAcceptedAt,
@@ -67,6 +68,7 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
                 u.BlockReason,
                 u.ShowBlockReason,
                 u.BlockedById,
+                u.DeactivatedAt,
                 BlockedByName = all.Where(a => a.Id == u.BlockedById).Select(a => a.Name + " " + a.Surname).FirstOrDefault(),
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -88,7 +90,7 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             row.EmailConfirmedAt, row.LastSignInAt, row.TermsAcceptedAt, row.TermsVersion,
             new AdminPreferencesDto(PreferenceValues.ToValue(row.Language ?? UserPreferences.DefaultLanguage),
                 row.EmailNotifications ?? UserPreferences.DefaultEmailNotifications),
-            block);
+            block, row.DeactivatedAt, item.DeletedBySelf, item.TwoFactorEnabled);
     }
 
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
@@ -97,6 +99,7 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             .Include(u => u.Role)
             .Include(u => u.Preferences)
             .Include(u => u.DeniedModules)
+            .Include(u => u.RecoveryCodes)
             .AsSplitQuery()
             .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
@@ -108,6 +111,7 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
         // The query filter already leaves deleted accounts out.
         dbContext.Identities.CountAsync(u => u.Id != exceptUserId
                                              && u.Role.Name == UserRoleDictionary.Administrator
+                                             && u.DeactivatedAt == null
                                              && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now)),
             cancellationToken);
 
@@ -186,9 +190,11 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
         null => users.Where(u => u.DeletedAt == null),
         AdminUserStatus.Deleted => users.Where(u => u.DeletedAt != null),
         AdminUserStatus.Blocked => users.Where(u => u.DeletedAt == null && u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now)),
-        AdminUserStatus.Pending => users.Where(u => u.DeletedAt == null && u.EmailConfirmedAt == null
+        AdminUserStatus.Deactivated => users.Where(u => u.DeletedAt == null && u.DeactivatedAt != null
+                                                        && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now))),
+        AdminUserStatus.Pending => users.Where(u => u.DeletedAt == null && u.DeactivatedAt == null && u.EmailConfirmedAt == null
                                                     && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now))),
-        AdminUserStatus.Active => users.Where(u => u.DeletedAt == null && u.EmailConfirmedAt != null
+        AdminUserStatus.Active => users.Where(u => u.DeletedAt == null && u.DeactivatedAt == null && u.EmailConfirmedAt != null
                                                    && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now))),
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
@@ -202,15 +208,18 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             {
                 All = g.Count(u => u.DeletedAt == null),
                 Blocked = g.Count(u => u.DeletedAt == null && u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now)),
-                Pending = g.Count(u => u.DeletedAt == null && u.EmailConfirmedAt == null
+                Pending = g.Count(u => u.DeletedAt == null && u.DeactivatedAt == null && u.EmailConfirmedAt == null
                                        && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now))),
+                Deactivated = g.Count(u => u.DeletedAt == null && u.DeactivatedAt != null
+                                           && !(u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now))),
                 Deleted = g.Count(u => u.DeletedAt != null),
             })
             .SingleOrDefaultAsync(cancellationToken);
 
         return counts is null
             ? new AdminUserCountsDto(0, 0, 0, 0, 0)
-            : new AdminUserCountsDto(counts.All, counts.All - counts.Blocked - counts.Pending, counts.Pending, counts.Blocked, counts.Deleted);
+            : new AdminUserCountsDto(counts.All, counts.All - counts.Blocked - counts.Pending - counts.Deactivated, counts.Pending,
+                counts.Blocked, counts.Deleted, counts.Deactivated);
     }
 
     private static IQueryable<ListRow> Project(IQueryable<_Identity> users, DateTime now) =>
@@ -218,17 +227,20 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             u.BlockedAt != null && (u.BlockedUntil == null || u.BlockedUntil > now),
             u.EmailConfirmedAt != null,
             u.DeniedModules.Select(m => m.Module).ToList(),
-            u.CreatedAt, u.LastSeenAt, u.DeletedAt));
+            u.CreatedAt, u.LastSeenAt, u.DeletedAt, u.DeactivatedAt != null, u.DeletedById == u.Id,
+            u.TwoFactorEnabledAt != null));
 
     private static AdminUserListItemDto ToListItem(ListRow row, TimeSpan retention)
     {
         var status = row.DeletedAt is not null ? AdminUserStatus.Deleted
             : row.Blocked ? AdminUserStatus.Blocked
+            : row.Deactivated ? AdminUserStatus.Deactivated
             : row.EmailConfirmed ? AdminUserStatus.Active
             : AdminUserStatus.Pending;
         return new AdminUserListItemDto(row.Id, row.Email, row.Name, row.Surname, IdentityMapping.Initials(row.Name, row.Surname),
             row.Role, AdminUserStatusValues.ToValue(status), row.DeniedModules.Order(StringComparer.Ordinal).ToList(),
-            row.CreatedAt, row.LastSeenAt, row.DeletedAt, row.DeletedAt + retention);
+            row.CreatedAt, row.LastSeenAt, row.DeletedAt, row.DeletedAt + retention,
+            row.DeletedAt is not null && row.DeletedBySelf, row.TwoFactorEnabled);
     }
 
     /// <summary>% and _ typed by the administrator are searched for literally.</summary>
@@ -246,5 +258,8 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
         List<string> DeniedModules,
         DateTime CreatedAt,
         DateTime? LastSeenAt,
-        DateTime? DeletedAt);
+        DateTime? DeletedAt,
+        bool Deactivated,
+        bool DeletedBySelf,
+        bool TwoFactorEnabled);
 }

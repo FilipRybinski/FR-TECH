@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace Notification.Core.DTO;
 
 // Admin panel contract (ADMIN-PANEL § 3.5, HANDOFF "Zmiany kontraktu" 2026-12-06). Times are UTC.
@@ -13,15 +14,15 @@ public sealed record SentRecipientsDto(int Total, int Sent, int Failed, int Emai
 /// <param name="Status">active | expired | withdrawn (announcements); sent | partial | failed (direct).</param>
 public sealed record SentItemDto(
     Guid Id,
-    string Kind,
+    [property: AllowedValues("update", "announcement", "direct")] string Kind,
     string Title,
     DateTime CreatedAt,
     AuthorDto? CreatedBy,
-    string Audience,
+    [property: AllowedValues("everyone", "users")] string Audience,
     SentRecipientsDto? Recipients,
     DateTime? ExpiresAt,
     bool Withdrawn,
-    string Status);
+    [property: AllowedValues("active", "expired", "withdrawn", "sent", "partial", "failed")] string Status);
 
 public sealed record SentPageDto(IReadOnlyList<SentItemDto> Items, string? NextCursor);
 

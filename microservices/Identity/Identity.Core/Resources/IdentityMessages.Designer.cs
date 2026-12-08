@@ -283,6 +283,15 @@ namespace Identity.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Remove special characters (tabs, line breaks)..
+        /// </summary>
+        public static string InvalidCharacters {
+            get {
+                return ResourceManager.GetString("InvalidCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Invalid e-mail or password..
         /// </summary>
         public static string InvalidCredentials {
@@ -333,6 +342,15 @@ namespace Identity.Core.Resources {
         public static string InvalidRole {
             get {
                 return ResourceManager.GetString("InvalidRole", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose one of the text sizes: {0}..
+        /// </summary>
+        public static string InvalidTextScale {
+            get {
+                return ResourceManager.GetString("InvalidTextScale", resourceCulture);
             }
         }
         
@@ -506,5 +524,239 @@ namespace Identity.Core.Resources {
                 return ResourceManager.GetString("Field_Version", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to The password is incorrect..
+        /// </summary>
+        public static string InvalidPassword {
+            get {
+                return ResourceManager.GetString("InvalidPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set a password first..
+        /// </summary>
+        public static string PasswordRequired {
+            get {
+                return ResourceManager.GetString("PasswordRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account already has a password..
+        /// </summary>
+        public static string PasswordAlreadySet {
+            get {
+                return ResourceManager.GetString("PasswordAlreadySet", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is already your e-mail address..
+        /// </summary>
+        public static string EmailUnchanged {
+            get {
+                return ResourceManager.GetString("EmailUnchanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This e-mail address is already in use..
+        /// </summary>
+        public static string EmailTakenByAnother {
+            get {
+                return ResourceManager.GetString("EmailTakenByAnother", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no e-mail change waiting for confirmation..
+        /// </summary>
+        public static string NoPendingEmailChange {
+            get {
+                return ResourceManager.GetString("NoPendingEmailChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-step verification is already on..
+        /// </summary>
+        public static string TwoFactorAlreadyEnabled {
+            get {
+                return ResourceManager.GetString("TwoFactorAlreadyEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-step verification is off..
+        /// </summary>
+        public static string TwoFactorNotEnabled {
+            get {
+                return ResourceManager.GetString("TwoFactorNotEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The setup took too long. Start again..
+        /// </summary>
+        public static string TwoFactorSetupExpired {
+            get {
+                return ResourceManager.GetString("TwoFactorSetupExpired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The code is incorrect or has expired..
+        /// </summary>
+        public static string InvalidTwoFactorCode {
+            get {
+                return ResourceManager.GetString("InvalidTwoFactorCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sign-in took too long. Enter your password again..
+        /// </summary>
+        public static string TwoFactorChallengeExpired {
+            get {
+                return ResourceManager.GetString("TwoFactorChallengeExpired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No Google account is connected..
+        /// </summary>
+        public static string GoogleNotLinked {
+            get {
+                return ResourceManager.GetString("GoogleNotLinked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This device is already signed out..
+        /// </summary>
+        public static string SessionNotFound {
+            get {
+                return ResourceManager.GetString("SessionNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To sign out on this device, use “Wyloguj”..
+        /// </summary>
+        public static string CannotRevokeCurrentSession {
+            get {
+                return ResourceManager.GetString("CannotRevokeCurrentSession", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too much time has passed. Sign in again..
+        /// </summary>
+        public static string ReactivationExpired {
+            get {
+                return ResourceManager.GetString("ReactivationExpired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new password must be different from the current one..
+        /// </summary>
+        public static string PasswordUnchanged {
+            get {
+                return ResourceManager.GetString("PasswordUnchanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid e-mail address..
+        /// </summary>
+        public static string InvalidEmail {
+            get {
+                return ResourceManager.GetString("InvalidEmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type the word exactly as shown..
+        /// </summary>
+        public static string ConfirmationMismatch {
+            get {
+                return ResourceManager.GetString("ConfirmationMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current password.
+        /// </summary>
+        public static string Field_CurrentPassword {
+            get {
+                return ResourceManager.GetString("Field_CurrentPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New password.
+        /// </summary>
+        public static string Field_NewPassword {
+            get {
+                return ResourceManager.GetString("Field_NewPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New e-mail address.
+        /// </summary>
+        public static string Field_NewEmail {
+            get {
+                return ResourceManager.GetString("Field_NewEmail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code.
+        /// </summary>
+        public static string Field_Code {
+            get {
+                return ResourceManager.GetString("Field_Code", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Recovery code.
+        /// </summary>
+        public static string Field_RecoveryCode {
+            get {
+                return ResourceManager.GetString("Field_RecoveryCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sign-in.
+        /// </summary>
+        public static string Field_Challenge {
+            get {
+                return ResourceManager.GetString("Field_Challenge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reactivation.
+        /// </summary>
+        public static string Field_Reactivation {
+            get {
+                return ResourceManager.GetString("Field_Reactivation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirmation.
+        /// </summary>
+        public static string Field_Confirmation {
+            get {
+                return ResourceManager.GetString("Field_Confirmation", resourceCulture);
+            }
+        }
+        
     }
 }

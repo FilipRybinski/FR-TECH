@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using Identity.Core.Resources;
 using Shared.Infrastructure.Localization;
 using Identity.Infrastructure.Authorization;
@@ -28,10 +29,11 @@ public static class Extensions
         services.AddClients(configuration);
         services.AddMessaging(configuration);
         services.Configure<AdministrationConfiguration>(configuration.GetSection(nameof(AdministrationConfiguration)));
-        services.AddHostedService<DeletedAccountsPurgeService>();
+        services.AddRuntimeHostedService<DeletedAccountsPurgeService>();
         services.Configure<RefreshTokenConfiguration>(configuration.GetSection(nameof(RefreshTokenConfiguration)));
+        services.Configure<TwoFactorConfiguration>(configuration.GetSection(nameof(TwoFactorConfiguration)));
         services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));
-        services.AddHostedService<SessionCleanupService>();
+        services.AddRuntimeHostedService<SessionCleanupService>();
         // Identity reads recent access changes from its own database (registered before the default HTTP source).
         services.AddScoped<IAccessChangesSource, DatabaseAccessChangesSource>();
         services.AddAccessRevocation();

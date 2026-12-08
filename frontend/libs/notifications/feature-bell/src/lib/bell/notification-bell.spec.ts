@@ -1,32 +1,36 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  type AppNotification,
-  NotificationStore,
-} from '@myapp/notifications/data-access';
+import { NotificationStore } from '@myapp/notifications/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import { NotificationBell } from './notification-bell';
+import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+
+const N1 = '0d6a0c1e-0000-4000-8000-000000000001';
+const N2 = '0d6a0c1e-0000-4000-8000-000000000002';
 
 const item = (
   id: string,
-  type: AppNotification['type'],
+  type: NotificationDto['type'],
   read = false,
-): AppNotification => ({
+): NotificationDto => ({
   id,
   type,
   audience: 'public',
-  title: `Tytuł ${id}`,
+  label: 'x',
+  // Titles name the last digit of the id: Tytuł 1, Tytuł 2.
+  title: `Tytuł ${id.slice(-1)}`,
   text: 'Treść',
   createdAt: new Date().toISOString(),
   read,
+  link: null,
 });
 
 function fakeStore(guest: boolean) {
-  const notifications = signal<AppNotification[]>([
-    item('1', 'update'),
-    item('2', 'admin', true),
+  const notifications = signal<NotificationDto[]>([
+    item(N1, 'update'),
+    item(N2, 'admin', true),
   ]);
   const lastRemoved = signal<string[] | null>(null);
   return {
@@ -98,6 +102,21 @@ describe('NotificationBell', () => {
     expect(dialog?.textContent).toContain('Zaloguj się');
   });
 
+  it('shows a skeleton instead of the list while it loads', async () => {
+    const { el, fixture, store, openPanel } = await setup();
+    store.isLoading.set(true);
+    await openPanel();
+    const skeleton = el.querySelector('app-skeleton-list');
+    expect(skeleton?.getAttribute('role')).toBe('status');
+    expect(skeleton?.textContent).toContain('Wczytywanie…');
+    expect(el.textContent).not.toContain('Tytuł 1');
+
+    store.isLoading.set(false);
+    await fixture.whenStable();
+    expect(el.querySelector('app-skeleton-list')).toBeNull();
+    expect(el.textContent).toContain('Tytuł 1');
+  });
+
   it('filters by tab', async () => {
     const { el, fixture, openPanel } = await setup();
     await openPanel();
@@ -113,7 +132,7 @@ describe('NotificationBell', () => {
     [...el.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
       .find((b) => b.textContent?.includes('Tytuł 1'))
       ?.click();
-    expect(store.markRead).toHaveBeenCalledWith('1');
+    expect(store.markRead).toHaveBeenCalledWith(N1);
   });
 
   it('deletes one with undo', async () => {
@@ -123,7 +142,7 @@ describe('NotificationBell', () => {
       '[aria-label="Usuń: Tytuł 1"]',
     )?.click();
     await fixture.whenStable();
-    expect(store.remove).toHaveBeenCalledWith('1');
+    expect(store.remove).toHaveBeenCalledWith(N1);
     expect(el.textContent).toContain('Usunięto 1 powiadomienie.');
     button('Cofnij')?.click();
     expect(store.undoRemove).toHaveBeenCalled();

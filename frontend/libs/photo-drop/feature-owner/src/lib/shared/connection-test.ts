@@ -3,12 +3,14 @@ import { TranslocoService } from '@jsverse/transloco';
 import {
   CloudUpload,
   PhotoDropApi,
-  type TestResult,
-  type TestStart,
-  type TestStep,
   type TestTarget,
 } from '@myapp/photo-drop/data-access';
 import type { TestStepView } from '@myapp/photo-drop/ui';
+import type {
+  TestResultDto,
+  TestStartDto,
+  TestStepDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
 /** Keys of the 7 steps, in the order of the backend (§ 4.7). */
 const STEP_KEYS = [
@@ -39,16 +41,16 @@ export class ConnectionTestRunner {
   private readonly transloco = inject(TranslocoService);
 
   readonly running = signal(false);
-  readonly result = signal<TestResult | null>(null);
+  readonly result = signal<TestResultDto | null>(null);
   readonly steps = signal<readonly TestStepView[]>([]);
 
-  reset(result: TestResult | null = null): void {
+  reset(result: TestResultDto | null = null): void {
     this.result.set(result);
     this.steps.set(result ? this.view(result.steps, null) : []);
   }
 
   /** Runs the test; errors of the API are thrown to the page. */
-  async run(target: TestTarget): Promise<TestResult> {
+  async run(target: TestTarget): Promise<TestResultDto> {
     this.running.set(true);
     this.result.set(null);
     this.steps.set(this.view([], 'auth'));
@@ -74,7 +76,7 @@ export class ConnectionTestRunner {
     }
   }
 
-  private async browserStep(start: TestStart): Promise<boolean> {
+  private async browserStep(start: TestStartDto): Promise<boolean> {
     const upload = start.browserUpload;
     if (!upload) return false;
     const file = testFile(upload.size);
@@ -97,13 +99,13 @@ export class ConnectionTestRunner {
     return answer.status >= 200 && answer.status < 300;
   }
 
-  private finish(result: TestResult): void {
+  private finish(result: TestResultDto): void {
     this.result.set(result);
     this.steps.set(this.view(result.steps, null));
   }
 
   private view(
-    done: readonly TestStep[],
+    done: readonly TestStepDto[],
     running: string | null,
   ): TestStepView[] {
     const byKey = new Map(done.map((s) => [s.key, s]));

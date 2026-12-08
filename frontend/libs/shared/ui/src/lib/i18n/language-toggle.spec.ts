@@ -20,7 +20,7 @@ describe('LanguageToggle', () => {
       fixture.nativeElement.querySelector('button');
     expect(button.textContent?.trim()).toBe('PL');
     expect(button.getAttribute('aria-label')).toBe(
-      'Język: polski. Zmień na angielski',
+      'PL. Język: polski. Zmień na angielski',
     );
 
     button.click();

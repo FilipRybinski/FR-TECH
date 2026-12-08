@@ -1,7 +1,7 @@
+import { startOfToday } from 'date-fns';
 import { Component, inject, input } from '@angular/core';
 import { type FieldTree, FormField } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
-import type { GuestNameMode } from '@myapp/photo-drop/data-access';
 import { PreferencesStore } from '@myapp/shared/state';
 import { DateTimeField } from '@myapp/shared/ui/date-time';
 import { ZardSwitchComponent } from '@zard/components/switch';
@@ -18,9 +18,10 @@ import {
   LIMIT_CHOICES,
   NAME_MODES,
 } from './event-form-model';
+import type { EventRulesDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
 const NAME_KEYS: Record<
-  GuestNameMode,
+  EventRulesDto['guestNameMode'],
   'nameOptional' | 'nameRequired' | 'nameNone'
 > = {
   optional: 'nameOptional',
@@ -45,7 +46,7 @@ export class EventRulesFields {
   protected readonly limits = LIMIT_CHOICES;
   protected readonly locale = inject(PreferencesStore).language;
   /** Days before today cannot be picked as the closing date. */
-  protected readonly today = new Date(new Date().setHours(0, 0, 0, 0));
+  protected readonly today = startOfToday();
   protected readonly modes = NAME_MODES;
   protected readonly label = FIELD_LABEL;
   protected readonly hint = HINT;
@@ -54,7 +55,7 @@ export class EventRulesFields {
     return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
   }
 
-  protected nameKey(mode: GuestNameMode): string {
+  protected nameKey(mode: EventRulesDto['guestNameMode']): string {
     return `photoDrop.wizard.rules.${NAME_KEYS[mode]}`;
   }
 }

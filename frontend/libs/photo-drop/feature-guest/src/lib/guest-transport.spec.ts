@@ -136,6 +136,7 @@ describe('guestTransport', () => {
       expect.any(Blob),
       0,
       10,
+      undefined,
     );
     expect(await transport.put(proxy, new Blob(['abcd']), 4, 8, 10)).toBe(8);
     expect(api.chunk).toHaveBeenCalledWith(
@@ -144,6 +145,30 @@ describe('guestTransport', () => {
       'd1',
       4,
       expect.any(Blob),
+      undefined,
+    );
+  });
+
+  it('passes live chunk progress to the cloud and the server', async () => {
+    const { api, cloud, transport } = setup();
+    const onProgress = vi.fn();
+    await transport.put(direct, new Blob(['ab']), 0, 2, 10, onProgress);
+    expect(cloud.put).toHaveBeenLastCalledWith(
+      direct.uploadUrl,
+      direct.headers,
+      expect.any(Blob),
+      0,
+      10,
+      onProgress,
+    );
+    await transport.put(proxy, new Blob(['ab']), 2, 4, 10, onProgress);
+    expect(api.chunk).toHaveBeenLastCalledWith(
+      'ABC',
+      'u1',
+      'd1',
+      2,
+      expect.any(Blob),
+      onProgress,
     );
   });
 

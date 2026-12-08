@@ -30,6 +30,7 @@ module.exports = {
           '(^|/)src/index[.]ts$',
           '(^|/)src/testing[.]ts$',
           '^apps/web/src/main[.]ts$',
+          '^apps/web/public/', // served as is (sw.js: service worker loaded by the browser)
         ],
       },
       to: {},

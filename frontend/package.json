@@ -18,7 +18,15 @@
     "format:check": "nx format:check",
     "prepare": "cd .. && husky frontend/.husky",
     "deps": "depcruise apps libs --config .dependency-cruiser.cjs",
-    "knip": "knip"
+    "knip": "knip",
+    "docs": "compodoc -p tsconfig.docs.json -d dist/compodoc --disableGraph",
+    "perf:stats": "nx run web:build:production --statsJson=true",
+    "perf:bundle": "npm run perf:stats && esbuild-visualizer --metadata dist/apps/web/browser-stats.json --filename dist/apps/web/bundle.html",
+    "storybook": "storybook dev --port 6006 --disable-telemetry",
+    "storybook:build": "tsc -p .storybook/tsconfig.json --noEmit && storybook build --output-dir dist/storybook --disable-telemetry",
+    "test:a11y": "nx e2e web-e2e accessibility.spec.ts",
+    "api:spec": "dotnet build ../MyApp.sln -p:OpenApiGenerateDocuments=true -v q -nologo",
+    "api:generate": "openapi-ts"
   },
   "private": true,
   "devDependencies": {
@@ -31,10 +39,14 @@
     "@angular/compiler-cli": "~22.3.0",
     "@angular/language-service": "~22.3.0",
     "@angular/pwa": "~22.3.0",
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/cli": "^9.0.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@compodoc/compodoc": "^2.0.0",
     "@eslint/js": "^10.0.0",
+    "@fast-check/vitest": "^0.6.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@nx/angular": "24.1.1",
     "@nx/devkit": "24.1.1",
     "@nx/eslint": "24.1.1",
@@ -46,6 +58,7 @@
     "@oxc-project/runtime": "^0.115.0",
     "@playwright/test": "^1.65.2",
     "@schematics/angular": "~22.3.0",
+    "@storybook/angular-vite": "^11.0.3",
     "@swc-node/register": "1.11.1",
     "@swc/core": "1.15.8",
     "@swc/helpers": "0.5.18",
@@ -57,6 +70,7 @@
     "@vitest/ui": "^4.0.0",
     "angular-eslint": "^22.8.0",
     "dependency-cruiser": "^18.9.0",
+    "esbuild-visualizer": "^0.7.0",
     "eslint": "^10.0.0",
     "eslint-config-prettier": "^10.0.0",
     "eslint-plugin-playwright": "^1.6.2",
@@ -64,10 +78,12 @@
     "jsdom": "^27.1.0",
     "knip": "^6.51.1",
     "lint-staged": "^17.6.3",
+    "msw": "^2.15.0",
     "nx": "24.1.1",
     "postcss": "^8.5.34",
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "storybook": "^11.0.3",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "tslib": "^2.3.0",
@@ -100,6 +116,7 @@
     "@tanstack/angular-table": "^9.3.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
     "echarts": "^6.1.0",
     "embla-carousel": "^8.6.0",
     "embla-carousel-angular": "^22.0.0",
@@ -113,16 +130,15 @@
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tailwind-merge": "^3.7.3",
+    "web-vitals": "^6.2.3",
     "zod": "^4.6.7"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
-  "lint-staged": {
-    "*.{ts,mts,mjs,html}": [
-      "eslint --fix --no-warn-ignored",
-      "prettier --write --ignore-unknown"
-    ],
-    "*.{json,css,md,yml,yaml}": "prettier --write --ignore-unknown"
+  "overrides": {
+    "@compodoc/compodoc": {
+      "i18next": "26.3.4"
+    }
   }
 }

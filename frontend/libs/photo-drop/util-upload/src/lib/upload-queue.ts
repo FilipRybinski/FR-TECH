@@ -31,13 +31,17 @@ export interface UploadTransport {
     file: { name: string; type: string; size: number },
     guestName: string | null,
   ): Promise<UploadSession>;
-  /** Sends `[start, end)`; returns how many bytes the receiver has now. */
+  /**
+   * Sends `[start, end)`; returns how many bytes the receiver has now.
+   * `onProgress` gets the bytes of this chunk that already left the device.
+   */
   put(
     session: UploadSession,
     chunk: Blob,
     start: number,
     end: number,
     total: number,
+    onProgress?: (loaded: number) => void,
   ): Promise<number>;
   /** Bytes the receiver has (resume after an error). */
   query(session: UploadSession, total: number): Promise<number>;
@@ -267,13 +271,16 @@ export class UploadQueue {
           session.chunkSize || this.opts.chunkBytes,
         );
         while (record.sent < record.size) {
-          const end = Math.min(record.sent + chunkBytes, record.size);
+          const from = record.sent;
+          const end = Math.min(from + chunkBytes, record.size);
           record.sent = await transport.put(
             session,
-            record.file.slice(record.sent, end),
-            record.sent,
+            record.file.slice(from, end),
+            from,
             end,
             record.size,
+            // Live bytes on the list; only the receiver's answer is saved.
+            (loaded) => this.progress(entry, Math.min(from + loaded, end)),
           );
           this.update(entry, { sent: record.sent });
           await this.save(record);
@@ -284,6 +291,8 @@ export class UploadQueue {
         this.opts.completed(counts);
         return;
       } catch (error) {
+        // Bytes shown live but not confirmed by the receiver go back.
+        this.update(entry, { sent: record.sent });
         const failure: UploadFailure =
           error instanceof UploadError ? error.failure : { kind: 'retry' };
         if (failure.kind === 'fatal') {
@@ -340,6 +349,12 @@ export class UploadQueue {
         ? this.opts.preview(record.file)
         : null,
     };
+  }
+
+  /** Live progress of the running chunk (never below the confirmed bytes). */
+  private progress(entry: Entry, sent: number): void {
+    if (entry.item.status !== 'uploading' || sent <= entry.item.sent) return;
+    this.update(entry, { sent });
   }
 
   private find(id: string): Entry | undefined {

@@ -5,6 +5,16 @@ public enum AccountEmailKind
 {
     Confirmation = 1,
     PasswordReset = 2,
+
+    /// <summary>"Ustaw hasło" of an account created with Google: a reset link with its own text (D-U1).</summary>
+    SetPassword = 3,
+
+    /// <summary>Link that confirms the pending new address, sent to that address (D-U3).</summary>
+    EmailChange = 4,
+
+    /// <summary>Links that confirm deactivating or deleting an account without a password (D-U8).</summary>
+    AccountDeactivation = 5,
+    AccountDeletion = 6,
 }
 
 /// <summary>

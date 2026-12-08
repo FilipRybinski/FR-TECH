@@ -1,17 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  CloudUpload,
-  type GuestEvent,
-  PhotoDropPublicApi,
-} from '@myapp/photo-drop/data-access';
+import { CloudUpload, PhotoDropPublicApi } from '@myapp/photo-drop/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import guestPl from '../../i18n/pl.json';
 import { GuestPage } from './guest-page';
+import type { GuestEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
-const event: GuestEvent = {
+const event: GuestEventDto = {
   name: 'Wesele Ani i Tomka',
   eventDate: '2026-12-12',
   organizerLabel: 'Ania i Tomek',
@@ -28,7 +25,7 @@ const event: GuestEvent = {
   closesAt: null,
 };
 
-function setup(answer: () => Promise<GuestEvent>) {
+function setup(answer: () => Promise<GuestEventDto>) {
   const api = {
     event: vi.fn(answer),
     device: vi.fn(async () => ({ uploadedCount: 0, remaining: 50 })),
@@ -110,5 +107,26 @@ describe('GuestPage', () => {
     await settle(fixture);
     expect(el.textContent).toContain('duze.jpg – limit to');
     expect(api.start).not.toHaveBeenCalled();
+  });
+
+  it('accepts a HEIC photo the phone picker gave without a type', async () => {
+    const { api, fixture } = setup(async () => event);
+    api.start.mockReturnValue(new Promise(() => undefined));
+    const el = await settle(fixture);
+    const input = el.querySelector<HTMLInputElement>(
+      'input[type="file"][multiple]',
+    );
+    const heic = new File([new Uint8Array(10)], 'IMG_0001.HEIC', { type: '' });
+    Object.defineProperty(input, 'files', { value: [heic] });
+    input?.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(el.textContent).not.toContain('tego typu plików');
+    expect(api.start).toHaveBeenCalledWith(
+      'ABC123',
+      expect.objectContaining({
+        fileName: 'IMG_0001.HEIC',
+        mimeType: 'image/heic',
+      }),
+    );
   });
 });

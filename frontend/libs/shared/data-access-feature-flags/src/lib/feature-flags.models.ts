@@ -1,32 +1,21 @@
-import * as z from 'zod/mini';
+import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
 
 /**
- * Feature flags of the FeatureFlags service (`FeatureFlagsConfiguration` in
- * `microservices/FeatureFlags/FeatureFlags.Core/Configuration`), camelCase.
- * A new flag: add the property there (appsettings + GitHub secret
- * FEATUREFLAGS_SETTINGS) and its name here.
+ * A flag of the FeatureFlags service (`FeatureFlagsConfiguration` in
+ * `microservices/FeatureFlags/FeatureFlags.Core/Configuration`). A new flag:
+ * add the property there (appsettings + GitHub secret FEATUREFLAGS_SETTINGS),
+ * run `npm run api:spec && npm run api:generate` and add its default below.
+ * `dashboard`: the /app panel; `management`: the admin panel; `photoDrop`:
+ * the "Zbiórka zdjęć" module.
  */
-/** `dashboard`: the /app panel; `management`: the admin panel; `photoDrop`: the "Zbiórka zdjęć" module. */
-export type FeatureFlag = 'dashboard' | 'management' | 'photoDrop';
-
-export type FeatureFlagMap = Readonly<Record<FeatureFlag, boolean>>;
+export type FeatureFlag = keyof FeatureFlagsConfiguration;
 
 /**
  * Used when the backend cannot be reached at start: what is built and
  * released stays on (the /app panel), everything still in progress is off.
  */
-export const DEFAULT_FEATURE_FLAGS: FeatureFlagMap = {
+export const DEFAULT_FEATURE_FLAGS: Readonly<FeatureFlagsConfiguration> = {
   dashboard: true,
   management: false,
   photoDrop: false,
 };
-
-/** A flag the backend does not send (yet) is off. */
-const flag = z._default(z.boolean(), false);
-
-/** Response of GET /FeatureFlags/GetFeatureFlags; unknown flags are ignored. */
-export const featureFlagsSchema = z.object({
-  dashboard: flag,
-  management: flag,
-  photoDrop: flag,
-});

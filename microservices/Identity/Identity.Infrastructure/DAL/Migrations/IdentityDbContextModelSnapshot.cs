@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207120000_AddGoogleSubject";
+    public override string LastMigrationId => "20261208110901_AccountSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -174,6 +174,30 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("SignInAttempts");
             });
 
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorRecoveryCode", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .IsFixedLength();
+
+                b.Property<DateTime?>("UsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("TwoFactorRecoveryCodes");
+            });
+
         modelBuilder.Entity("Identity.Core.Entities.UserDeniedModule", b =>
             {
                 b.Property<Guid>("UserId")
@@ -201,6 +225,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)");
 
+                b.Property<string>("TextScale")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
                 b.Property<string>("Theme")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -215,7 +244,71 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_UserPreferences_Language", " \"Language\" IN ('pl', 'en') ");
 
+                        t.HasCheckConstraint("CK_UserPreferences_TextScale", " \"TextScale\" IN ('sm', 'md', 'lg', 'xl') ");
+
                         t.HasCheckConstraint("CK_UserPreferences_Theme", " \"Theme\" IN ('light', 'dark', 'system') ");
+                    });
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.UserSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Browser")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Device")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime>("EndsAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("IpAddress")
+                    .HasMaxLength(45)
+                    .HasColumnType("character varying(45)");
+
+                b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("Os")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EndsAt");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("UserSessions", t =>
+                    {
+                        t.HasCheckConstraint("CK_UserSessions_Device", "\"Device\" IN ('desktop', 'mobile', 'tablet')");
+
+                        t.HasCheckConstraint("CK_UserSessions_Method", "\"Method\" IN ('password', 'google')");
                     });
             });
 
@@ -246,6 +339,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<DateTime?>("DeactivatedAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<DateTime?>("DeletedAt")
                     .HasColumnType("timestamp without time zone");
 
@@ -259,9 +355,16 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("EmailConfirmedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<string>("GoogleEmail")
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
                 b.Property<string>("GoogleSubject")
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
+
+                b.Property<bool>("HasPassword")
+                    .HasColumnType("boolean");
 
                 b.Property<DateTime?>("LastSeenAt")
                     .HasColumnType("timestamp without time zone");
@@ -276,6 +379,16 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Password")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<DateTime?>("PasswordChangedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("PendingEmail")
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<DateTime?>("PendingEmailRequestedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<Guid>("RoleId")
                     .HasColumnType("uuid");
@@ -294,6 +407,23 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
 
+                b.Property<DateTime?>("TwoFactorEnabledAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<long?>("TwoFactorLastStep")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("TwoFactorPendingAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("TwoFactorPendingSecret")
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
+                b.Property<string>("TwoFactorSecret")
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("AccessChangedAt");
@@ -303,7 +433,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Email")
                     .IsUnique();
 
-                b.HasIndex("GoogleSubject").IsUnique();
+                b.HasIndex("GoogleSubject")
+                    .IsUnique();
 
                 b.HasIndex("RoleId");
 
@@ -480,6 +611,25 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("OutboxState");
             });
 
+        modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("FriendlyName")
+                    .HasColumnType("text");
+
+                b.Property<string>("Xml")
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.ToTable("DataProtectionKeys");
+            });
+
         modelBuilder.Entity("Identity.Core.Entities.AdminAuditEntry", b =>
             {
                 b.HasOne("Identity.Core.Entities._Identity", null)
@@ -502,8 +652,23 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Identity.Core.Entities.RefreshToken", b =>
             {
+                b.HasOne("Identity.Core.Entities.UserSession", null)
+                    .WithMany()
+                    .HasForeignKey("FamilyId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("Identity.Core.Entities._Identity", null)
                     .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorRecoveryCode", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany("RecoveryCodes")
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -527,6 +692,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.UserSession", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Identity.Core.Entities._Identity", b =>
@@ -562,6 +736,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("DeniedModules");
 
                 b.Navigation("Preferences");
+
+                b.Navigation("RecoveryCodes");
             });
 #pragma warning restore 612, 618
     }

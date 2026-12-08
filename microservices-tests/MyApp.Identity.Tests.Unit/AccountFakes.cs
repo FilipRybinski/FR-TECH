@@ -1,0 +1,138 @@
+using System.Reflection;
+using Identity.Application.Security;
+using Identity.Core.DTO;
+using Identity.Core.Entities;
+using Identity.Core.Repositories;
+
+namespace MyApp.Identity.Tests.Unit;
+
+/// <summary>Sessions shown in the settings; starting one stores its first refresh token in <see cref="FakeRefreshTokenRepository"/>.</summary>
+internal sealed class FakeUserSessionRepository(FakeRefreshTokenRepository refreshTokens) : IUserSessionRepository
+{
+    public List<UserSession> Sessions { get; } = [];
+
+    public Task StartAsync(UserSession session, RefreshToken token, CancellationToken cancellationToken)
+    {
+        Sessions.Add(session);
+        return refreshTokens.AddAsync(token, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<UserSession>>(Sessions
+            .Where(s => s.UserId == userId && s.RevokedAt == null && s.EndsAt > now)
+            .OrderByDescending(s => s.LastSeenAt)
+            .ToList());
+
+    public Task<bool> IsActiveAsync(Guid sessionId, DateTime now, CancellationToken cancellationToken) =>
+        Task.FromResult(Sessions.Any(s => s.Id == sessionId && s.RevokedAt == null && s.EndsAt > now));
+
+    public Task TouchAsync(Guid sessionId, DateTime now, TimeSpan resolution, CancellationToken cancellationToken)
+    {
+        if (Sessions.SingleOrDefault(s => s.Id == sessionId) is { } session && session.LastSeenAt <= now - resolution)
+        {
+            Set(session, nameof(UserSession.LastSeenAt), now);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<bool> RevokeAsync(Guid userId, Guid sessionId, DateTime now, CancellationToken cancellationToken)
+    {
+        var session = Sessions.SingleOrDefault(s => s.Id == sessionId && s.UserId == userId && s.RevokedAt == null);
+        if (session is null)
+        {
+            return false;
+        }
+
+        Set(session, nameof(UserSession.RevokedAt), now);
+        await refreshTokens.RevokeFamilyAsync(sessionId, now, cancellationToken);
+        return true;
+    }
+
+    public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, DateTime now, CancellationToken cancellationToken)
+    {
+        // Same as the SQL: sessions, then every refresh token of the user outside the kept family.
+        var ended = Sessions.Where(s => s.UserId == userId && s.Id != keepSessionId && s.RevokedAt == null).ToList();
+        foreach (var session in ended)
+        {
+            Set(session, nameof(UserSession.RevokedAt), now);
+        }
+
+        foreach (var family in refreshTokens.Tokens.Where(t => t.UserId == userId && t.FamilyId != keepSessionId)
+                     .Select(t => t.FamilyId).Distinct().ToList())
+        {
+            await refreshTokens.RevokeFamilyAsync(family, now, cancellationToken);
+        }
+
+        return ended.Count;
+    }
+
+    public Task<int> DeleteEndedAsync(DateTime before, CancellationToken cancellationToken) =>
+        Task.FromResult(Sessions.RemoveAll(s => s.EndsAt < before || s.RevokedAt < before));
+
+    private static void Set(object target, string property, object? value) =>
+        target.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public)!.SetValue(target, value);
+}
+
+internal sealed class FakeRequestClient : IRequestClient
+{
+    public string? UserAgent { get; set; } =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+    public string? IpAddress { get; set; } = "83.24.10.7";
+}
+
+/// <summary>Tickets kept in memory: a ticket is its key; expiry follows the fake clock.</summary>
+internal sealed class FakeSignInTickets(TimeProvider time) : ISignInTickets
+{
+    private readonly Dictionary<string, (SignInTicketPurpose Purpose, SignInTicket Ticket, DateTimeOffset Until)> _issued = [];
+
+    public string Issue(SignInTicketPurpose purpose, SignInTicket ticket, TimeSpan lifetime)
+    {
+        var value = $"ticket-{purpose}-{_issued.Count + 1}";
+        _issued[value] = (purpose, ticket, time.GetUtcNow() + lifetime);
+        return value;
+    }
+
+    public SignInTicket? Read(SignInTicketPurpose purpose, string value) =>
+        _issued.TryGetValue(value, out var entry) && entry.Purpose == purpose && time.GetUtcNow() < entry.Until
+            ? entry.Ticket
+            : null;
+}
+
+/// <summary>Reversible "encryption": enough to check that the stored value is not the plain secret.</summary>
+internal sealed class FakeSecretProtector : ISecretProtector
+{
+    public string Protect(string value) => "protected:" + value;
+
+    public string? Unprotect(string value) => value.StartsWith("protected:", StringComparison.Ordinal) ? value["protected:".Length..] : null;
+}
+
+/// <summary>Account reads over a shared list of users (the same list as <see cref="FakeUserRepository"/>).</summary>
+internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAccountRepository
+{
+    public List<_Identity> Users { get; } = users ?? [];
+
+    public _Identity Add(string email = "anna@example.com")
+    {
+        var user = new _Identity(email, "hashed:password1", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05");
+        Users.Add(user);
+        return user;
+    }
+
+    public Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted) is { } u
+            ? new AccountDto(u.Id, u.Email, u.Name, u.Surname, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword, u.PendingEmail,
+                u.IsTwoFactorEnabled, u.RecoveryCodes.Count(c => c.UsedAt == null),
+                new AccountGoogleDto(u.GoogleSubject is not null, u.GoogleEmail))
+            : null);
+
+    public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Id == id && (!u.IsDeleted || (includeDeletedBySelf && u.IsDeletedBySelf))));
+
+    public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Email == email && (!u.IsDeleted || u.IsDeletedBySelf)));
+
+    public Task<bool> IsEmailTakenAsync(string email, Guid exceptUserId, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.Any(u => u.Email == email && u.Id != exceptUserId));
+}

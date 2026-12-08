@@ -108,7 +108,7 @@ const ROWS: readonly (readonly [
   ['refreshToken', 'refresh_token', 'cookie', 'necessary'],
   ['googleSignIn', '__Host-frtech-google', 'cookie', 'necessary'],
   ['consent', 'cookie-consent', 'localStorage', 'necessary'],
-  ['themeLanguage', 'theme, lang', 'localStorage', 'necessary'],
+  ['themeLanguage', 'theme, lang, textScale', 'localStorage', 'necessary'],
   ['loginEmail', 'myapp.login.email', 'localStorage', 'necessary'],
   ['photoDropDevice', 'fr-photodrop-device', 'localStorage', 'necessary'],
   ['photoDropPin', 'fr-photodrop-pin:*', 'sessionStorage', 'necessary'],

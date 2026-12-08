@@ -35,7 +35,8 @@ internal sealed class PostgresUserPreferencesRepository(IdentityDbContext dbCont
             // A concurrent request created the missing row first: apply this change on top of it.
             entry.State = EntityState.Detached;
             var existing = await dbContext.UserPreferences.SingleAsync(p => p.UserId == preferences.UserId, cancellationToken);
-            existing.Update(preferences.Theme, preferences.Language, preferences.EmailNotifications, preferences.UpdatedAt);
+            existing.Update(preferences.Theme, preferences.Language, preferences.EmailNotifications, preferences.TextScale,
+                preferences.UpdatedAt);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
     }

@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,7 +33,7 @@ public static class Extensions
         var settings = configuration.GetSection(nameof(PhotoDropConfiguration)).Get<PhotoDropConfiguration>() ?? new PhotoDropConfiguration();
 
         services.RegisterPostgres<PhotoDropDbContext>(configuration);
-        services.AddHostedService<DatabaseInitializer>();
+        services.AddRuntimeHostedService<DatabaseInitializer>();
         services.AddScoped<IPhotoEventRepository, PostgresPhotoEventRepository>();
         services.AddScoped<IPendingConnectionRepository, PostgresPendingConnectionRepository>();
 

@@ -15,12 +15,15 @@ public static class IdentityMapping
         new(identity.Id, identity.Email, identity.Name, identity.Surname, identity.Preferences.ToDto(),
             identity.Role?.Name ?? roleName ?? UserRoleDictionary.User,
             identity.DeniedModules.Select(m => m.Module).Order(StringComparer.Ordinal).ToList(),
-            identity.GoogleSubject is not null);
+            identity.GoogleSubject is not null,
+            identity.HasPassword,
+            identity.IsTwoFactorEnabled);
 
     public static PreferencesDto ToDto(this UserPreferences? preferences) =>
         preferences is null
             ? DefaultPreferences
-            : new(PreferenceValues.ToValue(preferences.Theme), PreferenceValues.ToValue(preferences.Language), preferences.EmailNotifications);
+            : new(PreferenceValues.ToValue(preferences.Theme), PreferenceValues.ToValue(preferences.Language), preferences.EmailNotifications,
+                PreferenceValues.ToValue(preferences.TextScale));
 
     /// <summary>"Anna" + "Nowak" → "AN".</summary>
     public static string Initials(string name, string surname) =>
@@ -31,5 +34,6 @@ public static class IdentityMapping
     private static readonly PreferencesDto DefaultPreferences = new(
         PreferenceValues.ToValue(UserPreferences.DefaultTheme),
         PreferenceValues.ToValue(UserPreferences.DefaultLanguage),
-        UserPreferences.DefaultEmailNotifications);
+        UserPreferences.DefaultEmailNotifications,
+        PreferenceValues.ToValue(UserPreferences.DefaultTextScale));
 }

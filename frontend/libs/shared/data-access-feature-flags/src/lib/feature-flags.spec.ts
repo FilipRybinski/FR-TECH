@@ -24,12 +24,15 @@ function setup() {
 }
 
 describe('FeatureFlags', () => {
-  it('loads the flags from the backend; missing ones are off', async () => {
+  it('loads the flags from the backend; unknown ones are ignored', async () => {
     const { flags, http } = setup();
     const loading = flags.load();
-    http
-      .expectOne('/FeatureFlags/GetFeatureFlags')
-      .flush({ dashboard: false, photoDrop: true, somethingNew: true });
+    http.expectOne('/FeatureFlags/GetFeatureFlags').flush({
+      dashboard: false,
+      management: false,
+      photoDrop: true,
+      somethingNew: true,
+    });
     expect(await loading).toEqual({
       dashboard: false,
       management: false,

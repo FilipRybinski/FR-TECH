@@ -349,7 +349,7 @@ public class AdminTests
     {
         var users = new FakeUserRepository();
         var kit = new SessionKit(users, _time);
-        return (new AuthorizedHandler(users, kit.Cookies, kit.Sessions, _time, Options.Create(new AdministrationConfiguration())),
+        return (new AuthorizedHandler(users, kit.Cookies, kit.Sessions, kit.SessionsRepository, _time, Options.Create(new AdministrationConfiguration())),
             users, kit.Cookies, kit.Authenticator);
     }
 

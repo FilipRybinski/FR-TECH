@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using MassTransit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,7 +17,7 @@ public static class Extensions
     public static IServiceCollection AddAccessRevocation(this IServiceCollection services)
     {
         services.TryAddScoped<IAccessChangesSource, IdentityAccessChangesSource>();
-        services.AddHostedService<AccessStampSeeder>();
+        services.AddRuntimeHostedService<AccessStampSeeder>();
         return services;
     }
 

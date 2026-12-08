@@ -1,7 +1,7 @@
 import { type } from '@ngrx/signals';
 import { eventGroup } from '@ngrx/signals/events';
 
-import type { Identity } from './models';
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 
 /**
  * Global auth events. AuthStore dispatches them; any store can react
@@ -10,7 +10,7 @@ import type { Identity } from './models';
 export const authEvents = eventGroup({
   source: 'Auth',
   events: {
-    signedIn: type<Identity>(),
+    signedIn: type<IdentityDto>(),
     signedOut: type<void>(),
   },
 });

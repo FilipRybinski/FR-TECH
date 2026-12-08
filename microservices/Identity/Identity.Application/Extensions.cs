@@ -20,6 +20,10 @@ public static class Extensions
         services.AddScoped<Admin.AdminUserChanges>();
         services.AddScoped<Security.SessionService>();
         services.AddScoped<Security.SignInThrottle>();
+        services.AddScoped<Security.SignInFlow>();
+        services.AddScoped<Security.TwoFactorCodes>();
+        services.AddScoped<Account.AccountActions>();
+        services.AddScoped<Account.AccountLifecycle>();
         return services;
     }
 }

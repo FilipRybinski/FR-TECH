@@ -252,7 +252,7 @@ function keepHue(color: ZardHsva, current: ZardHsva | undefined): ZardHsva {
           dir="ltr"
           spellcheck="false"
           autocomplete="off"
-          class="h-7 px-2 font-mono text-[11px] md:text-[11px]"
+          class="h-7 px-2 font-mono text-[0.6875rem] md:text-[0.6875rem]"
           [value]="inputText()"
           (change)="onTextCommit($event)"
           (keydown.enter)="onTextCommit($event)"

@@ -8,19 +8,24 @@ import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '@myapp/auth/data-access';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
-import type { AppNotification } from './models';
 import { NotificationStore } from './notification-store';
+import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+
+const N1 = '0d6a0c1e-0000-4000-8000-000000000001';
+const N2 = '0d6a0c1e-0000-4000-8000-000000000002';
+const N3 = '0d6a0c1e-0000-4000-8000-000000000003';
 
 const item = (
   id: string,
-  type: AppNotification['type'],
+  type: NotificationDto['type'],
   read = false,
-): AppNotification => ({
+): NotificationDto => ({
   id,
   type,
   audience: type === 'update' ? 'public' : 'user',
   label: 'x',
-  title: `Tytuł ${id}`,
+  // Titles name the last digit of the id: Tytuł 1, Tytuł 2.
+  title: `Tytuł ${id.slice(-1)}`,
   text: 'Treść',
   createdAt: '2026-12-05T10:00:00Z',
   read,
@@ -77,7 +82,7 @@ describe('NotificationStore (guest)', () => {
     await settle();
     ctx.http
       .expectOne('/Notification/public')
-      .flush([item('1', 'update'), item('2', 'admin')]);
+      .flush([item(N1, 'update'), item(N2, 'admin')]);
     await settle();
     return ctx;
   }
@@ -91,18 +96,18 @@ describe('NotificationStore (guest)', () => {
   it('keeps read and deleted state on this device, with undo', async () => {
     acceptFunctionalStorage();
     const { store } = await loaded();
-    await store.markRead('1');
+    await store.markRead(N1);
     expect(store.unreadCount()).toBe(1);
-    await store.remove('2');
-    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
-    expect(store.lastRemoved()).toEqual(['2']);
+    await store.remove(N2);
+    expect(store.notifications().map((n) => n.id)).toEqual([N1]);
+    expect(store.lastRemoved()).toEqual([N2]);
     TestBed.tick();
     expect(
       JSON.parse(localStorage.getItem('notifications.read') ?? ''),
-    ).toEqual(['1']);
+    ).toEqual([N1]);
     expect(
       JSON.parse(localStorage.getItem('notifications.hidden') ?? ''),
-    ).toEqual(['2']);
+    ).toEqual([N2]);
 
     await store.undoRemove();
     expect(store.notifications()).toHaveLength(2);
@@ -112,9 +117,9 @@ describe('NotificationStore (guest)', () => {
   it('deletes and marks read only the current tab', async () => {
     const { store } = await loaded();
     await store.markAllRead('updates');
-    expect(store.notifications().find((n) => n.id === '2')?.read).toBe(false);
+    expect(store.notifications().find((n) => n.id === N2)?.read).toBe(false);
     await store.removeAll('messages');
-    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
+    expect(store.notifications().map((n) => n.id)).toEqual([N1]);
   });
 });
 
@@ -128,7 +133,7 @@ describe('NotificationStore (signed in)', () => {
     ctx.http
       .expectOne((req) => req.url === '/Notification')
       .flush({
-        items: [item('1', 'admin'), item('2', 'update')],
+        items: [item(N1, 'admin'), item(N2, 'update')],
         nextCursor: null,
       });
     ctx.http.expectOne('/Notification/unread-count').flush({ count: 7 });
@@ -143,9 +148,9 @@ describe('NotificationStore (signed in)', () => {
 
   it('marks read on the server and updates the counter at once', async () => {
     const { store, http } = await loaded();
-    const done = store.markRead('1');
+    const done = store.markRead(N1);
     expect(store.unreadCount()).toBe(6);
-    const req = http.expectOne('/Notification/1/read');
+    const req = http.expectOne(`/Notification/${N1}/read`);
     expect(req.request.method).toBe('POST');
     req.flush(null, { status: 204, statusText: 'No Content' });
     await done;
@@ -153,10 +158,10 @@ describe('NotificationStore (signed in)', () => {
 
   it('rolls back when the server fails', async () => {
     const { store, http } = await loaded();
-    const done = store.remove('1');
+    const done = store.remove(N1);
     expect(store.notifications()).toHaveLength(1);
     http
-      .expectOne('/Notification/1')
+      .expectOne(`/Notification/${N1}`)
       .flush(null, { status: 500, statusText: 'Error' });
     await expect(done).rejects.toMatchObject({ status: 500 });
     expect(store.notifications()).toHaveLength(2);
@@ -171,14 +176,14 @@ describe('NotificationStore (signed in)', () => {
       (r) => r.url === '/Notification' && r.method === 'DELETE',
     );
     expect(req.request.params.get('filter')).toBe('messages');
-    req.flush({ deletedIds: ['1'] });
+    req.flush({ deletedIds: [N1] });
     await done;
-    expect(store.lastRemoved()).toEqual(['1']);
+    expect(store.lastRemoved()).toEqual([N1]);
 
     const undo = store.undoRemove();
     const restore = http.expectOne('/Notification/restore');
-    expect(restore.request.body).toEqual({ ids: ['1'] });
-    restore.flush({ restoredIds: ['1'] });
+    expect(restore.request.body).toEqual({ ids: [N1] });
+    restore.flush({ restoredIds: [N1] });
     await settle();
     // Refetch after the restore.
     http
@@ -203,7 +208,7 @@ describe('NotificationStore (older pages)', () => {
     await settle();
     http
       .expectOne((req) => req.url === '/Notification')
-      .flush({ items: [item('1', 'admin')], nextCursor: 'c1' });
+      .flush({ items: [item(N1, 'admin')], nextCursor: 'c1' });
     http.expectOne('/Notification/unread-count').flush({ count: 1 });
     await settle();
     expect(store.hasMore()).toBe(true);
@@ -213,12 +218,12 @@ describe('NotificationStore (older pages)', () => {
       (req) => req.url === '/Notification' && req.params.get('cursor') === 'c1',
     );
     page.flush({
-      items: [item('1', 'admin'), item('2', 'update')],
+      items: [item(N1, 'admin'), item(N2, 'update')],
       nextCursor: null,
     });
     await more;
     await settle();
-    expect(store.notifications().map((n) => n.id)).toEqual(['1', '2']);
+    expect(store.notifications().map((n) => n.id)).toEqual([N1, N2]);
     expect(store.hasMore()).toBe(false);
   });
 });
@@ -233,7 +238,7 @@ describe('NotificationStore (live updates)', () => {
     ctx.http
       .expectOne((req) => req.url === '/Notification')
       .flush({
-        items: [item('1', 'admin'), item('2', 'update')],
+        items: [item(N1, 'admin'), item(N2, 'update')],
         nextCursor: null,
       });
     ctx.http.expectOne('/Notification/unread-count').flush({ count: 2 });
@@ -243,26 +248,26 @@ describe('NotificationStore (live updates)', () => {
 
   it('puts a new notification on top and counts it once', async () => {
     const { store } = await signedIn();
-    store.applyCreated(item('3', 'admin'));
-    store.applyCreated(item('3', 'admin'));
-    expect(store.notifications().map((n) => n.id)).toEqual(['3', '1', '2']);
+    store.applyCreated(item(N3, 'admin'));
+    store.applyCreated(item(N3, 'admin'));
+    expect(store.notifications().map((n) => n.id)).toEqual([N3, N1, N2]);
     expect(store.unreadCount()).toBe(3);
   });
 
   it('repeats a change made on another tab with the server counter', async () => {
     const { store } = await signedIn();
-    store.applyStateChange({ action: 'read', ids: ['1'], unreadCount: 1 });
-    expect(store.notifications().find((n) => n.id === '1')?.read).toBe(true);
+    store.applyStateChange({ action: 'read', ids: [N1], unreadCount: 1 });
+    expect(store.notifications().find((n) => n.id === N1)?.read).toBe(true);
     expect(store.unreadCount()).toBe(1);
-    store.applyStateChange({ action: 'deleted', ids: ['2'], unreadCount: 0 });
-    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
+    store.applyStateChange({ action: 'deleted', ids: [N2], unreadCount: 0 });
+    expect(store.notifications().map((n) => n.id)).toEqual([N1]);
     expect(store.unreadCount()).toBe(0);
   });
 
   it('removes a withdrawn announcement and its unread mark', async () => {
     const { store } = await signedIn();
-    store.applyWithdrawn('2');
-    expect(store.notifications().map((n) => n.id)).toEqual(['1']);
+    store.applyWithdrawn(N2);
+    expect(store.notifications().map((n) => n.id)).toEqual([N1]);
     expect(store.unreadCount()).toBe(1);
     store.applyWithdrawn('unknown');
     expect(store.unreadCount()).toBe(1);
@@ -274,10 +279,10 @@ describe('NotificationStore (live updates)', () => {
     await settle();
     ctx.http
       .expectOne('/Notification/public')
-      .flush([item('1', 'update'), item('2', 'admin')]);
+      .flush([item(N1, 'update'), item(N2, 'admin')]);
     await settle();
-    ctx.store.applyWithdrawn('1');
-    expect(ctx.store.notifications().map((n) => n.id)).toEqual(['2']);
+    ctx.store.applyWithdrawn(N1);
+    expect(ctx.store.notifications().map((n) => n.id)).toEqual([N2]);
     expect(ctx.store.unreadCount()).toBe(1);
   });
 });

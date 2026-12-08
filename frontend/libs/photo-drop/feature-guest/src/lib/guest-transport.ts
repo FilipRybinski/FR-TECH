@@ -99,7 +99,7 @@ export function guestTransport(
       };
     },
 
-    async put(session, chunk, start, _end, total): Promise<number> {
+    async put(session, chunk, start, _end, total, onProgress): Promise<number> {
       if (session.mode === 'direct' && session.uploadUrl) {
         return fromCloud(
           await cloud.put(
@@ -108,11 +108,12 @@ export function guestTransport(
             chunk,
             start,
             total,
+            onProgress,
           ),
         );
       }
       return server(() =>
-        api.chunk(code, session.uploadId, deviceId, start, chunk),
+        api.chunk(code, session.uploadId, deviceId, start, chunk, onProgress),
       );
     },
 

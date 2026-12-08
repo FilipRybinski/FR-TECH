@@ -9,16 +9,20 @@ namespace Identity.Infrastructure.DAL.Repositories;
 internal sealed class PostgresGoogleAccountRepository(IdentityDbContext dbContext) : IGoogleAccountRepository
 {
     public Task<_Identity?> FindAsync(string subject, CancellationToken cancellationToken) =>
-        dbContext.Identities.AsNoTracking().Include(user => user.Role).Include(user => user.DeniedModules)
+        dbContext.Identities.IgnoreQueryFilters().AsNoTracking()
+            .Include(user => user.Role).Include(user => user.Preferences).Include(user => user.DeniedModules)
+            .Where(user => user.DeletedAt == null || user.DeletedById == user.Id)
             .SingleOrDefaultAsync(user => user.GoogleSubject == subject, cancellationToken);
 
-    public async Task<bool> LinkAsync(Guid userId, string subject, CancellationToken cancellationToken)
+    public async Task<bool> LinkAsync(Guid userId, string subject, string email, CancellationToken cancellationToken)
     {
         try
         {
             return await dbContext.Identities
                 .Where(user => user.Id == userId && (user.GoogleSubject == null || user.GoogleSubject == subject))
-                .ExecuteUpdateAsync(setters => setters.SetProperty(user => user.GoogleSubject, subject), cancellationToken) == 1;
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(user => user.GoogleSubject, subject)
+                    .SetProperty(user => user.GoogleEmail, email), cancellationToken) == 1;
         }
         catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
         {

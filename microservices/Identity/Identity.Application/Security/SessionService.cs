@@ -14,6 +14,8 @@ namespace Identity.Application.Security;
 /// </summary>
 public sealed class SessionService(
     IRefreshTokenRepository refreshTokens,
+    IUserSessionRepository sessions,
+    IRequestClient client,
     IUserIdentityRepository users,
     IAuthenticator authenticator,
     IHttpContextTokenService cookies,
@@ -24,16 +26,22 @@ public sealed class SessionService(
     private RefreshTokenConfiguration Configuration => options.Value;
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
-    /// <summary>Starts a new session on this device (a new token family) and sets both cookies.</summary>
-    public async Task StartAsync(_Identity user, bool rememberMe, CancellationToken cancellationToken)
+    /// <summary>
+    /// Starts a new session on this device (a new token family, shown in the settings as one device, D-U7) and sets
+    /// both cookies.
+    /// </summary>
+    public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, CancellationToken cancellationToken)
     {
         var now = Now;
         var raw = RefreshTokenValue.Create();
-        var token = new RefreshToken(user.Id, Guid.CreateVersion7(), RefreshTokenValue.Hash(raw), rememberMe, now,
+        var familyId = Guid.CreateVersion7();
+        var token = new RefreshToken(user.Id, familyId, RefreshTokenValue.Hash(raw), rememberMe, now,
             now + Lifetime(rememberMe), now + Configuration.AbsoluteLifetime);
-        await refreshTokens.AddAsync(token, cancellationToken);
+        var session = new UserSession(familyId, user.Id, method, UserAgentParser.Parse(client.UserAgent), client.IpAddress,
+            now, token.FamilyExpiresAt);
+        await sessions.StartAsync(session, token, cancellationToken);
 
-        IssueAccessToken(user);
+        IssueAccessToken(user, familyId);
         cookies.SetRefreshToken(raw, rememberMe ? token.ExpiresAt : null);
     }
 
@@ -81,6 +89,14 @@ public sealed class SessionService(
             throw new AccountBlockedException(user.BlockedUntil, user.ShowBlockReason ? user.BlockReason : null);
         }
 
+        if (user.IsDeactivated)
+        {
+            // Deactivation ends every session (D-U8); only signing in again (with "Aktywuj konto") brings it back.
+            await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+            cookies.Remove();
+            return null;
+        }
+
         // Within the grace period (a parallel renewal won): only a new JWT, the browser already has the newer refresh cookie.
         if (!token.IsReplaced)
         {
@@ -94,9 +110,27 @@ public sealed class SessionService(
             }
         }
 
-        IssueAccessToken(user);
+        await sessions.TouchAsync(token.FamilyId, now, LastSeenResolution, cancellationToken);
+        IssueAccessToken(user, token.FamilyId);
         return user;
     }
+
+    /// <summary>The session of this request's refresh cookie (its token family), or null.</summary>
+    public async Task<Guid?> CurrentSessionIdAsync(CancellationToken cancellationToken)
+    {
+        if (await cookies.ReadSessionAsync() is { SessionId: { } sid })
+        {
+            return sid;
+        }
+
+        return cookies.ReadRefreshToken() is { Length: > 0 } raw
+            && await refreshTokens.GetByHashAsync(RefreshTokenValue.Hash(raw), cancellationToken) is { } token
+            ? token.FamilyId
+            : null;
+    }
+
+    /// <summary>Precision of "ostatnia aktywność" in the list of sessions.</summary>
+    public static readonly TimeSpan LastSeenResolution = TimeSpan.FromMinutes(1);
 
     /// <summary>Signs out on this device: revokes the token family of the cookie and removes the cookies.</summary>
     public async Task EndAsync(CancellationToken cancellationToken)
@@ -110,10 +144,10 @@ public sealed class SessionService(
         cookies.Remove();
     }
 
-    /// <summary>Sets a JWT with the user's current role, access stamp and denied modules.</summary>
-    public void IssueAccessToken(_Identity user) =>
+    /// <summary>Sets a JWT with the user's current role, access stamp, denied modules and session.</summary>
+    public void IssueAccessToken(_Identity user, Guid? sessionId) =>
         cookies.Set(authenticator.CreateToken(user.Id, user.Role.Name, user.AccessStamp,
-            user.DeniedModules.Select(m => m.Module)));
+            user.DeniedModules.Select(m => m.Module), sessionId));
 
     private TimeSpan Lifetime(bool rememberMe) => rememberMe ? Configuration.RememberMeLifetime : Configuration.Lifetime;
 

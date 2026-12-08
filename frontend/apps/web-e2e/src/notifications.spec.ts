@@ -40,7 +40,7 @@ test(
     await expect(bell).toHaveAccessibleName('Powiadomienia, nowe: 1');
 
     await page
-      .getByRole('button', { name: 'Ustawienia konta' })
+      .getByRole('button', { name: 'Ustawienia', exact: true })
       .filter({ visible: true })
       .click();
     await expect(panel).toBeHidden();

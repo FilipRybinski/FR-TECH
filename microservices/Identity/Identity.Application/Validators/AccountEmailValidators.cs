@@ -20,6 +20,9 @@ internal static class AccountRules
     public const int SignInPasswordMaxLength = 1024;
     public const int TokenMaxLength = 128;
 
+    /// <summary>First name and surname (sign-up form, D-U2).</summary>
+    public const int NameMaxLength = 50;
+
     /// <summary>A password the user sets (sign-up, reset): 8–128 characters and one digit (BACKEND-FR-TECH § 2.1).</summary>
     public static IRuleBuilderOptions<T, string> NewPassword<T>(this IRuleBuilderInitial<T, string> rule) =>
         rule
@@ -30,6 +33,19 @@ internal static class AccountRules
             .Must(value => value.Any(char.IsAsciiDigit))
             .WithErrorCode(ValidationCodes.PasswordNeedsDigit)
             .WithMessage(_ => IdentityMessages.PasswordNeedsDigit);
+
+    /// <summary>
+    /// A first name or surname: not blank (NotEmpty rejects whitespace only; the entity trims), at most
+    /// <see cref="NameMaxLength"/>, and no control characters (a tab or new line would break e-mails and the CSV export).
+    /// </summary>
+    public static IRuleBuilderOptions<T, string> PersonName<T>(this IRuleBuilderInitial<T, string> rule) =>
+        rule
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .MaximumLength(NameMaxLength)
+            .Must(value => !value.Any(char.IsControl))
+            .WithErrorCode(ValidationCodes.InvalidCharacters)
+            .WithMessage(_ => IdentityMessages.InvalidCharacters);
 }
 
 internal sealed class ConfirmEmailValidator : AbstractValidator<ConfirmEmail>

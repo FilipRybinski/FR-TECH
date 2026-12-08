@@ -1,15 +1,16 @@
 import { provideRouter } from '@angular/router';
-import type { AdminUserListItem, SentItem } from '@myapp/admin/data-access';
 import { AdminApi } from '@myapp/admin/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import adminPl from '../i18n/pl.json';
 import { AdminConfirm } from './shared/confirm';
+import type { AdminUserListItemDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
 
 export function listItem(
-  overrides: Partial<AdminUserListItem> = {},
-): AdminUserListItem {
+  overrides: Partial<AdminUserListItemDto> = {},
+): AdminUserListItemDto {
   return {
     id: 'u1',
     email: 'anna@example.com',
@@ -23,11 +24,13 @@ export function listItem(
     lastSeenAt: null,
     deletedAt: null,
     purgeAt: null,
+    deletedBySelf: false,
+    twoFactorEnabled: false,
     ...overrides,
   };
 }
 
-export function sentItem(overrides: Partial<SentItem> = {}): SentItem {
+export function sentItem(overrides: Partial<SentItemDto> = {}): SentItemDto {
   return {
     id: 'n1',
     kind: 'update',

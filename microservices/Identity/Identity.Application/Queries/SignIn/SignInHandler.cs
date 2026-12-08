@@ -1,4 +1,3 @@
-using Identity.Application.Mapping;
 using Identity.Application.Security;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
@@ -10,25 +9,27 @@ namespace Identity.Application.Queries.SignIn;
 
 /// <summary>
 /// Sign-in with e-mail and password. Failed attempts are limited per address (<see cref="SignInThrottle"/>, D-S3);
-/// a success starts a session with a refresh token (<see cref="SessionService"/>).
+/// a success goes on with <see cref="SignInFlow"/>: a session, the second step (2FA) or "Aktywuj konto".
 /// </summary>
 public sealed class SignInHandler(
-    SessionService sessionService,
+    SignInFlow flow,
     SignInThrottle throttle,
     IPasswordManager passwordManager,
+    IAccountRepository accounts,
     IUserIdentityRepository userIdentityRepository,
     TimeProvider timeProvider)
-    : IQueryHandler<SignIn, IdentityDto>
+    : IQueryHandler<SignIn, SignInOutcome>
 {
-    public async Task<IdentityDto> HandleAsync(SignIn query, CancellationToken cancellationToken)
+    public async Task<SignInOutcome> HandleAsync(SignIn query, CancellationToken cancellationToken)
     {
         var email = _Identity.NormalizeEmail(query.Email);
-        var throttleKey = email.Length > SignInAttempt.KeyMaxLength ? email[..SignInAttempt.KeyMaxLength] : email;
+        var throttleKey = SignInThrottle.KeyFor(email);
 
         // Before the password check: during a lockout even the right password is refused.
         await throttle.EnsureAllowedAsync(throttleKey, cancellationToken);
 
-        var user = await userIdentityRepository.GetByEmailAsync(email, cancellationToken);
+        // Includes an account the user deleted themselves: signing in within 30 days restores it (D-U8).
+        var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var verification = passwordManager.Verify(query.Password, user?.Password);
         if (user is null || verification is PasswordVerification.Failed)
         {
@@ -53,15 +54,14 @@ public sealed class SignInHandler(
             throw new AccountBlockedException(user.BlockedUntil, user.ShowBlockReason ? user.BlockReason : null);
         }
 
-        if (verification is PasswordVerification.SuccessRehashNeeded)
+        if (verification is PasswordVerification.SuccessRehashNeeded || !user.HasPassword)
         {
-            // Hashes from before the .NET upgrade use fewer PBKDF2 iterations; upgrade them on sign-in.
+            // Hashes from before the .NET upgrade use fewer PBKDF2 iterations; upgrade them on sign-in. The update also
+            // records that the user knows the password (D-U1: accounts linked to Google before the flag existed).
             await userIdentityRepository.UpdatePasswordAsync(
                 user.Id, passwordManager.Secure(query.Password), cancellationToken);
         }
 
-        await userIdentityRepository.SetLastSignInAsync(user.Id, now, cancellationToken);
-        await sessionService.StartAsync(user, query.RememberMe, cancellationToken);
-        return user.ToDto();
+        return await flow.ContinueAsync(user, query.RememberMe, SessionMethod.Password, skipTwoFactor: false, cancellationToken);
     }
 }

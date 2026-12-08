@@ -23,13 +23,15 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 u.Id, u.Email, u.Name, u.Surname, u.Preferences, Role = u.Role.Name,
                 DeniedModules = u.DeniedModules.Select(m => m.Module).ToList(),
                 GoogleLinked = u.GoogleSubject != null,
+                u.HasPassword,
+                TwoFactor = u.TwoFactorEnabledAt != null && u.TwoFactorSecret != null,
             })
             .SingleOrDefaultAsync(cancellationToken);
 
         return user is null
             ? null
             : new IdentityDto(user.Id, user.Email, user.Name, user.Surname, user.Preferences.ToDto(), user.Role,
-                user.DeniedModules.Order(StringComparer.Ordinal).ToList(), user.GoogleLinked);
+                user.DeniedModules.Order(StringComparer.Ordinal).ToList(), user.GoogleLinked, user.HasPassword, user.TwoFactor);
     }
 
     public Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
@@ -70,14 +72,16 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
         var users = await dbContext.Identities
             .AsNoTracking()
             .Where(u => ids.Contains(u.Id))
-            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences })
+            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences, Deactivated = u.DeactivatedAt != null })
             .ToListAsync(cancellationToken);
 
         return users
             .Select(u =>
             {
                 var preferences = u.Preferences.ToDto();
-                return new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, preferences.EmailNotifications, preferences.Language);
+                // A deactivated account gets no notification e-mails (D-U8); its notifications still wait in the app.
+                return new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, preferences.EmailNotifications && !u.Deactivated,
+                    preferences.Language);
             })
             .ToList();
     }
@@ -100,7 +104,9 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
     public Task UpdatePasswordAsync(Guid id, string securedPassword, CancellationToken cancellationToken) =>
         dbContext.Identities
             .Where(u => u.Id == id)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Password, securedPassword), cancellationToken);
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.Password, securedPassword)
+                .SetProperty(u => u.HasPassword, true), cancellationToken);
 
     public async Task<bool> ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken cancellationToken) =>
         await dbContext.Identities
@@ -127,6 +133,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 u.Email,
                 u.Name,
                 u.EmailConfirmedAt,
+                u.PendingEmail,
                 Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -138,6 +145,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 user.Email,
                 user.Name,
                 PreferenceValues.ToValue(user.Language ?? UserPreferences.DefaultLanguage),
-                user.EmailConfirmedAt is not null);
+                user.EmailConfirmedAt is not null,
+                user.PendingEmail);
     }
 }

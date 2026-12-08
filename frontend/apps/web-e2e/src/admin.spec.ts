@@ -1,5 +1,13 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
+import type {
+  AdminUserDto,
+  AdminUserListItemDto,
+  AdminUserPageDto,
+  AuditPageDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
+import type { SentPageDto } from '@myapp/shared/util-api-contracts/notification/types';
+
 import { mockIdentity, TEST_USER } from './support/identity-mock';
 
 const json = (route: Route, status: number, body: unknown) =>
@@ -9,7 +17,7 @@ const json = (route: Route, status: number, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-const ANNA = {
+const ANNA: AdminUserListItemDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000002',
   email: 'anna@example.pl',
   name: 'Anna',
@@ -22,9 +30,11 @@ const ANNA = {
   lastSeenAt: null,
   deletedAt: null,
   purgeAt: null,
+  deletedBySelf: false,
+  twoFactorEnabled: false,
 };
 
-const ANNA_DETAIL = {
+const ANNA_DETAIL: AdminUserDto = {
   ...ANNA,
   emailConfirmedAt: '2026-12-01T10:05:00Z',
   lastSignInAt: null,
@@ -32,6 +42,7 @@ const ANNA_DETAIL = {
   termsVersion: '1',
   preferences: { language: 'pl', emailNotifications: true },
   block: null,
+  deactivatedAt: null,
 };
 
 /** The signed-in user is an administrator; the admin API answers. */
@@ -48,14 +59,21 @@ async function mockAdmin(
       items: [ANNA],
       nextCursor: null,
       total: 1,
-      counts: { all: 1, active: 1, pending: 0, blocked: 0, deleted: 0 },
-    }),
+      counts: {
+        all: 1,
+        active: 1,
+        pending: 0,
+        blocked: 0,
+        deleted: 0,
+        deactivated: 0,
+      },
+    } satisfies AdminUserPageDto),
   );
   await page.route(`**/Identity/admin/users/${ANNA.id}`, (route) =>
     json(route, 200, ANNA_DETAIL),
   );
   await page.route(/\/Identity\/admin\/users\/[^/]+\/audit(\?.*)?$/, (route) =>
-    json(route, 200, { items: [], nextCursor: null }),
+    json(route, 200, { items: [], nextCursor: null } satisfies AuditPageDto),
   );
   await page.route(`**/Identity/admin/users/${ANNA.id}/block`, (route) =>
     json(route, 200, {
@@ -68,10 +86,10 @@ async function mockAdmin(
         showReason: false,
         blockedBy: { id: TEST_USER.id, name: 'Ala Kowalska' },
       },
-    }),
+    } satisfies AdminUserDto),
   );
   await page.route(/\/Notification\/admin\/sent(\?.*)?$/, (route) =>
-    json(route, 200, { items: [], nextCursor: null }),
+    json(route, 200, { items: [], nextCursor: null } satisfies SentPageDto),
   );
 }
 

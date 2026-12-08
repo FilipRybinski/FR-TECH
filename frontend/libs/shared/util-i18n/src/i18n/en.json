@@ -75,6 +75,7 @@
     "confirmEmail": "E-mail confirmation | FR-TECH",
     "resetPassword": "New password | FR-TECH",
     "preferences": "Preferences | FR-TECH",
+    "settings": "Account settings | FR-TECH",
     "unsubscribe": "E-mail notifications | FR-TECH",
     "admin": "Admin panel | FR-TECH",
     "adminUsers": "Users | FR-TECH",
@@ -88,7 +89,13 @@
     "photoDropPoster": "QR code poster | FR-TECH",
     "photoDropClouds": "How to connect a cloud | FR-TECH",
     "guestUpload": "Add photos | FR-TECH",
-    "terms": "Terms and cookie policy | FR-TECH"
+    "terms": "Terms and cookie policy | FR-TECH",
+    "confirmEmailChange": "E-mail change | FR-TECH",
+    "confirmAccountAction": "Confirmation | FR-TECH"
+  },
+  "loading": {
+    "label": "Loading…",
+    "page": "Loading page…"
   },
   "pwa": {
     "updateReady": "A new version of FR-TECH is available.",
@@ -155,7 +162,6 @@
     "remove": "Delete: {{title}}",
     "emptyAll": "You have no notifications.",
     "emptyFilter": "No notifications in this category.",
-    "loading": "Loading notifications…",
     "markAllRead": "Mark all as read",
     "removeAll": "Delete all",
     "confirmRemoveAll": "Delete all notifications?",

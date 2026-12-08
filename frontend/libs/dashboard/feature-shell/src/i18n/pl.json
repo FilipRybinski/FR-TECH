@@ -22,22 +22,17 @@
     "pinHintTouch": "Pinezka dodaje moduł na pulpit. Wypełniona = przypięty."
   },
   "gear": {
-    "label": "Ustawienia konta",
+    "label": "Ustawienia",
     "preferences": "Preferencje",
-    "preferencesHint": "Motyw, język i więcej",
-    "logout": "Wyloguj się"
+    "preferencesHint": "Motyw, język, rozmiar tekstu",
+    "logout": "Wyloguj się",
+    "settings": "Ustawienia konta",
+    "settingsHint": "Dane, hasło, bezpieczeństwo, sesje"
   },
   "preferences": {
-    "google": {
-      "heading": "Logowanie Google",
-      "hint": "Możesz połączyć dowolne konto Google, także z innym adresem e-mail. Potem zalogujesz się nim jednym kliknięciem.",
-      "link": "Połącz konto Google",
-      "linked": "Konto Google jest połączone. Możesz logować się przez Google.",
-      "failed": "Nie udało się połączyć konta Google. Może być już połączone z innym kontem FR-TECH."
-    },
     "breadcrumb": "Konto / Preferencje",
     "title": "Preferencje",
-    "lead": "Dostosuj wygląd i język aplikacji. Zmiany zapisują się automatycznie – potwierdzi je powiadomienie w rogu ekranu.",
+    "lead": "Dostosuj wygląd, rozmiar tekstu i język aplikacji. Zmiany zapisują się automatycznie – potwierdzi je powiadomienie w rogu ekranu.",
     "theme": {
       "heading": "Wygląd",
       "hint": "Motyw zmienisz też na dole sidebara, obok swojego profilu.",
@@ -47,6 +42,19 @@
       "darkHint": "Granat i ciemny niebieski",
       "system": "Systemowy",
       "systemHint": "Jak w ustawieniach urządzenia"
+    },
+    "textScale": {
+      "heading": "Rozmiar tekstu",
+      "hint": "Powiększ tekst, jeśli chcesz czytać wygodniej. Zmienia się cały interfejs aplikacji.",
+      "sm": "Mały",
+      "md": "Standardowy",
+      "lg": "Duży",
+      "xl": "Bardzo duży",
+      "smHint": "90%",
+      "mdHint": "100%",
+      "lgHint": "112,5%",
+      "xlHint": "125%",
+      "preview": "Podgląd: Twoje wydarzenie „Wesele Ani i Tomka” ma 128 nowych zdjęć od gości."
     },
     "language": {
       "heading": "Język",

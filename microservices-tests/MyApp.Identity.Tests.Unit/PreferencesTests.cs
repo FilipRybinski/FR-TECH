@@ -37,7 +37,7 @@ public class PreferencesTests
 
         var result = await Handler.HandleAsync(new UpdatePreferences(Theme: "light"), default);
 
-        Assert.Equal(new("light", "pl", true), result);
+        Assert.Equal(new("light", "pl", true, "md"), result);
         Assert.Equal(_time.GetUtcNow().UtcDateTime, _preferences.Rows[userId].UpdatedAt);
         Assert.Equal(1, _preferences.Saves);
     }
@@ -49,7 +49,7 @@ public class PreferencesTests
 
         var result = await Handler.HandleAsync(new UpdatePreferences(Theme: "System", Language: "EN", EmailNotifications: false), default);
 
-        Assert.Equal(new("system", "en", false), result);
+        Assert.Equal(new("system", "en", false, "md"), result);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class PreferencesTests
 
         var result = await Handler.HandleAsync(new UpdatePreferences(Theme: "light", Language: "pl", EmailNotifications: true), default);
 
-        Assert.Equal(new("light", "pl", true), result);
+        Assert.Equal(new("light", "pl", true, "md"), result);
         Assert.Equal(0, _preferences.Saves);
         Assert.Equal(DateTime.UnixEpoch, _preferences.Rows[userId].UpdatedAt);
     }
@@ -73,7 +73,7 @@ public class PreferencesTests
 
         var result = await Handler.HandleAsync(new UpdatePreferences(Language: "en"), default);
 
-        Assert.Equal(new("dark", "en", true), result);
+        Assert.Equal(new("dark", "en", true, "md"), result);
         Assert.True(_preferences.Rows.ContainsKey(userId));
     }
 
@@ -104,8 +104,50 @@ public class PreferencesTests
         Assert.Equal(valid, new UpdatePreferencesValidator().Validate(new UpdatePreferences(theme, language)).IsValid);
 
     [Fact]
+    public async Task Text_scale_is_saved_and_returned()
+    {
+        var userId = SignedInUserWith();
+
+        var result = await Handler.HandleAsync(new UpdatePreferences(TextScale: "XL"), default);
+
+        Assert.Equal(new("dark", "pl", true, "xl"), result);
+        Assert.Equal(UserTextScale.Xl, _preferences.Rows[userId].TextScale);
+        Assert.Equal(1, _preferences.Saves);
+    }
+
+    [Fact]
+    public async Task Same_text_scale_does_not_write()
+    {
+        SignedInUserWith();
+
+        await Handler.HandleAsync(new UpdatePreferences(TextScale: "md"), default);
+
+        Assert.Equal(0, _preferences.Saves);
+    }
+
+    [Theory]
+    [InlineData("sm", true)]
+    [InlineData("md", true)]
+    [InlineData("lg", true)]
+    [InlineData("xl", true)]
+    [InlineData("xxl", false)]
+    [InlineData("2", false)]
+    [InlineData("", false)]
+    [InlineData(null, true)]
+    public void Validator_accepts_only_known_text_scales(string? textScale, bool valid)
+    {
+        var result = new UpdatePreferencesValidator().Validate(new UpdatePreferences(TextScale: textScale));
+
+        Assert.Equal(valid, result.IsValid);
+        if (!valid)
+        {
+            Assert.Equal(ValidationCodes.InvalidTextScale, Assert.Single(result.Errors).ErrorCode);
+        }
+    }
+
+    [Fact]
     public void Missing_preferences_are_shown_as_the_defaults() =>
-        Assert.Equal(new("dark", "pl", true), ((UserPreferences?)null).ToDto());
+        Assert.Equal(new("dark", "pl", true, "md"), ((UserPreferences?)null).ToDto());
 
     [Theory]
     [InlineData(null, null, "pl")]
@@ -126,7 +168,7 @@ public class PreferencesTests
 
         var result = await handler.HandleAsync(new SignUp("anna@example.com", "Anna", "Nowak", "password1", true, chosen), default);
 
-        Assert.Equal(new("dark", expected, true), result.Preferences);
+        Assert.Equal(new("dark", expected, true, "md"), result.Preferences);
         var saved = Assert.Single(users.Users).Preferences;
         Assert.NotNull(saved);
         Assert.Equal(result.Id, saved.UserId);

@@ -75,6 +75,7 @@
     "confirmEmail": "Potwierdzenie adresu e-mail | FR-TECH",
     "resetPassword": "Nowe hasło | FR-TECH",
     "preferences": "Preferencje | FR-TECH",
+    "settings": "Ustawienia konta | FR-TECH",
     "unsubscribe": "Powiadomienia e-mail | FR-TECH",
     "admin": "Panel administratora | FR-TECH",
     "adminUsers": "Użytkownicy | FR-TECH",
@@ -88,7 +89,13 @@
     "photoDropPoster": "Plakat z kodem QR | FR-TECH",
     "photoDropClouds": "Jak połączyć chmurę | FR-TECH",
     "guestUpload": "Dodaj zdjęcia | FR-TECH",
-    "terms": "Regulamin i polityka cookies | FR-TECH"
+    "terms": "Regulamin i polityka cookies | FR-TECH",
+    "confirmEmailChange": "Zmiana adresu e-mail | FR-TECH",
+    "confirmAccountAction": "Potwierdzenie | FR-TECH"
+  },
+  "loading": {
+    "label": "Wczytywanie…",
+    "page": "Wczytywanie strony…"
   },
   "pwa": {
     "updateReady": "Dostępna jest nowa wersja FR-TECH.",
@@ -155,7 +162,6 @@
     "remove": "Usuń: {{title}}",
     "emptyAll": "Nie masz żadnych powiadomień.",
     "emptyFilter": "Brak powiadomień w tej kategorii.",
-    "loading": "Wczytywanie powiadomień…",
     "markAllRead": "Oznacz wszystkie jako przeczytane",
     "removeAll": "Usuń wszystkie",
     "confirmRemoveAll": "Usunąć wszystkie powiadomienia?",

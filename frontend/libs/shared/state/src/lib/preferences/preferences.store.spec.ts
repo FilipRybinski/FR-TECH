@@ -43,6 +43,26 @@ describe('PreferencesStore', () => {
     expect(store.language()).toBe('pl');
   });
 
+  it('applies the text size to <html> and remembers it (D-U9)', () => {
+    const { store, dispatch } = setup();
+    expect(store.textScale()).toBe('md');
+    expect(document.documentElement.dataset['textScale']).toBe('md');
+
+    dispatch.textScaleSelected('xl');
+    TestBed.tick();
+    expect(store.textScale()).toBe('xl');
+    expect(document.documentElement.dataset['textScale']).toBe('xl');
+    expect(localStorage.getItem('textScale')).toBe('xl');
+  });
+
+  it('restores a stored text size and ignores an unknown one', () => {
+    localStorage.setItem('textScale', 'lg');
+    expect(setup().store.textScale()).toBe('lg');
+    TestBed.resetTestingModule();
+    localStorage.setItem('textScale', 'huge');
+    expect(setup().store.textScale()).toBe('md');
+  });
+
   it('reduces theme events and remembers the result', () => {
     const { store, dispatch } = setup();
     dispatch.themeToggled();

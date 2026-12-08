@@ -44,11 +44,17 @@ internal sealed class AccountEmails(
         var recipient = await users.GetEmailRecipientAsync(message.UserId, cancellationToken);
         if (recipient is null) return AccountEmailOutcome.UserGone;
         if (message.Kind == AccountEmailKind.Confirmation && recipient.IsEmailConfirmed) return AccountEmailOutcome.NotNeeded;
+        // Cancelled before the queue got to it.
+        if (message.Kind == AccountEmailKind.EmailChange && recipient.PendingEmail is null) return AccountEmailOutcome.NotNeeded;
 
         var purpose = message.Kind switch
         {
             AccountEmailKind.Confirmation => ActionTokenPurpose.EmailConfirmation,
-            AccountEmailKind.PasswordReset => ActionTokenPurpose.PasswordReset,
+            // The "set password" link opens the reset page with a reset token (D-U1): only the e-mail differs.
+            AccountEmailKind.PasswordReset or AccountEmailKind.SetPassword => ActionTokenPurpose.PasswordReset,
+            AccountEmailKind.EmailChange => ActionTokenPurpose.EmailChange,
+            AccountEmailKind.AccountDeactivation => ActionTokenPurpose.AccountDeactivation,
+            AccountEmailKind.AccountDeletion => ActionTokenPurpose.AccountDeletion,
             _ => throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "Unknown account e-mail kind"),
         };
 
@@ -57,7 +63,24 @@ internal sealed class AccountEmails(
 
         // Published with its concrete type (MassTransit routes by type). The e-mail id is the request id,
         // so Mailer sees a retried publish as the same e-mail.
-        if (message.Kind == AccountEmailKind.Confirmation)
+        if (message.Kind is AccountEmailKind.SetPassword or AccountEmailKind.EmailChange
+            or AccountEmailKind.AccountDeactivation or AccountEmailKind.AccountDeletion)
+        {
+            var (kind, page, address, detail) = message.Kind switch
+            {
+                AccountEmailKind.SetPassword => (AccountNoticeKind.PasswordSetLink, links.Value.ResetPasswordUrl, recipient.Email, null),
+                AccountEmailKind.EmailChange => (AccountNoticeKind.EmailChangeConfirm, links.Value.ConfirmEmailChangeUrl,
+                    recipient.PendingEmail!, null),
+                AccountEmailKind.AccountDeactivation => (AccountNoticeKind.AccountActionConfirm, links.Value.ConfirmAccountActionUrl,
+                    recipient.Email, "deactivate"),
+                _ => (AccountNoticeKind.AccountActionConfirm, links.Value.ConfirmAccountActionUrl, recipient.Email, (string?)"delete"),
+            };
+            await publisher.PublishAsync(
+                new AccountNoticeEmail(message.Id, address, recipient.Name, kind, Language: recipient.Language,
+                    ActionUrl: BuildLink(page, token.Token), ValidFor: token.Lifetime, Detail: detail),
+                cancellationToken);
+        }
+        else if (message.Kind == AccountEmailKind.Confirmation)
         {
             await publisher.PublishAsync(
                 new ConfirmationEmail(

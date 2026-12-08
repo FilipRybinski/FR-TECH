@@ -1,15 +1,17 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { injectDispatch } from '@ngrx/signals/events';
-import { ActivatedRoute } from '@angular/router';
-import { AuthApi, AuthStore, PreferencesSync } from '@myapp/auth/data-access';
+import { PreferencesSync } from '@myapp/auth/data-access';
 import {
   preferencesEvents,
   PreferencesStore,
   SnackbarStore,
 } from '@myapp/shared/state';
-import type { Language, ThemePreference } from '@myapp/shared/util-models';
-import { ZardButtonComponent } from '@zard/components/button';
+import type {
+  Language,
+  TextScale,
+  ThemePreference,
+} from '@myapp/shared/util-models';
 
 import type { DashboardKey } from '../dashboard-keys';
 
@@ -49,6 +51,41 @@ const THEMES: readonly ThemeOption[] = [
   },
 ];
 
+interface TextScaleOption {
+  value: TextScale;
+  label: DashboardKey;
+  description: DashboardKey;
+  /** Size of the "Aa" sample (fixed: it must not grow with the choice). */
+  samplePx: number;
+}
+
+const TEXT_SCALES: readonly TextScaleOption[] = [
+  {
+    value: 'sm',
+    label: 'dashboard.preferences.textScale.sm',
+    description: 'dashboard.preferences.textScale.smHint',
+    samplePx: 20,
+  },
+  {
+    value: 'md',
+    label: 'dashboard.preferences.textScale.md',
+    description: 'dashboard.preferences.textScale.mdHint',
+    samplePx: 23,
+  },
+  {
+    value: 'lg',
+    label: 'dashboard.preferences.textScale.lg',
+    description: 'dashboard.preferences.textScale.lgHint',
+    samplePx: 26,
+  },
+  {
+    value: 'xl',
+    label: 'dashboard.preferences.textScale.xl',
+    description: 'dashboard.preferences.textScale.xlHint',
+    samplePx: 29,
+  },
+];
+
 const LANGUAGES: readonly LanguageOption[] = [
   {
     value: 'pl',
@@ -65,34 +102,19 @@ const LANGUAGES: readonly LanguageOption[] = [
 ];
 
 /**
- * /app/preferences (SPEC § 4.9): theme, language, e-mail notifications.
+ * /app/preferences (SPEC § 4.9): theme, text size (D-U9), language, e-mail
+ * notifications.
  * Every change applies at once and is saved by PreferencesSync; a saved
  * change is confirmed with "Zapisano zmiany", a failed one is rolled back
  * (with its own snackbar).
  */
 @Component({
   selector: 'app-preferences-page',
-  imports: [TranslocoDirective, ZardButtonComponent],
+  imports: [TranslocoDirective],
   templateUrl: './preferences-page.html',
   host: { class: 'mx-auto flex w-full max-w-[880px] flex-col gap-5' },
 })
 export class PreferencesPage {
-  protected readonly googleAvailable = signal(false);
-  protected readonly googleResult =
-    inject(ActivatedRoute).snapshot.queryParamMap.get('google');
-  /** Already connected (also right after signing up with Google): no "Connect" button. */
-  private readonly auth = inject(AuthStore);
-  protected readonly googleLinked = computed(
-    () => this.auth.user()?.googleLinked === true,
-  );
-
-  constructor() {
-    void inject(AuthApi)
-      .googleAvailable()
-      .then((available) => {
-        this.googleAvailable.set(available);
-      });
-  }
   protected readonly preferences = inject(PreferencesStore);
   private readonly dispatch = injectDispatch(preferencesEvents);
   private readonly sync = inject(PreferencesSync);
@@ -101,6 +123,7 @@ export class PreferencesPage {
 
   protected readonly themes = THEMES;
   protected readonly languages = LANGUAGES;
+  protected readonly textScales = TEXT_SCALES;
 
   protected selectTheme(theme: ThemePreference): void {
     if (theme === this.preferences.theme()) return;
@@ -111,6 +134,12 @@ export class PreferencesPage {
   protected selectLanguage(language: Language): void {
     if (language === this.preferences.language()) return;
     this.dispatch.languageSelected(language);
+    void this.confirmSaved();
+  }
+
+  protected selectTextScale(textScale: TextScale): void {
+    if (textScale === this.preferences.textScale()) return;
+    this.dispatch.textScaleSelected(textScale);
     void this.confirmSaved();
   }
 
@@ -148,6 +177,11 @@ export class PreferencesPage {
 
   protected readonly themeValues = THEMES.map((option) => option.value);
   protected readonly languageValues = LANGUAGES.map((option) => option.value);
+  protected readonly textScaleValues = TEXT_SCALES.map(
+    (option) => option.value,
+  );
+  protected readonly selectTextScaleFn = (value: TextScale) =>
+    this.selectTextScale(value);
   protected readonly selectThemeFn = (value: ThemePreference) =>
     this.selectTheme(value);
   protected readonly selectLanguageFn = (value: Language) =>

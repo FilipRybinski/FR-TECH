@@ -1,9 +1,7 @@
 <ng-container *transloco="let t">
   @let dt = t('admin.common.dateTime');
   @if (user.isPending()) {
-    <p class="m-0 text-sm text-muted-foreground">
-      {{ t('admin.common.loading') }}
-    </p>
+    <app-skeleton-page />
   } @else if (user.isError()) {
     <app-admin-page-header
       title="admin.detail.notFound"
@@ -117,6 +115,29 @@
       </section>
     }
 
+    @if (u.deletedBySelf) {
+      <p class="text-sm text-muted-foreground">
+        {{ t('admin.detail.deletedBySelf') }}
+      </p>
+    }
+    @if (u.twoFactorEnabled) {
+      <section [class]="card" aria-labelledby="ud-two-factor">
+        <h2 id="ud-two-factor" class="text-lg font-semibold">
+          {{ t('admin.detail.twoFactorEnabled') }}
+        </h2>
+        @if (u.status !== 'deleted') {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="disableTwoFactor()"
+          >
+            {{ t('admin.detail.disableTwoFactor') }}
+          </button>
+        }
+      </section>
+    }
     @if (u.status === 'deleted') {
       <section
         role="status"
@@ -452,23 +473,29 @@
           <h2 id="ud-history" class="m-0 text-lg font-semibold">
             {{ t('admin.detail.history') }}
           </h2>
-          <ol class="m-0 flex list-none flex-col gap-3 p-0">
-            @for (line of history(); track line.id) {
-              <li class="flex flex-col gap-0.5 border-s-2 border-border ps-3">
-                <span class="text-sm font-medium">{{
-                  t(line.key, line.params)
-                }}</span>
-                <span class="text-xs text-muted-foreground">
-                  {{ line.actor ?? t('admin.audit.system') }} ·
-                  {{ line.at | date: dt }}
-                </span>
-              </li>
-            } @empty {
-              <li class="text-sm text-muted-foreground">
-                {{ t('admin.detail.historyEmpty') }}
-              </li>
-            }
-          </ol>
+          @if (audit.isPending()) {
+            <app-skeleton-list [rows]="3" [divided]="false" rowClass="py-0.5" />
+          } @else {
+            <ol
+              class="m-0 flex list-none flex-col gap-3 p-0 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+            >
+              @for (line of history(); track line.id) {
+                <li class="flex flex-col gap-0.5 border-s-2 border-border ps-3">
+                  <span class="text-sm font-medium">{{
+                    t(line.key, line.params)
+                  }}</span>
+                  <span class="text-xs text-muted-foreground">
+                    {{ line.actor ?? t('admin.audit.system') }} ·
+                    {{ line.at | date: dt }}
+                  </span>
+                </li>
+              } @empty {
+                <li class="text-sm text-muted-foreground">
+                  {{ t('admin.detail.historyEmpty') }}
+                </li>
+              }
+            </ol>
+          }
           @if (audit.hasNextPage()) {
             <button
               z-button

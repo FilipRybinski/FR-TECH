@@ -17,15 +17,15 @@ import {
   LogLevel,
 } from '@microsoft/signalr';
 import { AuthStore } from '@myapp/auth/data-access';
+import {
+  zNotificationDto,
+  zNotificationStateChangedDto,
+  zNotificationWithdrawnDto,
+} from '@myapp/shared/util-api-contracts/notification/zod';
 import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
 import { QueryClient } from '@tanstack/angular-query';
 
 import { NotificationStore } from './notification-store';
-import {
-  notificationSchema,
-  notificationStateChangeSchema,
-  notificationWithdrawnSchema,
-} from './schemas';
 
 /** The part of a SignalR HubConnection this client uses (replaced in tests). */
 export interface RealtimeConnection {
@@ -117,15 +117,15 @@ export class NotificationRealtime {
   private listen(connection: RealtimeConnection, generation: number): void {
     const current = () => generation === this.generation;
     connection.on('notificationCreated', (payload) => {
-      const parsed = notificationSchema.safeParse(payload);
+      const parsed = zNotificationDto.safeParse(payload);
       if (current() && parsed.success) this.store.applyCreated(parsed.data);
     });
     connection.on('notificationStateChanged', (payload) => {
-      const parsed = notificationStateChangeSchema.safeParse(payload);
+      const parsed = zNotificationStateChangedDto.safeParse(payload);
       if (current() && parsed.success) this.store.applyStateChange(parsed.data);
     });
     connection.on('notificationWithdrawn', (payload) => {
-      const parsed = notificationWithdrawnSchema.safeParse(payload);
+      const parsed = zNotificationWithdrawnDto.safeParse(payload);
       if (current() && parsed.success)
         this.store.applyWithdrawn(parsed.data.id);
     });

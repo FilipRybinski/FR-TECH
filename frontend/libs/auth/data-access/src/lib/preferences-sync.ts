@@ -15,6 +15,7 @@ const FIELDS: readonly (keyof UserPreferences)[] = [
   'theme',
   'language',
   'emailNotifications',
+  'textScale',
 ];
 
 /**
@@ -51,6 +52,7 @@ export class PreferencesSync {
         preferencesEvents.languageSelected,
         preferencesEvents.languageToggled,
         preferencesEvents.emailNotificationsChanged,
+        preferencesEvents.textScaleSelected,
       )
       .subscribe(() => {
         this.queue = this.queue.then(() => this.save());
@@ -78,6 +80,7 @@ export class PreferencesSync {
       theme: this.preferences.theme(),
       language: this.preferences.language(),
       emailNotifications: this.preferences.emailNotifications(),
+      textScale: this.preferences.textScale(),
     };
   }
 

@@ -1,3 +1,5 @@
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
+import { SkeletonList } from '@myapp/shared/ui';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -11,11 +13,8 @@ import {
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
-  type PendingConnection,
   PhotoDropApi,
-  type ProviderKey,
   providersQueryOptions,
-  type TestResult,
 } from '@myapp/photo-drop/data-access';
 import { TestSteps } from '@myapp/photo-drop/ui';
 import { formatBytes } from '@myapp/photo-drop/util-upload';
@@ -41,6 +40,11 @@ import {
   HINT,
 } from '../shared/styles';
 import { isValidFolderName } from '../shared/folder-name';
+import type {
+  PendingConnectionDto,
+  ProviderDto,
+  TestResultDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
 type FolderMode = 'new' | 'existing';
 
@@ -52,6 +56,8 @@ type FolderMode = 'new' | 'existing';
 @Component({
   selector: 'app-cloud-step',
   imports: [
+    ZardSkeletonComponent,
+    SkeletonList,
     ZardSelectComponent,
     ZardSelectItemComponent,
     CloudGuidePage,
@@ -83,12 +89,12 @@ export class CloudStep {
   /** The pending connection of the wizard (`?pendingConnectionId=`). */
   readonly pendingId = model<string | null>(null);
   /** Last test result (ok or not); null = not tested since the last change. */
-  readonly tested = model<TestResult | null>(null);
+  readonly tested = model<TestResultDto | null>(null);
 
   protected readonly providers = injectQuery(() =>
     providersQueryOptions(this.api),
   );
-  protected readonly connection = signal<PendingConnection | null>(null);
+  protected readonly connection = signal<PendingConnectionDto | null>(null);
   protected readonly expired = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<PhotoDropKey | null>(null);
@@ -158,11 +164,11 @@ export class CloudStep {
     return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
   }
 
-  protected providerName(key: ProviderKey): string {
+  protected providerName(key: ProviderDto['key']): string {
     return this.transloco.translate(`photoDrop.providers.${key}`);
   }
 
-  protected rootPath(key: ProviderKey): string {
+  protected rootPath(key: ProviderDto['key']): string {
     return this.transloco.translate(`photoDrop.folderRoot.${key}`);
   }
 
@@ -174,7 +180,7 @@ export class CloudStep {
     return eventValue(event);
   }
 
-  protected async connect(provider: ProviderKey): Promise<void> {
+  protected async connect(provider: ProviderDto['key']): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {

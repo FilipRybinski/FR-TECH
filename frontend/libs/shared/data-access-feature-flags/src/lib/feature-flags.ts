@@ -9,8 +9,8 @@ import { FeatureFlagsApi } from './feature-flags.api';
 import {
   DEFAULT_FEATURE_FLAGS,
   type FeatureFlag,
-  type FeatureFlagMap,
 } from './feature-flags.models';
+import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
 
 type FeatureFlagsQueryKey = readonly ['featureFlags'];
 
@@ -44,12 +44,12 @@ export class FeatureFlags {
     featureFlagsQueryOptions(this.api),
   );
 
-  readonly flags: Signal<FeatureFlagMap> = computed(
+  readonly flags: Signal<FeatureFlagsConfiguration> = computed(
     () => this.query.data() ?? DEFAULT_FEATURE_FLAGS,
   );
 
   /** Makes sure the flags are known (app start, guards). Never throws. */
-  async load(): Promise<FeatureFlagMap> {
+  async load(): Promise<FeatureFlagsConfiguration> {
     try {
       return await this.queryClient.query(featureFlagsQueryOptions(this.api));
     } catch {

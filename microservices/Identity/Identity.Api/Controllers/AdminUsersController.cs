@@ -29,7 +29,8 @@ public sealed class AdminUsersController(
     IQueryHandler<UnblockUser, AdminUserDto> unblockHandler,
     ICommandHandler<DeleteUser> deleteHandler,
     IQueryHandler<RestoreUser, AdminUserDto> restoreHandler,
-    IQueryHandler<BulkUserAction, BulkResultDto> bulkHandler) : ControllerBase
+    IQueryHandler<BulkUserAction, BulkResultDto> bulkHandler,
+    IQueryHandler<DisableUserTwoFactor, AdminUserDto> disableTwoFactorHandler) : ControllerBase
 {
     /// <summary>"Użytkownicy": list with status tabs and counters.</summary>
     /// <param name="query">Part of the name, surname or e-mail.</param>
@@ -108,6 +109,11 @@ public sealed class AdminUsersController(
     [HttpPost("{id:guid}/restore")]
     public async Task<ActionResult<AdminUserDto>> Restore(Guid id, CancellationToken cancellationToken) =>
         Ok(await restoreHandler.HandleAsync(new RestoreUser(AdminId, id), cancellationToken));
+
+    /// <summary>"Wyłącz 2FA" for a user who lost the phone and the recovery codes (D-U5). Idempotent; audited.</summary>
+    [HttpPost("{id:guid}/two-factor/disable")]
+    public async Task<ActionResult<AdminUserDto>> DisableTwoFactor(Guid id, CancellationToken cancellationToken) =>
+        Ok(await disableTwoFactorHandler.HandleAsync(new DisableUserTwoFactor(AdminId, id), cancellationToken));
 
     /// <summary>Bulk bar and "Potwierdź wszystkie": always 200 with failures per account.</summary>
     [HttpPost("bulk")]

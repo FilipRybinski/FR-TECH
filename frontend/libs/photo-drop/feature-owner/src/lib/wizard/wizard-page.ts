@@ -12,12 +12,7 @@ import {
 import { form, validateStandardSchema } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import {
-  PhotoDropApi,
-  photoDropKeys,
-  type PhotoEvent,
-  type TestResult,
-} from '@myapp/photo-drop/data-access';
+import { PhotoDropApi, photoDropKeys } from '@myapp/photo-drop/data-access';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
@@ -44,6 +39,10 @@ import {
   readDraft,
   writeDraft,
 } from './wizard-draft';
+import type {
+  PhotoEventDto,
+  TestResultDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -125,8 +124,8 @@ export class WizardPage {
   );
   /** `?error=` of the consent screen, kept after the query is cleaned up. */
   protected readonly oauthError = signal<string | null>(null);
-  protected readonly tested = signal<TestResult | null>(null);
-  protected readonly created = signal<PhotoEvent | null>(null);
+  protected readonly tested = signal<TestResultDto | null>(null);
+  protected readonly created = signal<PhotoEventDto | null>(null);
   protected readonly saving = signal(false);
   protected readonly submitError = signal<PhotoDropKey | null>(null);
   protected readonly triedRules = signal(false);
@@ -261,7 +260,7 @@ export class WizardPage {
     await this.router.navigateByUrl(this.listPath);
   }
 
-  protected closeText(event: PhotoEvent): string {
+  protected closeText(event: PhotoEventDto): string {
     return event.closesAt
       ? this.transloco.translate('photoDrop.wizard.done.closeAuto', {
           date: formatShort(event.closesAt, this.transloco.getActiveLang()),

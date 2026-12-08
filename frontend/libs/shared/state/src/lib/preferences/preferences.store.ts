@@ -32,7 +32,7 @@ function resolveTheme(state: PreferencesStoreState): AppTheme {
  * Global UI preferences (Redux style on signals): events → reducer → state.
  * The state is the single source of truth for the top-bar toggles and the
  * /app/preferences view; the hook applies it to the page (`.dark` class,
- * Transloco, `<html lang>`) and to localStorage.
+ * Transloco, `<html lang>`, `<html data-text-scale>`) and to localStorage.
  */
 export const PreferencesStore = signalStore(
   { providedIn: 'root' },
@@ -52,6 +52,9 @@ export const PreferencesStore = signalStore(
     on(preferencesEvents.emailNotificationsChanged, ({ payload }) => ({
       emailNotifications: payload,
     })),
+    on(preferencesEvents.textScaleSelected, ({ payload }) => ({
+      textScale: payload,
+    })),
     on(preferencesEvents.languageSelected, ({ payload }) => ({
       language: payload,
     })),
@@ -62,6 +65,7 @@ export const PreferencesStore = signalStore(
       theme: payload.theme,
       language: payload.language,
       emailNotifications: payload.emailNotifications,
+      textScale: payload.textScale,
     })),
   ),
   withComputed(({ theme, systemDark }) => {
@@ -98,9 +102,13 @@ export const PreferencesStore = signalStore(
         transloco.setActiveLang(language);
       });
       effect(() => {
+        root.dataset['textScale'] = store.textScale();
+      });
+      effect(() => {
         storePreferences({
           theme: store.theme(),
           language: store.language(),
+          textScale: store.textScale(),
         });
       });
     },

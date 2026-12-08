@@ -135,7 +135,15 @@
                     </button>
                   </li>
                 } @empty {
-                  @if (!search.isFetching()) {
+                  @if (search.isFetching()) {
+                    <li
+                      role="status"
+                      class="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground"
+                    >
+                      <z-spinner aria-hidden="true" />
+                      {{ t('loading.label') }}
+                    </li>
+                  } @else {
                     <li class="px-2 py-1.5 text-sm text-muted-foreground">
                       {{ t('admin.compose.noUsers') }}
                     </li>

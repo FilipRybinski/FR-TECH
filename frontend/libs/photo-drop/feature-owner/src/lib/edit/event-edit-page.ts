@@ -1,3 +1,4 @@
+import { SkeletonPage } from '@myapp/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -39,6 +40,7 @@ import { CARD } from '../shared/styles';
 @Component({
   selector: 'app-photo-drop-edit',
   imports: [
+    SkeletonPage,
     PhotoDropBack,
     RouterLink,
     TranslocoDirective,

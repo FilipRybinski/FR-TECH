@@ -37,4 +37,13 @@ public sealed class SignInThrottle(
     }
 
     public Task ResetAsync(string key, CancellationToken cancellationToken) => attempts.ResetAsync(key, cancellationToken);
+
+    /// <summary>The counter of an address: sign-in, the second step and the password checks of the settings share it.</summary>
+    public static string KeyFor(string email)
+    {
+        var normalized = Core.Entities._Identity.NormalizeEmail(email);
+        return normalized.Length > Core.Entities.SignInAttempt.KeyMaxLength
+            ? normalized[..Core.Entities.SignInAttempt.KeyMaxLength]
+            : normalized;
+    }
 }

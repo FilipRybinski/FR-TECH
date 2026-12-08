@@ -82,6 +82,40 @@ describe('UploadQueue', () => {
     expect(await storage.all()).toEqual([]);
   });
 
+  it('shows the bytes of a running chunk live and drops unconfirmed bytes on an error', async () => {
+    const transport = fakeTransport();
+    const seen: number[] = [];
+    let fail = true;
+    transport.put = vi.fn(
+      async (
+        s: UploadSession,
+        chunk: Blob,
+        start: number,
+        _end: number,
+        _total: number,
+        onProgress?: (loaded: number) => void,
+      ) => {
+        onProgress?.(1);
+        seen.push(items()[0].sent);
+        onProgress?.(3);
+        seen.push(items()[0].sent);
+        if (fail) {
+          fail = false;
+          throw new UploadError({ kind: 'retry' });
+        }
+        transport.received.set(s.uploadId, start + chunk.size);
+        return start + chunk.size;
+      },
+    );
+    const { queue, items } = setup(transport);
+    transport.query = vi.fn(async () => 0);
+    await queue.add([file('a.jpg', 4)], null);
+    await settle();
+    // Live 1 and 3 of 4 bytes, back to 0 after the error, then again.
+    expect(seen).toEqual([1, 3, 1, 3]);
+    expect(items()[0]).toMatchObject({ status: 'done', sent: 4 });
+  });
+
   it('sends at most two files at once', async () => {
     const transport = fakeTransport();
     let running = 0;
@@ -185,6 +219,7 @@ describe('UploadQueue', () => {
       4,
       8,
       8,
+      expect.any(Function),
     );
     expect(items()[0].status).toBe('done');
   });

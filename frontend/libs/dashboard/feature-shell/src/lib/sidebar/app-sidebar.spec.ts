@@ -1,8 +1,9 @@
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthStore, type Identity } from '@myapp/auth/data-access';
+import { AuthStore } from '@myapp/auth/data-access';
 import { DashboardLayoutStore } from '@myapp/dashboard/data-access-layout';
 import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
@@ -10,11 +11,22 @@ import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import dashboardPl from '../../i18n/pl.json';
 import { AppSidebar } from './app-sidebar';
 
-const user: Identity = {
-  id: '1',
+const user: IdentityDto = {
+  id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
   name: 'Ala',
   surname: 'Kowalska',
+  preferences: {
+    theme: 'light',
+    language: 'pl',
+    emailNotifications: false,
+    textScale: 'md',
+  },
+  role: 'User',
+  deniedModules: [],
+  googleLinked: false,
+  hasPassword: true,
+  twoFactorEnabled: false,
 };
 
 /** The element of the routed component. */
@@ -28,7 +40,7 @@ function routeElement(harness: RouterTestingHarness): HTMLElement {
 
 describe('AppSidebar', () => {
   const store = {
-    user: signal<Identity | null>(user),
+    user: signal<IdentityDto | null>(user),
     isAdmin: signal<boolean>(false),
     deniedModules: signal<readonly string[]>([]),
     logout: vi.fn(async () => store.user.set(null)),

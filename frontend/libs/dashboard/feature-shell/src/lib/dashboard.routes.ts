@@ -46,6 +46,14 @@ export const dashboardRoutes: Route[] = [
         title: 'titles.preferences',
       },
       {
+        // Account settings under the gear (docs/USTAWIENIA-KONTA.md): every account has them.
+        path: 'settings',
+        loadChildren: () =>
+          import('@myapp/account/feature-settings').then(
+            (m) => m.settingsRoutes,
+          ),
+      },
+      {
         // "Zbiórka zdjęć": flag `photoDrop` and not in `deniedModules`.
         path: 'photo-drop',
         canMatch: [moduleGuard('photo-drop', 'photoDrop')],

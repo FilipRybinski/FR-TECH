@@ -41,7 +41,7 @@
       "p4": "Chronimy konto przed odgadywaniem hasła: po 5 nieudanych próbach w ciągu 15 minut logowanie zostaje wstrzymane na 5 minut.",
       "p5": "Hasło jest tylko Twoje: nie udostępniaj go innym. Jeśli je zapomnisz, ustawisz nowe przez link wysłany na e-mail.",
       "p6": "Usługodawca może zablokować konto, które narusza Regulamin; zablokowany Użytkownik nie może się zalogować. Od blokady możesz się odwołać przez reklamację (§ 12).",
-      "p7": "Możesz w każdej chwili poprosić o usunięcie konta, pisząc na {{ email }}. Usunięte konto można przywrócić przez 30 dni, potem jego dane są trwale usuwane."
+      "p7": "Możesz usunąć konto w Ustawieniach konta. Przez 30 dni możesz je przywrócić, logując się ponownie. Po tym czasie dane konta są trwale usuwane."
     },
     "rules": {
       "title": "Zasady korzystania",
@@ -146,7 +146,7 @@
         "lifetime": "12 miesięcy"
       },
       "themeLanguage": {
-        "purpose": "Wybrany motyw i język",
+        "purpose": "Wybrany motyw, język i rozmiar tekstu",
         "lifetime": "Do zmiany lub wyczyszczenia"
       },
       "loginEmail": {

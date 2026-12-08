@@ -4,7 +4,15 @@ namespace Identity.Application.Security;
 
 /// <summary>The session token of the request, as far as its signature and expiry go.</summary>
 /// <param name="AccessStamp">The stamp the token was issued with; null for tokens from before stamps existed.</param>
-public sealed record SessionToken(Guid UserId, string? AccessStamp);
+/// <param name="SessionId">The sign-in of the token (<c>session_id</c>); null for tokens from before sessions existed.</param>
+public sealed record SessionToken(Guid UserId, string? AccessStamp, Guid? SessionId = null);
+
+/// <summary>Claims of Identity's own (not shared with other services).</summary>
+public static class SessionClaims
+{
+    /// <summary>Id of the sign-in (<see cref="Core.Entities.UserSession"/>), so the settings know "this device".</summary>
+    public const string SessionId = "session_id";
+}
 
 /// <summary>The session cookies: <c>token</c> (short JWT) and the refresh token (docs/archiwum/PORZADKI-I-SESJA.md § 4).</summary>
 public interface IHttpContextTokenService

@@ -47,6 +47,7 @@
     "paused": "Wstrzymano: {{ done }} z {{ total }}",
     "finished": "Wysłano: {{ done }} z {{ total }}",
     "bytes": "{{ sent }} z {{ total }}",
+    "finishing": "Kończenie…",
     "progress": "Postęp wysyłania",
     "keepOpen": "Nie zamykaj strony do końca wysyłania. Przy słabym zasięgu wznowimy od miejsca przerwania.",
     "more": "Dodaj więcej zdjęć",

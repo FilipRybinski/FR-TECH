@@ -1,5 +1,8 @@
 using Identity.Contracts;
 using Identity.Core.Configuration;
+using Identity.Core.Entities;
+using Identity.Core.Preferences;
+using Mailer.Contracts;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Context;
 using MassTransit;
@@ -55,8 +58,20 @@ internal sealed class DeletedAccountsPurgeService(
 
             var dbContext = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
             var publisher = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
+            // Accounts the users deleted themselves get "Konto usunięte" (D-U10); read before the rows go.
+            var selfDeleted = await dbContext.Identities.IgnoreQueryFilters().AsNoTracking()
+                .Where(u => ids.Contains(u.Id) && u.DeletedById == u.Id)
+                .Select(u => new { u.Email, u.Name, Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language })
+                .ToListAsync(cancellationToken);
+
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
             var removed = await repository.PurgeAsync(ids, cancellationToken);
+            foreach (var user in selfDeleted)
+            {
+                await publisher.Publish(new AccountNoticeEmail(Guid.CreateVersion7(), user.Email, user.Name,
+                    AccountNoticeKind.AccountDeleted,
+                    Language: PreferenceValues.ToValue(user.Language ?? UserPreferences.DefaultLanguage)), cancellationToken);
+            }
             foreach (var id in ids)
             {
                 await publisher.Publish(new UserDeleted(id), cancellationToken);

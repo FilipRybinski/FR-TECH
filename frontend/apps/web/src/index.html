@@ -24,13 +24,17 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
     />
     <!--
-      Sets the theme class before the first paint (no light-theme flash).
+      Sets the theme class and the text size (data-text-scale, D-U9) before the
+      first paint (no light-theme flash, no reflow).
       Same localStorage key as PreferencesStore. FR-TECH defaults to dark.
       theme-color values are the --background tokens (light / dark).
     -->
     <script>
       (function () {
         try {
+          var s = localStorage.getItem('textScale');
+          document.documentElement.dataset.textScale =
+            s === 'sm' || s === 'lg' || s === 'xl' ? s : 'md';
           var t = localStorage.getItem('theme') || 'dark';
           var dark =
             t === 'dark' ||

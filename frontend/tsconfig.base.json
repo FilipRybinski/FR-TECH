@@ -74,7 +74,14 @@
       "@myapp/photo-drop/feature-guest": [
         "./libs/photo-drop/feature-guest/src/index.ts"
       ],
-      "@myapp/dashboard/util-grid": ["./libs/dashboard/util-grid/src/index.ts"]
+      "@myapp/dashboard/util-grid": ["./libs/dashboard/util-grid/src/index.ts"],
+      "@myapp/account/data-access": ["./libs/account/data-access/src/index.ts"],
+      "@myapp/account/feature-settings": [
+        "./libs/account/feature-settings/src/index.ts"
+      ],
+      "@myapp/shared/util-api-contracts/*": [
+        "./libs/shared/util-api-contracts/src/generated/*.gen.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]

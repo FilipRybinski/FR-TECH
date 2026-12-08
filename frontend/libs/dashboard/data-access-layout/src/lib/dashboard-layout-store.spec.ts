@@ -12,7 +12,7 @@ import {
   DashboardLayoutStore,
   SAVE_DEBOUNCE_MS,
 } from './dashboard-layout-store';
-import type { DashboardLayout } from './schemas';
+import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
 
 const USER = '11111111-1111-1111-1111-111111111111';
 
@@ -20,7 +20,7 @@ const layout = (
   desktop: GridTile[],
   version = 1,
   mobile: GridTile[] | null = null,
-): DashboardLayout => ({ version, desktop, mobile, updatedAt: null });
+): DashboardLayoutDto => ({ version, desktop, mobile, updatedAt: null });
 
 const tile = (
   module: string,
@@ -37,7 +37,7 @@ const tile = (
 });
 
 function setup(
-  server: DashboardLayout,
+  server: DashboardLayoutDto,
   options: { admin?: boolean; denied?: string[] } = {},
 ) {
   const api = {

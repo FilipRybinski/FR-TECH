@@ -2,7 +2,7 @@ using Identity.Application;
 using Identity.Infrastructure;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
-using Microsoft.AspNetCore.DataProtection;
+using Identity.Infrastructure.Security;
 using Shared.Infrastructure;
 using Shared.Infrastructure.Configuration;
 
@@ -25,11 +25,7 @@ builder.Services.AddOptions<GoogleLoginConfiguration>()
         "Google login requires OAuth credentials and a valid public origin.")
     .ValidateOnStart();
 
-var dataProtection = builder.Services.AddDataProtection().SetApplicationName("FrTech.Identity");
-if (builder.Configuration["GoogleLoginConfiguration:KeyDirectory"] is { Length: > 0 } keyDirectory)
-{
-    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
-}
+builder.Services.AddIdentityDataProtection(builder.Configuration);
 
 builder.Services.AddHttpClient("GoogleSignIn", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<GoogleAccountSignIn>();

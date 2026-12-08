@@ -1,4 +1,22 @@
 import type { Page, Route } from '@playwright/test';
+import type {
+  DeviceStatusDto,
+  EventFullStatsDto,
+  GuestEventDto,
+  PendingConnectionDto,
+  PhotoDropSummaryDto,
+  PhotoEventDto,
+  PhotoEventListItemDto,
+  PhotoEventPageDto,
+  ProviderDto,
+  QuotaDto,
+  TestResultDto,
+  TestStartDto,
+  TestStepDto,
+  UploadCompletedDto,
+  UploadPageDto,
+  UploadStartDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
 /*
  * Fake PhotoDrop for e2e (HANDOFF "Zmiany kontraktu" 2026-12-06): the owner
@@ -15,7 +33,11 @@ const json = (route: Route, status: number, body: unknown) =>
   });
 
 const NOW = '2026-12-07T10:00:00Z';
-const PENDING_ID = 'pc-1';
+const PENDING_ID = '5e1d0c1e-0000-4000-8000-0000000000c1';
+const TEST_ID = '5e1d0c1e-0000-4000-8000-0000000000e1';
+const UPLOAD_ID = '5e1d0c1e-0000-4000-8000-0000000000a1';
+/** The one event of the fake owner (its pages: `/app/photo-drop/${EVENT_ID}`). */
+export const EVENT_ID = '5e1d0c1e-0000-4000-8000-000000000e01';
 const FAKE_SESSION = '/PhotoDrop/dev/fake-storage/session-1';
 const FAKE_TEST = '/PhotoDrop/dev/fake-storage/test-1';
 
@@ -35,7 +57,7 @@ const okSteps = [
   'browserUpload',
   'readBack',
   'cleanup',
-].map((key) => ({
+].map<TestStepDto>((key) => ({
   key,
   status: 'ok',
   code: null,
@@ -45,11 +67,11 @@ const okSteps = [
 
 function newEvent(
   name: string,
-  status = 'active',
+  status: PhotoEventDto['status'] = 'active',
   closedAt: string | null = null,
-) {
+): PhotoEventDto {
   return {
-    id: 'ev-1',
+    id: EVENT_ID,
     name,
     eventDate: null,
     organizerLabel: 'Ania i Tomek',
@@ -85,9 +107,7 @@ function newEvent(
   };
 }
 
-type PhotoEventDto = ReturnType<typeof newEvent>;
-
-function listItem(e: PhotoEventDto) {
+function listItem(e: PhotoEventDto): PhotoEventListItemDto {
   return {
     id: e.id,
     name: e.name,
@@ -121,7 +141,7 @@ export async function mockPhotoDrop(
   let pendingFolder: typeof folder | null = null;
   let received = 0;
 
-  const pending = () => ({
+  const pending = (): PendingConnectionDto => ({
     id: PENDING_ID,
     provider: 'google',
     accountEmail: 'ala@gmail.com',
@@ -139,7 +159,7 @@ export async function mockPhotoDrop(
         enabled: true,
         freeQuotaHint: '15 GB',
       },
-    ]),
+    ] satisfies ProviderDto[]),
   );
   await page.route('**/PhotoDrop/connections/*/start', (route) => {
     const body: unknown = route.request().postDataJSON();
@@ -177,13 +197,13 @@ export async function mockPhotoDrop(
       json(route, 200, {
         usedBytes: 2_000_000_000,
         limitBytes: 15_000_000_000,
-      }),
+      } satisfies QuotaDto),
   );
   await page.route(
     /\/PhotoDrop\/(pending-connections\/[^/]+|events\/[^/]+\/storage)\/test$/,
     (route) =>
       json(route, 200, {
-        testId: 't-1',
+        testId: TEST_ID,
         steps: okSteps.map((s) =>
           s.key === 'browserUpload' ||
           s.key === 'readBack' ||
@@ -201,10 +221,16 @@ export async function mockPhotoDrop(
           proxyPath: null,
         },
         result: null,
-      }),
+      } satisfies TestStartDto),
   );
-  await page.route(/\/PhotoDrop\/.*\/test\/t-1\/complete$/, (route) =>
-    json(route, 200, { ok: true, testedAt: NOW, steps: okSteps }),
+  await page.route(
+    new RegExp(`/PhotoDrop/.*/test/${TEST_ID}/complete$`),
+    (route) =>
+      json(route, 200, {
+        ok: true,
+        testedAt: NOW,
+        steps: okSteps,
+      } satisfies TestResultDto),
   );
   await page.route(`**${FAKE_TEST}`, (route) => json(route, 200, {}));
 
@@ -232,35 +258,42 @@ export async function mockPhotoDrop(
         closed: event?.status === 'closed' ? 1 : 0,
         archived: event?.status === 'archived' ? 1 : 0,
       },
-    });
+    } satisfies PhotoEventPageDto);
   });
-  await page.route(/\/PhotoDrop\/events\/ev-1$/, (route) =>
+  await page.route(new RegExp(`/PhotoDrop/events/${EVENT_ID}$`), (route) =>
     event
       ? json(route, 200, event)
       : json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' }),
   );
-  await page.route(/\/PhotoDrop\/events\/ev-1\/close$/, (route) => {
-    if (event)
-      event = {
-        ...event,
-        status: 'closed',
-        closedAt: NOW,
-        storage: { ...event.storage, status: 'ended' },
-      };
-    return json(route, 200, event);
-  });
-  await page.route(/\/PhotoDrop\/events\/ev-1\/uploads(\?.*)?$/, (route) =>
-    json(route, 200, { items: [], nextCursor: null }),
+  await page.route(
+    new RegExp(`/PhotoDrop/events/${EVENT_ID}/close$`),
+    (route) => {
+      if (event)
+        event = {
+          ...event,
+          status: 'closed',
+          closedAt: NOW,
+          storage: event.storage && { ...event.storage, status: 'ended' },
+        };
+      return json(route, 200, event);
+    },
   );
-  await page.route(/\/PhotoDrop\/events\/ev-1\/stats$/, (route) =>
-    json(route, 200, {
-      photos: 0,
-      videos: 0,
-      guests: 0,
-      bytes: 0,
-      lastUploadAt: null,
-      topGuests: [],
-    }),
+  await page.route(
+    new RegExp(`/PhotoDrop/events/${EVENT_ID}/uploads([?].*)?$`),
+    (route) =>
+      json(route, 200, { items: [], nextCursor: null } satisfies UploadPageDto),
+  );
+  await page.route(
+    new RegExp(`/PhotoDrop/events/${EVENT_ID}/stats$`),
+    (route) =>
+      json(route, 200, {
+        photos: 0,
+        videos: 0,
+        guests: 0,
+        bytes: 0,
+        lastUploadAt: null,
+        topGuests: [],
+      } satisfies EventFullStatsDto),
   );
   await page.route('**/PhotoDrop/summary', (route) =>
     json(route, 200, {
@@ -278,7 +311,7 @@ export async function mockPhotoDrop(
             },
           ]
         : [],
-    }),
+    } satisfies PhotoDropSummaryDto),
   );
 
   // ---- guest
@@ -305,29 +338,36 @@ export async function mockPhotoDrop(
         accept: ['image/jpeg', 'image/png', 'image/heic', 'image/webp'],
       },
       closesAt: null,
-    });
+    } satisfies GuestEventDto);
   });
   await page.route(`**/PhotoDrop/e/${GUEST_CODE}/devices/*`, (route) =>
-    json(route, 200, { uploadedCount: 0, remaining: 50 }),
+    json(route, 200, {
+      uploadedCount: 0,
+      remaining: 50,
+    } satisfies DeviceStatusDto),
   );
   await page.route(`**/PhotoDrop/e/${GUEST_CODE}/uploads`, (route) =>
     json(route, 201, {
-      uploadId: 'up-1',
+      uploadId: UPLOAD_ID,
       mode: 'direct',
       uploadUrl: FAKE_SESSION,
       method: 'PUT',
       headers: null,
       chunkSize: 8 * 1024 * 1024,
-    }),
+    } satisfies UploadStartDto),
   );
   await page.route(`**${FAKE_SESSION}`, async (route) => {
     received += route.request().postDataBuffer()?.length ?? 0;
     return json(route, 200, {});
   });
   await page.route(
-    `**/PhotoDrop/e/${GUEST_CODE}/uploads/up-1/complete`,
+    `**/PhotoDrop/e/${GUEST_CODE}/uploads/${UPLOAD_ID}/complete`,
     (route) =>
-      json(route, 200, { status: 'done', uploadedCount: 1, remaining: 49 }),
+      json(route, 200, {
+        status: 'done',
+        uploadedCount: 1,
+        remaining: 49,
+      } satisfies UploadCompletedDto),
   );
 
   return { received: () => received };

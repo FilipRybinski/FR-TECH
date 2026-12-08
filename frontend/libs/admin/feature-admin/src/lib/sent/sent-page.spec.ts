@@ -45,4 +45,23 @@ describe('SentPage', () => {
     await settle(fixture);
     expect(api.withdraw).toHaveBeenCalledWith('n1');
   });
+
+  it('shows a table skeleton until the list arrives', async () => {
+    const api = fakeApi();
+    let resolve: (page: { items: never[]; nextCursor: null }) => void = () =>
+      undefined;
+    api.sent.mockReturnValue(new Promise((r) => (resolve = r)));
+    TestBed.configureTestingModule({ providers: adminProviders(api) });
+    const fixture = TestBed.createComponent(SentPage);
+    // whenStable() would wait for the pending request itself.
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('app-skeleton-table')).not.toBeNull();
+    expect(el.querySelector('table')).toBeNull();
+
+    resolve({ items: [], nextCursor: null });
+    await settle(fixture);
+    expect(el.querySelector('app-skeleton-table')).toBeNull();
+    expect(el.querySelector('table')).not.toBeNull();
+  });
 });

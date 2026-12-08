@@ -108,7 +108,8 @@ export class AppUpdates {
  */
 export function provideAppPwa(): EnvironmentProviders {
   return makeEnvironmentProviders([
-    provideServiceWorker('ngsw-worker.js', {
+    // sw.js (public/) = ngsw-worker.js + uploads straight to the network.
+    provideServiceWorker('sw.js', {
       enabled: !isDevMode() && !isNativeApp(),
       // Register after the app is stable (or after 30 s at the latest).
       registrationStrategy: 'registerWhenStable:30000',

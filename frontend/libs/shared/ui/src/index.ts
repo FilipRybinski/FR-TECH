@@ -16,3 +16,10 @@ export * from './lib/snackbar';
 export { provideGsap } from './lib/motion/gsap-config';
 export * from './lib/module-art/module-art';
 export { CheckBox } from './lib/check-box/check-box';
+export {
+  SkeletonCards,
+  SkeletonList,
+  SkeletonPage,
+  SkeletonTable,
+} from './lib/loading/skeletons';
+export { RouteProgress } from './lib/loading/route-progress';

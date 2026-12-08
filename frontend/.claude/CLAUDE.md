@@ -20,11 +20,17 @@ npm start                      # dev server: http://localhost:4200
 npm run check                  # format + lint + test + build + typecheck + deps + knip, all projects
 npm run deps                   # Dependency Cruiser: cycles, orphans, imports across libs (.dependency-cruiser.cjs)
 npm run knip                   # Knip: unused files, exports, dependencies (knip.config.ts)
+npm run api:spec               # backend → openapi/*.json (dotnet build, no database)
+npm run api:generate           # openapi/*.json → types + Zod Mini in libs/shared/util-api-contracts
 npm run format                 # Prettier on the whole workspace
 npx nx affected -t lint test build typecheck
 npm run e2e                    # Playwright, starts the dev server itself
 npx zard-cli add <component>   # add a zard/ui component
 ```
+
+For fast-check, Compodoc, date-fns, bundle analysis and Web Vitals, use the commands and verification criteria in [docs/FRONTEND-NARZEDZIA.md](../../docs/FRONTEND-NARZEDZIA.md). The testing and performance skills explain when to run the tools.
+
+For a full frontend audit, use the [frontend-audit skill](../.claude/skills/frontend-audit/SKILL.md).
 
 ## Structure
 
@@ -38,6 +44,7 @@ libs/marketing      public pages: landing /, /cv, /terms (feature-legal: terms, 
 libs/admin          admin panel /app/admin (data-access + feature-admin, lazy; needs role Administrator + flag management)
 libs/notifications  notification bell (data-access + feature-bell), plugged into top bars via HEADER_ACTIONS
 libs/shared/data-access-feature-flags  backend feature flags, loaded at start (FeatureFlags; featureGuard in auth/data-access)
+libs/shared/util-api-contracts  generated from the backend OpenAPI: types + Zod Mini schemas (do not edit src/generated)
 libs/dashboard      /app shell (sidebar, module registry APP_MODULES, mega menu), tile dashboard (util-grid, ui-tile-grid, data-access-layout, feature-home)
 libs/photo-drop     "Zbiórka zdjęć": organizer pages /app/photo-drop (feature-owner), guest page /e/:code (feature-guest), upload queue (util-upload), API (data-access), QR (ui)
 ```
@@ -66,6 +73,8 @@ MCP servers (`.mcp.json`): `angular-cli` (Angular docs and best practices), `nx-
 
 ## Rules
 
+- Replies to the user follow the root skill `caveman` (`../.claude/skills/caveman/SKILL.md`, always on): few words, no filler, every technical fact kept. Code, commits and docs stay in normal style.
+
 - Commit messages: Conventional Commits, `type(scope): opis` (scope = Nx project or frontend/backend/ci/deps/docs/design/release/repo), checked by Commitlint.
 - No unused exports or files (Knip): do not export what no other file imports.
 
@@ -76,11 +85,12 @@ MCP servers (`.mcp.json`): `angular-cli` (Angular docs and best practices), `nx-
 - Every new feature comes with tests; `npm run check` must pass before work is reported as done.
 - After a finished change, rebuild the local Docker stack the user checks on (http://localhost:8080): root skill `local-stack`, `bash ../.claude/skills/local-stack/rebuild.sh`.
 - UI texts are Polish unless stated otherwise.
+- Loading states (user requirement, 2026-12-08): every view that shows server data shows a skeleton shaped like that content while it loads, never a bare "Ładowanie…" text or an empty area; the content then fades in (`motion-safe:animate-in motion-safe:fade-in`). Rules and building blocks: skill `angular-component`, "Loading states".
 - Backend errors go to the snackbar through `apiErrorInterceptor`; a request whose 4xx the UI shows itself passes `errorToast('unexpected')`, a background request `errorToast('none')` (`@myapp/shared/util-config`).
 
 ## Working with the backend agent
 
-`../.claude/handoff/HANDOFF.md` (`Y:\MyApp\.claude\handoff\HANDOFF.md`) is the shared board of the backend and frontend sessions: function status per side, **API contract changes**, shared decisions, notes for the designer. The backend implements first and writes the contract there; Zod schemas follow that entry and the C# records it names, not SPEC tables. Read it before work driven by a mockup or the API, update the F column after.
+`../.claude/handoff/HANDOFF.md` (`Y:\MyApp\.claude\handoff\HANDOFF.md`) is the shared board of the backend and frontend sessions: function status per side, **API contract changes**, shared decisions, notes for the designer. The backend implements first and writes the contract there. Response types and Zod schemas are generated from the backend's OpenAPI (`@myapp/shared/util-api-contracts`, `npm run api:spec && npm run api:generate`, [docs/KONTRAKTY-API.md](../../docs/KONTRAKTY-API.md)), never written from SPEC tables. Read it before work driven by a mockup or the API, update the F column after.
 
 ## Design
 

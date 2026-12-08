@@ -40,6 +40,10 @@ Ruch z przeglądarki: `web` (nginx, ten sam origin) → Gateway → serwis. Wywo
 - **Token wewnętrzny**: osobny klucz (`InternalAuthorizationConfiguration`), krótki, z claimem `token_use=internal`, który wymusza polityka `Internal`. Endpointy `internal/` nie są osiągalne przez Gateway.
 - **Logowanie Google**: stan + PKCE w chronionym ciasteczku `__Host-frtech-google` (Data Protection, 10 min). Konto Google przypisane do jednego konta FR-TECH (`GoogleSubject`); adresy spoza Gmaila/Workspace nie tworzą ani nie łączą konta automatycznie.
 
+Ustawienia konta są dostępne pod `/app/settings` w zakładkach Profil, Bezpieczeństwo i Konto. Identity obsługuje zmianę adresu z potwierdzeniem mailowym, hasło, TOTP, jednorazowe kody zapasowe, odłączenie Google i aktywne sesje. Sekret TOTP jest szyfrowany przez Data Protection z kluczami w bazie Identity. Odwołanie sesji usuwa możliwość odnowienia rodziny tokenów i publikuje `UserAccessChanged` po zmianie `AccessStamp`.
+
+Dezaktywacja oraz oczekiwanie na usunięcie blokują bieżące sesje. Identity publikuje `UserAccountSuspended`, a PhotoDrop ukrywa strony gości zawieszonego organizatora do czasu reaktywacji. Usunięcie własnego konta ma 30-dniowy okres przywracania.
+
 ## 4. Pulpit
 
 - Układ kafelków na koncie: `GET/PUT /Identity/Dashboard`, siatka desktop 4 kolumny / mobile 2, `h` 1–3, max 12 kafelków, wersjonowanie optymistyczne (409 `DASHBOARD_CONFLICT`). Kafelki modułów: `photo-drop`, `admin`.

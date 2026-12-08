@@ -9,5 +9,10 @@ namespace Identity.Application.Commands.UpdatePreferences;
 /// </summary>
 /// <param name="Theme"><c>light</c>, <c>dark</c> or <c>system</c>.</param>
 /// <param name="Language"><c>pl</c> or <c>en</c>.</param>
-public sealed record UpdatePreferences(string? Theme = null, string? Language = null, bool? EmailNotifications = null)
+/// <param name="TextScale"><c>sm</c>, <c>md</c>, <c>lg</c> or <c>xl</c>.</param>
+public sealed record UpdatePreferences(
+    string? Theme = null,
+    string? Language = null,
+    bool? EmailNotifications = null,
+    string? TextScale = null)
     : IQuery<PreferencesDto>;

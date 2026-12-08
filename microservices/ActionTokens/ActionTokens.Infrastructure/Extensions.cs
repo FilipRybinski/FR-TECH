@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using ActionTokens.Core.Configuration;
 using ActionTokens.Core.Repositories;
 using ActionTokens.Infrastructure.Cleanup;
@@ -18,8 +19,8 @@ public static class Extensions
         services.Configure<ActionTokensConfiguration>(configuration.GetSection(nameof(ActionTokensConfiguration)));
         services.RegisterPostgres<ActionTokensDbContext>(configuration);
         services.AddScoped<IActionTokenRepository, PostgresActionTokenRepository>();
-        services.AddHostedService<DatabaseInitializer>();
-        services.AddHostedService<ExpiredTokensCleanup>();
+        services.AddRuntimeHostedService<DatabaseInitializer>();
+        services.AddRuntimeHostedService<ExpiredTokensCleanup>();
         services.AddSharedInfrastructure(configuration);
         return services;
     }

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Identity.Application.Account;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
@@ -100,10 +101,38 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
     public RefreshTokenConfiguration RefreshConfiguration { get; } = new();
     public SignInThrottlingConfiguration ThrottlingConfiguration { get; } = new();
 
-    public SessionService Sessions => new(RefreshTokens, users, Authenticator, Cookies, time,
+    public FakeRequestClient Client { get; } = new();
+    public FakeSignInTickets Tickets { get; } = new(time);
+    public FakeAccountRepository Accounts { get; } = new(users.Users);
+    public TwoFactorConfiguration TwoFactorConfiguration { get; } = new();
+    public AdministrationConfiguration AdministrationConfiguration { get; } = new();
+
+    public SessionService Sessions => new(RefreshTokens, SessionsRepository, Client, users, Authenticator, Cookies, time,
         Options.Create(RefreshConfiguration), NullLogger<SessionService>.Instance);
+
+    public FakeUserSessionRepository SessionsRepository => _sessions ??= new FakeUserSessionRepository(RefreshTokens);
+    private FakeUserSessionRepository? _sessions;
+
+    public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),
+        Options.Create(AdministrationConfiguration));
 
     public SignInThrottle Throttle => new(Attempts, time, Options.Create(ThrottlingConfiguration));
 
-    public SignInHandler SignIn => new(Sessions, Throttle, new FakePasswordManager(), users, time);
+    public FakeMessagePublisher Publisher { get; set; } = new();
+    public FakeUnitOfWork UnitOfWork { get; set; } = new();
+    public FakePasswordManager Passwords { get; } = new();
+
+    public AccountLinksConfiguration Links { get; } = new()
+    {
+        ConfirmEmailUrl = "https://fr-tech.pl/confirm-email",
+        ResetPasswordUrl = "https://fr-tech.pl/reset-password",
+        ConfirmEmailChangeUrl = "https://fr-tech.pl/confirm-email-change",
+        ConfirmAccountActionUrl = "https://fr-tech.pl/confirm-account-action",
+        ForgotPasswordUrl = "https://fr-tech.pl/forgot-password",
+    };
+
+    public AccountActions Actions => new(Accounts, SessionsRepository, Sessions, Throttle, Passwords, Publisher, UnitOfWork, time,
+        Options.Create(Links));
+
+    public SignInHandler SignIn => new(Flow, Throttle, new FakePasswordManager(), Accounts, users, time);
 }

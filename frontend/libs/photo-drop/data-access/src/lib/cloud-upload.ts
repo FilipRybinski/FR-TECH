@@ -1,5 +1,8 @@
 import { inject, Service } from '@angular/core';
+import { contentRange, offsetFromRange } from '@myapp/photo-drop/util-upload';
 import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
+
+import { xhrPut } from './xhr-put';
 
 /** Answer of the cloud to one chunk (Google resumable protocol, also the dev fake). */
 export interface CloudChunkResult {
@@ -9,12 +12,14 @@ export interface CloudChunkResult {
   received: number;
 }
 
-function receivedFrom(response: Response, end: number): number {
-  if (response.status === 308) {
-    const match = /bytes=0-(\d+)/.exec(response.headers.get('Range') ?? '');
-    return match ? Number(match[1]) + 1 : 0;
-  }
-  return response.ok ? end : 0;
+/** Bytes the cloud has after an answer: 308 + `Range`, 2xx = all up to `end`. */
+function receivedFrom(
+  status: number,
+  range: string | null,
+  end: number,
+): number {
+  if (status === 308) return offsetFromRange(range);
+  return status >= 200 && status < 300 ? end : 0;
 }
 
 /**
@@ -31,29 +36,29 @@ export class CloudUpload {
     return /^https?:\/\//.test(url) ? url : apiUrl(this.baseUrl, url);
   }
 
+  /**
+   * One chunk. `onProgress` gets the bytes of this chunk that left the device
+   * (XMLHttpRequest upload events), so the list shows real progress.
+   */
   async put(
     url: string,
     headers: Record<string, string>,
     chunk: Blob,
     start: number,
     total: number,
+    onProgress?: (loaded: number) => void,
   ): Promise<CloudChunkResult> {
     const end = start + chunk.size;
-    try {
-      const response = await fetch(this.resolve(url), {
-        method: 'PUT',
-        credentials: 'omit',
-        headers: {
-          ...headers,
-          'Content-Range':
-            total === 0 ? 'bytes */0' : `bytes ${start}-${end - 1}/${total}`,
-        },
-        body: chunk,
-      });
-      return { status: response.status, received: receivedFrom(response, end) };
-    } catch {
-      return { status: 0, received: start };
-    }
+    const answer = await xhrPut(this.resolve(url), chunk, {
+      withCredentials: false,
+      headers: { ...headers, 'Content-Range': contentRange(start, end, total) },
+      onProgress,
+    });
+    if (answer.status === 0) return { status: 0, received: start };
+    return {
+      status: answer.status,
+      received: receivedFrom(answer.status, answer.header('Range'), end),
+    };
   }
 
   /** How many bytes the cloud already has (`Content-Range: bytes *\/total`). */
@@ -66,7 +71,11 @@ export class CloudUpload {
       });
       return {
         status: response.status,
-        received: receivedFrom(response, total),
+        received: receivedFrom(
+          response.status,
+          response.headers.get('Range'),
+          total,
+        ),
       };
     } catch {
       return { status: 0, received: 0 };

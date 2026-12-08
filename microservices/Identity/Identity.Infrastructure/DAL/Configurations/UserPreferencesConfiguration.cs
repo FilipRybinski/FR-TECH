@@ -16,6 +16,7 @@ internal sealed class UserPreferencesConfiguration : IEntityTypeConfiguration<Us
             // The database rejects values the application does not know, whoever writes them.
             table.HasCheckConstraint("CK_UserPreferences_Theme", """ "Theme" IN ('light', 'dark', 'system') """);
             table.HasCheckConstraint("CK_UserPreferences_Language", """ "Language" IN ('pl', 'en') """);
+            table.HasCheckConstraint("CK_UserPreferences_TextScale", """ "TextScale" IN ('sm', 'md', 'lg', 'xl') """);
         });
 
         // 1–1: the user's id is both the primary key and the foreign key, so a user has at most one row.
@@ -37,6 +38,12 @@ internal sealed class UserPreferencesConfiguration : IEntityTypeConfiguration<Us
 
         builder.Property(p => p.Language)
             .HasConversion(language => PreferenceValues.ToValue(language), value => PreferenceValues.ParseLanguage(value))
+            .HasMaxLength(ValueMaxLength);
+
+        // No model default: with one, EF would skip the column for UserTextScale.Sm (the CLR default) and the database
+        // would store "md". The migration AddTextScale backfills existing rows with "md".
+        builder.Property(p => p.TextScale)
+            .HasConversion(textScale => PreferenceValues.ToValue(textScale), value => PreferenceValues.ParseTextScale(value))
             .HasMaxLength(ValueMaxLength);
     }
 }

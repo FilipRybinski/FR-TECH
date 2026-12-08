@@ -1,3 +1,4 @@
+import { SkeletonCards } from '@myapp/shared/ui';
 import {
   Component,
   computed,
@@ -9,8 +10,6 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
-  type EventListItem,
-  type EventStatus,
   eventsQueryOptions,
   PhotoDropApi,
   photoDropKeys,
@@ -27,11 +26,19 @@ import { errorKey } from '../shared/errors';
 import { eventValue, formatEventDate, formatShort } from '../shared/format';
 import { ShareActions } from '../shared/share-actions';
 import { TAB, TAB_OFF, TAB_ON } from '../shared/styles';
+import type {
+  PhotoEventDto,
+  PhotoEventListItemDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
-const STATUSES: readonly EventStatus[] = ['active', 'closed', 'archived'];
+const STATUSES: readonly PhotoEventDto['status'][] = [
+  'active',
+  'closed',
+  'archived',
+];
 const SEARCH_DELAY_MS = 250;
 
-function toStatus(value: string | undefined): EventStatus {
+function toStatus(value: string | undefined): PhotoEventDto['status'] {
   return STATUSES.find((s) => s === value) ?? 'active';
 }
 
@@ -39,6 +46,7 @@ function toStatus(value: string | undefined): EventStatus {
 @Component({
   selector: 'app-photo-drop-events',
   imports: [
+    SkeletonCards,
     RouterLink,
     TranslocoDirective,
     ZardButtonComponent,
@@ -59,7 +67,7 @@ export class EventsPage {
   /** `?status=` keeps the tab after "Wstecz". */
   readonly status = input<string | undefined>(undefined);
 
-  protected readonly tab = linkedSignal<EventStatus>(() =>
+  protected readonly tab = linkedSignal<PhotoEventDto['status']>(() =>
     toStatus(this.status()),
   );
   protected readonly searchText = signal('');
@@ -69,7 +77,7 @@ export class EventsPage {
   protected readonly events = injectInfiniteQuery(() =>
     eventsQueryOptions(this.api, this.tab(), this.query()),
   );
-  protected readonly items = computed<EventListItem[]>(
+  protected readonly items = computed<PhotoEventListItemDto[]>(
     () => this.events.data()?.pages.flatMap((p) => p.items) ?? [],
   );
   protected readonly counts = computed(
@@ -94,7 +102,7 @@ export class EventsPage {
     return `${TAB} ${on ? TAB_ON : TAB_OFF}`;
   }
 
-  protected pick(status: EventStatus): void {
+  protected pick(status: PhotoEventDto['status']): void {
     this.tab.set(status);
     void this.router.navigate([], {
       queryParams: { status: status === 'active' ? null : status },
@@ -112,26 +120,26 @@ export class EventsPage {
     );
   }
 
-  protected date(item: EventListItem): string {
+  protected date(item: PhotoEventListItemDto): string {
     return (
       formatEventDate(item.eventDate, this.transloco.getActiveLang()) ??
       this.transloco.translate('photoDrop.list.noDate')
     );
   }
 
-  protected tone(item: EventListItem): PillTone {
+  protected tone(item: PhotoEventListItemDto): PillTone {
     if (item.status === 'active')
       return item.storageStatus === 'error' ? 'destructive' : 'success';
     return item.status === 'closed' ? 'warning' : 'muted';
   }
 
-  protected statusKey(item: EventListItem): PhotoDropKey {
+  protected statusKey(item: PhotoEventListItemDto): PhotoDropKey {
     if (item.status === 'active' && item.storageStatus === 'error')
       return 'photoDrop.status.error';
     return `photoDrop.status.${item.status}`;
   }
 
-  protected note(item: EventListItem): { text: string; warn: boolean } {
+  protected note(item: PhotoEventListItemDto): { text: string; warn: boolean } {
     const lang = this.transloco.getActiveLang();
     const t = (key: string, params?: Record<string, string>) =>
       this.transloco.translate(key, params);
@@ -159,17 +167,17 @@ export class EventsPage {
   }
 
   /** Cover through the guest endpoint: only while the event is active. */
-  protected cover(item: EventListItem): string | null {
+  protected cover(item: PhotoEventListItemDto): string | null {
     return item.hasCover && item.status === 'active'
       ? this.api.coverUrl(item.code)
       : null;
   }
 
-  protected copy(item: EventListItem): void {
+  protected copy(item: PhotoEventListItemDto): void {
     void this.share.copy(item.guestUrl);
   }
 
-  protected async restore(item: EventListItem): Promise<void> {
+  protected async restore(item: PhotoEventListItemDto): Promise<void> {
     try {
       await this.api.restore(item.id);
       this.snackbar.success(

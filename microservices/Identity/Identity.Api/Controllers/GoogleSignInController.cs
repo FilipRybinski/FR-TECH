@@ -86,9 +86,18 @@ public sealed class GoogleSignInController(
         try
         {
             var profile = await GetProfileAsync(code, flow.Verifier, cancellationToken);
-            if (profile is not null && await accounts.CompleteAsync(profile, flow.LinkUser, flow.AcceptTerms, cancellationToken))
+            var result = profile is null
+                ? GoogleSignInResult.Failed
+                : await accounts.CompleteAsync(profile, flow.LinkUser, flow.AcceptTerms, cancellationToken);
+            if (result.Success)
             {
-                return LocalRedirect(linking ? "/app/preferences?google=linked" : "/app");
+                return LocalRedirect(linking ? "/app/settings/security?google=linked" : "/app");
+            }
+
+            if (result.Reactivation is { } reactivation)
+            {
+                // Deactivated or being deleted (D-U8): the login page asks "Aktywuj konto?".
+                return LocalRedirect("/login?reactivate=" + Uri.EscapeDataString(reactivation));
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException
@@ -166,7 +175,7 @@ public sealed class GoogleSignInController(
 
     private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
-    private static string LocalResult(bool linking) => linking ? "/app/preferences?google=failed" : "/login?google=failed";
+    private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/login?google=failed";
 
     private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms);
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);

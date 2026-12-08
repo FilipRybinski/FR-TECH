@@ -7,6 +7,7 @@ import type { KnipConfig } from 'knip';
  */
 const config: KnipConfig = {
   entry: [
+    '.storybook/{main,preview,*.stories}.ts',
     'apps/web/src/**/*.spec.ts',
     'apps/web-e2e/playwright.config.mts',
     'apps/web/capacitor.config.ts',
@@ -17,6 +18,9 @@ const config: KnipConfig = {
     'libs/shared/ui/src/lib/{components,core,services,utils,blocks}/**/*.ts!',
     // Global CSS: its @import / @plugin lines use npm packages.
     'libs/shared/theme/src/index.css',
+    // Generated API contracts (npm run api:generate): the whole backend
+    // contract on purpose, not only what the app imports today.
+    'libs/shared/util-api-contracts/src/generated/**/*.gen.ts',
   ],
   project: ['apps/**/*.{ts,mts}', 'libs/**/*.{ts,mts,css}'],
   compilers: {
@@ -25,6 +29,14 @@ const config: KnipConfig = {
       [...text.matchAll(/@(?:import|plugin)\s+['"]([^'"]+)['"]/g)]
         .map(([, source]) => `import '${source}';`)
         .join('\n'),
+  },
+  ignoreIssues: {
+    // Hey API names each response schema twice (`zGetXResponse = zXDto`).
+    'libs/shared/util-api-contracts/src/generated/**': [
+      'duplicates',
+      'exports',
+      'types',
+    ],
   },
   ignoreDependencies: [
     // IDE plugin (Angular Language Service), not imported.

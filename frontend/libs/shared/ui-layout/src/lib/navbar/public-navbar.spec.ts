@@ -58,7 +58,7 @@ describe('PublicNavbar', () => {
       el.querySelector('[aria-label="Przełącz tryb jasny / ciemny"]'),
     ).not.toBeNull();
     expect(
-      el.querySelector('[aria-label="Język: polski. Zmień na angielski"]'),
+      el.querySelector('[aria-label="PL. Język: polski. Zmień na angielski"]'),
     ).not.toBeNull();
   });
 

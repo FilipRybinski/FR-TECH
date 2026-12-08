@@ -216,7 +216,7 @@ public class SessionTests
         await SignInAsync(rememberMe: true);
         // The browser was closed: the JWT cookie is gone, the persistent refresh cookie is not.
         _kit.Cookies.SignedInUserId = null;
-        var handler = new AuthorizedHandler(_users, _kit.Cookies, _kit.Sessions, _time, Options.Create(new AdministrationConfiguration()));
+        var handler = new AuthorizedHandler(_users, _kit.Cookies, _kit.Sessions, _kit.SessionsRepository, _time, Options.Create(new AdministrationConfiguration()));
 
         var result = await handler.HandleAsync(default);
 
@@ -227,7 +227,7 @@ public class SessionTests
     [Fact]
     public async Task IsAuthorized_of_a_guest_is_null()
     {
-        var handler = new AuthorizedHandler(_users, _kit.Cookies, _kit.Sessions, _time, Options.Create(new AdministrationConfiguration()));
+        var handler = new AuthorizedHandler(_users, _kit.Cookies, _kit.Sessions, _kit.SessionsRepository, _time, Options.Create(new AdministrationConfiguration()));
         Assert.Null(await handler.HandleAsync(default));
     }
 

@@ -71,6 +71,12 @@ public sealed class GuestEvents(IPhotoEventRepository events, RateLimiter rateLi
     public async Task<PhotoEvent> FindAsync(string code, string clientKey, CancellationToken cancellationToken)
     {
         var photoEvent = CodeGenerator.IsWellFormed(code) ? await events.GetByCodeAsync(code, cancellationToken) : null;
+        if (photoEvent is { OwnerSuspendedAt: not null })
+        {
+            // The organizer's account is deactivated or being deleted: unavailable, like an unknown code (no rate count).
+            throw new EventNotFoundException();
+        }
+
         if (photoEvent is null)
         {
             await rateLimiter.HitAsync($"unknown:{clientKey}", Limits.UnknownCodesPerMinutePerIp, TimeSpan.FromMinutes(1),

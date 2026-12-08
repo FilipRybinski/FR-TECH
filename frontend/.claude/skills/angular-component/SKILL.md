@@ -48,9 +48,20 @@ Components are generated without a stylesheet (defaults in `nx.json`). Add `--dr
 ## Data and state
 
 - **Server data → TanStack Query** (`@tanstack/angular-query`, client from `createQueryClient()` in `@myapp/shared/util-config`: 1 min stale time, no retries of 4xx). In data-access: an API service returning promises, a typed key factory (`authQueryKeys`) and `queryOptions(...)`; components/stores read with `injectQuery(() => options)`, change with `injectMutation` or update the cache (`setQueryData`). Do not cache server data by hand in signals.
-- **API responses → Zod Mini** (`import * as z from 'zod/mini'`, never `import { z } from 'zod'`: the full build adds ~450 kB). Parse every response (`schema.parse(body)`); types come from `z.infer`.
+- **API responses → generated Zod Mini contracts.** Parse every response with the schema generated from the backend and use its type directly: `import type { AccountDto } from '@myapp/shared/util-api-contracts/identity/types'` and `import { zAccountDto } from '@myapp/shared/util-api-contracts/identity/zod'`, `zAccountDto.parse(body)`; a field's union through the type (`AdminUserListItemDto['status']`). Do not hand-write, copy or alias response schemas/types; when the backend changed, run `npm run api:spec && npm run api:generate` (docs/KONTRAKTY-API.md). Hand-written Zod stays only for what OpenAPI does not describe (error bodies, form schemas): `import * as z from 'zod/mini'`, never `import { z } from 'zod'` (the full build adds ~450 kB).
 - **Global client state → NgRx SignalStore** (`@ngrx/signals`) with the Events plugin (Redux style): `eventGroup` → `withReducer(on(...))` → effects in `withHooks`/`withEventHandlers`. Components dispatch with `injectDispatch(events)` and read signals from the store. Shared stores live in `libs/shared/state` (tag `type:state`, e.g. `PreferencesStore`: theme, language); domain stores in their data-access lib (e.g. `AuthStore`, which dispatches `authEvents`). Export `type X = InstanceType<typeof X>` next to each store.
 - Local component state stays in plain signals.
+
+## Loading states
+
+A user requirement: data never pops in on a blank or "Ładowanie…" area; the page keeps its shape and the content fades in, as in other apps.
+
+- **Server data in a view** → a skeleton shaped like the content, from `@myapp/shared/ui`: `app-skeleton-list` (rows; `avatar`, `trailing`, `[divided]`, `rowClass`), `app-skeleton-table` (`rows`, `columns`), `app-skeleton-cards` (card grid, `gridClass`), `app-skeleton-page` (detail/form page; `[aside]="false"` without the side column). A shape none of them has: `<z-skeleton class="h-4 w-1/2" />` (`@zard/components/skeleton`) inside a `role="status" aria-busy="true"` wrapper with an `sr-only` `t('loading.label')`.
+- **Which flag:** `query.isPending()` for an always-enabled query; `query.isLoading()` for one with `enabled` (a disabled query stays pending forever). Branch on it before the empty state: "Brak …" only after the data came.
+- **Content after the skeleton:** add `motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300` to its container.
+- **Actions and small fetches:** buttons `[zLoading]` (form `submitting()`, `isFetchingNextPage()`, a busy signal); a search list while fetching: `<z-spinner aria-hidden="true" />` + `t('loading.label')`.
+- **Navigation:** `app-route-progress` in the app root shows a bar after 150 ms of waiting for lazy code or guards; nothing to add per route.
+- Reduced motion stops the pulse and the bar (`libs/shared/theme/src/base.css`).
 
 ## Styling
 

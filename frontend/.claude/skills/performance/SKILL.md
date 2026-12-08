@@ -49,3 +49,10 @@ A fix without a measurement is a guess. Record the number you will compare again
 - The number from step 1 improved, and you report before → after (FPS / profile, or kB of main and transfer size).
 - `bundle-report.mjs <pkg>` shows the moved library outside `main-*.js`.
 - `npm run check` passes; `npx nx e2e web-e2e` when routes, loading or animations changed (skill `testing`).
+
+## Audits and bundle reports
+
+- `npm run perf:bundle` generates an HTML report from the production esbuild metadata. Keep `bundle-report.mjs` for finding what imports a dependency.
+- Open a URL with `?web-vitals` to print LCP, INP and CLS to the browser console. Interact with the page before recording INP. Use comparable routes, devices and workloads when comparing runs.
+
+See `docs/FRONTEND-NARZEDZIA.md` for output paths and scope.

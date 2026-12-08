@@ -62,3 +62,7 @@ npx nx e2e web-e2e                             # when routes, pages or flows cha
 ```
 
 All must pass. The pre-commit hook (Husky + lint-staged, `frontend/.husky/pre-commit`) runs ESLint --fix and Prettier on staged files; commit-msg runs Commitlint; pre-push runs `npm run deps` and `npm run knip`. Report failures with their output rather than skipping them.
+
+## Property-based tests
+
+Use `test.prop` and `fc` from `@fast-check/vitest` for invariants over a wide input domain. Keep examples for business cases and regressions with known inputs. The existing Nx Vitest target discovers the spec, and `npm run check` runs it. Reproduce failures using the reported `seed` and `path`. See `libs/photo-drop/util-upload/src/lib/upload-math.spec.ts` for range and offset examples.

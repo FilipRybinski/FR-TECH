@@ -84,6 +84,8 @@ Something two services need goes to Shared only when it is infrastructure (auth,
 
 **Times in JSON** are written as UTC with `Z` by `UtcDateTimeConverter` (registered in `AddSharedInfrastructure`); store UTC, never local time.
 
+**Hosted services** are registered with `services.AddRuntimeHostedService<T>()` (`Shared.Infrastructure.Documentation`), never `AddHostedService`: build-time OpenAPI generation (`npm run api:spec`, docs/KONTRAKTY-API.md) starts the host without Postgres or RabbitMQ, and a migration or cleanup at start-up would fail it.
+
 ## Configuration and deploy
 
 - `appsettings.json` per service (production shape, empty secrets), `appsettings.Development.json` (local values), `Shared.Infrastructure/sharedSettings{,.Development}.json` (auth keys, cookie, RabbitMQ, `RoutesConfiguration` URLs of other services). Environment variables win over all files (`RabbitMqConfiguration__Host=localhost`).

@@ -24,6 +24,7 @@ public sealed class UpdatePreferencesHandler(
         // The validator has already rejected unknown values.
         UserTheme? theme = command.Theme is null ? null : PreferenceValues.ParseTheme(command.Theme);
         UserLanguage? language = command.Language is null ? null : PreferenceValues.ParseLanguage(command.Language);
+        UserTextScale? textScale = command.TextScale is null ? null : PreferenceValues.ParseTextScale(command.TextScale);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var preferences = await preferencesRepository.GetAsync(userId, cancellationToken);
@@ -37,10 +38,10 @@ public sealed class UpdatePreferencesHandler(
             }
 
             preferences = UserPreferences.CreateDefault(userId, language: null, now);
-            preferences.Update(theme, language, command.EmailNotifications, now);
+            preferences.Update(theme, language, command.EmailNotifications, textScale, now);
             await preferencesRepository.SaveAsync(preferences, cancellationToken);
         }
-        else if (preferences.Update(theme, language, command.EmailNotifications, now))
+        else if (preferences.Update(theme, language, command.EmailNotifications, textScale, now))
         {
             // The UI saves on every click: an unchanged value costs only the read.
             await preferencesRepository.SaveAsync(preferences, cancellationToken);

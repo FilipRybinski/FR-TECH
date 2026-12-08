@@ -12,7 +12,7 @@
   @if (event.data(); as e) {
     <header class="flex flex-col gap-1.5">
       <nav
-        class="text-[13px] text-muted-foreground"
+        class="text-[0.8125rem] text-muted-foreground"
         [attr.aria-label]="t('photoDrop.breadcrumb')"
       >
         <a
@@ -32,12 +32,12 @@
         }}</span>
       </nav>
       <h1
-        class="m-0 font-heading text-[30px] leading-tight font-bold tracking-[-0.02em]"
+        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
       >
         {{ t('photoDrop.wizard.reconnectTitle') }}
       </h1>
       @if (reopening()) {
-        <p class="m-0 text-[15px] text-muted-foreground">
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
           {{ t('photoDrop.detail.reopenNote') }}
         </p>
       }
@@ -110,8 +110,6 @@
       {{ t('photoDrop.detail.notFound') }}
     </p>
   } @else {
-    <p class="m-0 text-sm text-muted-foreground">
-      {{ t('photoDrop.list.loading') }}
-    </p>
+    <app-skeleton-page [aside]="false" />
   }
 </ng-container>

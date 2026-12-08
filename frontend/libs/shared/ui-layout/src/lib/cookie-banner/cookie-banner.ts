@@ -88,7 +88,7 @@ import { ZardSwitchComponent } from '@zard/components/switch';
                 }}</span>
               </div>
               <p
-                class="m-0 mt-1 text-[13px] leading-relaxed text-muted-foreground"
+                class="m-0 mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground"
               >
                 {{ t('cookies.categories.necessary.text') }}
               </p>
@@ -107,7 +107,7 @@ import { ZardSwitchComponent } from '@zard/components/switch';
                 >
               </div>
               <p
-                class="m-0 mt-1 text-[13px] leading-relaxed text-muted-foreground"
+                class="m-0 mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground"
               >
                 {{ t('cookies.categories.functional.text') }}
               </p>
@@ -122,7 +122,7 @@ import { ZardSwitchComponent } from '@zard/components/switch';
                 }}</span>
               </div>
               <p
-                class="m-0 mt-1 text-[13px] leading-relaxed text-muted-foreground"
+                class="m-0 mt-1 text-[0.8125rem] leading-relaxed text-muted-foreground"
               >
                 {{ t('cookies.categories.analytics.text') }}
               </p>

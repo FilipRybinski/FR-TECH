@@ -2,20 +2,54 @@ using Shared.Core.Abstractions;
 
 namespace Mailer.Contracts;
 
-/// <summary>What an administrator did to the account (decision D4, HANDOFF 2026-12-06).</summary>
+/// <summary>
+/// What happened to the account: 1–3 done by an administrator (decision D4, HANDOFF 2026-12-06), the rest by the user
+/// in the account settings (docs/USTAWIENIA-KONTA.md D-U10).
+/// </summary>
 public enum AccountNoticeKind
 {
     Blocked = 1,
     Unblocked = 2,
     RoleChanged = 3,
+
+    /// <summary>Link that sets the first password of an account created with Google (<see cref="AccountNoticeEmail.ActionUrl"/>).</summary>
+    PasswordSetLink = 10,
+    PasswordChanged = 11,
+
+    /// <summary>To the new address: link that confirms it (<see cref="AccountNoticeEmail.ActionUrl"/>).</summary>
+    EmailChangeConfirm = 12,
+
+    /// <summary>To the old address: someone asked to move the account to <see cref="AccountNoticeEmail.Detail"/>.</summary>
+    EmailChangeRequested = 13,
+
+    /// <summary>To the old address: the account now uses <see cref="AccountNoticeEmail.Detail"/>.</summary>
+    EmailChanged = 14,
+    TwoFactorEnabled = 15,
+    TwoFactorDisabled = 16,
+    AccountDeactivated = 17,
+
+    /// <summary>The account will be removed on <see cref="AccountNoticeEmail.Date"/> unless the user signs in.</summary>
+    AccountDeletionScheduled = 18,
+    AccountDeleted = 19,
+
+    /// <summary>
+    /// Link that confirms a deactivation (<see cref="AccountNoticeEmail.Detail"/> <c>deactivate</c>) or deletion
+    /// (<c>delete</c>) of an account without a password.
+    /// </summary>
+    AccountActionConfirm = 20,
 }
 
-/// <summary>Tells the user about a change of their account made by an administrator (template <c>base</c>).</summary>
+/// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>
 /// <param name="Id">Id of the message, for idempotency and logs.</param>
 /// <param name="BlockedUntil">For <see cref="AccountNoticeKind.Blocked"/>: end of the block (UTC), null = indefinitely.</param>
 /// <param name="Reason">For <see cref="AccountNoticeKind.Blocked"/>: the reason, only when the administrator chose to show it.</param>
 /// <param name="Role">For <see cref="AccountNoticeKind.RoleChanged"/>: the new role (<c>User</c> or <c>Administrator</c>).</param>
 /// <param name="Language">Language of the e-mail: <c>pl</c> or <c>en</c>.</param>
+/// <param name="ActionUrl">The button of link e-mails (it carries the action token).</param>
+/// <param name="ValidFor">How long <paramref name="ActionUrl"/> works.</param>
+/// <param name="Date">Date of <see cref="AccountNoticeKind.AccountDeletionScheduled"/> (UTC).</param>
+/// <param name="Detail">The other address of an e-mail change, or the action of <see cref="AccountNoticeKind.AccountActionConfirm"/>.</param>
+/// <param name="SecurityUrl">"Not you? Reset your password" link of security notices (the forgot-password page).</param>
 public sealed record AccountNoticeEmail(
     Guid Id,
     string Email,
@@ -24,4 +58,9 @@ public sealed record AccountNoticeEmail(
     DateTime? BlockedUntil = null,
     string? Reason = null,
     string? Role = null,
-    string Language = "pl") : ICommand;
+    string Language = "pl",
+    string? ActionUrl = null,
+    TimeSpan? ValidFor = null,
+    DateTime? Date = null,
+    string? Detail = null,
+    string? SecurityUrl = null) : ICommand;

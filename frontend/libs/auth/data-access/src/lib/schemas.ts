@@ -1,36 +1,10 @@
 import * as z from 'zod/mini';
 
 /**
- * Runtime contracts of the Identity API (Zod Mini: tree-shakable, small). Responses are parsed, so a
- * changed backend fails loudly here instead of deep in the UI. Types come from
- * the schemas (`z.infer`), so there is one source of truth.
- */
-/** IdentityDto.preferences and the UpdatePreferences response (SPEC § 4.9). */
-export const preferencesSchema = z.object({
-  theme: z.enum(['light', 'dark', 'system']),
-  language: z.enum(['pl', 'en']),
-  emailNotifications: z.boolean(),
-});
-
-/** Roles of an account (HANDOFF 2026-12-06, decision D1: no Moderator). */
-const userRoleSchema = z.enum(['User', 'Administrator']);
-
-export const identitySchema = z.object({
-  id: z.string().check(z.minLength(1)),
-  email: z.string(),
-  name: z.string(),
-  surname: z.string(),
-  /** Optional: older backends send no preferences (the local copy is kept). */
-  preferences: z.optional(preferencesSchema),
-  /** Optional for older backends: missing = `User`. */
-  role: z.optional(userRoleSchema),
-  /** Modules the administrator took away from this user (e.g. `dashboard`). */
-  deniedModules: z.optional(z.array(z.string())),
-  /** A Google account is connected (HANDOFF 2026-12-07); missing = not connected. */
-  googleLinked: z.optional(z.boolean()),
-});
-
-/**
+ * Error bodies of the Identity API: not part of the OpenAPI document, so written
+ * here. Response schemas and types come from `@myapp/shared/util-api-contracts`
+ * (docs/KONTRAKTY-API.md).
+ *
  * 403 ACCOUNT_BLOCKED at sign-in: `blockedUntil` null = indefinitely,
  * `blockReason` only when the administrator chose to show it.
  */
@@ -39,12 +13,6 @@ export const accountBlockedSchema = z.object({
   blockedUntil: z.optional(z.nullable(z.string())),
   blockReason: z.optional(z.nullable(z.string())),
 });
-
-/** Unsubscribe: the address the link belongs to, masked (`a•••@przyklad.pl`). */
-export const unsubscribeSchema = z.object({ maskedEmail: z.string() });
-
-/** IsAuthorized: the user, or null (empty body) without a session. */
-export const sessionSchema = z.nullable(identitySchema);
 
 /** 400 `{ code, reason }`, e.g. InvalidCredentials. */
 export const domainErrorSchema = z.object({

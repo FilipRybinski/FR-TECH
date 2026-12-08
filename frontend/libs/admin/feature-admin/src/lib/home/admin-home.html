@@ -66,15 +66,15 @@
         }}</a>
       </div>
       @if (recent.isPending()) {
-        <p class="m-0 text-sm text-muted-foreground">
-          {{ t('admin.common.loading') }}
-        </p>
+        <app-skeleton-list [rows]="4" trailing />
       } @else if (recent.isError()) {
         <p class="m-0 text-sm text-destructive">
           {{ t('admin.common.loadError') }}
         </p>
       } @else {
-        <ul class="m-0 flex list-none flex-col divide-y divide-border p-0">
+        <ul
+          class="m-0 flex list-none flex-col divide-y divide-border p-0 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+        >
           @for (item of recent.data(); track item.id) {
             <li class="flex flex-wrap items-center gap-3 py-3">
               <div class="flex min-w-0 flex-1 flex-col">

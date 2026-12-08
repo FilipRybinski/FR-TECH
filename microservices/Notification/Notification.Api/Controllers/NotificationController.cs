@@ -1,3 +1,4 @@
+using Shared.Infrastructure.Documentation;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,9 @@ namespace Notification.Api.Controllers;
 /// The notification bell (BACKEND-FR-TECH § 3). Live updates: SignalR hub <c>/Notification/hub</c>.
 /// Everything except <c>GET public</c> is personal and must never be cached.
 /// </summary>
+// SignalR events of the hub (Notification/hub): documented here so the frontend generates their schemas.
+[OpenApiSchema(typeof(Notification.Core.DTO.NotificationStateChangedDto))]
+[OpenApiSchema(typeof(Notification.Core.DTO.NotificationWithdrawnDto))]
 [ApiController]
 [Route("[controller]")]
 [Authorize(Policy = AuthPolicies.External)]

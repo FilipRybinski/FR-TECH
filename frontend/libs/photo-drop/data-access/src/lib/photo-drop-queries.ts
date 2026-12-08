@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/angular-query';
 
-import type { EventStatus } from './models';
 import type { PhotoDropApi } from './photo-drop-api';
+import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
 /** Query keys: everything under `['photo-drop']`, invalidated after changes. */
 const ALL: readonly ['photo-drop'] = ['photo-drop'];
@@ -9,7 +9,7 @@ const firstPage: string | null = null;
 
 export const photoDropKeys = {
   all: ALL,
-  events: (status: EventStatus, q: string): readonly string[] => [
+  events: (status: PhotoEventDto['status'], q: string): readonly string[] => [
     'photo-drop',
     'events',
     status,
@@ -20,7 +20,7 @@ export const photoDropKeys = {
 
 export function eventsQueryOptions(
   api: PhotoDropApi,
-  status: EventStatus,
+  status: PhotoEventDto['status'],
   q: string,
 ) {
   return infiniteQueryOptions({

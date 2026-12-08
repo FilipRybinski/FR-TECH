@@ -1,12 +1,36 @@
+import { fc, test } from '@fast-check/vitest';
+
 import {
   checkFile,
   contentRange,
+  fileType,
   formatBytes,
   offsetFromRange,
   retryDelay,
 } from './upload-math';
 
 describe('upload math', () => {
+  test.prop({
+    start: fc.nat({ max: 1_000_000 }),
+    length: fc.integer({ min: 1, max: 1_000_000 }),
+    remainder: fc.nat({ max: 1_000_000 }),
+  })(
+    'encodes an inclusive HTTP range from a half-open chunk',
+    ({ start, length, remainder }) => {
+      const end = start + length;
+      expect(contentRange(start, end, end + remainder)).toBe(
+        `bytes ${start}-${end - 1}/${end + remainder}`,
+      );
+    },
+  );
+
+  test.prop({ offset: fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }) })(
+    'recovers the next resumable offset from the acknowledged byte',
+    ({ offset }) => {
+      expect(offsetFromRange(`bytes=0-${offset - 1}`)).toBe(offset);
+    },
+  );
+
   it('backs off 1, 2, 4, 8, 16 s and then gives up', () => {
     expect([1, 2, 3, 4, 5, 6].map(retryDelay)).toEqual([
       1000,
@@ -49,6 +73,13 @@ describe('upload math', () => {
         { maxPhotoBytes: 100, maxVideoBytes: 200, accept: ['video/mp4'] },
       ),
     ).toBeNull();
+  });
+
+  it('takes the MIME type from the extension when the picker gave none', () => {
+    expect(fileType({ name: 'IMG_1.HEIC', type: '' })).toBe('image/heic');
+    expect(fileType({ name: 'film.mov', type: '' })).toBe('video/quicktime');
+    expect(fileType({ name: 'a.jpg', type: 'image/png' })).toBe('image/png');
+    expect(fileType({ name: 'notes', type: '' })).toBe('');
   });
 
   it('formats sizes', () => {

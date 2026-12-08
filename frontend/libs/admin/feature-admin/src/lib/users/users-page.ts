@@ -8,12 +8,8 @@ import {
   ADMIN_LIMITS,
   AdminApi,
   adminQueryKeys,
-  type AdminRole,
   type AdminUserFilter,
-  type AdminUserListItem,
-  type AdminUserStatus,
   type BulkAction,
-  type BulkResult,
   userCountsQueryOptions,
   usersQueryOptions,
   ADMIN_PATHS,
@@ -24,7 +20,7 @@ import {
   injectQuery,
   QueryClient,
 } from '@tanstack/angular-query';
-import { CheckBox } from '@myapp/shared/ui';
+import { CheckBox, SkeletonTable } from '@myapp/shared/ui';
 import {
   ZardSelectComponent,
   ZardSelectItemComponent,
@@ -38,9 +34,16 @@ import { AdminPageHeader } from '../shared/page-header';
 import { userStatusClass } from '../shared/status';
 import { CARD, TAB, TAB_OFF, TAB_ON } from '../shared/styles';
 import type { Recipient } from '../compose/recipients';
+import type {
+  AdminUserListItemDto,
+  BulkResultDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
 
 const SEARCH_DELAY_MS = 250;
-const ROLES: readonly AdminRole[] = ['User', 'Administrator'];
+const ROLES: readonly AdminUserListItemDto['role'][] = [
+  'User',
+  'Administrator',
+];
 
 /**
  * /app/admin/users (canvas `Users`): accounts by status, search, role filter,
@@ -49,6 +52,7 @@ const ROLES: readonly AdminRole[] = ['User', 'Administrator'];
 @Component({
   selector: 'app-admin-users',
   imports: [
+    SkeletonTable,
     CheckBox,
     ZardSelectComponent,
     ZardSelectItemComponent,
@@ -72,16 +76,13 @@ export class UsersPage {
   private readonly snackbar = inject(SnackbarStore);
   private readonly router = inject(Router);
 
-  protected readonly tabs: readonly (AdminUserStatus | null)[] = [
-    null,
-    'active',
-    'pending',
-    'blocked',
-    'deleted',
-  ];
+  protected readonly tabs: readonly (AdminUserListItemDto['status'] | null)[] =
+    [null, 'active', 'pending', 'blocked', 'deactivated', 'deleted'];
   protected readonly roles = ROLES;
-  protected readonly status = signal<AdminUserStatus | null>(null);
-  protected readonly role = signal<AdminRole | null>(null);
+  protected readonly status = signal<AdminUserListItemDto['status'] | null>(
+    null,
+  );
+  protected readonly role = signal<AdminUserListItemDto['role'] | null>(null);
   protected readonly searchText = signal<string>('');
   private readonly query = signal<string>('');
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,7 +98,7 @@ export class UsersPage {
   protected readonly counts = injectQuery(() =>
     userCountsQueryOptions(this.api),
   );
-  protected readonly items = computed<AdminUserListItem[]>(
+  protected readonly items = computed<AdminUserListItemDto[]>(
     () => this.users.data()?.pages.flatMap((p) => p.items) ?? [],
   );
   protected readonly total = computed(
@@ -124,13 +125,13 @@ export class UsersPage {
     return `${TAB} ${on ? TAB_ON : TAB_OFF}`;
   }
 
-  protected count(tab: AdminUserStatus | null): number | null {
+  protected count(tab: AdminUserListItemDto['status'] | null): number | null {
     const counts = this.counts.data();
     if (!counts) return null;
-    return tab === null ? counts.all : counts[tab];
+    return tab === null ? counts.all : (counts[tab] ?? 0);
   }
 
-  protected setStatus(tab: AdminUserStatus | null): void {
+  protected setStatus(tab: AdminUserListItemDto['status'] | null): void {
     this.status.set(tab);
     this.selectedIds.set(new Set());
   }
@@ -175,7 +176,7 @@ export class UsersPage {
   }
 
   /** "Wyślij wiadomość": the composer with the chosen people as recipients. */
-  protected message(users: readonly AdminUserListItem[]): void {
+  protected message(users: readonly AdminUserListItemDto[]): void {
     const recipients: Recipient[] = users.map((u) => ({
       id: u.id,
       name: `${u.name} ${u.surname}`.trim(),
@@ -187,7 +188,7 @@ export class UsersPage {
     });
   }
 
-  protected async confirmOne(user: AdminUserListItem): Promise<void> {
+  protected async confirmOne(user: AdminUserListItemDto): Promise<void> {
     await this.run(async () => {
       await this.api.confirmEmail(user.id);
       this.snackbar.success(
@@ -196,7 +197,7 @@ export class UsersPage {
     });
   }
 
-  protected async restoreOne(user: AdminUserListItem): Promise<void> {
+  protected async restoreOne(user: AdminUserListItemDto): Promise<void> {
     await this.run(async () => {
       await this.api.restore(user.id);
       this.snackbar.success(
@@ -278,7 +279,7 @@ export class UsersPage {
     }
   }
 
-  private report(result: BulkResult): void {
+  private report(result: BulkResultDto): void {
     if (result.succeeded.length > 0) {
       this.snackbar.success(
         this.transloco.translate('admin.users.bulkDone', {

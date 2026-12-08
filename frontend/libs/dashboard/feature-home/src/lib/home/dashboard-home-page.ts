@@ -1,3 +1,4 @@
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -63,6 +64,7 @@ const TONES: Readonly<Record<TileTone, string>> = {
 @Component({
   selector: 'app-dashboard-home',
   imports: [
+    ZardSkeletonComponent,
     RouterLink,
     TranslocoDirective,
     ZardButtonComponent,

@@ -48,6 +48,19 @@ describe('PreferencesPage', () => {
     });
   });
 
+  it('changes the text size and confirms the save (D-U9)', async () => {
+    const { fixture, radio } = await render();
+    radio('Bardzo duży')?.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(PreferencesStore).textScale()).toBe('xl');
+    expect(radio('Bardzo duży')?.getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.dataset['textScale']).toBe('xl');
+    expect(TestBed.inject(SnackbarStore).messages().at(-1)).toMatchObject({
+      variant: 'success',
+      title: 'Zapisano zmiany',
+    });
+  });
+
   it('moves the choice with the arrow keys', async () => {
     const { fixture, radio } = await render();
     const dark = radio('Ciemny');
@@ -56,37 +69,6 @@ describe('PreferencesPage', () => {
     );
     await fixture.whenStable();
     expect(TestBed.inject(PreferencesStore).theme()).toBe('system');
-  });
-
-  it('offers connecting Google as a button with the Google logo', async () => {
-    TestBed.overrideProvider(AuthApi, {
-      useValue: { googleAvailable: async () => true },
-    });
-    const { fixture, el } = await render();
-    await fixture.whenStable();
-    const link = el.querySelector<HTMLAnchorElement>(
-      'a[href="/Identity/Google/Start?link=true"]',
-    );
-    expect(link?.hasAttribute('z-button')).toBe(true);
-    expect(link?.textContent).toContain('Połącz konto Google');
-    expect(link?.querySelector('img')?.getAttribute('src')).toBe(
-      '/icons/google.svg',
-    );
-  });
-
-  it('shows a connected Google account instead of the connect button', async () => {
-    TestBed.overrideProvider(AuthApi, {
-      useValue: { googleAvailable: async () => true },
-    });
-    TestBed.overrideProvider(AuthStore, {
-      useValue: { user: signal({ googleLinked: true }) },
-    });
-    const { fixture, el } = await render();
-    await fixture.whenStable();
-    expect(el.querySelector('a[href^="/Identity/Google/Start"]')).toBeNull();
-    expect(
-      el.querySelector('[data-testid="google-linked"]')?.textContent,
-    ).toContain('Konto Google jest połączone');
   });
 
   it('switches e-mail notifications; no "saved" after a failed save', async () => {

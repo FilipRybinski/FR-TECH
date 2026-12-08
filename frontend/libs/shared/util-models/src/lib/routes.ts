@@ -9,9 +9,15 @@ type AppPath =
   | '/confirm-email'
   | '/reset-password'
   | '/unsubscribe'
+  | '/confirm-email-change'
+  | '/confirm-account-action'
   | '/app'
   | '/app/dashboard'
   | '/app/preferences'
+  | '/app/settings'
+  | '/app/settings/profile'
+  | '/app/settings/security'
+  | '/app/settings/account'
   | '/app/photo-drop'
   | '/app/photo-drop/new'
   | '/app/photo-drop/clouds'
@@ -31,10 +37,21 @@ export interface AppPaths {
   resetPassword: AppPath;
   /** Target of the link in notification e-mails: keep in sync with the backend. */
   unsubscribe: AppPath;
+  /** Link to the new address after an e-mail change (D-U3): keep in sync with the backend. */
+  confirmEmailChange: AppPath;
+  /** Link confirming deactivation / deletion of an account without a password (D-U8): keep in sync with the backend. */
+  confirmAccountAction: AppPath;
   app: AppPath;
   /** Start page of a signed-in user (after login, instead of the landing page). */
   dashboard: AppPath;
   preferences: AppPath;
+  /** Account settings (docs/USTAWIENIA-KONTA.md): tabs `profile`, `security`. */
+  settings: AppPath;
+  settingsProfile: AppPath;
+  /** Target of the Google linking redirect (`?google=linked|failed`): keep in sync with the backend. */
+  settingsSecurity: AppPath;
+  /** Deactivation and deletion (D-U8). */
+  settingsAccount: AppPath;
   /** "Zbiórka zdjęć" (PhotoDrop): list of events; `/:eventId`, `/:eventId/edit`, `/:eventId/poster` below it. */
   photoDrop: AppPath;
   photoDropNew: AppPath;
@@ -54,9 +71,15 @@ export const APP_PATHS: Readonly<AppPaths> = {
   confirmEmail: '/confirm-email',
   resetPassword: '/reset-password',
   unsubscribe: '/unsubscribe',
+  confirmEmailChange: '/confirm-email-change',
+  confirmAccountAction: '/confirm-account-action',
   app: '/app',
   dashboard: '/app/dashboard',
   preferences: '/app/preferences',
+  settings: '/app/settings',
+  settingsProfile: '/app/settings/profile',
+  settingsSecurity: '/app/settings/security',
+  settingsAccount: '/app/settings/account',
   photoDrop: '/app/photo-drop',
   photoDropNew: '/app/photo-drop/new',
   photoDropClouds: '/app/photo-drop/clouds',

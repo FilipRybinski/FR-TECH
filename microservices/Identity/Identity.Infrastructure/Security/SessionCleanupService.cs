@@ -42,6 +42,9 @@ internal sealed class SessionCleanupService(
         await using var scope = serviceProvider.CreateAsyncScope();
         var tokens = await scope.ServiceProvider.GetRequiredService<IRefreshTokenRepository>()
             .DeleteStaleAsync(now - options.Value.Retention, cancellationToken);
+        // Ended sessions stay a while (D-U7), then go with their remaining tokens.
+        tokens += await scope.ServiceProvider.GetRequiredService<IUserSessionRepository>()
+            .DeleteEndedAsync(now - options.Value.SessionRetention, cancellationToken);
         var attempts = await scope.ServiceProvider.GetRequiredService<ISignInAttemptRepository>()
             .DeleteStaleAsync(now - AttemptRetention, now, cancellationToken);
         if (tokens + attempts > 0)

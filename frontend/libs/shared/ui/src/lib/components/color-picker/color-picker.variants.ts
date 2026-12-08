@@ -73,7 +73,7 @@ export const colorPickerFormatIndicatorVariants = cva(
 );
 
 export const colorPickerFormatVariants = cva(
-  'h-6 flex-1 rounded-sm font-mono text-[11px] font-medium focus-visible:ring-ring/50 focus-visible:ring-3 text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground aria-pressed:text-foreground',
+  'h-6 flex-1 rounded-sm font-mono text-[0.6875rem] font-medium focus-visible:ring-ring/50 focus-visible:ring-3 text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground aria-pressed:text-foreground',
 );
 
 /** The saturation (x) / brightness (y) area. Hue and gradients are set inline: x follows the reading direction. */

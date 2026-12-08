@@ -16,7 +16,7 @@ partial class PhotoDropDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206215929_InitialPhotoDrop";
+    public override string LastMigrationId => "20261208110002_OwnerSuspended";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -424,6 +424,9 @@ partial class PhotoDropDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("OrganizerLabel")
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
+
+                b.Property<DateTime?>("OwnerSuspendedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<Guid>("OwnerUserId")
                     .HasColumnType("uuid");

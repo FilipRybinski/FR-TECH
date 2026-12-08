@@ -1,3 +1,5 @@
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
+import { SkeletonList, SkeletonPage } from '@myapp/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -6,7 +8,6 @@ import {
   eventQueryOptions,
   PhotoDropApi,
   photoDropKeys,
-  type PhotoEvent,
   statsQueryOptions,
   uploadsQueryOptions,
 } from '@myapp/photo-drop/data-access';
@@ -31,6 +32,7 @@ import {
 } from '../shared/format';
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
 import { SharePanel } from '../share-panel/share-panel';
+import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
 /** "Ostatnio dodane": at most 12 thumbnails per view (§ 4.5). */
 const THUMBNAILS = 12;
@@ -43,6 +45,9 @@ const THUMBNAILS = 12;
 @Component({
   selector: 'app-photo-drop-detail',
   imports: [
+    ZardSkeletonComponent,
+    SkeletonList,
+    SkeletonPage,
     PhotoDropBack,
     RouterLink,
     TranslocoDirective,
@@ -108,23 +113,23 @@ export class EventDetailPage {
     return eventValue(event);
   }
 
-  protected tone(e: PhotoEvent): PillTone {
+  protected tone(e: PhotoEventDto): PillTone {
     if (e.status === 'active')
       return e.storage?.status === 'error' ? 'destructive' : 'success';
     return e.status === 'closed' ? 'warning' : 'muted';
   }
 
-  protected statusKey(e: PhotoEvent): PhotoDropKey {
+  protected statusKey(e: PhotoEventDto): PhotoDropKey {
     return e.status === 'active' && e.storage?.status === 'error'
       ? 'photoDrop.status.error'
       : `photoDrop.status.${e.status}`;
   }
 
-  protected date(e: PhotoEvent): string | null {
+  protected date(e: PhotoEventDto): string | null {
     return formatEventDate(e.eventDate, this.lang());
   }
 
-  protected folderPath(e: PhotoEvent): string | null {
+  protected folderPath(e: PhotoEventDto): string | null {
     if (!e.storage) return null;
     return `${this.transloco.translate(`photoDrop.folderRoot.${e.storage.provider}`)} › ${e.storage.folder.name}`;
   }
@@ -145,7 +150,7 @@ export class EventDetailPage {
     return this.api.thumbnailUrl(this.eventId(), uploadId);
   }
 
-  protected connStatus(e: PhotoEvent): PhotoDropKey {
+  protected connStatus(e: PhotoEventDto): PhotoDropKey {
     if (!e.storage || e.storage.status === 'ended')
       return 'photoDrop.detail.connEnded';
     return e.storage.status === 'error'
@@ -153,7 +158,7 @@ export class EventDetailPage {
       : 'photoDrop.detail.connOk';
   }
 
-  protected expiry(e: PhotoEvent): string {
+  protected expiry(e: PhotoEventDto): string {
     if (e.storage?.status === 'ended' || e.status !== 'active') {
       return this.transloco.translate('photoDrop.detail.expiresEnded', {
         date: this.short(e.closedAt),
@@ -166,7 +171,7 @@ export class EventDetailPage {
       : this.transloco.translate('photoDrop.detail.expiresManual');
   }
 
-  protected closeRule(e: PhotoEvent): string {
+  protected closeRule(e: PhotoEventDto): string {
     if (e.status !== 'active')
       return this.transloco.translate('photoDrop.detail.ruleClosed', {
         date: this.short(e.closedAt),
@@ -178,7 +183,7 @@ export class EventDetailPage {
       : this.transloco.translate('photoDrop.detail.ruleCloseManual');
   }
 
-  protected nameRule(e: PhotoEvent): PhotoDropKey {
+  protected nameRule(e: PhotoEventDto): PhotoDropKey {
     switch (e.rules.guestNameMode) {
       case 'required':
         return 'photoDrop.wizard.rules.nameRequired';
@@ -301,7 +306,7 @@ export class EventDetailPage {
   }
 
   private async run(
-    action: () => Promise<PhotoEvent>,
+    action: () => Promise<PhotoEventDto>,
     toast: PhotoDropKey,
     text?: PhotoDropKey,
   ): Promise<void> {

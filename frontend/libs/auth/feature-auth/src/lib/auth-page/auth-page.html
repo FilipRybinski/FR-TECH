@@ -5,7 +5,7 @@
 
   @if (registeredEmail(); as email) {
     <div class="flex flex-col gap-1.5">
-      <h2 class="m-0 text-[28px] font-bold tracking-[-0.03em]">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
         {{ t('auth.inbox.title') }}
       </h2>
     </div>
@@ -19,7 +19,7 @@
       z-button
       zType="outline"
       type="button"
-      class="h-12 w-full rounded-[10px] text-[15px] font-semibold"
+      class="h-12 w-full rounded-[10px] text-[0.9375rem] font-semibold"
       (click)="show('login')"
     >
       {{ t('auth.layout.footerBack') }}

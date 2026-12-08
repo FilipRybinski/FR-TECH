@@ -1,25 +1,31 @@
+using Identity.Core.Dictionary;
+using System.ComponentModel.DataAnnotations;
 namespace Identity.Core.DTO;
 
 // Admin panel contract (ADMIN-PANEL § 3.2, HANDOFF "Zmiany kontraktu" 2026-12-06). Times are UTC.
 
-/// <param name="Status">active | pending | blocked | deleted</param>
+/// <param name="Status">active | pending | blocked | deactivated | deleted</param>
 /// <param name="DeletedAt">Set only for deleted accounts; the data is removed <c>purgeAt</c> after it.</param>
+/// <param name="DeletedBySelf">The user deleted the account themselves (D-U8): signing in within the retention restores it.</param>
+/// <param name="TwoFactorEnabled">Two-step verification is on (the secret is never shown, D-U5).</param>
 public sealed record AdminUserListItemDto(
     Guid Id,
     string Email,
     string Name,
     string Surname,
     string Initials,
-    string Role,
-    string Status,
+    [property: AllowedValues(UserRoleDictionary.User, UserRoleDictionary.Administrator)] string Role,
+    [property: AllowedValues("active", "pending", "blocked", "deactivated", "deleted")] string Status,
     IReadOnlyList<string> DeniedModules,
     DateTime CreatedAt,
     DateTime? LastSeenAt,
     DateTime? DeletedAt,
-    DateTime? PurgeAt);
+    DateTime? PurgeAt,
+    bool DeletedBySelf = false,
+    bool TwoFactorEnabled = false);
 
 /// <summary>Numbers for the status tabs, counted with the search text and role filter but without the status filter.</summary>
-public sealed record AdminUserCountsDto(int All, int Active, int Pending, int Blocked, int Deleted);
+public sealed record AdminUserCountsDto(int All, int Active, int Pending, int Blocked, int Deleted, int Deactivated = 0);
 
 /// <param name="Total">Number of accounts matching all filters (status too).</param>
 public sealed record AdminUserPageDto(
@@ -33,7 +39,7 @@ public sealed record ActorDto(Guid Id, string Name);
 public sealed record AdminBlockDto(DateTime BlockedAt, DateTime? Until, string? Reason, bool ShowReason, ActorDto? BlockedBy);
 
 /// <summary>The user's preferences as the administrator sees them (read only).</summary>
-public sealed record AdminPreferencesDto(string Language, bool EmailNotifications);
+public sealed record AdminPreferencesDto([property: AllowedValues("pl", "en")] string Language, bool EmailNotifications);
 
 public sealed record AdminUserDto(
     Guid Id,
@@ -41,8 +47,8 @@ public sealed record AdminUserDto(
     string Name,
     string Surname,
     string Initials,
-    string Role,
-    string Status,
+    [property: AllowedValues(UserRoleDictionary.User, UserRoleDictionary.Administrator)] string Role,
+    [property: AllowedValues("active", "pending", "blocked", "deactivated", "deleted")] string Status,
     IReadOnlyList<string> DeniedModules,
     DateTime CreatedAt,
     DateTime? LastSeenAt,
@@ -53,7 +59,10 @@ public sealed record AdminUserDto(
     DateTime? TermsAcceptedAt,
     string? TermsVersion,
     AdminPreferencesDto Preferences,
-    AdminBlockDto? Block);
+    AdminBlockDto? Block,
+    DateTime? DeactivatedAt = null,
+    bool DeletedBySelf = false,
+    bool TwoFactorEnabled = false);
 
 /// <param name="Details">Action-specific values, e.g. <c>{ from, to }</c> for <c>role-changed</c>; null when there are none.</param>
 /// <param name="Actor">The administrator; null when the user or the system did it.</param>

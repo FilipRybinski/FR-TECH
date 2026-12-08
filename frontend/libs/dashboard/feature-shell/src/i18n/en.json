@@ -22,22 +22,17 @@
     "pinHintTouch": "The pin adds a module to the dashboard. Filled = pinned."
   },
   "gear": {
-    "label": "Account settings",
+    "label": "Settings",
     "preferences": "Preferences",
-    "preferencesHint": "Theme, language and more",
-    "logout": "Sign out"
+    "preferencesHint": "Theme, language, text size",
+    "logout": "Sign out",
+    "settings": "Account settings",
+    "settingsHint": "Details, password, security, sessions"
   },
   "preferences": {
-    "google": {
-      "heading": "Google sign-in",
-      "hint": "You can connect any Google account, even one with a different email address. Then you can sign in with it in one click.",
-      "link": "Connect Google account",
-      "linked": "Your Google account is connected. You can sign in with Google.",
-      "failed": "Could not connect your Google account. It may already be connected to another FR-TECH account."
-    },
     "breadcrumb": "Account / Preferences",
     "title": "Preferences",
-    "lead": "Adjust the look and language of the app. Changes are saved automatically – a notification in the corner of the screen confirms them.",
+    "lead": "Adjust the look, text size and language of the app. Changes are saved automatically – a notification in the corner of the screen confirms them.",
     "theme": {
       "heading": "Appearance",
       "hint": "You can also change the theme at the bottom of the sidebar, next to your profile.",
@@ -47,6 +42,19 @@
       "darkHint": "Navy and dark blue",
       "system": "System",
       "systemHint": "As in your device settings"
+    },
+    "textScale": {
+      "heading": "Text size",
+      "hint": "Make the text larger if you want to read more comfortably. The whole app interface changes.",
+      "sm": "Small",
+      "md": "Standard",
+      "lg": "Large",
+      "xl": "Extra large",
+      "smHint": "90%",
+      "mdHint": "100%",
+      "lgHint": "112.5%",
+      "xlHint": "125%",
+      "preview": "Preview: your event “Anna and Tom’s wedding” has 128 new photos from guests."
     },
     "language": {
       "heading": "Language",

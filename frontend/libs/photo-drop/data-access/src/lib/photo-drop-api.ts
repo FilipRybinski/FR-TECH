@@ -1,39 +1,36 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import {
+  zAuthorizationUrlDto,
+  zEventFullStatsDto,
+  zOwnFolderDto,
+  zPendingConnectionDto,
+  zPhotoDropSummaryDto,
+  zPhotoEventDto,
+  zPhotoEventPageDto,
+  zProviderDto,
+  zQuotaDto,
+  zTestResultDto,
+  zTestStartDto,
+  zUploadPageDto,
+} from '@myapp/shared/util-api-contracts/photodrop/zod';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
 import { firstValueFrom } from 'rxjs';
-import * as z from 'zod/mini';
-
 import type {
-  EventFormRequest,
-  EventPage,
-  EventStats,
-  EventStatus,
-  OwnFolder,
-  PendingConnection,
-  PhotoDropSummary,
-  PhotoEvent,
-  Provider,
-  ProviderKey,
-  Quota,
-  TestResult,
-  TestStart,
-  UploadPage,
-} from './models';
-import {
-  authorizationUrlSchema,
-  eventPageSchema,
-  eventStatsSchema,
-  ownFolderSchema,
-  pendingConnectionSchema,
-  photoEventSchema,
-  providerSchema,
-  quotaSchema,
-  summarySchema,
-  testResultSchema,
-  testStartSchema,
-  uploadPageSchema,
-} from './schemas';
+  EventFullStatsDto,
+  OwnFolderDto,
+  PendingConnectionDto,
+  PhotoDropSummaryDto,
+  PhotoEventDto,
+  PhotoEventPageDto,
+  ProviderDto,
+  QuotaDto,
+  TestResultDto,
+  TestStartDto,
+  UpdatePhotoEventRequest,
+  UploadPageDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
+import * as z from 'zod/mini';
 
 /** The page shows 4xx itself (form errors, CONNECTION_NOT_TESTED…). */
 const OWN_ERRORS: HttpContext = errorToast('unexpected');
@@ -87,20 +84,20 @@ export class PhotoDropApi {
 
   // ---- providers and the wizard connection
 
-  providers(): Promise<Provider[]> {
-    return this.get('providers', z.array(providerSchema));
+  providers(): Promise<ProviderDto[]> {
+    return this.get('providers', z.array(zProviderDto));
   }
 
   /** `location.href` goes to the returned URL (consent screen of the cloud). */
   async startConnection(
-    provider: ProviderKey,
+    provider: ProviderDto['key'],
     returnTo: string,
     eventId?: string,
   ): Promise<string> {
     const body = await this.send(
       'POST',
       `connections/${provider}/start`,
-      authorizationUrlSchema,
+      zAuthorizationUrlDto,
       {
         returnTo,
         eventId: eventId ?? null,
@@ -109,35 +106,35 @@ export class PhotoDropApi {
     return body.authorizationUrl;
   }
 
-  pendingConnection(id: string): Promise<PendingConnection> {
-    return this.get(`pending-connections/${id}`, pendingConnectionSchema);
+  pendingConnection(id: string): Promise<PendingConnectionDto> {
+    return this.get(`pending-connections/${id}`, zPendingConnectionDto);
   }
 
   cancelConnection(id: string): Promise<void> {
     return this.remove(`pending-connections/${id}`);
   }
 
-  folders(id: string): Promise<OwnFolder[]> {
+  folders(id: string): Promise<OwnFolderDto[]> {
     return this.get(
       `pending-connections/${id}/folders`,
-      z.array(ownFolderSchema),
+      z.array(zOwnFolderDto),
     );
   }
 
   setFolder(
     id: string,
     folder: { mode: 'new' | 'existing'; folderId: string | null; name: string },
-  ): Promise<PendingConnection> {
+  ): Promise<PendingConnectionDto> {
     return this.send(
       'PUT',
       `pending-connections/${id}/folder`,
-      pendingConnectionSchema,
+      zPendingConnectionDto,
       folder,
     );
   }
 
-  quota(id: string): Promise<Quota> {
-    return this.get(`pending-connections/${id}/quota`, quotaSchema);
+  quota(id: string): Promise<QuotaDto> {
+    return this.get(`pending-connections/${id}/quota`, zQuotaDto);
   }
 
   // ---- connection test (wizard or event)
@@ -148,8 +145,8 @@ export class PhotoDropApi {
       : `events/${target.id}/storage/test`;
   }
 
-  startTest(target: TestTarget): Promise<TestStart> {
-    return this.send('POST', this.testPath(target), testStartSchema, {});
+  startTest(target: TestTarget): Promise<TestStartDto> {
+    return this.send('POST', this.testPath(target), zTestStartDto, {});
   }
 
   completeTest(
@@ -157,11 +154,11 @@ export class PhotoDropApi {
     testId: string,
     browserOk: boolean,
     durationMs: number | null,
-  ): Promise<TestResult> {
+  ): Promise<TestResultDto> {
     return this.send(
       'POST',
       `${this.testPath(target)}/${testId}/complete`,
-      testResultSchema,
+      zTestResultDto,
       {
         browserOk,
         durationMs,
@@ -183,40 +180,43 @@ export class PhotoDropApi {
   // ---- events
 
   events(
-    status: EventStatus,
+    status: PhotoEventDto['status'],
     q: string,
     cursor: string | null,
-  ): Promise<EventPage> {
+  ): Promise<PhotoEventPageDto> {
     const params: Record<string, string> = { status };
     if (q) params['q'] = q;
     if (cursor) params['cursor'] = cursor;
-    return this.get('events', eventPageSchema, params);
+    return this.get('events', zPhotoEventPageDto, params);
   }
 
-  event(id: string): Promise<PhotoEvent> {
-    return this.get(`events/${id}`, photoEventSchema);
+  event(id: string): Promise<PhotoEventDto> {
+    return this.get(`events/${id}`, zPhotoEventDto);
   }
 
   createEvent(
-    form: EventFormRequest,
+    form: UpdatePhotoEventRequest,
     pendingConnectionId: string,
-  ): Promise<PhotoEvent> {
-    return this.send('POST', 'events', photoEventSchema, {
+  ): Promise<PhotoEventDto> {
+    return this.send('POST', 'events', zPhotoEventDto, {
       ...form,
       pendingConnectionId,
     });
   }
 
-  updateEvent(id: string, form: EventFormRequest): Promise<PhotoEvent> {
-    return this.send('PUT', `events/${id}`, photoEventSchema, form);
+  updateEvent(
+    id: string,
+    form: UpdatePhotoEventRequest,
+  ): Promise<PhotoEventDto> {
+    return this.send('PUT', `events/${id}`, zPhotoEventDto, form);
   }
 
   deleteEvent(id: string): Promise<void> {
     return this.remove(`events/${id}`);
   }
 
-  close(id: string, archive: boolean): Promise<PhotoEvent> {
-    return this.send('POST', `events/${id}/close`, photoEventSchema, {
+  close(id: string, archive: boolean): Promise<PhotoEventDto> {
+    return this.send('POST', `events/${id}/close`, zPhotoEventDto, {
       archive,
     });
   }
@@ -225,54 +225,57 @@ export class PhotoDropApi {
     id: string,
     pendingConnectionId: string,
     closesAt: string | null,
-  ): Promise<PhotoEvent> {
-    return this.send('POST', `events/${id}/reopen`, photoEventSchema, {
+  ): Promise<PhotoEventDto> {
+    return this.send('POST', `events/${id}/reopen`, zPhotoEventDto, {
       pendingConnectionId,
       closesAt,
     });
   }
 
-  archive(id: string): Promise<PhotoEvent> {
-    return this.send('POST', `events/${id}/archive`, photoEventSchema);
+  archive(id: string): Promise<PhotoEventDto> {
+    return this.send('POST', `events/${id}/archive`, zPhotoEventDto);
   }
 
-  restore(id: string): Promise<PhotoEvent> {
-    return this.send('POST', `events/${id}/restore`, photoEventSchema);
+  restore(id: string): Promise<PhotoEventDto> {
+    return this.send('POST', `events/${id}/restore`, zPhotoEventDto);
   }
 
-  rotateCode(id: string): Promise<PhotoEvent> {
-    return this.send('POST', `events/${id}/rotate-code`, photoEventSchema);
+  rotateCode(id: string): Promise<PhotoEventDto> {
+    return this.send('POST', `events/${id}/rotate-code`, zPhotoEventDto);
   }
 
-  replaceStorage(id: string, pendingConnectionId: string): Promise<PhotoEvent> {
-    return this.send('PUT', `events/${id}/storage`, photoEventSchema, {
+  replaceStorage(
+    id: string,
+    pendingConnectionId: string,
+  ): Promise<PhotoEventDto> {
+    return this.send('PUT', `events/${id}/storage`, zPhotoEventDto, {
       pendingConnectionId,
     });
   }
 
-  async setCover(id: string, file: Blob): Promise<PhotoEvent> {
+  async setCover(id: string, file: Blob): Promise<PhotoEventDto> {
     const body = await firstValueFrom(
       this.http.put<unknown>(this.url(`events/${id}/cover`), file, {
         headers: { 'Content-Type': file.type || 'image/jpeg' },
         context: OWN_ERRORS,
       }),
     );
-    return photoEventSchema.parse(body);
+    return zPhotoEventDto.parse(body);
   }
 
-  async removeCover(id: string): Promise<PhotoEvent> {
+  async removeCover(id: string): Promise<PhotoEventDto> {
     const body = await firstValueFrom(
       this.http.delete<unknown>(this.url(`events/${id}/cover`), {
         context: OWN_ERRORS,
       }),
     );
-    return photoEventSchema.parse(body);
+    return zPhotoEventDto.parse(body);
   }
 
-  uploads(id: string, cursor: string | null): Promise<UploadPage> {
+  uploads(id: string, cursor: string | null): Promise<UploadPageDto> {
     return this.get(
       `events/${id}/uploads`,
-      uploadPageSchema,
+      zUploadPageDto,
       cursor ? { cursor } : undefined,
     );
   }
@@ -290,17 +293,17 @@ export class PhotoDropApi {
     return this.url(`e/${code}/cover`);
   }
 
-  stats(id: string): Promise<EventStats> {
-    return this.get(`events/${id}/stats`, eventStatsSchema);
+  stats(id: string): Promise<EventFullStatsDto> {
+    return this.get(`events/${id}/stats`, zEventFullStatsDto);
   }
 
   /** Dashboard tile: in the background, no snackbar. */
-  async summary(): Promise<PhotoDropSummary> {
+  async summary(): Promise<PhotoDropSummaryDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('summary'), {
         context: errorToast('none'),
       }),
     );
-    return summarySchema.parse(body);
+    return zPhotoDropSummaryDto.parse(body);
   }
 }

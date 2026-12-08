@@ -21,22 +21,28 @@ import { preferencesEvents } from '@myapp/shared/state';
         <button
           type="button"
           class="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2.5 text-sm font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          [attr.aria-label]="t('language.switch')"
+          [attr.aria-label]="
+            t('language.menuLabel') +
+            ' ' +
+            t('language.short') +
+            '. ' +
+            t('language.switch')
+          "
           (click)="dispatch.languageToggled()"
         >
           <span class="flex items-center gap-2">
             <ng-icon name="lucideLanguages" size="18" aria-hidden="true" />
             {{ t('language.menuLabel') }}
           </span>
-          <span class="text-[13px] font-bold text-foreground">{{
+          <span class="text-[0.8125rem] font-bold text-foreground">{{
             t('language.short')
           }}</span>
         </button>
       } @else {
         <button
           type="button"
-          class="inline-flex size-11 items-center justify-center rounded-lg text-[13px] font-bold text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          [attr.aria-label]="t('language.switch')"
+          class="inline-flex size-11 items-center justify-center rounded-lg text-[0.8125rem] font-bold text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          [attr.aria-label]="t('language.short') + '. ' + t('language.switch')"
           [title]="t('language.switch')"
           (click)="dispatch.languageToggled()"
         >

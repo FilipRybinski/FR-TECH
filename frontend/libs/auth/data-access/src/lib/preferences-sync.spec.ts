@@ -14,15 +14,25 @@ import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import { AuthStore } from './auth-store';
-import type { Identity } from './models';
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { PreferencesSync } from './preferences-sync';
 
-const user: Identity = {
-  id: '1',
+const user: IdentityDto = {
+  id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
   name: 'Ala',
   surname: 'Kowalska',
-  preferences: { theme: 'light', language: 'pl', emailNotifications: false },
+  preferences: {
+    theme: 'light',
+    language: 'pl',
+    emailNotifications: false,
+    textScale: 'md',
+  },
+  role: 'User',
+  deniedModules: [],
+  googleLinked: false,
+  hasPassword: true,
+  twoFactorEnabled: false,
 };
 
 describe('PreferencesSync', () => {
@@ -50,7 +60,11 @@ describe('PreferencesSync', () => {
     const dispatch = TestBed.runInInjectionContext(() =>
       injectDispatch(preferencesEvents),
     );
-    const login = auth.login({ email: user.email, password: 'x' });
+    const login = auth.login({
+      email: user.email,
+      password: 'x',
+      rememberMe: false,
+    });
     http.expectOne('/Identity/SignIn').flush(user);
     await login;
     TestBed.tick();
@@ -70,6 +84,17 @@ describe('PreferencesSync', () => {
     const req = http.expectOne('/Identity/UpdatePreferences');
     expect(req.request.body).toEqual({ theme: 'system' });
     req.flush({ ...user.preferences, theme: 'system' });
+    expect(await sync.settled()).toBe(true);
+  });
+
+  it('saves a new text size', async () => {
+    const { sync, dispatch, preferences } = await signedIn();
+    dispatch.textScaleSelected('lg');
+    expect(preferences.textScale()).toBe('lg');
+    await Promise.resolve();
+    const req = http.expectOne('/Identity/UpdatePreferences');
+    expect(req.request.body).toEqual({ textScale: 'lg' });
+    req.flush({ ...user.preferences, textScale: 'lg' });
     expect(await sync.settled()).toBe(true);
   });
 

@@ -4,4 +4,5 @@ export * from './lib/nav-link';
 export * from './lib/translation-key';
 export * from './lib/routes';
 export * from './lib/preferences';
+export * from './lib/text-scale';
 export * from './lib/modules';

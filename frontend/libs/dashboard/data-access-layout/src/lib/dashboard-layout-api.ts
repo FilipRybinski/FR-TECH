@@ -1,10 +1,10 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import type { GridTile } from '@myapp/dashboard/util-grid';
+import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
+import { zDashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/zod';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
 import { firstValueFrom } from 'rxjs';
-
-import { type DashboardLayout, dashboardLayoutSchema } from './schemas';
 
 /** The store shows its own messages (409 is not an error for the user). */
 const SILENT: HttpContext = errorToast('none');
@@ -15,13 +15,13 @@ export class DashboardLayoutApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
 
-  async get(): Promise<DashboardLayout> {
+  async get(): Promise<DashboardLayoutDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(apiUrl(this.baseUrl, 'Identity/Dashboard'), {
         context: SILENT,
       }),
     );
-    return dashboardLayoutSchema.parse(body);
+    return zDashboardLayoutDto.parse(body);
   }
 
   /** 409 `DASHBOARD_CONFLICT` when `version` is not the current one. */
@@ -29,7 +29,7 @@ export class DashboardLayoutApi {
     version: number,
     desktop: readonly GridTile[],
     mobile: readonly GridTile[] | null,
-  ): Promise<DashboardLayout> {
+  ): Promise<DashboardLayoutDto> {
     const body = await firstValueFrom(
       this.http.put<unknown>(
         apiUrl(this.baseUrl, 'Identity/Dashboard'),
@@ -37,6 +37,6 @@ export class DashboardLayoutApi {
         { context: SILENT },
       ),
     );
-    return dashboardLayoutSchema.parse(body);
+    return zDashboardLayoutDto.parse(body);
   }
 }

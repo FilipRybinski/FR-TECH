@@ -1,0 +1,133 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
+import {
+  AccountApi,
+  accountQueryKeys,
+  fieldErrorCodes,
+} from '@myapp/account/data-access';
+import { AuthStore, authQueryKeys } from '@myapp/auth/data-access';
+import { SnackbarStore } from '@myapp/shared/state';
+import { toApiError } from '@myapp/shared/util-config';
+import { APP_PATHS } from '@myapp/shared/util-models';
+import { QueryClient } from '@tanstack/angular-query';
+
+import { isSettingsKey, type SettingsKey } from '../settings-keys';
+
+type Action =
+  | 'password'
+  | 'email'
+  | 'setup'
+  | 'disable'
+  | 'codes'
+  | 'unlink'
+  | 'revoke'
+  | 'revokeOthers'
+  | 'deactivate'
+  | 'delete';
+
+@Injectable()
+export class SettingsActions {
+  readonly api = inject(AccountApi);
+  private readonly cache = inject(QueryClient);
+  private readonly auth = inject(AuthStore);
+  private readonly router = inject(Router);
+  private readonly snackbar = inject(SnackbarStore);
+  private readonly i18n = inject(TranslocoService);
+
+  readonly action = signal<Action | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal<SettingsKey | null>(null);
+  readonly retryIn = signal(0);
+  sessionId = '';
+  hasPassword = true;
+  currentEmail = '';
+
+  private retryUntil = 0;
+
+  constructor() {
+    const timer = setInterval(() => {
+      this.retryIn.set(
+        Math.max(0, Math.ceil((this.retryUntil - Date.now()) / 1000)),
+      );
+    }, 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  open(
+    action: Action,
+    options?: {
+      sessionId?: string;
+      hasPassword?: boolean;
+      currentEmail?: string;
+    },
+  ): void {
+    if (this.busy()) return;
+    this.sessionId = options?.sessionId ?? '';
+    this.hasPassword = options?.hasPassword ?? true;
+    this.currentEmail = options?.currentEmail ?? '';
+    this.error.set(null);
+    this.action.set(action);
+  }
+
+  async run<T>(operation: () => Promise<T>): Promise<{ value: T } | null> {
+    if (this.busy() || this.retryIn()) return null;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      return { value: await operation() };
+    } catch (error) {
+      const problem = toApiError(error);
+      if (problem.retryAfter) {
+        this.retryUntil = Date.now() + problem.retryAfter * 1000;
+        this.retryIn.set(problem.retryAfter);
+      }
+      const code = Object.values(fieldErrorCodes(error))[0] ?? problem.code;
+      const key = 'settings.apiErrors.' + code;
+      this.error.set(isSettingsKey(key) ? key : 'settings.operationFailed');
+      return null;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async immediate(
+    action: 'sendPassword' | 'resendEmail' | 'cancelEmail',
+  ): Promise<void> {
+    const result = await this.run(() => {
+      switch (action) {
+        case 'sendPassword':
+          return this.api.sendSetPasswordLink();
+        case 'resendEmail':
+          return this.api.resendEmailChange();
+        case 'cancelEmail':
+          return this.api.cancelEmailChange();
+      }
+    });
+    if (result) {
+      this.updated();
+      this.notify(
+        action === 'cancelEmail' ? 'settings.updated' : 'settings.linkSent',
+      );
+    }
+  }
+
+  updated(session = false): void {
+    void this.cache.invalidateQueries({ queryKey: accountQueryKeys.account() });
+    if (session)
+      void this.cache.invalidateQueries({ queryKey: authQueryKeys.session() });
+  }
+
+  notify(key: SettingsKey): void {
+    this.snackbar.success(this.i18n.translate(key));
+  }
+
+  async signedOut(): Promise<void> {
+    await this.auth.refreshSession();
+    try {
+      await this.router.navigateByUrl(APP_PATHS.login);
+    } finally {
+      this.cache.removeQueries({ queryKey: accountQueryKeys.account() });
+    }
+  }
+}

@@ -38,15 +38,26 @@ internal sealed class PostgresRefreshTokenRepository(IdentityDbContext dbContext
         return true;
     }
 
-    public Task RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken cancellationToken) =>
-        dbContext.RefreshTokens
+    // The session row ends with its tokens, so the settings list never shows a signed-out device.
+    public async Task RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken cancellationToken)
+    {
+        await dbContext.RefreshTokens
             .Where(t => t.FamilyId == familyId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        await dbContext.UserSessions
+            .Where(s => s.Id == familyId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), cancellationToken);
+    }
 
-    public Task RevokeAllForUserAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
-        dbContext.RefreshTokens
+    public async Task RevokeAllForUserAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        await dbContext.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        await dbContext.UserSessions
+            .Where(s => s.UserId == userId && s.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), cancellationToken);
+    }
 
     public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken) =>
         dbContext.RefreshTokens

@@ -3,7 +3,6 @@
   "common": {
     "cancel": "Cancel",
     "loadMore": "Show more",
-    "loading": "Loading…",
     "loadError": "Could not load the data.",
     "retry": "Try again",
     "never": "never",
@@ -110,7 +109,7 @@
     "previewTitle": "Message title",
     "previewText": "Message text",
     "doneTitle": "Sent",
-    "donePublic": "The notification is already in everyone's bell.",
+    "donePublic": "The notification is already in everyone\u0027s bell.",
     "doneDirect": "The message reached {{count}} people.",
     "notFound": "{{count}} accounts were not found – they did not get the message.",
     "another": "Write another",
@@ -122,6 +121,7 @@
     "title": "Sent",
     "subtitle": "All announcements, updates and messages from administrators.",
     "tabs": {
+      "deactivated": "Deactivated",
       "all": "All",
       "update": "Updates",
       "admin": "Announcements",
@@ -139,7 +139,7 @@
     },
     "withdraw": "Withdraw",
     "withdrawTitle": "Withdraw “{{title}}”?",
-    "withdrawText": "The notification disappears from everyone's bell. This cannot be undone.",
+    "withdrawText": "The notification disappears from everyone\u0027s bell. This cannot be undone.",
     "withdrawn": "Notification withdrawn.",
     "empty": "Nothing sent in this category."
   },
@@ -151,6 +151,7 @@
     "pendingText": "These people did not click the link in the e-mail, so they cannot sign in. You can confirm the accounts by hand.",
     "show": "Show",
     "tabs": {
+      "deactivated": "Deactivated",
       "all": "All",
       "active": "Active",
       "pending": "Unconfirmed",
@@ -183,7 +184,8 @@
     "active": "Active",
     "pending": "Unconfirmed",
     "blocked": "Blocked",
-    "deleted": "Deleted"
+    "deleted": "Deleted",
+    "deactivated": "Deactivated"
   },
   "roles": {
     "User": "User",
@@ -224,7 +226,8 @@
       "block": "Account blocked.",
       "unblock": "Account unblocked.",
       "delete": "Account deleted. You can restore it for 30 days.",
-      "restore": "Account restored."
+      "restore": "Account restored.",
+      "disableTwoFactor": "Two-step verification disabled"
     }
   },
   "detail": {
@@ -239,13 +242,13 @@
     "deletedText": "The data will be removed for good on {{date}}. Until then you can restore the account.",
     "role": "Role",
     "roleText": "The role decides what this person can do in the admin panel.",
-    "roleNote": "The change works at once, also in this person's open tabs.",
+    "roleNote": "The change works at once, also in this person\u0027s open tabs.",
     "saveRole": "Save role",
     "grantTitle": "Give the Administrator role?",
     "grantText": "{{name}} gets full access: changing roles, blocking and deleting accounts and publishing announcements for everyone.",
     "grant": "Give role",
     "modules": "Module access",
-    "modulesText": "A turned-off module disappears from this person's menu and is blocked for them. New modules show up here when they are added to the app.",
+    "modulesText": "A turned-off module disappears from this person\u0027s menu and is blocked for them. New modules show up here when they are added to the app.",
     "saveModules": "Save access",
     "moduleOn": "On",
     "moduleOff": "Off",
@@ -289,9 +292,14 @@
     "history": "History of changes",
     "historyEmpty": "No changes.",
     "self": "This is your account: another administrator changes its role, block and deletion.",
-    "notFound": "There is no such account."
+    "notFound": "There is no such account.",
+    "deletedBySelf": "Deleted by the user",
+    "twoFactorEnabled": "Two-step verification enabled",
+    "disableTwoFactor": "Disable 2FA",
+    "disableTwoFactorText": "Disable two-step verification for {{name}}?"
   },
   "audit": {
+    "two-factor-disabled": "Two-step verification disabled",
     "account-created": "Account created",
     "email-confirmed": "E-mail address confirmed",
     "email-confirmed-by-admin": "Account confirmed by hand",

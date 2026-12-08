@@ -21,6 +21,7 @@ public sealed class AuthorizedHandler(
     IUserIdentityRepository userIdentityRepository,
     IHttpContextTokenService httpContextTokenService,
     SessionService sessionService,
+    IUserSessionRepository sessions,
     TimeProvider timeProvider,
     IOptions<AdministrationConfiguration> options)
     : IAuthorizedHandler
@@ -43,7 +44,7 @@ public sealed class AuthorizedHandler(
         else
         {
             user = await userIdentityRepository.GetSessionUserAsync(session.UserId, cancellationToken);
-            if (user is null)
+            if (user is null || user.IsDeactivated)
             {
                 await sessionService.EndAsync(cancellationToken);
                 return null;
@@ -57,7 +58,20 @@ public sealed class AuthorizedHandler(
 
             if (!Guid.TryParse(session.AccessStamp, out var stamp) || stamp != user.AccessStamp)
             {
-                sessionService.IssueAccessToken(user);
+                // Signing out a device renews the stamp (D-U7), so its token lands here: a revoked session ends,
+                // the others get a token with the new stamp.
+                if (session.SessionId is { } sid && !await sessions.IsActiveAsync(sid, now, cancellationToken))
+                {
+                    await sessionService.EndAsync(cancellationToken);
+                    return null;
+                }
+
+                sessionService.IssueAccessToken(user, session.SessionId);
+            }
+
+            if (session.SessionId is { } current)
+            {
+                await sessions.TouchAsync(current, now, SessionService.LastSeenResolution, cancellationToken);
             }
         }
 

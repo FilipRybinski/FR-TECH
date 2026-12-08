@@ -1,3 +1,4 @@
+import { addHours } from 'date-fns';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -14,9 +15,6 @@ import {
   ADMIN_MODULES,
   AdminApi,
   adminQueryKeys,
-  type AdminRole,
-  type AdminUser,
-  type AuditEntry,
   auditQueryOptions,
   userQueryOptions,
   ADMIN_PATHS,
@@ -28,7 +26,7 @@ import {
   injectQuery,
   QueryClient,
 } from '@tanstack/angular-query';
-import { CheckBox } from '@myapp/shared/ui';
+import { CheckBox, SkeletonList, SkeletonPage } from '@myapp/shared/ui';
 import {
   ZardSelectComponent,
   ZardSelectItemComponent,
@@ -43,21 +41,28 @@ import { AdminConfirm } from '../shared/confirm';
 import { AdminPageHeader } from '../shared/page-header';
 import { userStatusClass } from '../shared/status';
 import { CARD, FIELD_LABEL } from '../shared/styles';
+import type {
+  AdminUserDto,
+  AdminUserListItemDto,
+  AuditEntryDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
 
 export type BlockDuration = 'day' | 'week' | 'month' | 'forever';
 
 const DURATIONS: readonly BlockDuration[] = ['day', 'week', 'month', 'forever'];
-const DAY_MS = 24 * 60 * 60 * 1000;
 const DURATION_DAYS: Readonly<
   Record<Exclude<BlockDuration, 'forever'>, number>
 > = { day: 1, week: 7, month: 30 };
-const ROLES: readonly AdminRole[] = ['User', 'Administrator'];
+const ROLES: readonly AdminUserListItemDto['role'][] = [
+  'User',
+  'Administrator',
+];
 
 /** End of a block chosen from the list, ISO in UTC; null = indefinitely. */
 export function blockUntil(duration: BlockDuration, now: Date): string | null {
   return duration === 'forever'
     ? null
-    : new Date(now.getTime() + DURATION_DAYS[duration] * DAY_MS).toISOString();
+    : addHours(now, DURATION_DAYS[duration] * 24).toISOString();
 }
 
 /** One line of "Historia zmian". */
@@ -80,15 +85,24 @@ const KNOWN_ACTIONS: ReadonlySet<string> = new Set([
   'unblocked',
   'deleted',
   'restored',
+  'two-factor-disabled',
 ]);
 
+/** A value of the entry's `details` object (JSON of any shape in the contract). */
+function detail(entry: AuditEntryDto, key: string): unknown {
+  const { details } = entry;
+  return typeof details === 'object' && details !== null
+    ? Reflect.get(details, key)
+    : undefined;
+}
+
 /** Translation key and parameters of an audit entry (unknown actions are shown by name). */
-export function auditLine(entry: AuditEntry): AuditLine {
+export function auditLine(entry: AuditEntryDto): AuditLine {
   const known = KNOWN_ACTIONS.has(entry.action);
   const text = (value: unknown): string =>
     typeof value === 'string' ? value : '';
   const params: Record<string, string> = known
-    ? { from: text(entry.details?.['from']), to: text(entry.details?.['to']) }
+    ? { from: text(detail(entry, 'from')), to: text(detail(entry, 'to')) }
     : { action: entry.action };
   return {
     id: entry.id,
@@ -103,6 +117,8 @@ export function auditLine(entry: AuditEntry): AuditLine {
 @Component({
   selector: 'app-admin-user-detail',
   imports: [
+    SkeletonList,
+    SkeletonPage,
     CheckBox,
     ZardSelectComponent,
     ZardSelectItemComponent,
@@ -147,7 +163,7 @@ export class UserDetailPage {
   });
 
   protected readonly roles = ROLES;
-  protected readonly role = linkedSignal<AdminRole>(
+  protected readonly role = linkedSignal<AdminUserListItemDto['role']>(
     () => this.user.data()?.role ?? 'User',
   );
   protected readonly modules = ADMIN_MODULES;
@@ -187,11 +203,11 @@ export class UserDetailPage {
     });
   }
 
-  protected resetModules(user: AdminUser): void {
+  protected resetModules(user: AdminUserDto): void {
     this.denied.set(new Set(user.deniedModules));
   }
 
-  protected message(user: AdminUser): void {
+  protected message(user: AdminUserDto): void {
     const recipients: Recipient[] = [
       { id: user.id, name: this.fullName(), email: user.email },
     ];
@@ -263,7 +279,7 @@ export class UserDetailPage {
     return this.act('unblock', () => this.api.unblock(this.id()));
   }
 
-  protected canDelete(user: AdminUser): boolean {
+  protected canDelete(user: AdminUserDto): boolean {
     return this.deleteText().trim().toLowerCase() === user.email.toLowerCase();
   }
 
@@ -273,6 +289,21 @@ export class UserDetailPage {
       return null;
     });
     this.deleteText.set('');
+  }
+
+  protected async disableTwoFactor(): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: this.transloco.translate('admin.detail.disableTwoFactor'),
+      text: this.transloco.translate('admin.detail.disableTwoFactorText', {
+        name: this.fullName(),
+      }),
+      ok: this.transloco.translate('admin.detail.disableTwoFactor'),
+      destructive: true,
+    });
+    if (ok)
+      await this.act('disableTwoFactor', () =>
+        this.api.disableTwoFactor(this.id()),
+      );
   }
 
   protected restore(): Promise<void> {
@@ -285,7 +316,7 @@ export class UserDetailPage {
    */
   private async act(
     done: string,
-    action: () => Promise<AdminUser | null>,
+    action: () => Promise<AdminUserDto | null>,
   ): Promise<void> {
     this.busy.set(true);
     try {

@@ -80,6 +80,14 @@ public class PhotoEvent
 
     public bool IsActive => Status == EventStatus.Active;
 
+    /// <summary>
+    /// The owner deactivated or deleted their account (Identity <c>UserAccountSuspended</c>): the guest page answers
+    /// "not found" until the account comes back. The event itself keeps its state.
+    /// </summary>
+    public DateTime? OwnerSuspendedAt { get; private set; }
+
+    public void SetOwnerSuspended(bool suspended, DateTime changedAt) => OwnerSuspendedAt = suspended ? changedAt : null;
+
     public void AttachStorage(EventStorage storage) => Storage = storage;
 
     /// <summary>"Edytuj zasady": details and rules; an archived event is read-only.</summary>

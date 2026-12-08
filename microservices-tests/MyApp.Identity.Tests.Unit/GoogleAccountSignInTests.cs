@@ -20,14 +20,14 @@ public sealed class GoogleAccountSignInTests
         var user = _users.AddUser(Profile.Email);
         var (signIn, sessions) = CreateSignIn();
 
-        Assert.False(await signIn.CompleteAsync(Profile, null, true, default));
+        Assert.False((await signIn.CompleteAsync(Profile, null, true, default)).Success);
         Assert.Null(sessions.Cookies.RefreshToken);
         Assert.Null(user.GoogleSubject);
 
-        Assert.True(await signIn.CompleteAsync(Profile, user.Id, false, default));
+        Assert.True((await signIn.CompleteAsync(Profile, user.Id, false, default)).Success);
         Assert.Null(sessions.Cookies.RefreshToken);
 
-        Assert.True(await signIn.CompleteAsync(Profile, null, false, default));
+        Assert.True((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.NotNull(sessions.Cookies.RefreshToken);
         Assert.Single(_users.Users);
     }
@@ -39,13 +39,13 @@ public sealed class GoogleAccountSignInTests
         var (signIn, sessions) = CreateSignIn();
         Assert.False(user.ToDto().GoogleLinked);
 
-        Assert.True(await signIn.CompleteAsync(Profile, user.Id, false, default));
+        Assert.True((await signIn.CompleteAsync(Profile, user.Id, false, default)).Success);
         Assert.Equal(Profile.Subject, user.GoogleSubject);
         Assert.True(user.ToDto().GoogleLinked);
         Assert.Equal("filip@admin.pl", user.Email);
         Assert.Null(sessions.Cookies.RefreshToken);
 
-        Assert.True(await signIn.CompleteAsync(Profile, null, false, default));
+        Assert.True((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.NotNull(sessions.Cookies.RefreshToken);
         Assert.Single(_users.Users);
     }
@@ -55,22 +55,22 @@ public sealed class GoogleAccountSignInTests
     {
         var (signIn, sessions) = CreateSignIn();
 
-        Assert.False(await signIn.CompleteAsync(Profile, null, false, default));
+        Assert.False((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.Empty(_users.Users);
 
-        Assert.True(await signIn.CompleteAsync(Profile, null, true, default));
+        Assert.True((await signIn.CompleteAsync(Profile, null, true, default)).Success);
         var user = Assert.Single(_users.Users);
         Assert.Equal(Profile.Subject, user.GoogleSubject);
         Assert.True(user.IsEmailConfirmed);
         Assert.NotNull(user.Preferences);
         Assert.NotNull(user.TermsVersion);
 
-        Assert.True(await signIn.CompleteAsync(Profile with { Email = "new@gmail.com" }, null, false, default));
+        Assert.True((await signIn.CompleteAsync(Profile with { Email = "new@gmail.com" }, null, false, default)).Success);
         Assert.Equal(2, sessions.RefreshTokens.Tokens.Count);
         Assert.Single(_users.Users);
 
         user.Block(null, null, false, Guid.NewGuid(), _clock.GetUtcNow().UtcDateTime);
-        Assert.False(await signIn.CompleteAsync(Profile, null, false, default));
+        Assert.False((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.Equal(2, sessions.RefreshTokens.Tokens.Count);
     }
 
@@ -79,7 +79,7 @@ public sealed class GoogleAccountSignInTests
         var sessions = new SessionKit(_users, _clock);
         var signIn = new GoogleAccountSignIn(new GoogleAccounts(_users), _users, new FakeRoleRepository(),
             new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
-            sessions.Sessions, _clock);
+            sessions.Flow, _clock);
         return (signIn, sessions);
     }
 
@@ -96,9 +96,9 @@ public sealed class GoogleAccountSignInTests
             return Task.FromResult(user);
         }
 
-        public Task<bool> LinkAsync(Guid userId, string subject, CancellationToken cancellationToken)
+        public Task<bool> LinkAsync(Guid userId, string subject, string email, CancellationToken cancellationToken)
         {
-            users.Users.Single(user => user.Id == userId).SetGoogleSubject(subject);
+            users.Users.Single(user => user.Id == userId).LinkGoogle(subject, email);
             return Task.FromResult(true);
         }
     }

@@ -32,10 +32,12 @@ public class AccountFlowsTests
 
     private ConfirmEmailHandler ConfirmHandler => new(_tokens, _users, _unitOfWork, _time);
 
-    private readonly FakeRefreshTokenRepository _refreshTokens = new();
+    private SessionKit? _kit;
+    private SessionKit Kit => _kit ??= new SessionKit(_users, _time) { Publisher = _publisher, UnitOfWork = _unitOfWork };
+    private FakeRefreshTokenRepository _refreshTokens => Kit.RefreshTokens;
 
     private ResetPasswordHandler ResetHandler =>
-        new(_tokens, _users, _refreshTokens, new FakePasswordManager(), _unitOfWork, _time, NullLogger<ResetPasswordHandler>.Instance);
+        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, NullLogger<ResetPasswordHandler>.Instance);
 
     // --- background sending (SendAccountEmail consumer) ---
 
@@ -174,7 +176,7 @@ public class AccountFlowsTests
         _tokens.Valid[(ActionTokenPurpose.EmailConfirmation, "t")] = user.Id;
 
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
-        Assert.Empty(_users.Passwords);
+        Assert.Equal("hash", Assert.Single(_users.Users).Password);
     }
 
     [Fact]
@@ -185,8 +187,8 @@ public class AccountFlowsTests
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
-        Assert.Equal("hashed:newpassword1", _users.Passwords[user.Id]);
-        Assert.True(_users.Confirmed.ContainsKey(user.Id));
+        Assert.Equal("hashed:newpassword1", user.Password);
+        Assert.True(user.IsEmailConfirmed);
         Assert.Contains((ActionTokenPurpose.EmailConfirmation, user.Id), _tokens.Revoked);
         Assert.Equal(1, _unitOfWork.Commits);
     }

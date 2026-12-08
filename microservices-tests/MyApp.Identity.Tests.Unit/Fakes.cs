@@ -28,7 +28,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<IdentityDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
-            ? new IdentityDto(user.Id, user.Email, user.Name, user.Surname, new PreferencesDto("dark", "pl", true), "User", [], user.GoogleSubject is not null)
+            ? new IdentityDto(user.Id, user.Email, user.Name, user.Surname, new PreferencesDto("dark", "pl", true, "md"), "User", [], user.GoogleSubject is not null)
             : null);
 
     public Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken) =>
@@ -197,10 +197,12 @@ internal sealed class FakePasswordManager : IPasswordManager
 internal sealed class FakeAuthenticator : IAuthenticator
 {
     public List<(Guid Id, string Role, Guid Stamp)> Issued { get; } = [];
+    public List<Guid?> SessionIds { get; } = [];
 
-    public JwtDto CreateToken(Guid id, string role, Guid accessStamp, IEnumerable<string> deniedModules)
+    public JwtDto CreateToken(Guid id, string role, Guid accessStamp, IEnumerable<string> deniedModules, Guid? sessionId)
     {
         Issued.Add((id, role, accessStamp));
+        SessionIds.Add(sessionId);
         return new JwtDto { AccessToken = $"jwt:{accessStamp}" };
     }
 }

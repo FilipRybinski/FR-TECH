@@ -20,7 +20,7 @@ internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration>
         new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.SigningKey)),
         SecurityAlgorithms.HmacSha256);
 
-    public JwtDto CreateToken(Guid id, string roleName, Guid accessStamp, IEnumerable<string> deniedModules)
+    public JwtDto CreateToken(Guid id, string roleName, Guid accessStamp, IEnumerable<string> deniedModules, Guid? sessionId)
     {
         var now = DateTime.UtcNow;
         var expires = now.Add(_expiry);
@@ -32,6 +32,11 @@ internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration>
             new(ClaimTypes.Role, roleName),
             new(AccessClaims.AccessStamp, accessStamp.ToString()),
         };
+        if (sessionId is { } sid)
+        {
+            claims.Add(new Claim(SessionClaims.SessionId, sid.ToString()));
+        }
+
         claims.AddRange(deniedModules.Select(module => new Claim(AccessClaims.DeniedModule, module)));
 
         var jwt = new JwtSecurityToken(_issuer, _audience, claims, now, expires, _signingCredentials);

@@ -12,13 +12,12 @@ import { AuthStore } from '@myapp/auth/data-access';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { readGuestState, storeGuestState } from './guest-storage';
-import {
-  type AppNotification,
-  matchesFilter,
-  type NotificationFilter,
-  type NotificationStateChange,
-} from './models';
+import { matchesFilter, type NotificationFilter } from './models';
 import { NotificationApi } from './notification-api';
+import type {
+  NotificationDto,
+  NotificationStateChangedDto,
+} from '@myapp/shared/util-api-contracts/notification/types';
 
 /** Who the list is for: guests see public notifications only. */
 type Audience = 'guest' | 'user';
@@ -72,9 +71,9 @@ export const NotificationStore = signalStore(
     });
     /** Cursor of the next page of the user's list; null when everything is loaded. */
     const nextCursor = signal<string | null>(null);
-    const firstPage = async (): Promise<AppNotification[]> => {
+    const firstPage = async (): Promise<NotificationDto[]> => {
       const page = await api.list();
-      nextCursor.set(page.nextCursor);
+      nextCursor.set(page.nextCursor ?? null);
       return page.items;
     };
     return {
@@ -109,7 +108,7 @@ export const NotificationStore = signalStore(
       hiddenIds,
     }) => {
       const isGuest = computed(() => _audience() !== 'user');
-      const notifications = computed<readonly AppNotification[]>(() => {
+      const notifications = computed<readonly NotificationDto[]>(() => {
         const items = _list.data() ?? [];
         if (!isGuest()) return items;
         const hidden = new Set(hiddenIds());
@@ -142,11 +141,11 @@ export const NotificationStore = signalStore(
 
     /** Optimistic change of the user's list and counter, rolled back on failure. */
     async function optimistic(
-      change: (items: AppNotification[]) => AppNotification[],
+      change: (items: NotificationDto[]) => NotificationDto[],
       request: () => Promise<void>,
     ): Promise<void> {
       const previousList =
-        _queryClient.getQueryData<AppNotification[]>(listKey());
+        _queryClient.getQueryData<NotificationDto[]>(listKey());
       const previousCount = _queryClient.getQueryData<number>(countKey);
       const before = previousList ?? [];
       const after = change(before);
@@ -169,7 +168,7 @@ export const NotificationStore = signalStore(
     }
 
     const markItemsRead =
-      (ids: ReadonlySet<string>) => (items: AppNotification[]) =>
+      (ids: ReadonlySet<string>) => (items: NotificationDto[]) =>
         items.map((item) =>
           ids.has(item.id) ? { ...item, read: true } : item,
         );
@@ -192,14 +191,14 @@ export const NotificationStore = signalStore(
         store._loadingMore.set(true);
         try {
           const page = await _api.list(cursor);
-          _queryClient.setQueryData<AppNotification[]>(listKey(), (items) => {
+          _queryClient.setQueryData<NotificationDto[]>(listKey(), (items) => {
             const known = new Set((items ?? []).map((item) => item.id));
             return [
               ...(items ?? []),
               ...page.items.filter((item) => !known.has(item.id)),
             ];
           });
-          store._nextCursor.set(page.nextCursor);
+          store._nextCursor.set(page.nextCursor ?? null);
         } catch {
           // Background request (no snackbar); the button stays.
         } finally {
@@ -297,11 +296,11 @@ export const NotificationStore = signalStore(
        * SignalR `notificationCreated`: the new notification goes on top of the
        * list (when loaded) and an unread one raises the counter.
        */
-      applyCreated(item: AppNotification): void {
+      applyCreated(item: NotificationDto): void {
         const audience = store._audience();
         if (audience === null) return;
         let added = false;
-        _queryClient.setQueryData<AppNotification[]>(
+        _queryClient.setQueryData<NotificationDto[]>(
           notificationQueryKeys.list(audience),
           (items) => {
             if (!items || items.some((n) => n.id === item.id)) return items;
@@ -320,12 +319,12 @@ export const NotificationStore = signalStore(
        * SignalR `notificationStateChanged` (signed-in user only): the same
        * change as on the other tab, and the server's counter.
        */
-      applyStateChange(change: NotificationStateChange): void {
+      applyStateChange(change: NotificationStateChangedDto): void {
         const ids = new Set(change.ids);
         if (change.action === 'restored') {
           void _queryClient.invalidateQueries({ queryKey: listKey() });
         } else {
-          _queryClient.setQueryData<AppNotification[]>(listKey(), (items) => {
+          _queryClient.setQueryData<NotificationDto[]>(listKey(), (items) => {
             if (!items) return items;
             return change.action === 'deleted'
               ? items.filter((item) => !ids.has(item.id))
@@ -342,7 +341,7 @@ export const NotificationStore = signalStore(
       applyWithdrawn(id: string): void {
         let unreadRemoved = false;
         for (const audience of AUDIENCES) {
-          _queryClient.setQueryData<AppNotification[]>(
+          _queryClient.setQueryData<NotificationDto[]>(
             notificationQueryKeys.list(audience),
             (items) => {
               const item = items?.find((n) => n.id === id);

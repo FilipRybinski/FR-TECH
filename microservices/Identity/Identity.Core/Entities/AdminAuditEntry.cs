@@ -50,4 +50,7 @@ public static class AuditActions
     public const string Unblocked = "unblocked";
     public const string Deleted = "deleted";
     public const string Restored = "restored";
+
+    /// <summary>An administrator turned off two-step verification (lost phone, docs/USTAWIENIA-KONTA.md D-U5).</summary>
+    public const string TwoFactorDisabled = "two-factor-disabled";
 }

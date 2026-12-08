@@ -12,7 +12,7 @@ test('signs in and opens the dashboard', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Dzień dobry, Ala',
@@ -29,7 +29,7 @@ test('"Zapamiętaj mnie" is sent with the sign-in', async ({ page }) => {
   await expect(remember).toHaveCSS('height', '16px');
   await remember.check();
   const request = page.waitForRequest('**/Identity/SignIn');
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   expect((await request).postDataJSON()).toMatchObject({ rememberMe: true });
   await expect(page).toHaveURL(/\/app\/dashboard$/);
 });
@@ -41,12 +41,12 @@ test('too many failed attempts lock the sign-in with a countdown', async ({
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(LOCKED_EMAIL);
   await page.getByLabel('Hasło', { exact: true }).fill('zlehaslo');
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(
     'Zbyt wiele nieudanych prób logowania',
   );
   await expect(
-    page.getByRole('button', { name: 'Zaloguj się' }),
+    page.getByRole('button', { name: 'Zaloguj się', exact: true }),
   ).toBeDisabled();
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -56,7 +56,7 @@ test('shows an error for a wrong password', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill('zlehaslo');
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText(
     'Nieprawidłowy e-mail lub hasło.',
   );
@@ -71,7 +71,7 @@ test('a guest is sent to the login page and back after signing in', async ({
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fapp%2Fpreferences$/);
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/preferences$/);
 });
 

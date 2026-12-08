@@ -1,0 +1,67 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "FeatureFlags.Api",
+    "version": "1.0"
+  },
+  "paths": {
+    "/FeatureFlags/GetFeatureFlags": {
+      "get": {
+        "tags": [
+          "FeatureFlags"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagsConfiguration"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagsConfiguration"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagsConfiguration"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FeatureFlagsConfiguration": {
+        "required": [
+          "dashboard",
+          "management",
+          "photoDrop"
+        ],
+        "type": "object",
+        "properties": {
+          "dashboard": {
+            "type": "boolean"
+          },
+          "management": {
+            "type": "boolean"
+          },
+          "photoDrop": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "FeatureFlags"
+    }
+  ]
+}

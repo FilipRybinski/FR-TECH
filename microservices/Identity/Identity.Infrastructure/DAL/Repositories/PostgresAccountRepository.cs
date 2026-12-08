@@ -1,0 +1,47 @@
+using Identity.Core.DTO;
+using Identity.Core.Entities;
+using Identity.Core.Repositories;
+using Identity.Infrastructure.DAL.Context;
+using Microsoft.EntityFrameworkCore;
+
+namespace Identity.Infrastructure.DAL.Repositories;
+
+internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : IAccountRepository
+{
+    public Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Identities
+            .AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new AccountDto(u.Id, u.Email, u.Name, u.Surname, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword,
+                u.PendingEmail, u.TwoFactorEnabledAt != null && u.TwoFactorSecret != null,
+                u.TwoFactorEnabledAt == null ? 0 : u.RecoveryCodes.Count(c => c.UsedAt == null),
+                new AccountGoogleDto(u.GoogleSubject != null, u.GoogleEmail)))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
+        Users(includeDeletedBySelf)
+            .Include(u => u.Role)
+            .Include(u => u.Preferences)
+            .Include(u => u.DeniedModules)
+            .Include(u => u.RecoveryCodes)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken) =>
+        Users(includeDeletedBySelf: true)
+            .AsNoTracking()
+            .Include(u => u.Role)
+            .Include(u => u.Preferences)
+            .Include(u => u.DeniedModules)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+    public Task<bool> IsEmailTakenAsync(string email, Guid exceptUserId, CancellationToken cancellationToken) =>
+        // Deleted accounts keep their address until they are removed for good (unique index), so they count.
+        dbContext.Identities.IgnoreQueryFilters().AnyAsync(u => u.Email == email && u.Id != exceptUserId, cancellationToken);
+
+    private IQueryable<_Identity> Users(bool includeDeletedBySelf) =>
+        includeDeletedBySelf
+            ? dbContext.Identities.IgnoreQueryFilters().Where(u => u.DeletedAt == null || u.DeletedById == u.Id)
+            : dbContext.Identities;
+}

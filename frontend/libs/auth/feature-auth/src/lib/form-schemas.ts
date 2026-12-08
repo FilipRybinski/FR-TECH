@@ -31,15 +31,16 @@ const newPasswordField = z
     z.regex(/\d/, message('auth.errors.passwordWeak')),
   );
 
-/** Name and surname: required (not only spaces), at most 50 characters. */
+/** Name and surname: required (not only spaces), at most 50 characters, no control characters (backend `PersonName`). */
 const nameField = (required: AuthKey) =>
-  z
-    .string()
-    .check(
-      z.trim(),
-      z.minLength(1, message(required)),
-      z.maxLength(SIGN_UP_RULES.nameMax, message('auth.errors.length')),
-    );
+  z.string().check(
+    z.trim(),
+    z.minLength(1, message(required)),
+    z.maxLength(SIGN_UP_RULES.nameMax, message('auth.errors.length')),
+    z.refine((value) => !/\p{Cc}/u.test(value), {
+      error: message('auth.errors.invalidCharacters'),
+    }),
+  );
 
 export const loginSchema = z.object({
   email: emailField,

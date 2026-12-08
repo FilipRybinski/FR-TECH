@@ -1,3 +1,4 @@
+import { SkeletonList } from '@myapp/shared/ui';
 import {
   Component,
   computed,
@@ -16,7 +17,6 @@ import {
   lucideTrash2,
 } from '@ng-icons/lucide';
 import {
-  type AppNotification,
   matchesFilter,
   NOTIFICATION_FILTERS,
   type NotificationFilter,
@@ -28,6 +28,7 @@ import type { CommonKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS } from '@myapp/shared/util-models';
 
 import { pluralForm, relativeTime } from '../format';
+import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
 
 const MENU_ID = 'notifications';
 
@@ -37,7 +38,7 @@ const FILTER_KEYS: Readonly<Record<NotificationFilter, CommonKey>> = {
   messages: 'notifications.filters.messages',
 };
 
-const TYPE_KEYS: Readonly<Record<AppNotification['type'], CommonKey>> = {
+const TYPE_KEYS: Readonly<Record<NotificationDto['type'], CommonKey>> = {
   update: 'notifications.types.update',
   admin: 'notifications.types.admin',
 };
@@ -56,7 +57,7 @@ const REMOVED_KEYS: Readonly<Record<'one' | 'few' | 'many', CommonKey>> = {
  */
 @Component({
   selector: 'app-notification-bell',
-  imports: [RouterLink, TranslocoDirective, NgIcon],
+  imports: [SkeletonList, RouterLink, TranslocoDirective, NgIcon],
   viewProviders: [
     provideIcons({ lucideBell, lucideMegaphone, lucideSparkles, lucideTrash2 }),
   ],
@@ -131,7 +132,7 @@ export class NotificationBell {
     }
   }
 
-  protected time(item: AppNotification): string {
+  protected time(item: NotificationDto): string {
     return relativeTime(item.createdAt, this.preferences.language());
   }
 
@@ -155,12 +156,12 @@ export class NotificationBell {
       ?.focus();
   }
 
-  protected openItem(item: AppNotification): void {
+  protected openItem(item: NotificationDto): void {
     this.store.clearUndo();
     void this.store.markRead(item.id).catch(() => undefined);
   }
 
-  protected removeItem(item: AppNotification): void {
+  protected removeItem(item: NotificationDto): void {
     void this.store.remove(item.id).catch(() => undefined);
   }
 

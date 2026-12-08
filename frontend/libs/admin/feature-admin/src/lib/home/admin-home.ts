@@ -1,3 +1,4 @@
+import { SkeletonList } from '@myapp/shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -37,6 +38,7 @@ interface StartCard {
 @Component({
   selector: 'app-admin-home',
   imports: [
+    SkeletonList,
     DatePipe,
     RouterLink,
     TranslocoDirective,

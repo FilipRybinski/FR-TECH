@@ -9,9 +9,6 @@ namespace Identity.Application.Validators;
 
 internal sealed class SignUpValidator : AbstractValidator<Queries.SignUp.SignUp>
 {
-    // BACKEND-FR-TECH § 2.1: the same rules as the registration form.
-    private const int NameMaxLength = 50;
-
     public SignUpValidator(IUserIdentityRepository userIdentityRepository)
     {
         RuleFor(p => p.Email)
@@ -26,9 +23,9 @@ internal sealed class SignUpValidator : AbstractValidator<Queries.SignUp.SignUp>
                     context.AddFailure(new ValidationFailure(context.PropertyPath, IdentityMessages.EmailTaken) { ErrorCode = ValidationCodes.EmailTaken });
                 }
             });
-        // NotEmpty also rejects whitespace only; the entity saves the names trimmed.
-        RuleFor(p => p.Name).NotEmpty().MaximumLength(NameMaxLength);
-        RuleFor(p => p.Surname).NotEmpty().MaximumLength(NameMaxLength);
+        // BACKEND-FR-TECH § 2.1: the same rules as the registration form (and the profile form, D-U2).
+        RuleFor(p => p.Name).PersonName();
+        RuleFor(p => p.Surname).PersonName();
         RuleFor(p => p.Password).NewPassword();
         RuleFor(p => p.AcceptTerms)
             .Equal(true)

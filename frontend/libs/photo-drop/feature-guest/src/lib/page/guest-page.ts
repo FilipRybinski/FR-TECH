@@ -1,3 +1,4 @@
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -18,13 +19,13 @@ import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   CloudUpload,
-  type GuestEvent,
   guestErrorDetails,
   PhotoDropPublicApi,
 } from '@myapp/photo-drop/data-access';
 import { Qr } from '@myapp/photo-drop/ui';
 import {
   checkFile,
+  fileType,
   formatBytes,
   indexedDbQueueStorage,
   memoryQueueStorage,
@@ -40,6 +41,7 @@ import { deviceId } from '../device-id';
 import type { GuestKey } from '../guest-keys';
 import { guestTransport } from '../guest-transport';
 import { PinEntry } from '../pin/pin-entry';
+import type { GuestEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
 type PageState =
   'loading' | 'ready' | 'invalid' | 'closed' | 'unavailable' | 'busy';
@@ -90,6 +92,14 @@ function typeNames(accept: readonly string[]): string {
   return [...new Set(names)].join(', ');
 }
 
+/** The same file with a MIME type from its extension when the picker gave none. */
+function withType(file: File): File {
+  const type = fileType(file);
+  return type === file.type
+    ? file
+    : new File([file], file.name, { type, lastModified: file.lastModified });
+}
+
 /** A note above the list: a file skipped before sending. */
 interface FileNote {
   key: GuestKey;
@@ -104,6 +114,7 @@ interface FileNote {
 @Component({
   selector: 'app-guest-page',
   imports: [
+    ZardSkeletonComponent,
     RouterLink,
     DecimalPipe,
     TranslocoDirective,
@@ -128,7 +139,7 @@ export class GuestPage {
 
   protected readonly state = signal<PageState>('loading');
   protected readonly phase = signal<Phase>('start');
-  protected readonly event = signal<GuestEvent | null>(null);
+  protected readonly event = signal<GuestEventDto | null>(null);
   protected readonly eventName = signal<string | null>(null);
   protected readonly pinToken = signal<string | null>(null);
   protected readonly pinBusy = signal(false);
@@ -221,13 +232,24 @@ export class GuestPage {
         event.preventDefault();
         this.installPrompt.set(event);
       };
+      // Back from another app or a locked screen: phones release the wake
+      // lock and may have killed the request, so lock again and resume.
+      const visible = () => {
+        if (this.document.visibilityState !== 'visible') return;
+        if (this.busyQueue()) void this.lockScreen();
+        const isOnline = view.navigator.onLine;
+        this.online.set(isOnline);
+        this.queue?.setOnline(isOnline);
+      };
       view.addEventListener('online', online);
       view.addEventListener('offline', offline);
       view.addEventListener('beforeinstallprompt', install);
+      this.document.addEventListener('visibilitychange', visible);
       this.destroyRef.onDestroy(() => {
         view.removeEventListener('online', online);
         view.removeEventListener('offline', offline);
         view.removeEventListener('beforeinstallprompt', install);
+        this.document.removeEventListener('visibilitychange', visible);
       });
     });
 
@@ -394,7 +416,8 @@ export class GuestPage {
     }
     const notes: FileNote[] = [];
     const accepted: File[] = [];
-    for (const file of files) {
+    for (const picked of files) {
+      const file = withType(picked);
       const problem = checkFile(file, event.limits);
       if (problem === 'size') {
         const video = file.type.startsWith('video/');

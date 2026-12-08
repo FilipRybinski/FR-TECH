@@ -1,19 +1,19 @@
-import {
-  type EventFormRequest,
-  type GuestNameMode,
-  PHOTO_DROP_LIMITS,
-  type PhotoEvent,
-} from '@myapp/photo-drop/data-access';
+import { PHOTO_DROP_LIMITS } from '@myapp/photo-drop/data-access';
 import * as z from 'zod/mini';
 
 import type { PhotoDropKey } from '../photo-drop-keys';
 import { fromLocalInput, toLocalInput } from '../shared/format';
+import type {
+  EventRulesDto,
+  PhotoEventDto,
+  UpdatePhotoEventRequest,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
 
 const message = (key: PhotoDropKey): string => key;
 
 /** "Limit na osobę" choices (§ 3.3); 0 = no limit. */
 export const LIMIT_CHOICES: readonly number[] = [50, 100, 200, 0];
-export const NAME_MODES: readonly GuestNameMode[] = [
+export const NAME_MODES: readonly EventRulesDto['guestNameMode'][] = [
   'optional',
   'required',
   'none',
@@ -82,7 +82,7 @@ export function emptyEventForm(): EventFormModel {
   };
 }
 
-export function eventFormFrom(event: PhotoEvent): EventFormModel {
+export function eventFormFrom(event: PhotoEventDto): EventFormModel {
   return {
     name: event.name,
     eventDate: event.eventDate ?? '',
@@ -112,7 +112,7 @@ export function closesAtInPast(
 export function toRequest(
   model: EventFormModel,
   hadPin: boolean,
-): EventFormRequest {
+): UpdatePhotoEventRequest {
   const pin = model.requirePin ? model.pin.trim() : '';
   return {
     name: model.name.trim(),

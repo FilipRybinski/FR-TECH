@@ -24,7 +24,7 @@ import { VISITOR, visibleLinks } from '../session/visitor';
     >
       <span class="flex items-center gap-2">
         <app-logo [size]="22" />
-        <span class="ms-2 text-[13px] text-muted-foreground">{{
+        <span class="ms-2 text-[0.8125rem] text-muted-foreground">{{
           t('brand.tagline')
         }}</span>
       </span>
@@ -44,7 +44,7 @@ import { VISITOR, visibleLinks } from '../session/visitor';
         </nav>
       }
       <div
-        class="flex flex-wrap items-center gap-x-1 gap-y-1 text-[13px] text-muted-foreground"
+        class="flex flex-wrap items-center gap-x-1 gap-y-1 text-[0.8125rem] text-muted-foreground"
       >
         <span class="me-2">{{ t('brand.copyright', { year }) }}</span>
         <nav

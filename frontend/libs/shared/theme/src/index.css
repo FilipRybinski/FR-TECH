@@ -15,15 +15,6 @@
 @layer ng-icon, theme, base, components, utilities;
 
 @import 'tailwindcss' source(none);
-@plugin 'tailwindcss-animate';
-
-/* Class names to scan: every app and lib in the workspace. */
-@source '../../../../apps';
-@source '../../../../libs';
-
-/* Dark mode is the .dark class on <html> (set by PreferencesStore). */
-@custom-variant dark (&:is(.dark *));
-
 @import './tokens/palette.css';
 @import './tokens/semantic.css';
 @import './tokens/typography.css';
@@ -36,3 +27,12 @@
 @import './utilities.css';
 
 @import './base.css';
+
+@plugin 'tailwindcss-animate';
+
+/* Class names to scan: every app and lib in the workspace. */
+@source '../../../../apps';
+@source '../../../../libs';
+
+/* Dark mode is the .dark class on <html> (set by PreferencesStore). */
+@custom-variant dark (&:is(.dark *));

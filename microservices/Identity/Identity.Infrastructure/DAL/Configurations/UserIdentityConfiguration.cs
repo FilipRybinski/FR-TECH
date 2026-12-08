@@ -22,6 +22,20 @@ internal sealed class UserIdentityConfiguration : IEntityTypeConfiguration<_Iden
         builder.Property(i => i.GoogleSubject).HasMaxLength(255);
         builder.HasIndex(i => i.GoogleSubject).IsUnique();
 
+        builder.Property(i => i.GoogleEmail).HasMaxLength(_Identity.EmailMaxLength);
+        builder.Property(i => i.PendingEmail).HasMaxLength(_Identity.EmailMaxLength);
+        // Encrypted with Data Protection: base64url of the payload, far below this limit.
+        builder.Property(i => i.TwoFactorSecret).HasMaxLength(1024);
+        builder.Property(i => i.TwoFactorPendingSecret).HasMaxLength(1024);
+        builder.Ignore(i => i.IsTwoFactorEnabled);
+        builder.Ignore(i => i.IsDeactivated);
+        builder.Ignore(i => i.IsDeletedBySelf);
+
+        builder.HasMany(i => i.RecoveryCodes)
+            .WithOne()
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(i => i.TermsVersion).HasMaxLength(32);
         builder.Property(i => i.BlockReason).HasMaxLength(_Identity.BlockReasonMaxLength);
 

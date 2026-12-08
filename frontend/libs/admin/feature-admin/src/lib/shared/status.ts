@@ -1,7 +1,10 @@
-import type { AdminUserStatus, SentItem } from '@myapp/admin/data-access';
+import type { AdminUserListItemDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
 
 /** Badge colour of an account status (tokens). */
-export function userStatusClass(status: AdminUserStatus): string {
+export function userStatusClass(
+  status: AdminUserListItemDto['status'],
+): string {
   switch (status) {
     case 'active':
       return 'bg-success/15 text-success';
@@ -15,7 +18,7 @@ export function userStatusClass(status: AdminUserStatus): string {
 }
 
 /** Badge colour of a sent item. */
-export function sentStatusClass(status: SentItem['status']): string {
+export function sentStatusClass(status: SentItemDto['status']): string {
   switch (status) {
     case 'active':
     case 'sent':

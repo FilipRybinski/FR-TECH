@@ -11,7 +11,7 @@ public sealed class RateLimitingConfiguration
     /// <summary>Requests one IP may send at once before the sustained rate applies (page start, parallel chunks).</summary>
     public int BurstPerIp { get; set; } = 300;
 
-    /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints.</summary>
+    /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
     public Dictionary<string, int> AccountPerIpPerMinute { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Identity/SignIn"] = 20,
@@ -21,5 +21,22 @@ public sealed class RateLimitingConfiguration
         ["/Identity/ResetPassword"] = 10,
         ["/Identity/ConfirmEmail"] = 10,
         ["/Identity/Unsubscribe"] = 10,
+
+        // Account settings (docs/USTAWIENIA-KONTA.md § 3); wrong passwords and codes also count toward the sign-in lockout.
+        ["/Identity/SignIn/TwoFactor"] = 20,
+        ["/Identity/ChangePassword"] = 10,
+        ["/Identity/RequestEmailChange"] = 10,
+        ["/Identity/TwoFactor/Setup"] = 10,
+        ["/Identity/TwoFactor/Enable"] = 10,
+        ["/Identity/TwoFactor/Disable"] = 10,
+        ["/Identity/TwoFactor/RecoveryCodes"] = 10,
+        ["/Identity/Google/Unlink"] = 10,
+        ["/Identity/DeactivateAccount"] = 10,
+        ["/Identity/DeleteAccount"] = 10,
+        ["/Identity/SendSetPasswordLink"] = 5,
+        ["/Identity/ResendEmailChange"] = 5,
+        ["/Identity/ConfirmEmailChange"] = 10,
+        ["/Identity/ConfirmAccountAction"] = 10,
+        ["/Identity/ReactivateAccount"] = 10,
     };
 }

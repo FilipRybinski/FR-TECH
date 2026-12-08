@@ -12,6 +12,7 @@ using Shared.Infrastructure;
 using Shared.Infrastructure.Access;
 using AccessRevocation = Shared.Infrastructure.Access.Extensions;
 using UserDeleted = global::Identity.Contracts.UserDeleted;
+using UserAccountSuspended = global::Identity.Contracts.UserAccountSuspended;
 
 namespace PhotoDrop.Infrastructure.Messaging;
 
@@ -33,6 +34,14 @@ internal sealed class UserDeletedConsumer(ICommandHandler<DeleteOwnerData> handl
     }
 }
 
+/// <summary>The owner deactivated, deleted or restored their account: guest pages close or open again (D-U8).</summary>
+internal sealed class UserAccountSuspendedConsumer(ICommandHandler<SetOwnerSuspended> handler) : IConsumer<UserAccountSuspended>
+{
+    public Task Consume(ConsumeContext<UserAccountSuspended> context) =>
+        handler.HandleAsync(new SetOwnerSuspended(context.Message.UserId, context.Message.Suspended, context.Message.ChangedAt),
+            context.CancellationToken);
+}
+
 internal static class MessagingExtensions
 {
     private const string EndpointPrefix = "photodrop";
@@ -49,6 +58,7 @@ internal static class MessagingExtensions
         {
             config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(EndpointPrefix, false));
             config.AddConsumer<UserDeletedConsumer>();
+            config.AddConsumer<UserAccountSuspendedConsumer>();
             config.AddAccessRevocationConsumer();
 
             config.AddEntityFrameworkOutbox<PhotoDropDbContext>(outbox =>

@@ -80,7 +80,14 @@
       "name": "The first name must be 1 to 50 characters long.",
       "surname": "The last name must be 1 to 50 characters long.",
       "password": "The password must be at least 8 characters long and contain a digit."
-    }
+    },
+    "invalidCharacters": "Remove special characters (tabs, line breaks).",
+    "codeRequired": "Enter the code.",
+    "codeInvalid": "The code has 6 digits.",
+    "recoveryInvalid": "A recovery code looks like xxxx-xxxx.",
+    "wrongCode": "Wrong code. Try again.",
+    "challengeExpired": "Too much time has passed. Sign in again.",
+    "reactivationExpired": "Too much time has passed. Sign in again."
   },
   "layout": {
     "footerBack": "Back to sign in",
@@ -160,5 +167,48 @@
     "invalidTitle": "This link is no longer valid",
     "invalidText": "You can also turn off e-mail notifications in your account preferences.",
     "preferences": "Go to preferences"
+  },
+  "step": {
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorText": "Enter the 6-digit code from your authenticator app.",
+    "code": "App code",
+    "verify": "Verify",
+    "noPhone": "No phone at hand?",
+    "useRecovery": "Use a recovery code",
+    "recoveryTitle": "Recovery code",
+    "recoveryText": "Enter one of the recovery codes you saved when you turned verification on. Each works once.",
+    "recoveryCode": "Recovery code",
+    "useApp": "Use a code from the app",
+    "noCodes": "No phone and no codes? Write to the administrator from your account's address.",
+    "back": "← Back to sign-in",
+    "deactivatedTitle": "Your account is deactivated",
+    "deactivatedText": "Activate it to get back to the dashboard – all your data is still here.",
+    "activate": "Activate account",
+    "deletionTitle": "Your account will be deleted",
+    "deletionText": "We will delete it on {{date}}. Restore it now if you change your mind – the data is still here.",
+    "restore": "Restore account",
+    "inactiveTitle": "Your account is inactive",
+    "inactiveText": "The account is deactivated or scheduled for deletion. Activate it to get back to the dashboard – your data is still here."
+  },
+  "link": {
+    "loadingTitle": "Checking the link…",
+    "loadingText": "This takes just a moment.",
+    "emailChangedTitle": "E-mail address changed",
+    "emailChangedText": "From now on you sign in with {{email}}. For your safety we signed you out on all devices.",
+    "emailTakenTitle": "This address is already taken",
+    "emailTakenText": "Someone created an account with this address in the meantime. Start the change again with another address in the account settings.",
+    "deletedTitle": "Account scheduled for deletion",
+    "deletedText": "We will delete it on {{date}}. We signed you out on all devices. Changed your mind? Sign in before that day.",
+    "deactivatedTitle": "Account deactivated",
+    "deactivatedText": "We signed you out on all devices. The account comes back when you sign in.",
+    "expiredTitle": "This link is no longer valid",
+    "expiredEmailText": "The link has expired or was already used. You can start the address change again in the account settings.",
+    "expiredActionText": "The link has expired or was already used. You can start again in the account settings.",
+    "errorTitle": "We could not check the link",
+    "errorText": "Something went wrong. Try again in a moment.",
+    "retry": "Try again",
+    "login": "Sign in",
+    "settings": "Go to settings",
+    "home": "Home page"
   }
 }

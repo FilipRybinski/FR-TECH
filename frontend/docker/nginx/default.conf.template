@@ -61,7 +61,7 @@ server {
     }
 
     # Service worker and app shell: always revalidate, so updates reach users.
-    location ~ ^/(index\.html|ngsw\.json|ngsw-worker\.js|safety-worker\.js|worker-basic\.min\.js|manifest\.webmanifest)$ {
+    location ~ ^/(index\.html|ngsw\.json|ngsw-worker\.js|sw\.js|safety-worker\.js|worker-basic\.min\.js|manifest\.webmanifest)$ {
         add_header Cache-Control "no-cache" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;

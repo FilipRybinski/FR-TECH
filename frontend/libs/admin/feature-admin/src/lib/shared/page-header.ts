@@ -20,7 +20,7 @@ import type { AdminKey } from '../admin-keys';
       <div class="flex min-w-0 flex-col gap-1.5">
         <nav
           [attr.aria-label]="t('admin.breadcrumb')"
-          class="text-[13px] text-muted-foreground"
+          class="text-[0.8125rem] text-muted-foreground"
         >
           <a
             [routerLink]="homePath"
@@ -44,11 +44,13 @@ import type { AdminKey } from '../admin-keys';
             <span aria-current="page">{{ name }}</span>
           }
         </nav>
-        <h1 class="m-0 text-[30px] leading-tight font-bold tracking-[-0.02em]">
+        <h1
+          class="m-0 text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+        >
           {{ heading() ?? t(title()) }}
         </h1>
         @if (lead(); as l) {
-          <p class="m-0 text-[15px] leading-normal text-muted-foreground">
+          <p class="m-0 text-[0.9375rem] leading-normal text-muted-foreground">
             {{ t(l) }}
           </p>
         }

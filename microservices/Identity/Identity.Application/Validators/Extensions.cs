@@ -1,4 +1,5 @@
 using Identity.Application.Admin;
+using Identity.Application.Account;
 using Identity.Application.Dashboard;
 using Identity.Application.Commands.ForgotPassword;
 using Identity.Application.Commands.ResendConfirmationEmail;
@@ -35,6 +36,17 @@ internal static class Extensions
         services.AddScopedValidator<BulkUserRequest, BulkUserRequestValidator>();
         services.AddScopedValidator<InternalUsersRequest, InternalUsersRequestValidator>();
         services.AddScopedValidator<SaveDashboardLayoutRequest, SaveDashboardLayoutRequestValidator>();
+        services.AddScopedValidator<UpdateProfileRequest, UpdateProfileRequestValidator>();
+        services.AddScopedValidator<ChangePasswordRequest, ChangePasswordRequestValidator>();
+        services.AddScopedValidator<RequestEmailChangeRequest, RequestEmailChangeRequestValidator>();
+        services.AddScopedValidator<TokenRequest, TokenRequestValidator>();
+        services.AddScopedValidator<PasswordRequest, PasswordRequestValidator>();
+        services.AddScopedValidator<CodeRequest, CodeRequestValidator>();
+        services.AddScopedValidator<DisableTwoFactorRequest, DisableTwoFactorRequestValidator>();
+        services.AddScopedValidator<SignInTwoFactor, SignInTwoFactorValidator>();
+        services.AddScopedValidator<DeactivateAccountRequest, DeactivateAccountRequestValidator>();
+        services.AddScopedValidator<DeleteAccountRequest, DeleteAccountRequestValidator>();
+        services.AddScopedValidator<ReactivateAccountRequest, ReactivateAccountRequestValidator>();
         return services;
     }
 }

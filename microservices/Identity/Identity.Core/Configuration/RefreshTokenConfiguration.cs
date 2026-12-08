@@ -25,4 +25,7 @@ public sealed class RefreshTokenConfiguration
 
     /// <summary>Expired, replaced and revoked tokens are deleted this long after they stopped working.</summary>
     public TimeSpan Retention { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>Ended and signed-out sessions (D-U7) are deleted this long after they ended.</summary>
+    public TimeSpan SessionRetention { get; set; } = TimeSpan.FromDays(30);
 }

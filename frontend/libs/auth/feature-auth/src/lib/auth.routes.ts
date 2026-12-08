@@ -9,6 +9,7 @@ import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
 
 import { AuthPage, type AuthMode } from './auth-page/auth-page';
 import { AUTH_SCOPE } from './auth-keys';
+import { AccountLinkPage } from './account-link/account-link-page';
 import { ConfirmEmailPage } from './confirm-email/confirm-email-page';
 import { ForgotPasswordPage } from './forgot-password/forgot-password-page';
 import { ResetPasswordPage } from './reset-password/reset-password-page';
@@ -81,6 +82,21 @@ export const authRoutes: Route[] = [
         canMatch: [publicGuard],
         component: UnsubscribePage,
         title: 'titles.unsubscribe',
+      },
+      {
+        // Account settings links (docs/USTAWIENIA-KONTA.md D-U3, D-U8).
+        path: 'confirm-email-change',
+        canMatch: [publicGuard],
+        component: AccountLinkPage,
+        data: { kind: 'emailChange' },
+        title: 'titles.confirmEmailChange',
+      },
+      {
+        path: 'confirm-account-action',
+        canMatch: [publicGuard],
+        component: AccountLinkPage,
+        data: { kind: 'accountAction' },
+        title: 'titles.confirmAccountAction',
       },
     ],
   },

@@ -1,18 +1,30 @@
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AuthStore, type Identity } from '@myapp/auth/data-access';
+import { AuthStore } from '@myapp/auth/data-access';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import dashboardPl from '../../i18n/pl.json';
 import { GearMenu } from './gear-menu';
 
-const user: Identity = {
-  id: '1',
+const user: IdentityDto = {
+  id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
   name: 'Ala',
   surname: 'Kowalska',
+  preferences: {
+    theme: 'light',
+    language: 'pl',
+    emailNotifications: false,
+    textScale: 'md',
+  },
+  role: 'User',
+  deniedModules: [],
+  googleLinked: false,
+  hasPassword: true,
+  twoFactorEnabled: false,
 };
 
 describe('GearMenu', () => {
@@ -37,9 +49,7 @@ describe('GearMenu', () => {
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     const button = () =>
-      el.querySelector<HTMLButtonElement>(
-        'button[aria-label="Ustawienia konta"]',
-      );
+      el.querySelector<HTMLButtonElement>('button[aria-label="Ustawienia"]');
     return { fixture, el, button };
   }
 
@@ -53,7 +63,7 @@ describe('GearMenu', () => {
     expect(menu?.textContent).toContain('ala@example.pl');
     const item = menu?.querySelector('a[role="menuitem"]');
     expect(item?.getAttribute('href')).toBe('/app/preferences');
-    expect(item?.textContent).toContain('Motyw, język i więcej');
+    expect(item?.textContent).toContain('Motyw, język, rozmiar tekstu');
   });
 
   it('closes when another top-bar menu opens, and on Esc', async () => {

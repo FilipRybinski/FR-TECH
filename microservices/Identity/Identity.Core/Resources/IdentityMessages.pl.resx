@@ -37,11 +37,17 @@
   <data name="InvalidAccountLink" xml:space="preserve">
     <value>Link jest nieprawidłowy lub wygasł.</value>
   </data>
+  <data name="InvalidCharacters" xml:space="preserve">
+    <value>Usuń znaki specjalne (tabulatory, nowe wiersze).</value>
+  </data>
   <data name="InvalidCredentials" xml:space="preserve">
     <value>Nieprawidłowy e-mail lub hasło.</value>
   </data>
   <data name="InvalidLanguage" xml:space="preserve">
     <value>Wybierz jeden z języków: {0}.</value>
+  </data>
+  <data name="InvalidTextScale" xml:space="preserve">
+    <value>Wybierz jeden z rozmiarów tekstu: {0}.</value>
   </data>
   <data name="InvalidTheme" xml:space="preserve">
     <value>Wybierz jeden z motywów: {0}.</value>
@@ -153,5 +159,101 @@
   </data>
   <data name="TooManySignInAttempts" xml:space="preserve">
     <value>Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {0} min.</value>
+  </data>
+  <data name="InvalidPassword" xml:space="preserve">
+    <value>Nieprawidłowe hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Najpierw ustaw hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Twoje konto ma już hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailUnchanged" xml:space="preserve">
+    <value>To jest już Twój adres e-mail.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailTakenByAnother" xml:space="preserve">
+    <value>Ten adres e-mail jest już używany.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="NoPendingEmailChange" xml:space="preserve">
+    <value>Nie ma zmiany adresu czekającej na potwierdzenie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa jest już włączona.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa jest wyłączona.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorSetupExpired" xml:space="preserve">
+    <value>Konfiguracja trwała zbyt długo. Zacznij od nowa.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidTwoFactorCode" xml:space="preserve">
+    <value>Kod jest nieprawidłowy lub wygasł.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorChallengeExpired" xml:space="preserve">
+    <value>Logowanie trwało zbyt długo. Wpisz hasło ponownie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="GoogleNotLinked" xml:space="preserve">
+    <value>Konto Google nie jest połączone.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>To urządzenie jest już wylogowane.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="CannotRevokeCurrentSession" xml:space="preserve">
+    <value>Aby wylogować to urządzenie, użyj „Wyloguj”.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="ReactivationExpired" xml:space="preserve">
+    <value>Minęło zbyt dużo czasu. Zaloguj się ponownie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordUnchanged" xml:space="preserve">
+    <value>Nowe hasło musi się różnić od obecnego.</value>
+    <comment>Validation, code PASSWORD_UNCHANGED.</comment>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Podaj poprawny adres e-mail.</value>
+    <comment>Validation, code INVALID_EMAIL.</comment>
+  </data>
+  <data name="ConfirmationMismatch" xml:space="preserve">
+    <value>Wpisz słowo dokładnie tak, jak pokazano.</value>
+    <comment>Validation, code CONFIRMATION_MISMATCH.</comment>
+  </data>
+  <data name="Field_CurrentPassword" xml:space="preserve">
+    <value>Obecne hasło</value>
+  </data>
+  <data name="Field_NewPassword" xml:space="preserve">
+    <value>Nowe hasło</value>
+  </data>
+  <data name="Field_NewEmail" xml:space="preserve">
+    <value>Nowy adres e-mail</value>
+  </data>
+  <data name="Field_Code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="Field_RecoveryCode" xml:space="preserve">
+    <value>Kod zapasowy</value>
+  </data>
+  <data name="Field_Challenge" xml:space="preserve">
+    <value>Logowanie</value>
+  </data>
+  <data name="Field_Reactivation" xml:space="preserve">
+    <value>Przywrócenie konta</value>
+  </data>
+  <data name="Field_Confirmation" xml:space="preserve">
+    <value>Potwierdzenie</value>
   </data>
 </root>

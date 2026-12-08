@@ -41,7 +41,6 @@
       "restore": "Restore"
     },
     "more": "Show more",
-    "loading": "Loading…",
     "loadError": "Could not load events.",
     "retry": "Try again",
     "noResults": "No events match this search.",

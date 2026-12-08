@@ -80,7 +80,14 @@
       "name": "Imię musi mieć od 1 do 50 znaków.",
       "surname": "Nazwisko musi mieć od 1 do 50 znaków.",
       "password": "Hasło musi mieć co najmniej 8 znaków i cyfrę."
-    }
+    },
+    "invalidCharacters": "Usuń znaki specjalne (tabulatory, nowe wiersze).",
+    "codeRequired": "Wpisz kod.",
+    "codeInvalid": "Kod ma 6 cyfr.",
+    "recoveryInvalid": "Kod zapasowy ma postać xxxx-xxxx.",
+    "wrongCode": "Nieprawidłowy kod. Spróbuj ponownie.",
+    "challengeExpired": "Minęło zbyt dużo czasu. Zaloguj się ponownie.",
+    "reactivationExpired": "Minęło zbyt dużo czasu. Zaloguj się ponownie."
   },
   "layout": {
     "footerBack": "Wróć do logowania",
@@ -160,5 +167,48 @@
     "invalidTitle": "Link jest nieaktualny",
     "invalidText": "Powiadomienia e-mail wyłączysz też w preferencjach konta.",
     "preferences": "Przejdź do preferencji"
+  },
+  "step": {
+    "twoFactorTitle": "Weryfikacja dwuetapowa",
+    "twoFactorText": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
+    "code": "Kod z aplikacji",
+    "verify": "Zweryfikuj",
+    "noPhone": "Nie masz telefonu?",
+    "useRecovery": "Użyj kodu zapasowego",
+    "recoveryTitle": "Kod zapasowy",
+    "recoveryText": "Wpisz jeden z kodów zapasowych zapisanych przy włączaniu weryfikacji. Każdy działa raz.",
+    "recoveryCode": "Kod zapasowy",
+    "useApp": "Użyj kodu z aplikacji",
+    "noCodes": "Nie masz ani telefonu, ani kodów? Napisz do administratora z adresu konta.",
+    "back": "← Wróć do logowania",
+    "deactivatedTitle": "Twoje konto jest dezaktywowane",
+    "deactivatedText": "Aktywuj je, aby wrócić do pulpitu – wszystkie dane są na miejscu.",
+    "activate": "Aktywuj konto",
+    "deletionTitle": "Konto zostanie usunięte",
+    "deletionText": "Usuniemy je {{date}}. Przywróć je teraz, jeśli zmienisz zdanie – dane są jeszcze na miejscu.",
+    "restore": "Przywróć konto",
+    "inactiveTitle": "Konto jest nieaktywne",
+    "inactiveText": "Konto jest dezaktywowane albo zaplanowane do usunięcia. Aktywuj je, aby wrócić do pulpitu – dane są na miejscu."
+  },
+  "link": {
+    "loadingTitle": "Sprawdzamy link…",
+    "loadingText": "To potrwa tylko chwilę.",
+    "emailChangedTitle": "Adres e-mail zmieniony",
+    "emailChangedText": "Od teraz logujesz się adresem {{email}}. Dla bezpieczeństwa wylogowaliśmy Cię ze wszystkich urządzeń.",
+    "emailTakenTitle": "Ten adres jest już zajęty",
+    "emailTakenText": "W międzyczasie ktoś założył konto na ten adres. Zmianę możesz zacząć od nowa z innym adresem w ustawieniach konta.",
+    "deletedTitle": "Konto zaplanowane do usunięcia",
+    "deletedText": "Usuniemy je {{date}}. Wylogowaliśmy Cię ze wszystkich urządzeń. Zmienisz zdanie? Zaloguj się przed tym dniem.",
+    "deactivatedTitle": "Konto dezaktywowane",
+    "deactivatedText": "Wylogowaliśmy Cię ze wszystkich urządzeń. Konto wróci, gdy się zalogujesz.",
+    "expiredTitle": "Link jest nieaktualny",
+    "expiredEmailText": "Link wygasł albo został już użyty. Zmianę adresu możesz zacząć od nowa w ustawieniach konta.",
+    "expiredActionText": "Link wygasł albo został już użyty. Możesz zacząć od nowa w ustawieniach konta.",
+    "errorTitle": "Nie udało się sprawdzić linku",
+    "errorText": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "login": "Zaloguj się",
+    "settings": "Przejdź do ustawień",
+    "home": "Strona główna"
   }
 }

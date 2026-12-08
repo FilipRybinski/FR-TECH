@@ -48,9 +48,10 @@ const TONES: Record<TestStepView['status'], string> = {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="text-sm font-semibold">{{ step.title }}</span>
             @if (step.message) {
-              <span class="text-[13px] leading-normal text-muted-foreground">{{
-                step.message
-              }}</span>
+              <span
+                class="text-[0.8125rem] leading-normal text-muted-foreground"
+                >{{ step.message }}</span
+              >
             }
           </span>
           @if (step.durationMs !== null) {

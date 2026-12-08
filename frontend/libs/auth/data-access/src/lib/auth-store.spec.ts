@@ -17,13 +17,31 @@ import { authQueryKeys } from './auth-queries';
 import { AuthStore } from './auth-store';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import { credentialsInterceptor } from './credentials.interceptor';
-import type { Identity } from './models';
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 
-const user: Identity = {
-  id: '1',
+const user: IdentityDto = {
+  id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
   name: 'Ala',
   surname: 'Kowalska',
+  preferences: {
+    theme: 'light',
+    language: 'pl',
+    emailNotifications: false,
+    textScale: 'md',
+  },
+  role: 'User',
+  deniedModules: [],
+  googleLinked: false,
+  hasPassword: true,
+  twoFactorEnabled: false,
+};
+
+const twoFactorStep = {
+  code: 'TWO_FACTOR_REQUIRED',
+  challenge: 'c1',
+  reactivation: null,
+  deletionAt: null,
 };
 
 describe('AuthStore', () => {
@@ -51,7 +69,7 @@ describe('AuthStore', () => {
 
   /** Answers the (deduplicated) IsAuthorized request(s). */
   function answerSession(
-    body: Identity | null,
+    body: IdentityDto | null,
     init?: { status: number; statusText: string },
   ) {
     const requests = http.match('/Identity/IsAuthorized');
@@ -105,22 +123,63 @@ describe('AuthStore', () => {
       .on(authEvents.signedIn)
       .subscribe((event) => events.push(event.payload.email));
 
-    const done = store.login({ email: user.email, password: 'haslo1234' });
+    const done = store.login({
+      email: user.email,
+      password: 'haslo1234',
+      rememberMe: false,
+    });
     const req = http.expectOne('/Identity/SignIn');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       email: user.email,
       password: 'haslo1234',
+      rememberMe: false,
     });
     req.flush(user);
-    await expect(done).resolves.toEqual(user);
+    await expect(done).resolves.toEqual({ kind: 'signedIn', identity: user });
     expect(store.isAuthenticated()).toBe(true);
     expect(events).toEqual([user.email]);
   });
 
+  it('returns the 2FA step without starting a session', async () => {
+    await signedOut();
+    const done = store.login({
+      email: user.email,
+      password: 'haslo1234',
+      rememberMe: false,
+    });
+    http.expectOne('/Identity/SignIn').flush(twoFactorStep);
+    await expect(done).resolves.toEqual({ kind: 'step', step: twoFactorStep });
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('finishes the sign-in with the code of the app', async () => {
+    await signedOut();
+    const done = store.completeTwoFactor({ challenge: 'c1', code: '123456' });
+    const req = http.expectOne('/Identity/SignIn/TwoFactor');
+    expect(req.request.body).toEqual({ challenge: 'c1', code: '123456' });
+    req.flush(user);
+    await done;
+    expect(store.isAuthenticated()).toBe(true);
+  });
+
+  it('reactivates a deactivated account and signs in', async () => {
+    await signedOut();
+    const done = store.reactivate('r1');
+    const req = http.expectOne('/Identity/ReactivateAccount');
+    expect(req.request.body).toEqual({ reactivation: 'r1' });
+    req.flush(user);
+    await expect(done).resolves.toEqual(user);
+    expect(store.isAuthenticated()).toBe(true);
+  });
+
   it('rejects a response that does not match the contract', async () => {
     await signedOut();
-    const done = store.login({ email: user.email, password: 'haslo1234' });
+    const done = store.login({
+      email: user.email,
+      password: 'haslo1234',
+      rememberMe: false,
+    });
     http.expectOne('/Identity/SignIn').flush({ id: '' });
     await expect(done).rejects.toThrow();
     expect(store.isAuthenticated()).toBe(false);
@@ -128,7 +187,11 @@ describe('AuthStore', () => {
 
   it('rethrows a failed login and stays signed out', async () => {
     await signedOut();
-    const done = store.login({ email: user.email, password: 'zle' });
+    const done = store.login({
+      email: user.email,
+      password: 'zle',
+      rememberMe: false,
+    });
     http
       .expectOne('/Identity/SignIn')
       .flush(

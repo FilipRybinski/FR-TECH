@@ -11,4 +11,13 @@ public enum ActionTokenPurpose
 
     /// <summary>Link in notification e-mails that turns e-mail notifications off; reusable and long-lived.</summary>
     Unsubscribe = 3,
+
+    /// <summary>Confirms a new e-mail address from its mailbox (docs/USTAWIENIA-KONTA.md D-U3).</summary>
+    EmailChange = 4,
+
+    /// <summary>Confirms deactivating an account without a password (D-U8).</summary>
+    AccountDeactivation = 5,
+
+    /// <summary>Confirms deleting an account without a password (D-U8).</summary>
+    AccountDeletion = 6,
 }

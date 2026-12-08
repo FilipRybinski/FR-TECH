@@ -1,12 +1,12 @@
-import type { Identity } from '@myapp/auth/data-access';
+import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 
 /** "Ala Kowalska" */
-export function fullName(user: Identity | null): string {
+export function fullName(user: IdentityDto | null): string {
   return user ? `${user.name} ${user.surname}`.trim() : '';
 }
 
 /** "AK" */
-export function initials(user: Identity | null): string {
+export function initials(user: IdentityDto | null): string {
   return user
     ? `${user.name.charAt(0)}${user.surname.charAt(0)}`.toUpperCase()
     : '';

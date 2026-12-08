@@ -1,18 +1,34 @@
-import { HttpClient, type HttpContext } from '@angular/common/http';
+import {
+  HttpClient,
+  type HttpContext,
+  HttpErrorResponse,
+  HttpHeaders,
+} from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import {
+  zDeviceStatusDto,
+  zGuestEventDto,
+  zPinTokenDto,
+  zUploadCompletedDto,
+  zUploadProgressDto,
+  zUploadStartDto,
+} from '@myapp/shared/util-api-contracts/photodrop/zod';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
 import { firstValueFrom } from 'rxjs';
+import * as z from 'zod/mini';
 
-import type { GuestEvent, UploadStart } from './models';
-import {
-  deviceStatusSchema,
-  guestErrorDetailsSchema,
-  guestEventSchema,
-  pinTokenSchema,
-  uploadCompletedSchema,
-  uploadProgressSchema,
-  uploadStartSchema,
-} from './schemas';
+import { xhrPut } from './xhr-put';
+import type {
+  GuestEventDto,
+  UploadStartDto,
+} from '@myapp/shared/util-api-contracts/photodrop/types';
+
+/** Extra fields of PhotoDrop errors (`{ code, reason, ... }`). */
+const guestErrorDetailsSchema = z.object({
+  eventName: z.optional(z.string()),
+  attemptsLeft: z.optional(z.number()),
+  rejectReason: z.optional(z.string()),
+});
 
 /** The guest page shows every error itself (closed event, PIN, limits). */
 const SILENT: HttpContext = errorToast('none');
@@ -56,11 +72,11 @@ export class PhotoDropPublicApi {
     );
   }
 
-  async event(code: string): Promise<GuestEvent> {
+  async event(code: string): Promise<GuestEventDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url(code), { context: SILENT }),
     );
-    return guestEventSchema.parse(body);
+    return zGuestEventDto.parse(body);
   }
 
   coverUrl(code: string): string {
@@ -75,7 +91,7 @@ export class PhotoDropPublicApi {
         { context: SILENT },
       ),
     );
-    return pinTokenSchema.parse(body).pinToken;
+    return zPinTokenDto.parse(body).pinToken;
   }
 
   async device(
@@ -87,38 +103,50 @@ export class PhotoDropPublicApi {
         context: SILENT,
       }),
     );
-    return deviceStatusSchema.parse(body);
+    return zDeviceStatusDto.parse(body);
   }
 
-  async start(code: string, request: UploadRequest): Promise<UploadStart> {
+  async start(code: string, request: UploadRequest): Promise<UploadStartDto> {
     const body = await firstValueFrom(
       this.http.post<unknown>(this.url(code, '/uploads'), request, {
         context: SILENT,
       }),
     );
-    return uploadStartSchema.parse(body);
+    return zUploadStartDto.parse(body);
   }
 
-  /** Proxy mode: one chunk through our server, nothing stored. */
+  /**
+   * Proxy mode: one chunk through our server, nothing stored. Sent with
+   * XMLHttpRequest for real upload progress (Fetch, the HttpClient backend,
+   * reports none); errors come back as `HttpErrorResponse` like other calls.
+   */
   async chunk(
     code: string,
     uploadId: string,
     deviceId: string,
     offset: number,
     bytes: Blob,
+    onProgress?: (loaded: number) => void,
   ): Promise<number> {
-    const body = await firstValueFrom(
-      this.http.put<unknown>(
-        this.url(code, `/uploads/${uploadId}/chunks`),
-        bytes,
-        {
-          params: { deviceId, offset: String(offset) },
-          headers: { 'Content-Type': 'application/octet-stream' },
-          context: SILENT,
-        },
-      ),
-    );
-    return uploadProgressSchema.parse(body).receivedBytes;
+    const url = `${this.url(code, `/uploads/${uploadId}/chunks`)}?${new URLSearchParams(
+      { deviceId, offset: String(offset) },
+    ).toString()}`;
+    const answer = await xhrPut(url, bytes, {
+      headers: { 'Content-Type': 'application/octet-stream' },
+      onProgress,
+    });
+    if (answer.status < 200 || answer.status >= 300) {
+      const retryAfter = answer.header('Retry-After');
+      throw new HttpErrorResponse({
+        status: answer.status,
+        error: answer.body,
+        url,
+        headers: retryAfter
+          ? new HttpHeaders({ 'Retry-After': retryAfter })
+          : undefined,
+      });
+    }
+    return zUploadProgressDto.parse(answer.body).receivedBytes;
   }
 
   async progress(
@@ -132,7 +160,7 @@ export class PhotoDropPublicApi {
         context: SILENT,
       }),
     );
-    return uploadProgressSchema.parse(body).receivedBytes;
+    return zUploadProgressDto.parse(body).receivedBytes;
   }
 
   async complete(
@@ -147,7 +175,7 @@ export class PhotoDropPublicApi {
         { context: SILENT },
       ),
     );
-    return uploadCompletedSchema.parse(body);
+    return zUploadCompletedDto.parse(body);
   }
 
   async abort(code: string, uploadId: string, deviceId: string): Promise<void> {

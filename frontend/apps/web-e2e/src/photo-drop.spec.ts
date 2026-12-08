@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { mockIdentity } from './support/identity-mock';
-import { GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
+import { EVENT_ID, GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
 
 const PHOTO = {
   name: 'IMG_0001.jpg',
@@ -59,11 +59,11 @@ test('an organizer can return from collection screens without browser history', 
   await mockPhotoDrop(page, { withEvent: true });
 
   for (const screen of ['edit', 'connect', 'poster']) {
-    await page.goto(`/app/photo-drop/ev-1/${screen}`);
+    await page.goto(`/app/photo-drop/${EVENT_ID}/${screen}`);
     await page
       .getByRole('link', { name: 'Wróć do szczegółów zbiórki' })
       .click();
-    await expect(page).toHaveURL(/\/app\/photo-drop\/ev-1$/);
+    await expect(page).toHaveURL(new RegExp(`/app/photo-drop/${EVENT_ID}$`));
   }
 
   await page.getByRole('link', { name: 'Wróć do listy' }).click();
@@ -116,7 +116,7 @@ test(
   async ({ page }) => {
     await mockIdentity(page, { signedIn: true });
     await mockPhotoDrop(page, { withEvent: true });
-    await page.goto('/app/photo-drop/ev-1');
+    await page.goto(`/app/photo-drop/${EVENT_ID}`);
     await page.getByRole('button', { name: 'Zamknij zbiórkę' }).click();
     const dialog = page.getByRole('dialog', { name: 'Zakończyć zbiórkę?' });
     await dialog.getByRole('button', { name: 'Zamknij', exact: true }).click();

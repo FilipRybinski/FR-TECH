@@ -24,7 +24,7 @@
             </span>
             <span class="flex flex-col gap-0.5">
               <span class="font-semibold">{{ t('nav.dashboard') }}</span>
-              <span class="text-[13px] text-muted-foreground">{{
+              <span class="text-[0.8125rem] text-muted-foreground">{{
                 t('dashboard.megaMenu.dashboard')
               }}</span>
             </span>
@@ -43,7 +43,7 @@
             </span>
             <span class="flex flex-col gap-0.5">
               <span class="font-semibold">{{ t(module.label) }}</span>
-              <span class="text-[13px] text-muted-foreground">{{
+              <span class="text-[0.8125rem] text-muted-foreground">{{
                 t(module.description)
               }}</span>
             </span>
@@ -75,7 +75,7 @@
                   @if (item.link === adminPaths.users) {
                     @if (counts.data()?.pending; as pending) {
                       <span
-                        class="ms-1.5 rounded-full bg-primary px-[7px] py-px text-[11px] font-semibold text-primary-foreground"
+                        class="ms-1.5 rounded-full bg-primary px-[7px] py-px text-[0.6875rem] font-semibold text-primary-foreground"
                         >{{
                           t('dashboard.megaMenu.new', { count: pending })
                         }}</span
@@ -83,7 +83,7 @@
                     }
                   }
                 </span>
-                <span class="text-[13px] text-muted-foreground">{{
+                <span class="text-[0.8125rem] text-muted-foreground">{{
                   t(item.description)
                 }}</span>
               </span>
@@ -105,7 +105,7 @@
         <p class="m-0 font-heading text-lg leading-tight font-bold">
           {{ t('dashboard.megaMenu.quick.title') }}
         </p>
-        <p class="m-0 text-[13px] leading-normal text-muted-foreground">
+        <p class="m-0 text-[0.8125rem] leading-normal text-muted-foreground">
           {{ t('dashboard.megaMenu.quick.text') }}
         </p>
         <a
@@ -117,7 +117,7 @@
         >
         <a
           [routerLink]="adminPaths.home"
-          class="py-1.5 text-center text-[13px] font-semibold text-brand hover:underline"
+          class="py-1.5 text-center text-[0.8125rem] font-semibold text-brand hover:underline"
           (click)="navigated.emit()"
           >{{ t('dashboard.megaMenu.quick.openAdmin') }}</a
         >

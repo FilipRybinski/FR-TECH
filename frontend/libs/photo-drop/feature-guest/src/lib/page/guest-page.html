@@ -25,9 +25,22 @@
   >
     @switch (state()) {
       @case ('loading') {
-        <p class="m-0 text-sm text-muted-foreground" role="status">
-          {{ t('guest.loading') }}
-        </p>
+        <div
+          role="status"
+          aria-busy="true"
+          class="grid items-start gap-6"
+          [class.sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]]="desktop().matches"
+        >
+          <span class="sr-only">{{ t('guest.loading') }}</span>
+          <div class="flex flex-col gap-3" aria-hidden="true">
+            <z-skeleton class="aspect-[16/9] w-full rounded-[14px]" />
+            <z-skeleton class="h-3.5 w-40" />
+            <z-skeleton class="h-9 w-3/4" />
+            <z-skeleton class="h-3.5 w-5/6" />
+            <z-skeleton class="h-3.5 w-2/3" />
+          </div>
+          <z-skeleton class="h-72 rounded-[14px]" />
+        </div>
       }
       @case ('ready') {
         @if (event(); as e) {
@@ -61,13 +74,13 @@
               </p>
               <h1
                 id="guest-title"
-                class="m-0 font-heading text-[28px] leading-tight font-bold tracking-[-0.02em] break-words sm:text-[34px]"
+                class="m-0 font-heading text-[1.75rem] leading-tight font-bold tracking-[-0.02em] break-words sm:text-[2.125rem]"
               >
                 {{ e.name }}
               </h1>
               @if (e.greeting) {
                 <p
-                  class="m-0 text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground"
+                  class="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-line text-muted-foreground"
                 >
                   {{ e.greeting }}
                 </p>
@@ -111,7 +124,7 @@
                         : t('guest.done.titleNoName')
                     }}
                   </h2>
-                  <p class="m-0 text-[15px] leading-normal">
+                  <p class="m-0 text-[0.9375rem] leading-normal">
                     {{ t('guest.done.sent') }}
                     <strong>{{
                       t('guest.done.files', { count: done() })
@@ -366,6 +379,8 @@
                           <img
                             [src]="item.preview"
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                             class="size-12 flex-none rounded-lg bg-muted object-cover"
                           />
                         } @else {
@@ -388,6 +403,11 @@
                           >
                             @if (item.status === 'failed') {
                               {{ t(errorKey(item)) }}
+                            } @else if (
+                              item.status === 'uploading' &&
+                              item.sent >= item.size
+                            ) {
+                              {{ t('guest.upload.finishing') }}
                             } @else if (item.status === 'uploading') {
                               {{
                                 t('guest.upload.bytes', {
@@ -513,7 +533,7 @@
               )
             }}
           </h1>
-          <p class="m-0 text-[15px] leading-normal text-muted-foreground">
+          <p class="m-0 text-[0.9375rem] leading-normal text-muted-foreground">
             {{
               t(
                 s === 'invalid'

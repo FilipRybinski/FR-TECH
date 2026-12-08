@@ -4,6 +4,23 @@
     @apply border-border outline-ring/50;
   }
 
+  /*
+   * Text size preference (docs/USTAWIENIA-KONTA.md D-U9), set on <html> by
+   * PreferencesStore and the inline script in index.html. Percentages keep
+   * the browser's own font size setting; all text sizes are in rem.
+   */
+  html[data-text-scale='sm'] {
+    font-size: 90%;
+  }
+
+  html[data-text-scale='lg'] {
+    font-size: 112.5%;
+  }
+
+  html[data-text-scale='xl'] {
+    font-size: 125%;
+  }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
@@ -47,4 +64,33 @@
  */
 .cdk-overlay-backdrop.bg-black\/10 {
   background-color: var(--scrim);
+}
+
+/*
+ * Loading states. The route progress bar (app-route-progress) slides a
+ * primary-colored segment across the top while a navigation waits for its
+ * code or guards. With reduced motion: a static full bar, still skeletons.
+ */
+@keyframes route-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.route-progress-bar {
+  animation: route-progress 1.1s var(--ease-standard) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress-bar {
+    width: 100%;
+    animation: none;
+  }
+
+  [data-slot='skeleton'] {
+    animation: none;
+  }
 }

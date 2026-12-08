@@ -1,0 +1,278 @@
+<ng-container *transloco="let t">
+  @if (actions.action(); as action) {
+    <z-dialog
+      [zVisible]="true"
+      [zClosable]="!actions.busy() && !codes().length"
+      [zMaskClosable]="!actions.busy() && !codes().length"
+      (zVisibleChange)="visibility($event)"
+    >
+      <z-dialog-header>
+        <z-dialog-title>{{ t('settings.actions.' + action) }}</z-dialog-title>
+        @if (action === 'setup') {
+          <z-dialog-description>{{
+            t('settings.dialog.step', { step: step() })
+          }}</z-dialog-description>
+        }
+      </z-dialog-header>
+      @if (codes().length) {
+        <p>{{ t('settings.dialog.recovery') }}</p>
+        <ul class="grid grid-cols-2 gap-2 font-mono">
+          @for (code of codes(); track code) {
+            <li>{{ code }}</li>
+          }
+        </ul>
+        <z-dialog-footer>
+          <button z-button zType="outline" type="button" (click)="download()">
+            {{ t('settings.dialog.download') }}
+          </button>
+          <button z-button zType="outline" type="button" (click)="copy()">
+            {{
+              t(copied() ? 'settings.dialog.copied' : 'settings.dialog.copy')
+            }}
+          </button>
+          <button z-button type="button" (click)="close()">
+            {{ t('settings.dialog.saved') }}
+          </button>
+        </z-dialog-footer>
+      } @else if (action === 'setup' && step() === 2) {
+        <p>{{ t('settings.dialog.scan') }}</p>
+        @if (qr()) {
+          <img
+            [src]="qr()"
+            width="220"
+            height="220"
+            [alt]="t('settings.dialog.qr')"
+          />
+        }
+        <code class="break-all">{{ secret() }}</code>
+        <z-dialog-footer>
+          <button z-button zType="outline" type="button" (click)="close()">
+            {{ t('settings.profile.cancel') }}
+          </button>
+          <button z-button type="button" (click)="step.set(3)">
+            {{ t('settings.dialog.next') }}
+          </button>
+        </z-dialog-footer>
+      } @else {
+        <form class="flex flex-col gap-3" [formRoot]="form">
+          @if (action === 'delete' || action === 'deactivate') {
+            <p>
+              {{
+                t(
+                  action === 'delete'
+                    ? 'settings.flow.deleteHint'
+                    : 'settings.flow.deactivateHint'
+                )
+              }}
+            </p>
+            @if (!needsPassword()) {
+              <p>{{ t('settings.dialog.emailConfirm') }}</p>
+            }
+          }
+          @if (action === 'revoke' || action === 'revokeOthers') {
+            <p>{{ t('settings.dialog.' + action) }}</p>
+          }
+          @if (action === 'email') {
+            <div class="flex flex-col gap-1">
+              <label for="settings-email">{{
+                t('settings.dialog.email')
+              }}</label>
+              <input
+                z-input
+                id="settings-email"
+                type="email"
+                autocomplete="email"
+                [formField]="form.email"
+                [attr.aria-invalid]="
+                  form.email().touched() && form.email().invalid() ? true : null
+                "
+                [attr.aria-describedby]="'settings-email-error'"
+              />
+              <span id="settings-email-error" class="text-sm text-destructive">
+                @if (form.email().touched() && form.email().invalid()) {
+                  {{ t('settings.validation.email') }}
+                }
+              </span>
+            </div>
+          }
+          @if (needsPassword()) {
+            <div class="flex flex-col gap-1">
+              <label for="settings-password">{{
+                t('settings.dialog.password')
+              }}</label>
+              <input
+                z-input
+                id="settings-password"
+                type="password"
+                autocomplete="current-password"
+                [formField]="form.password"
+                [attr.aria-invalid]="
+                  form.password().touched() && form.password().invalid()
+                    ? true
+                    : null
+                "
+                [attr.aria-describedby]="'settings-password-error'"
+              />
+              <span
+                id="settings-password-error"
+                class="text-sm text-destructive"
+              >
+                @if (form.password().touched() && form.password().invalid()) {
+                  {{ t('settings.validation.password') }}
+                }
+              </span>
+            </div>
+          }
+          @if (action === 'password') {
+            <div class="flex flex-col gap-1">
+              <label for="settings-newPassword">{{
+                t('settings.dialog.newPassword')
+              }}</label>
+              <input
+                z-input
+                id="settings-newPassword"
+                type="password"
+                autocomplete="new-password"
+                [formField]="form.newPassword"
+                [attr.aria-invalid]="
+                  form.newPassword().touched() && form.newPassword().invalid()
+                    ? true
+                    : null
+                "
+                [attr.aria-describedby]="'settings-newPassword-error'"
+              />
+              <span
+                id="settings-newPassword-error"
+                class="text-sm text-destructive"
+              >
+                @if (
+                  form.newPassword().touched() && form.newPassword().invalid()
+                ) {
+                  {{ t('settings.validation.newPassword') }}
+                }
+              </span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="settings-repeat">{{
+                t('settings.dialog.repeat')
+              }}</label>
+              <input
+                z-input
+                id="settings-repeat"
+                type="password"
+                autocomplete="new-password"
+                [formField]="form.repeat"
+                [attr.aria-invalid]="
+                  form.repeat().touched() && form.repeat().invalid()
+                    ? true
+                    : null
+                "
+                [attr.aria-describedby]="'settings-repeat-error'"
+              />
+              <span id="settings-repeat-error" class="text-sm text-destructive">
+                @if (form.repeat().touched() && form.repeat().invalid()) {
+                  {{ t('settings.validation.repeat') }}
+                }
+              </span>
+            </div>
+          }
+          @if (action === 'disable' || (action === 'setup' && step() === 3)) {
+            <div class="flex flex-col gap-1">
+              <label for="settings-code">{{
+                t(
+                  action === 'disable'
+                    ? 'settings.dialog.disableCode'
+                    : 'settings.dialog.code'
+                )
+              }}</label>
+              <input
+                z-input
+                id="settings-code"
+                type="text"
+                autocomplete="one-time-code"
+                [attr.inputmode]="action === 'setup' ? 'numeric' : 'text'"
+                [formField]="form.code"
+                [attr.aria-invalid]="
+                  form.code().touched() && form.code().invalid() ? true : null
+                "
+                [attr.aria-describedby]="'settings-code-error'"
+              />
+              <span id="settings-code-error" class="text-sm text-destructive">
+                @if (form.code().touched() && form.code().invalid()) {
+                  {{
+                    t(
+                      action === 'disable'
+                        ? 'settings.validation.disableCode'
+                        : 'settings.validation.code'
+                    )
+                  }}
+                }
+              </span>
+            </div>
+          }
+          @if (action === 'delete') {
+            <div class="flex flex-col gap-1">
+              <label for="settings-confirmation">{{
+                t('settings.dialog.confirmation')
+              }}</label>
+              <input
+                z-input
+                id="settings-confirmation"
+                type="text"
+                autocomplete="off"
+                [formField]="form.confirmation"
+                [attr.aria-invalid]="
+                  form.confirmation().touched() && form.confirmation().invalid()
+                    ? true
+                    : null
+                "
+                [attr.aria-describedby]="'settings-confirmation-error'"
+              />
+              <span
+                id="settings-confirmation-error"
+                class="text-sm text-destructive"
+              >
+                @if (
+                  form.confirmation().touched() && form.confirmation().invalid()
+                ) {
+                  {{ t('settings.validation.confirmation') }}
+                }
+              </span>
+            </div>
+          }
+          <z-dialog-footer>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              [zDisabled]="actions.busy()"
+              (click)="close()"
+            >
+              {{ t('settings.profile.cancel') }}
+            </button>
+            <button
+              z-button
+              type="submit"
+              [zLoading]="actions.busy()"
+              [zDisabled]="actions.retryIn() > 0"
+            >
+              {{
+                t(
+                  action === 'setup' && step() === 1
+                    ? 'settings.dialog.next'
+                    : 'settings.dialog.confirm'
+                )
+              }}
+            </button>
+          </z-dialog-footer>
+        </form>
+      }
+      @if (actions.error(); as error) {
+        <p role="alert" class="text-sm text-destructive">{{ t(error) }}</p>
+      }
+      @if (actions.retryIn(); as count) {
+        <p role="status">{{ t('settings.dialog.retry', { count }) }}</p>
+      }
+    </z-dialog>
+  }
+</ng-container>

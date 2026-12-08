@@ -186,7 +186,7 @@ export class CvPage {
   );
 
   protected readonly fieldClass =
-    'min-h-[46px] rounded-[10px] bg-background px-3.5 text-[15px] md:text-[15px] dark:bg-background';
+    'min-h-[46px] rounded-[10px] bg-background px-3.5 text-[0.9375rem] md:text-[0.9375rem] dark:bg-background';
 
   /** Translation key of the field's error, or null when none is shown. */
   protected error(name: ContactField): CvKey | null {

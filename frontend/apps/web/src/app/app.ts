@@ -1,14 +1,22 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PreferencesStore } from '@myapp/shared/state';
-import { SnackbarHost } from '@myapp/shared/ui';
+import { RouteProgress, SnackbarHost } from '@myapp/shared/ui';
 import { CookieBanner } from '@myapp/shared/ui-layout';
 import { ZardSonnerComponent } from '@zard/components/sonner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SnackbarHost, ZardSonnerComponent, CookieBanner],
+  imports: [
+    RouteProgress,
+    RouterOutlet,
+    SnackbarHost,
+    ZardSonnerComponent,
+    CookieBanner,
+  ],
   template: `
+    <!-- Thin bar at the top while a navigation waits for code or guards. -->
+    <app-route-progress />
     <router-outlet />
     <!-- Results of backend requests (SPEC § 4.10). -->
     <app-snackbar-host />

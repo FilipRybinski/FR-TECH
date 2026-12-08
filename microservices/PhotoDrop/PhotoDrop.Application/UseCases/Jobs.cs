@@ -216,3 +216,19 @@ public sealed class DeleteOwnerDataHandler(IPhotoEventRepository events, IPendin
         await events.SaveChangesAsync(cancellationToken);
     }
 }
+
+/// <summary>The owner's account was deactivated, deleted by themselves or brought back (Identity <c>UserAccountSuspended</c>).</summary>
+public sealed record SetOwnerSuspended(Guid UserId, bool Suspended, DateTime ChangedAt) : ICommand;
+
+public sealed class SetOwnerSuspendedHandler(IPhotoEventRepository events) : ICommandHandler<SetOwnerSuspended>
+{
+    public async Task HandleAsync(SetOwnerSuspended command, CancellationToken cancellationToken)
+    {
+        foreach (var photoEvent in await events.ListByOwnerAsync(command.UserId, cancellationToken))
+        {
+            photoEvent.SetOwnerSuspended(command.Suspended, command.ChangedAt);
+        }
+
+        await events.SaveChangesAsync(cancellationToken);
+    }
+}

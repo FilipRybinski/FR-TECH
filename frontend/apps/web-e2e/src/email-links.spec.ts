@@ -21,7 +21,9 @@ test('"forgot password" sends a link for the typed e-mail', async ({
   await expect(page).toHaveURL(/\/forgot-password$/);
   await expect(page.getByLabel('E-mail')).toHaveValue(TEST_USER.email);
   await page.getByRole('button', { name: 'Wyślij link' }).click();
-  await expect(page.getByRole('status')).toContainText('Sprawdź skrzynkę');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sprawdź skrzynkę' }),
+  ).toBeVisible();
   await expect(page.getByText(/wyślij ponownie za 0:5\d/)).toBeVisible();
 });
 
@@ -31,10 +33,12 @@ test('an unconfirmed account gets a new confirmation link', async ({
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(UNCONFIRMED_EMAIL);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Potwierdź adres e-mail');
   await page.getByRole('button', { name: 'Wyślij link ponownie' }).click();
-  await expect(page.getByRole('status')).toContainText('Sprawdź skrzynkę');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Sprawdź skrzynkę' }),
+  ).toBeVisible();
 });
 
 test('the confirmation link confirms the address once', async ({ page }) => {
@@ -43,7 +47,7 @@ test('the confirmation link confirms the address once', async ({ page }) => {
     'Adres e-mail potwierdzony',
   );
   // A link styled as a zard button (role="button").
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -101,7 +105,7 @@ test('a server error shows a snackbar', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   const snackbar = page.getByRole('region', {
     name: 'Powiadomienia o akcjach',
   });

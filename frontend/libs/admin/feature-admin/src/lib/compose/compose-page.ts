@@ -1,3 +1,5 @@
+import { startOfToday } from 'date-fns';
+import { ZardSpinnerComponent } from '@zard/components/spinner';
 import {
   Component,
   computed,
@@ -20,7 +22,6 @@ import {
   ADMIN_LIMITS,
   AdminApi,
   adminQueryKeys,
-  type DirectBatchResult,
   ADMIN_PATHS,
 } from '@myapp/admin/data-access';
 import { PreferencesStore } from '@myapp/shared/state';
@@ -39,6 +40,7 @@ import { AdminPageHeader } from '../shared/page-header';
 import { CARD, FIELD_LABEL } from '../shared/styles';
 import { composeSchema, type ComposeModel } from './compose-schema';
 import { type Recipient, recipientsFromState } from './recipients';
+import type { DirectBatchResultDto } from '@myapp/shared/util-api-contracts/notification/types';
 
 export type ComposeType = 'direct' | 'update' | 'admin';
 
@@ -49,7 +51,7 @@ const SEARCH_DELAY_MS = 250;
 
 interface Done {
   type: ComposeType;
-  result: DirectBatchResult | null;
+  result: DirectBatchResultDto | null;
 }
 
 /**
@@ -60,6 +62,7 @@ interface Done {
 @Component({
   selector: 'app-admin-compose',
   imports: [
+    ZardSpinnerComponent,
     DateTimeField,
     FormField,
     FormRoot,
@@ -99,7 +102,7 @@ export class ComposePage {
   protected readonly paths = ADMIN_PATHS;
   protected readonly locale = inject(PreferencesStore).language;
   /** Days before today cannot be picked for "Widoczne do". */
-  protected readonly today = new Date(new Date().setHours(0, 0, 0, 0));
+  protected readonly today = startOfToday();
 
   protected readonly recipients = signal<Recipient[]>(
     recipientsFromState(globalThis.history?.state),

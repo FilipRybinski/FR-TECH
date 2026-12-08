@@ -3,7 +3,6 @@
   "common": {
     "cancel": "Anuluj",
     "loadMore": "Pokaż więcej",
-    "loading": "Wczytywanie…",
     "loadError": "Nie udało się wczytać danych.",
     "retry": "Spróbuj ponownie",
     "never": "nigdy",
@@ -122,6 +121,7 @@
     "title": "Wysłane",
     "subtitle": "Wszystkie ogłoszenia, aktualizacje i wiadomości od administratorów.",
     "tabs": {
+      "deactivated": "Dezaktywowane",
       "all": "Wszystkie",
       "update": "Aktualizacje",
       "admin": "Ogłoszenia",
@@ -151,6 +151,7 @@
     "pendingText": "Te osoby nie kliknęły linku z maila, więc nie mogą się zalogować. Możesz potwierdzić konta ręcznie.",
     "show": "Pokaż",
     "tabs": {
+      "deactivated": "Dezaktywowane",
       "all": "Wszyscy",
       "active": "Aktywni",
       "pending": "Niepotwierdzeni",
@@ -183,7 +184,8 @@
     "active": "Aktywne",
     "pending": "Niepotwierdzone",
     "blocked": "Zablokowane",
-    "deleted": "Usunięte"
+    "deleted": "Usunięte",
+    "deactivated": "Dezaktywowane"
   },
   "roles": {
     "User": "Użytkownik",
@@ -224,7 +226,8 @@
       "block": "Konto zablokowane.",
       "unblock": "Konto odblokowane.",
       "delete": "Konto usunięte. Możesz je przywrócić przez 30 dni.",
-      "restore": "Konto przywrócone."
+      "restore": "Konto przywrócone.",
+      "disableTwoFactor": "Wyłączono weryfikację dwuetapową"
     }
   },
   "detail": {
@@ -289,9 +292,14 @@
     "history": "Historia zmian",
     "historyEmpty": "Brak zmian.",
     "self": "To Twoje konto: rolę, blokadę i usunięcie zmienia inny administrator.",
-    "notFound": "Nie ma takiego konta."
+    "notFound": "Nie ma takiego konta.",
+    "deletedBySelf": "Usunięte przez użytkownika",
+    "twoFactorEnabled": "Weryfikacja dwuetapowa włączona",
+    "disableTwoFactor": "Wyłącz 2FA",
+    "disableTwoFactorText": "Czy wyłączyć weryfikację dwuetapową dla {{name}}?"
   },
   "audit": {
+    "two-factor-disabled": "Wyłączono weryfikację dwuetapową",
     "account-created": "Konto założone",
     "email-confirmed": "Adres e-mail potwierdzony",
     "email-confirmed-by-admin": "Konto potwierdzone ręcznie",

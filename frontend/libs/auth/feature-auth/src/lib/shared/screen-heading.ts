@@ -19,9 +19,11 @@ import { NgIcon } from '@ng-icons/core';
     >
       <ng-icon [name]="icon()" size="24" aria-hidden="true" />
     </span>
-    <h1 class="m-0 text-[26px] font-bold tracking-[-0.03em]">{{ title() }}</h1>
+    <h1 class="m-0 text-[1.625rem] font-bold tracking-[-0.03em]">
+      {{ title() }}
+    </h1>
     @if (lead(); as text) {
-      <p class="m-0 text-[15px] leading-relaxed text-muted-foreground">
+      <p class="m-0 text-[0.9375rem] leading-relaxed text-muted-foreground">
         {{ text }}
       </p>
     }

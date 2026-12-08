@@ -1,19 +1,20 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
-import { firstValueFrom } from 'rxjs';
-
 import type {
-  AppNotification,
-  NotificationFilter,
-  NotificationPage,
-} from './models';
+  NotificationDto,
+  NotificationPageDto,
+} from '@myapp/shared/util-api-contracts/notification/types';
 import {
-  deletedIdsSchema,
-  notificationListSchema,
-  notificationPageSchema,
-  unreadCountSchema,
-} from './schemas';
+  zDeletedIdsDto,
+  zNotificationDto,
+  zNotificationPageDto,
+  zUnreadCountDto,
+} from '@myapp/shared/util-api-contracts/notification/zod';
+import { firstValueFrom } from 'rxjs';
+import * as z from 'zod/mini';
+
+import type { NotificationFilter } from './models';
 
 /** Size of the list in the dropdown (the backend allows at most 50). */
 const PAGE_SIZE = 50;
@@ -32,20 +33,20 @@ export class NotificationApi {
   private readonly baseUrl = inject(API_BASE_URL);
 
   /** Public notifications (guests). */
-  async listPublic(): Promise<AppNotification[]> {
+  async listPublic(): Promise<NotificationDto[]> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('Notification/public'), {
         context: BACKGROUND,
       }),
     );
-    return notificationListSchema.parse(body);
+    return z.array(zNotificationDto).parse(body);
   }
 
   /**
    * Public and personal notifications of the signed-in user, newest first:
    * one page, the next one from `cursor` (the previous page's `nextCursor`).
    */
-  async list(cursor?: string): Promise<NotificationPage> {
+  async list(cursor?: string): Promise<NotificationPageDto> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('Notification'), {
         params: cursor
@@ -54,8 +55,7 @@ export class NotificationApi {
         context: BACKGROUND,
       }),
     );
-    const page = notificationPageSchema.parse(body);
-    return { items: page.items, nextCursor: page.nextCursor ?? null };
+    return zNotificationPageDto.parse(body);
   }
 
   async unreadCount(): Promise<number> {
@@ -64,7 +64,7 @@ export class NotificationApi {
         context: BACKGROUND,
       }),
     );
-    return unreadCountSchema.parse(body).count;
+    return zUnreadCountDto.parse(body).count;
   }
 
   async markRead(id: string): Promise<void> {
@@ -94,7 +94,7 @@ export class NotificationApi {
         params: { filter },
       }),
     );
-    return deletedIdsSchema.parse(body).deletedIds;
+    return zDeletedIdsDto.parse(body).deletedIds;
   }
 
   /** "Cofnij": brings back deleted notifications. */
