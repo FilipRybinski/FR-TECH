@@ -1,6 +1,6 @@
 namespace Identity.Core.Configuration;
 
-/// <summary>Section <c>SignInThrottlingConfiguration</c> of Identity's appsettings (docs/archiwum/PORZADKI-I-SESJA.md § 4.6, D-S3).</summary>
+/// <summary>Section <c>SignInThrottlingConfiguration</c> of Identity's appsettings (docs/archive/CLEANUP-AND-SESSION.md § 4.6, D-S3).</summary>
 public sealed class SignInThrottlingConfiguration
 {
     /// <summary>This many failed sign-ins for one e-mail address within <see cref="FailureWindow"/> lock it.</summary>

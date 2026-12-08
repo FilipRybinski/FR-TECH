@@ -94,7 +94,7 @@ export const adminGuard: CanMatchFn = async () => {
 };
 
 /**
- * A module of the panel (PULPIT-ZBIORKA-ZDJEC § 1): its feature flag is on and
+ * A module of the panel (DASHBOARD-AND-PHOTO-DROP § 1): its feature flag is on and
  * an administrator did not take it away from this user (`deniedModules`).
  * Others go to their dashboard; the backend refuses them anyway (403).
  */

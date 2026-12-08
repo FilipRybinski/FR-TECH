@@ -26,7 +26,7 @@ A user request touching two services' data has no shared transaction. Pick one o
 ## Contracts
 
 - Every message and internal request/response that crosses a service boundary is a `sealed record` in the **receiving** service's `X.Contracts` project (no dependencies, no logic). The sender references `X.Contracts`, nothing else of X.
-- MassTransit names exchanges after the record's full type name: moving or renaming a contract namespace orphans messages already queued. Treat it as a breaking deploy (empty queues first) and note it in PODSUMOWANIE.
+- MassTransit names exchanges after the record's full type name: moving or renaming a contract namespace orphans messages already queued. Treat it as a breaking deploy (empty queues first) and note it in STATUS.
 - Messages carry an `Id` (Guid) when the consumer must be idempotent, and the recipient's `Language` when it produces user-facing text.
 - Contract changes are additive: new optional property with a default. Removing or retyping a property needs both sides deployed together.
 

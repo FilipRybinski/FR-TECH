@@ -8,7 +8,7 @@ public enum AdminUserStatus
     Blocked,
     Deleted,
 
-    /// <summary>Turned off by the user (docs/USTAWIENIA-KONTA.md D-U8); blocked wins over it.</summary>
+    /// <summary>Turned off by the user (docs/archive/ACCOUNT-SETTINGS.md D-U8); blocked wins over it.</summary>
     Deactivated,
 }
 

@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 /**
  * Error bodies of the Identity API: not part of the OpenAPI document, so written
  * here. Response schemas and types come from `@myapp/shared/util-api-contracts`
- * (docs/KONTRAKTY-API.md).
+ * (docs/API-CONTRACTS.md).
  *
  * 403 ACCOUNT_BLOCKED at sign-in: `blockedUntil` null = indefinitely,
  * `blockReason` only when the administrator chose to show it.

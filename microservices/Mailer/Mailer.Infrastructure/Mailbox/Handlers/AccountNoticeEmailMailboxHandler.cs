@@ -7,7 +7,7 @@ namespace Mailer.Infrastructure.Mailbox.Handlers;
 
 /// <summary>
 /// Short notices about the account in the generic <c>base</c> template: changes made by an administrator (D4) and the
-/// security e-mails of the account settings (docs/USTAWIENIA-KONTA.md D-U10). The texts are here (not in templates of
+/// security e-mails of the account settings (docs/archive/ACCOUNT-SETTINGS.md D-U10). The texts are here (not in templates of
 /// their own) because the design has none for them yet; they follow the tone of the others.
 /// </summary>
 internal sealed class AccountNoticeEmailMailboxHandler(

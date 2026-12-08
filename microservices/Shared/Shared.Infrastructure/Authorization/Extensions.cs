@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Infrastructure.Access;
+using Shared.Infrastructure.Documentation;
 using Shared.Core.Access;
 using Shared.Core.Configuration;
 using Shared.Core.Policies;
@@ -22,13 +23,17 @@ internal static class Extensions
         services.Configure<InternalAuthorizationConfiguration>(configuration.GetRequiredSection(nameof(InternalAuthorizationConfiguration)));
         var externalAuth = configuration.GetOptions<ExternalAuthorizationConfiguration>(nameof(ExternalAuthorizationConfiguration));
         var internalAuth = configuration.GetOptions<InternalAuthorizationConfiguration>(nameof(InternalAuthorizationConfiguration));
+        if (!DocumentGeneration.IsRunning)
+        {
+            EnsureSigningKeys(externalAuth, internalAuth);
+        }
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IAccessStampRegistry, AccessStampRegistry>();
 
         services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddCookie(c => c.Cookie.Name = "token")
+            // No default scheme: every policy below names its schemes (the session JWT is read from the "token" cookie).
+            .AddAuthentication()
             .AddJwtBearer(AuthPolicies.External, j =>
             {
                 ConfigureSessionToken(j, externalAuth);
@@ -87,6 +92,35 @@ internal static class Extensions
         });
         
         return services;
+    }
+
+    /// <summary>HMAC-SHA256 needs a key of at least 256 bits; shorter keys fail only when the first token is signed.</summary>
+    internal const int MinimumSigningKeyBytes = 32;
+
+    /// <summary>
+    /// Fails at start instead of at the first request: both signing keys present and long enough, and different, so a
+    /// session token can never pass as an internal one.
+    /// </summary>
+    internal static void EnsureSigningKeys(AuthorizationConfiguration external, AuthorizationConfiguration @internal)
+    {
+        foreach (var (name, settings) in new[]
+                 {
+                     (nameof(ExternalAuthorizationConfiguration), external),
+                     (nameof(InternalAuthorizationConfiguration), @internal)
+                 })
+        {
+            if (Encoding.UTF8.GetByteCount(settings.SigningKey) < MinimumSigningKeyBytes)
+            {
+                throw new InvalidOperationException(
+                    $"{name}.SigningKey must be at least {MinimumSigningKeyBytes} bytes long.");
+            }
+        }
+
+        if (string.Equals(external.SigningKey, @internal.SigningKey, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                "ExternalAuthorizationConfiguration and InternalAuthorizationConfiguration must use different signing keys.");
+        }
     }
 
     private static void ConfigureSessionToken(JwtBearerOptions options, ExternalAuthorizationConfiguration externalAuth)

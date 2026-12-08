@@ -37,6 +37,6 @@ dotnet ef database update <migrationId>   # id = file name without .cs, e.g. 202
    - a guard that stops with a clear message when data would violate a new constraint.
 2. Comment in the migration *why* the backfill/guard is what it is.
 3. Check on real rows (`backend-testing`, live): migrate to the previous id, insert rows in the old shape, then `Up` → check data → `Down` → `Up`. Done: all three succeed and the data is what you expect.
-4. Production impact goes to PODSUMOWANIE "Do zrobienia": data checks to run before deploying (duplicates for a new unique index), defaults that change behaviour for existing users.
+4. Production impact goes to STATUS "To do": data checks to run before deploying (duplicates for a new unique index), defaults that change behaviour for existing users.
 
 Never edit a migration that may already be applied anywhere (committed to `develop`); add a new one.

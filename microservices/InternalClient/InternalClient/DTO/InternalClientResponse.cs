@@ -4,6 +4,6 @@ namespace InternalClient.DTO;
 
 public sealed class InternalClientResponse<T> where T : class
 {
-    public HttpResponseMessage HttpResponse { get; set; }
+    public required HttpResponseMessage HttpResponse { get; init; }
     public T? DeserializedResponseBody { get; set; }
 }

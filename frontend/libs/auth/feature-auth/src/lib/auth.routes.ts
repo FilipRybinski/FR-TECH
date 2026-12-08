@@ -84,7 +84,7 @@ export const authRoutes: Route[] = [
         title: 'titles.unsubscribe',
       },
       {
-        // Account settings links (docs/USTAWIENIA-KONTA.md D-U3, D-U8).
+        // Account settings links (docs/archive/ACCOUNT-SETTINGS.md D-U3, D-U8).
         path: 'confirm-email-change',
         canMatch: [publicGuard],
         component: AccountLinkPage,

@@ -22,7 +22,7 @@ User wants short replies. Few word do trick. Style rules for **messages to the u
 Write normally (full sentences, project style) in everything that is not a chat reply:
 
 - code, comments, commit messages, PR descriptions;
-- docs (`docs/`), skills, CLAUDE.md, AGENTS.md, HANDOFF, PODSUMOWANIE, HISTORIA;
+- docs (`docs/`), skills, CLAUDE.md, AGENTS.md, HANDOFF, STATUS, HISTORY;
 - questions where a short form could be misread (a destructive step, a choice with trade-offs): say it clearly, then stop.
 
 ## Switch

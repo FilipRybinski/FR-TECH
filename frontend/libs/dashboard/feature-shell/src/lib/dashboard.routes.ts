@@ -20,7 +20,7 @@ const dashboardAllowed: CanMatchFn = () =>
 /**
  * Routes of /app. The app protects them with authGuard on its `app` route,
  * so guests do not even download this code. Modules come from the registry
- * (`@myapp/dashboard/data-access-layout`, PULPIT-ZBIORKA-ZDJEC § 1).
+ * (`@myapp/dashboard/data-access-layout`, DASHBOARD-AND-PHOTO-DROP § 1).
  */
 export const dashboardRoutes: Route[] = [
   {
@@ -46,7 +46,7 @@ export const dashboardRoutes: Route[] = [
         title: 'titles.preferences',
       },
       {
-        // Account settings under the gear (docs/USTAWIENIA-KONTA.md): every account has them.
+        // Account settings under the gear (docs/archive/ACCOUNT-SETTINGS.md): every account has them.
         path: 'settings',
         loadChildren: () =>
           import('@myapp/account/feature-settings').then(

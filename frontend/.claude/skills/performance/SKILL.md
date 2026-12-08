@@ -55,4 +55,4 @@ A fix without a measurement is a guess. Record the number you will compare again
 - `npm run perf:bundle` generates an HTML report from the production esbuild metadata. Keep `bundle-report.mjs` for finding what imports a dependency.
 - Open a URL with `?web-vitals` to print LCP, INP and CLS to the browser console. Interact with the page before recording INP. Use comparable routes, devices and workloads when comparing runs.
 
-See `docs/FRONTEND-NARZEDZIA.md` for output paths and scope.
+See `docs/FRONTEND-TOOLS.md` for output paths and scope.

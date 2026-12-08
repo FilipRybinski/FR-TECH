@@ -5,7 +5,7 @@ description: Rebuild the local Docker stack (deploy/local, profile `apps`, http:
 
 # Local stack: rebuild after changes
 
-The user verifies implementations on the **full stack in Docker** (`deploy/local/docker-compose.yml`, profile `apps`; `URUCHOMIENIE-LOKALNE.md` variant B): app http://localhost:8080 (nginx `web`), Gateway http://localhost:5080, services from images `fr-tech/<service>:local` and `fr-tech/web:local`. After a change the images are stale until rebuilt, so **every finished implementation ends with a rebuild**, without being asked.
+The user verifies implementations on the **full stack in Docker** (`deploy/local/docker-compose.yml`, profile `apps`; `LOCAL-SETUP.md` variant B): app http://localhost:8080 (nginx `web`), Gateway http://localhost:5080, services from images `fr-tech/<service>:local` and `fr-tech/web:local`. After a change the images are stale until rebuilt, so **every finished implementation ends with a rebuild**, without being asked.
 
 ## When
 

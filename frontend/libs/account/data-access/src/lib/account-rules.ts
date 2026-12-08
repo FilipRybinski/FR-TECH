@@ -1,5 +1,5 @@
 /**
- * Field rules shared with the backend (docs/USTAWIENIA-KONTA.md § 3a): the
+ * Field rules shared with the backend (docs/archive/ACCOUNT-SETTINGS.md § 3a): the
  * forms check the same limits before sending, the backend checks them again.
  */
 export const ACCOUNT_RULES: Readonly<{

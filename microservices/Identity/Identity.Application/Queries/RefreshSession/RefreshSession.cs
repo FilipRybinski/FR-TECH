@@ -9,7 +9,7 @@ using Shared.Core.Abstractions;
 
 namespace Identity.Application.Queries.RefreshSession;
 
-/// <summary>Renews the session from the refresh-token cookie (<c>POST /Identity/Refresh</c>, docs/archiwum/PORZADKI-I-SESJA.md § 4.2).</summary>
+/// <summary>Renews the session from the refresh-token cookie (<c>POST /Identity/Refresh</c>, docs/archive/CLEANUP-AND-SESSION.md § 4.2).</summary>
 public sealed record RefreshSession : IQuery<IdentityDto>;
 
 public sealed class RefreshSessionHandler(

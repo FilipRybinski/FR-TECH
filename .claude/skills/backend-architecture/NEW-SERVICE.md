@@ -11,5 +11,5 @@ Copy the structure of Notification, then rename. Each line ends when the item ex
 7. **Ports**: free dev port in `launchSettings.json` (http profile); add it to `sharedSettings.Development.json` routes and the Gateway cluster when reachable from there; update the port list in `SKILL.md`.
 8. **Gateway**: route `X/{**catch-all}` + cluster in `appsettings.json` and `appsettings.Development.json` when the browser calls it; frontend `apps/web/proxy.conf.json` entry goes to HANDOFF as a frontend item.
 9. **Dockerfile** copied from Notification (paths renamed); `docker build -f microservices/X/X.Api/Dockerfile .` from the repo root passes.
-10. **CI**: new matrix entry in `.github/workflows/publish-services.yml` (`name`, `dockerPath`, `settingsPath`, `settings_secret: X_SETTINGS`); PODSUMOWANIE "Do zrobienia": create the `X_SETTINGS` secret, production database, deploy entry.
-11. **Docs**: service row in the table of `SKILL.md` and in PODSUMOWANIE § 2.
+10. **CI**: new matrix entry in `.github/workflows/publish-services.yml` (`name`, `dockerPath`, `settingsPath`, `settings_secret: X_SETTINGS`); STATUS "To do": create the `X_SETTINGS` secret, production database, deploy entry.
+11. **Docs**: service row in the table of `SKILL.md` and in STATUS § 2.

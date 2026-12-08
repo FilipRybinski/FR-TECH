@@ -12,7 +12,7 @@ public sealed class AccountLinksConfiguration
     /// <summary>E.g. https://fr-tech.pl/unsubscribe: page that turns off e-mail notifications (link in notification e-mails).</summary>
     public string UnsubscribeUrl { get; set; } = string.Empty;
 
-    /// <summary>E.g. https://fr-tech.pl/confirm-email-change: confirms a new address (docs/USTAWIENIA-KONTA.md D-U3).</summary>
+    /// <summary>E.g. https://fr-tech.pl/confirm-email-change: confirms a new address (docs/archive/ACCOUNT-SETTINGS.md D-U3).</summary>
     public string ConfirmEmailChangeUrl { get; set; } = string.Empty;
 
     /// <summary>E.g. https://fr-tech.pl/confirm-account-action: confirms deactivating or deleting an account without a password (D-U8).</summary>

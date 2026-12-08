@@ -3,7 +3,7 @@ using Identity.Core.Entities;
 
 namespace Identity.Core.Repositories;
 
-/// <summary>The user's own account settings (docs/USTAWIENIA-KONTA.md).</summary>
+/// <summary>The user's own account settings (docs/archive/ACCOUNT-SETTINGS.md).</summary>
 public interface IAccountRepository
 {
     /// <summary>Settings view of a live (not deleted) account, or null.</summary>

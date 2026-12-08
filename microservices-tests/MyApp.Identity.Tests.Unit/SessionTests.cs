@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace MyApp.Identity.Tests.Unit;
 
-/// <summary>Refresh tokens, "Zapamiętaj mnie" and the sign-in limit (docs/archiwum/PORZADKI-I-SESJA.md § 4).</summary>
+/// <summary>Refresh tokens, "Zapamiętaj mnie" and the sign-in limit (docs/archive/CLEANUP-AND-SESSION.md § 4).</summary>
 public class SessionTests
 {
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero));

@@ -32,7 +32,7 @@ public class _Identity
     public const int EmailMaxLength = 254;
 
     /// <summary>
-    /// The user knows a password (docs/USTAWIENIA-KONTA.md D-U1). Accounts created with Google get a random one they do
+    /// The user knows a password (docs/archive/ACCOUNT-SETTINGS.md D-U1). Accounts created with Google get a random one they do
     /// not know: false until they set one with the e-mailed link. Drives the UI and the actions that ask for the password.
     /// </summary>
     public bool HasPassword { get; private set; }
@@ -85,7 +85,7 @@ public class _Identity
 
     public bool IsEmailConfirmed => EmailConfirmedAt is not null;
 
-    public virtual Role Role { get; private set; }
+    public virtual Role Role { get; private set; } = null!;
 
     public const int BlockReasonMaxLength = 500;
 
@@ -197,7 +197,7 @@ public class _Identity
     public void ConfirmEmail(DateTime now) => EmailConfirmedAt ??= now;
 
     /// <summary>
-    /// The user's own change of name (docs/USTAWIENIA-KONTA.md D-U2); values are validated by the caller and saved trimmed.
+    /// The user's own change of name (docs/archive/ACCOUNT-SETTINGS.md D-U2); values are validated by the caller and saved trimmed.
     /// Returns false when nothing changed.
     /// </summary>
     public bool ChangeName(string name, string surname)

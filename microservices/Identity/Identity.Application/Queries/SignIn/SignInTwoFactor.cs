@@ -8,7 +8,7 @@ using Shared.Core.Abstractions;
 namespace Identity.Application.Queries.SignIn;
 
 /// <summary>
-/// Second step of a password sign-in (docs/USTAWIENIA-KONTA.md D-U5): the ticket from <c>SignIn</c> and a code from the
+/// Second step of a password sign-in (docs/archive/ACCOUNT-SETTINGS.md D-U5): the ticket from <c>SignIn</c> and a code from the
 /// app or a recovery code. Wrong codes count toward the sign-in limit of the address.
 /// </summary>
 public sealed record SignInTwoFactor(string Challenge, string? Code, string? RecoveryCode) : IQuery<SignInOutcome>;

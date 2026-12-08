@@ -56,7 +56,7 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
 export interface PanelNav {
   /** "Pulpit", unless an administrator took it away from this user. */
   showDashboard: Signal<boolean>;
-  /** Modules this user can open (flag, `deniedModules`, role): PULPIT-ZBIORKA-ZDJEC § 1. */
+  /** Modules this user can open (flag, `deniedModules`, role): DASHBOARD-AND-PHOTO-DROP § 1. */
   modules: Signal<readonly AppModuleDef[]>;
   /** Administrators see the admin section while the `management` flag is on (D6). */
   showAdmin: Signal<boolean>;

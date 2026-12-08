@@ -12,10 +12,10 @@ steps after a long session. When unsure, write the handoff early and keep it upd
 
 ## 1. Write `.claude/notes/HANDOFF-CODEX.md`
 
-Local notes folder (excluded from git). Polish, short, concrete; paths and names, not prose. Overwrite the previous
+Local notes folder (excluded from git). English, short, concrete; paths and names, not prose. Overwrite the previous
 handoff, or update it when it is for the same task. Sections, in this order:
 
-1. **Czytaj najpierw**: `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/notes/PODSUMOWANIE.md`, the spec / mockups of the task.
+1. **Czytaj najpierw**: `AGENTS.md`, `CLAUDE.local.md`, `.claude/notes/STATUS.md`, the spec / mockups of the task.
 2. **Prośba użytkownika**: what was asked, in the user's own terms, plus every rule they gave in the session
    (commit only on request, no Co-Authored-By, reminders, language of texts...).
 3. **Zrobione**: per area (backend, frontend, docs), with file paths, new names (endpoints, types, methods) and how it
@@ -26,8 +26,8 @@ handoff, or update it when it is for the same task. Sections, in this order:
 6. **Stan weryfikacji**: which checks have not run since the last change (`npm run check`, `dotnet test MyApp.sln`,
    `local-stack`), and that nothing is committed unless it is.
 
-Also make sure the shared records a fresh agent reads are current: `.claude/handoff/HANDOFF.md` (contract entries),
-PODSUMOWANIE "Do zrobienia". Do not duplicate them in the handoff: point to them.
+Also make sure the shared records a fresh agent reads are current: `.claude/notes/HANDOFF.md` (contract entries),
+STATUS "To do". Do not duplicate them in the handoff: point to them.
 
 ## 2. Open Codex
 

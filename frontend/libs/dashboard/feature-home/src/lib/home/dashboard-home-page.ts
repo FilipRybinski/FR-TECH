@@ -57,7 +57,7 @@ const TONES: Readonly<Record<TileTone, string>> = {
 };
 
 /**
- * /app/dashboard (`Dashboard*`, PULPIT-ZBIORKA-ZDJEC § 2): greeting, tiles of
+ * /app/dashboard (`Dashboard*`, DASHBOARD-AND-PHOTO-DROP § 2): greeting, tiles of
  * pinned modules on a 4-column grid (2 on a phone), "Ułóż kafelki" with drag
  * and resize, the tile menu for keyboard users, "Dodaj kafelek", empty state.
  */

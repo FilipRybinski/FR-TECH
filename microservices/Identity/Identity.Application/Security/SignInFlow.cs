@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Identity.Application.Security;
 
 /// <summary>
-/// What follows a correct password or Google sign-in (docs/USTAWIENIA-KONTA.md D-U5, D-U8): the second step when
+/// What follows a correct password or Google sign-in (docs/archive/ACCOUNT-SETTINGS.md D-U5, D-U8): the second step when
 /// two-step verification is on, "Aktywuj konto" for a deactivated or self-deleted account, else a new session.
 /// </summary>
 public sealed class SignInFlow(

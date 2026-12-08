@@ -7,7 +7,7 @@ description: Use when the FR-TECH design in .fr-tech-design/ changed (CHANGELOG.
 
 Brings the app in line with the design **one change at a time**. `.fr-tech-design/` is overwritten automatically from the design canvas (its `README.md`), so new design usually arrives as uncommitted files. Source of change: `.fr-tech-design/CHANGELOG.md` entries newer than the last synced one, detailed by the git diff since the baseline commit. Source of rules: the `frontend` skill (work order and which skill owns each step) and the skills it names. This skill only finds what changed, maps it to code, and keeps the sync record.
 
-State lives in `.claude/notes/DESIGN-SYNC.md`: the **baseline** (last implemented CHANGELOG entry + the commit of `.fr-tech-design/` it was diffed against), the frontend-only **decisions** that override SPEC (English paths, Transloco texts...), and the **log**. Shared state with the backend agent lives in `../.claude/handoff/HANDOFF.md`: the board (what the backend has done), the **API contract changes**, decisions both sides follow, and "Uwagi do designu". Read both first, every time.
+State lives in `../.claude/notes/DESIGN-SYNC.md`: the **baseline** (last implemented CHANGELOG entry + the commit of `.fr-tech-design/` it was diffed against), the frontend-only **decisions** that override SPEC (English paths, Transloco texts...), and the **log**. Shared state with the backend agent lives in `../.claude/notes/HANDOFF.md`: the board (what the backend has done), the **API contract changes**, decisions both sides follow, and "Uwagi do designu". Read both first, every time.
 
 ## 1. Find the changes
 
@@ -75,15 +75,15 @@ After the last item: `npm run check` (all green, or report the failures with out
 
 ## 4. Record
 
-In `.claude/notes/DESIGN-SYNC.md`:
+In `../.claude/notes/DESIGN-SYNC.md`:
 
 - **Baseline** → "Last entry" = the newest CHANGELOG heading now implemented. "Commit" moves only once the implemented design files are committed (`git log -1 --format=%h -- .fr-tech-design`); until then the next run sees the same diff, and "Last entry" tells it which part is done. Offer the user to commit `.fr-tech-design/` together with the code.
 - **Decisions** → every new answer the user gave to a question from §2 that only the frontend follows; an answer the backend must follow too goes to HANDOFF "Decyzje" instead.
 - **Log** → date, baseline from → to, items done, items left open (with the reason).
 
-In `../.claude/handoff/HANDOFF.md`: `F: done (date)` on the board rows and contract entries implemented; SPEC/mockup errors found on the way in "Uwagi do designu" (the designer fixes them on the canvas; `.fr-tech-design/` is never edited).
+In `../.claude/notes/HANDOFF.md`: `F: done (date)` on the board rows and contract entries implemented; SPEC/mockup errors found on the way in "Uwagi do designu" (the designer fixes them on the canvas; `.fr-tech-design/` is never edited).
 
-Then `.claude/notes/PODSUMOWANIE.md` (CLAUDE.local.md rule) and any skill whose rule changed. Commit only when the user asks.
+Then `../.claude/notes/STATUS.md` (root `CLAUDE.local.md` rule) and any skill whose rule changed. Commit only when the user asks.
 
 ## Common mistakes
 

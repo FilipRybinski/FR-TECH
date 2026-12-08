@@ -2,7 +2,7 @@ import config from '../../../ngsw-config.json';
 
 /**
  * The service worker must never answer API calls from a cache or with the
- * app page (PULPIT-ZBIORKA-ZDJEC § 7): OAuth callbacks and guest uploads go
+ * app page (DASHBOARD-AND-PHOTO-DROP § 7): OAuth callbacks and guest uploads go
  * to PhotoDrop, files go straight to the cloud.
  */
 describe('ngsw-config', () => {

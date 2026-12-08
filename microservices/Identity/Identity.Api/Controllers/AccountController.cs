@@ -11,7 +11,7 @@ using Shared.Core.Policies;
 namespace Identity.Api.Controllers;
 
 /// <summary>
-/// The user's own account settings, screen <c>/app/settings</c>, and the sign-in steps they add (docs/USTAWIENIA-KONTA.md
+/// The user's own account settings, screen <c>/app/settings</c>, and the sign-in steps they add (docs/archive/ACCOUNT-SETTINGS.md
 /// § 3). URLs keep the Identity convention <c>/Identity/ActionName</c>. Handlers come per action ([FromServices]).
 /// Wrong passwords and codes count toward the sign-in limit of the address (429 <c>TOO_MANY_ATTEMPTS</c>).
 /// </summary>

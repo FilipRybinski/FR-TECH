@@ -6,7 +6,7 @@ using Identity.Core.Resources;
 
 namespace Identity.Application.Validators;
 
-/// <summary>Rules of the account settings (docs/USTAWIENIA-KONTA.md § 3a), the same as the frontend's.</summary>
+/// <summary>Rules of the account settings (docs/archive/ACCOUNT-SETTINGS.md § 3a), the same as the frontend's.</summary>
 internal static class AccountSettingsRules
 {
     /// <summary>Signed tickets of the sign-in steps (2FA, reactivation).</summary>

@@ -28,7 +28,7 @@ const FORM_ERRORS = errorToast('unexpected');
 
 /**
  * HTTP client of the account settings (`/app/settings`,
- * docs/USTAWIENIA-KONTA.md § 3). Responses are parsed with Zod.
+ * docs/archive/ACCOUNT-SETTINGS.md § 3). Responses are parsed with Zod.
  */
 @Service()
 export class AccountApi {

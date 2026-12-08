@@ -4,7 +4,7 @@ namespace Mailer.Contracts;
 
 /// <summary>
 /// What happened to the account: 1–3 done by an administrator (decision D4, HANDOFF 2026-12-06), the rest by the user
-/// in the account settings (docs/USTAWIENIA-KONTA.md D-U10).
+/// in the account settings (docs/archive/ACCOUNT-SETTINGS.md D-U10).
 /// </summary>
 public enum AccountNoticeKind
 {

@@ -11,11 +11,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
-import {
-  HubConnectionBuilder,
-  HubConnectionState,
-  LogLevel,
-} from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { AuthStore } from '@myapp/auth/data-access';
 import {
   zNotificationDto,
@@ -42,19 +38,33 @@ export type RealtimeConnectionFactory = (url: string) => RealtimeConnection;
 export const REALTIME_CONNECTION_FACTORY: InjectionToken<RealtimeConnectionFactory> =
   new InjectionToken<RealtimeConnectionFactory>('REALTIME_CONNECTION_FACTORY', {
     providedIn: 'root',
+    // SignalR (~77 kB) is loaded on the first start, so it stays out of the
+    // initial bundle; handlers registered before that are applied on build.
     factory: () => (url) => {
-      const connection = new HubConnectionBuilder()
-        .withUrl(url, { withCredentials: true })
-        .withAutomaticReconnect()
-        .configureLogging(LogLevel.None)
-        .build();
+      const handlers: ((connection: HubConnection) => void)[] = [];
+      let connection: HubConnection | null = null;
+      const register = (apply: (connection: HubConnection) => void): void => {
+        if (connection) apply(connection);
+        else handlers.push(apply);
+      };
       return {
-        on: (method, handler) => connection.on(method, handler),
-        onreconnected: (handler) => connection.onreconnected(handler),
-        onclose: (handler) => connection.onclose(handler),
-        start: () => connection.start(),
+        on: (method, handler) => register((c) => c.on(method, handler)),
+        onreconnected: (handler) => register((c) => c.onreconnected(handler)),
+        onclose: (handler) => register((c) => c.onclose(handler)),
+        start: async () => {
+          if (!connection) {
+            const signalr = await import('@microsoft/signalr');
+            connection = new signalr.HubConnectionBuilder()
+              .withUrl(url, { withCredentials: true })
+              .withAutomaticReconnect()
+              .configureLogging(signalr.LogLevel.None)
+              .build();
+            for (const apply of handlers.splice(0)) apply(connection);
+          }
+          return connection.start();
+        },
         stop: () =>
-          connection.state === HubConnectionState.Disconnected
+          !connection || connection.state === 'Disconnected'
             ? Promise.resolve()
             : connection.stop(),
       };

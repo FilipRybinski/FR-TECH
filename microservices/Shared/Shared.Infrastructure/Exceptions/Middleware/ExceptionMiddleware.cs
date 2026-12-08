@@ -16,6 +16,14 @@ internal sealed class ExceptionMiddleware(MessageCatalog messages, ILogger<Excep
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client went away: nobody reads the response, and it is not a server error worth logging.
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            }
+        }
         catch (Exception e) when (!context.Response.HasStarted)
         {
             await HandleExceptionAsync(e, context);

@@ -3,7 +3,7 @@ using Identity.Core.Dashboard;
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// Dashboard tiles of one user (PULPIT-ZBIORKA-ZDJEC § 2.2), 1–1 with <see cref="_Identity"/> like
+/// Dashboard tiles of one user (DASHBOARD-AND-PHOTO-DROP § 2.2), 1–1 with <see cref="_Identity"/> like
 /// <see cref="UserPreferences"/>. <see cref="Version"/> is the concurrency token: a save from another device that
 /// read an older version is refused. <see cref="Mobile"/> null = the frontend derives the phone layout from the desktop one.
 /// </summary>

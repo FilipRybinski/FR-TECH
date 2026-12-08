@@ -215,7 +215,7 @@ public sealed class RestoreUserHandler(AdminUserChanges changes) : IQueryHandler
 }
 
 /// <summary>
-/// "Wyłącz 2FA" (docs/USTAWIENIA-KONTA.md D-U5): the user lost the phone and the recovery codes and proved who they are
+/// "Wyłącz 2FA" (docs/archive/ACCOUNT-SETTINGS.md D-U5): the user lost the phone and the recovery codes and proved who they are
 /// outside the app. Idempotent; written to the audit log; the user gets "Weryfikacja dwuetapowa wyłączona".
 /// </summary>
 public sealed record DisableUserTwoFactor(Guid ActorId, Guid UserId) : IQuery<AdminUserDto>;

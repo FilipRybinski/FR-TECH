@@ -1,5 +1,5 @@
 /**
- * Modules of the panel (PULPIT-ZBIORKA-ZDJEC § 1). The key is the one the
+ * Modules of the panel (DASHBOARD-AND-PHOTO-DROP § 1). The key is the one the
  * backend uses in `deniedModules` (Identity `ModuleKeys`) and in the saved
  * dashboard layout.
  */

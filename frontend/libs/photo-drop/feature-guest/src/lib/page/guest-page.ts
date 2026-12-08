@@ -107,7 +107,7 @@ interface FileNote {
 }
 
 /**
- * /e/:code (`Guest*`, PULPIT-ZBIORKA-ZDJEC § 3.2): the anonymous page where
+ * /e/:code (`Guest*`, DASHBOARD-AND-PHOTO-DROP § 3.2): the anonymous page where
  * guests add photos. No app navbar and no bell (D8), `noindex`. Files are
  * kept only on this device (IndexedDB) until they reach the organizer's cloud.
  */

@@ -67,7 +67,7 @@ const EMPTY_ROWS_IN_EDIT = 1;
 const MIN_ROWS_IN_EDIT = 3;
 
 /**
- * The dashboard grid (PULPIT-ZBIORKA-ZDJEC § 2.4, design `TileGrid`): CSS grid
+ * The dashboard grid (DASHBOARD-AND-PHOTO-DROP § 2.4, design `TileGrid`): CSS grid
  * with explicit `grid-column` / `grid-row`, drag with the Angular CDK (no
  * drop list: the pointer is mapped to a cell), a resize handle in the corner,
  * and a preview of where the tile lands. In edit mode the cells show below

@@ -54,10 +54,9 @@ const config: KnipConfig = {
     // (apps/web/android, apps/web/ios), not by TypeScript.
     '@capacitor/android',
     '@capacitor/ios',
-    // Run by the Husky hooks (.husky/pre-commit, .husky/commit-msg) after
-    // `cd frontend`, which Knip's Husky plugin does not follow.
+    // Run by the Husky commit-msg hook after `cd frontend`, which Knip's
+    // Husky plugin does not follow.
     '@commitlint/cli',
-    'lint-staged',
   ],
 };
 

@@ -5,7 +5,7 @@
   }
 
   /*
-   * Text size preference (docs/USTAWIENIA-KONTA.md D-U9), set on <html> by
+   * Text size preference (docs/archive/ACCOUNT-SETTINGS.md D-U9), set on <html> by
    * PreferencesStore and the inline script in index.html. Percentages keep
    * the browser's own font size setting; all text sizes are in rem.
    */

@@ -4,7 +4,7 @@ using System.Text;
 namespace Identity.Application.Security;
 
 /// <summary>
-/// Time-based one-time passwords, RFC 6238 (docs/USTAWIENIA-KONTA.md D-U5): HMAC-SHA1, 6 digits, 30 s steps, one step
+/// Time-based one-time passwords, RFC 6238 (docs/archive/ACCOUNT-SETTINGS.md D-U5): HMAC-SHA1, 6 digits, 30 s steps, one step
 /// of tolerance each way. Works with Google Authenticator and every compatible app.
 /// </summary>
 public static class Totp

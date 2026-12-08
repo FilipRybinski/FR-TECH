@@ -18,7 +18,7 @@ using Shared.Core.Exceptions;
 
 namespace MyApp.Identity.Tests.Unit;
 
-/// <summary>Account settings, packages 3–8 of docs/USTAWIENIA-KONTA.md: password, e-mail, 2FA, sessions, deactivation, deletion.</summary>
+/// <summary>Account settings, packages 3–8 of docs/archive/ACCOUNT-SETTINGS.md: password, e-mail, 2FA, sessions, deactivation, deletion.</summary>
 public class AccountSettingsTests
 {
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));

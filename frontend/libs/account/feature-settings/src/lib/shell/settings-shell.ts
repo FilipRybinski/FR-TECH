@@ -21,7 +21,7 @@ const TABS: readonly SettingsTab[] = [
 ];
 
 /**
- * Frame of `/app/settings` (mockup docs/design/ustawienia-konta): header and
+ * Frame of `/app/settings` (mockup docs/design/account-settings): header and
  * tabs as links (a tab = a route, so it can be bookmarked and the browser's
  * back button works); the tab content is the child route.
  */

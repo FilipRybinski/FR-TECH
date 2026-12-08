@@ -11,7 +11,7 @@ public partial class _20261206214516_AddSessionsAndSignInLimit : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        // New tables only (docs/archiwum/PORZADKI-I-SESJA.md § 4). Sessions from before have no refresh token: they end
+        // New tables only (docs/archive/CLEANUP-AND-SESSION.md § 4). Sessions from before have no refresh token: they end
         // when their JWT expires and the user signs in once more.
         migrationBuilder.CreateTable(
             name: "RefreshTokens",

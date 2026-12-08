@@ -5,7 +5,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace MyApp.Shared.Tests.Unit;
 
-/// <summary>The OpenAPI document is the source of the frontend's generated contracts (docs/KONTRAKTY-API.md).</summary>
+/// <summary>The OpenAPI document is the source of the frontend's generated contracts (docs/API-CONTRACTS.md).</summary>
 public sealed class DocumentationTests
 {
     private sealed record SampleDto(Guid Id, string Email, string? PendingEmail, bool Enabled, int? Count, DateTime CreatedAt);

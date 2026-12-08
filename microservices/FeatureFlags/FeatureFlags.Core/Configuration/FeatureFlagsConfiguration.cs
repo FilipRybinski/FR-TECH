@@ -9,6 +9,6 @@ public sealed class FeatureFlagsConfiguration
     /// <summary>The administration panel (also needs the Administrator role).</summary>
     public bool Management { get; init; }
 
-    /// <summary>The "Zbiórka zdjęć" module (docs/archiwum/PULPIT-ZBIORKA-ZDJEC.md).</summary>
+    /// <summary>The "Zbiórka zdjęć" module (docs/archive/DASHBOARD-AND-PHOTO-DROP.md).</summary>
     public bool PhotoDrop { get; init; }
 }

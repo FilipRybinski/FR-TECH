@@ -139,7 +139,7 @@ function fromServer(layout: DashboardLayoutDto): CachedLayout {
 }
 
 /**
- * The dashboard layout of the signed-in account (PULPIT-ZBIORKA-ZDJEC § 2.4):
+ * The dashboard layout of the signed-in account (DASHBOARD-AND-PHOTO-DROP § 2.4):
  * one state for the dashboard and the pins in the sidebar. Changes apply at
  * once (optimistic), are kept in localStorage (`fr-dashboard:{userId}`, also
  * offline) and saved with `PUT /Identity/Dashboard` 600 ms after the last one.

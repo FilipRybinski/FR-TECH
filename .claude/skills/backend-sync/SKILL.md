@@ -7,7 +7,7 @@ description: Use when the FR-TECH backend spec in microservices/.fr-tech-backend
 
 Brings the backend in line with the spec **one change at a time**, then hands the contract to the frontend. `.fr-tech-backend/` and `frontend/.fr-tech-design/` are overwritten from the design canvas: read them, never edit them; what is wrong in them goes to HANDOFF "Uwagi do designu".
 
-State lives in `.claude/notes/BACKEND-SYNC.md` (baseline, backend-only decisions, log) and the shared `.claude/handoff/HANDOFF.md` (board, contract, shared decisions). Read both first, every time.
+State lives in `.claude/notes/BACKEND-SYNC.md` (baseline, backend-only decisions, log) and the shared `.claude/notes/HANDOFF.md` (board, contract, shared decisions). Read both first, every time.
 
 ## 1. Find the changes
 
@@ -37,7 +37,7 @@ After the last item: the full "Before finishing" of `backend-testing`, including
 
 - `BACKEND-SYNC.md`: "Last entry" = newest changelog heading now implemented; log line (date, entries, items done, items open with reason).
 - HANDOFF: spec errors found on the way → "Uwagi do designu"; questions still open → "Otwarte".
-- `.claude/notes/PODSUMOWANIE.md` (CLAUDE.local.md rule), including new secrets and config keys.
+- `.claude/notes/STATUS.md` (CLAUDE.local.md rule), including new secrets and config keys.
 - `SendMessage` to the `frontend-*` session (find it with `ListAgents`): one line per contract entry, pointing at HANDOFF. When no frontend session runs, HANDOFF alone carries it.
 
 ## Common mistakes

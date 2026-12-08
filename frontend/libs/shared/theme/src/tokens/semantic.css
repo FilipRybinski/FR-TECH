@@ -61,7 +61,7 @@
   --nav: rgb(255 255 255 / 0.85); /* translucent pill navbar */
   --dots: #d6e4f7; /* dot pattern of hero sections */
   --scrim: rgb(10 22 40 / 0.35); /* overlay under the mobile menu */
-  /* QR codes and the printed poster: the same in both themes (PULPIT-ZBIORKA-ZDJEC § 3.3) */
+  /* QR codes and the printed poster: the same in both themes (DASHBOARD-AND-PHOTO-DROP § 3.3) */
   --print: #ffffff;
   --print-foreground: #0a1628;
   /* unread notification row: accent at 45% (Palette, 2026-12-05) */
@@ -127,7 +127,7 @@
   --nav: rgb(20 29 49 / 0.85);
   --dots: #1e2a44;
   --scrim: rgb(0 0 0 / 0.55);
-  /* QR codes and the printed poster: the same in both themes (PULPIT-ZBIORKA-ZDJEC § 3.3) */
+  /* QR codes and the printed poster: the same in both themes (DASHBOARD-AND-PHOTO-DROP § 3.3) */
   --print: #ffffff;
   --print-foreground: #0a1628;
   --accent-soft: color-mix(in srgb, var(--accent) 45%, transparent);

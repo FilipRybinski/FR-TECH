@@ -3,7 +3,7 @@ using Identity.Core.Modules;
 namespace Identity.Core.Dashboard;
 
 /// <summary>
-/// Rules of the dashboard grid (PULPIT-ZBIORKA-ZDJEC § 2.2): desktop 4 columns, mobile 2, tiles 1–3 rows high,
+/// Rules of the dashboard grid (DASHBOARD-AND-PHOTO-DROP § 2.2): desktop 4 columns, mobile 2, tiles 1–3 rows high,
 /// rows 1–100, at most 12 tiles, each module at most once, no overlaps. Free cells are allowed.
 /// </summary>
 public static class DashboardGrid

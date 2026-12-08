@@ -1,7 +1,7 @@
 namespace Identity.Core.Configuration;
 
 /// <summary>
-/// Section <c>TwoFactorConfiguration</c> (docs/USTAWIENIA-KONTA.md D-U5, D-U8). All values have defaults, so the section
+/// Section <c>TwoFactorConfiguration</c> (docs/archive/ACCOUNT-SETTINGS.md D-U5, D-U8). All values have defaults, so the section
 /// is optional.
 /// </summary>
 public sealed class TwoFactorConfiguration

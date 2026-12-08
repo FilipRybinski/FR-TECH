@@ -5,7 +5,7 @@ description: HTTP contract of the MyApp backend - controllers, request/response 
 
 # Backend API contract
 
-The frontend parses every response with a Zod schema generated from this service's OpenAPI document (docs/KONTRAKTY-API.md), so the contract is a promise: change it only together with a `HANDOFF.md` entry and regenerated contracts.
+The frontend parses every response with a Zod schema generated from this service's OpenAPI document (docs/API-CONTRACTS.md), so the contract is a promise: change it only together with a `HANDOFF.md` entry and regenerated contracts.
 
 ## Endpoint shape
 
@@ -48,7 +48,7 @@ Two shapes, produced by Shared, never by hand:
 
 ## Publishing the contract
 
-How the record shapes the generated contract (docs/KONTRAKTY-API.md):
+How the record shapes the generated contract (docs/API-CONTRACTS.md):
 
 - Every property of a response is written, nulls included, so all are required; `string?` means `string | null`. Use `?` only where the value can really be missing.
 - A string with a fixed set of values in a response record gets `[property: AllowedValues(...)]` (constants, e.g. `UserRoleDictionary.User`): the frontend gets a union and `z.enum`. On request records the set stays a FluentValidation rule (it has the error code); `AllowedValues` there would also trigger MVC model validation.
