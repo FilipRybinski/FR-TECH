@@ -1,6 +1,6 @@
 namespace Mailer.Infrastructure.Mailbox.Rendering;
 
-/// <summary>Templates from frontend/.fr-tech-design/emails, embedded in this assembly (HTML + text each).</summary>
+/// <summary>Templates from Mailbox/Templates (rules: docs/DESIGN.md § 5), embedded in this assembly (HTML + text each).</summary>
 internal enum EmailTemplate
 {
     Base,

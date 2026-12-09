@@ -2,8 +2,8 @@ namespace Identity.Core.Modules;
 
 /// <summary>
 /// Modules of the panel. <see cref="All"/> are the keys an administrator can take away from one user
-/// (<c>deniedModules</c>, ADMIN-PANEL § 2); <see cref="Tiles"/> are the modules that can be pinned to the dashboard
-/// (DASHBOARD-AND-PHOTO-DROP § 1). Only modules that really exist are listed. A key equals the frontend's module key.
+/// (<c>deniedModules</c>, docs/ARCHITECTURE.md § 6); <see cref="Tiles"/> are the modules that can be pinned to the dashboard
+/// (docs/ARCHITECTURE.md § 4). Only modules that really exist are listed. A key equals the frontend's module key.
 /// </summary>
 public static class ModuleKeys
 {

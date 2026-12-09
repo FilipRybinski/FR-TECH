@@ -9,7 +9,7 @@ namespace Identity.Application.Security;
 
 /// <summary>
 /// Sign-in sessions: a short JWT (cookie <c>token</c>) renewed by a refresh token with rotation and reuse detection
-/// (docs/archive/CLEANUP-AND-SESSION.md § 4). The account state is read again on every renewal, so a block, a deletion or
+/// (docs/ARCHITECTURE.md § 3.1). The account state is read again on every renewal, so a block, a deletion or
 /// a role change applies to the next token.
 /// </summary>
 public sealed class SessionService(

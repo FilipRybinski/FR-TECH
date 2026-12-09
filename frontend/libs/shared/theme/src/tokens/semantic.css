@@ -1,7 +1,7 @@
 /*
  * 2. Semantic tokens: what a color is for.
- * Values come from the FR-TECH design (.fr-tech-design/theme/fr-tech-theme.css
- * and mockups/Palette.dc.html). zard/ui components use these names (shadcn
+ * Values come from the FR-TECH design (docs/DESIGN.md § 2; this folder is now
+ * the source of truth). zard/ui components use these names (shadcn
  * convention), so keep the names and change only the values. Every
  * *-foreground is the text color on top of its pair.
  */
@@ -61,7 +61,7 @@
   --nav: rgb(255 255 255 / 0.85); /* translucent pill navbar */
   --dots: #d6e4f7; /* dot pattern of hero sections */
   --scrim: rgb(10 22 40 / 0.35); /* overlay under the mobile menu */
-  /* QR codes and the printed poster: the same in both themes (DASHBOARD-AND-PHOTO-DROP § 3.3) */
+  /* QR codes and the printed poster: the same in both themes (docs/ARCHITECTURE.md § 5) */
   --print: #ffffff;
   --print-foreground: #0a1628;
   /* unread notification row: accent at 45% (Palette, 2026-12-05) */
@@ -127,7 +127,7 @@
   --nav: rgb(20 29 49 / 0.85);
   --dots: #1e2a44;
   --scrim: rgb(0 0 0 / 0.55);
-  /* QR codes and the printed poster: the same in both themes (DASHBOARD-AND-PHOTO-DROP § 3.3) */
+  /* QR codes and the printed poster: the same in both themes (docs/ARCHITECTURE.md § 5) */
   --print: #ffffff;
   --print-foreground: #0a1628;
   --accent-soft: color-mix(in srgb, var(--accent) 45%, transparent);

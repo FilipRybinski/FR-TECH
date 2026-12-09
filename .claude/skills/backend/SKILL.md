@@ -21,6 +21,7 @@ Match the task to a row, load every skill in the row, then follow the work order
 | New config value, secret, Gateway route                    | `backend-architecture` (Configuration and deploy) → `security`           |
 | Dockerfile, compose, nginx, CI, deploy                     | `devops`                                                                 |
 | Auth, permissions, user input, upload, outgoing HTTP       | `security` + the skill of the layer                                      |
+| Security review of a change, bug variants                  | `security` → `differential-review` / `variant-analysis`                  |
 | Error code, validation rule, translated message            | `backend-api` → `backend-testing`                                        |
 | Failing test, live E2E check                               | `backend-testing` (+ the skill of the code under test)                   |
 

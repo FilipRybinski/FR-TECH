@@ -9,7 +9,7 @@ using Shared.Core.Policies;
 namespace Identity.Api.Controllers;
 
 /// <summary>
-/// Dashboard tiles of the signed-in user (DASHBOARD-AND-PHOTO-DROP § 2.2). A separate resource, read only on the dashboard,
+/// Dashboard tiles of the signed-in user (docs/ARCHITECTURE.md § 4). A separate resource, read only on the dashboard,
 /// so it does not grow the sign-in response. Module access is not checked: the frontend hides tiles without access.
 /// </summary>
 [ApiController]

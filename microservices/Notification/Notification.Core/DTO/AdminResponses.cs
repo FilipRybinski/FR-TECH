@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 namespace Notification.Core.DTO;
 
-// Admin panel contract (ADMIN-PANEL § 3.5, HANDOFF "Zmiany kontraktu" 2026-12-06). Times are UTC.
+// Admin panel contract (docs/ARCHITECTURE.md § 6). Times are UTC.
 
 public sealed record AuthorDto(Guid Id, string Name);
 

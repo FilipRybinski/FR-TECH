@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Identity.Core.DTO;
 
 /// <summary>
-/// The signed-in user's account settings (<c>GET /Identity/Account</c>, docs/archive/ACCOUNT-SETTINGS.md § 3). Read only by the
+/// The signed-in user's account settings (<c>GET /Identity/Account</c>, docs/ARCHITECTURE.md § 3.2). Read only by the
 /// settings screen, so the sign-in response stays small.
 /// </summary>
 /// <param name="EmailConfirmedAt">UTC; null for an account confirmed before the date was recorded.</param>
@@ -35,7 +35,7 @@ public sealed record TwoFactorSetupDto(string Secret, string OtpauthUri);
 public sealed record RecoveryCodesDto(IReadOnlyList<string> RecoveryCodes);
 
 /// <summary>
-/// A sign-in that needs one more step, answered with 200 and without cookies (docs/archive/ACCOUNT-SETTINGS.md § 3):
+/// A sign-in that needs one more step, answered with 200 and without cookies (docs/ARCHITECTURE.md § 3.2):
 /// <c>TWO_FACTOR_REQUIRED</c> with <paramref name="Challenge"/>, or <c>ACCOUNT_DEACTIVATED</c> /
 /// <c>ACCOUNT_PENDING_DELETION</c> with <paramref name="Reactivation"/> (and <paramref name="DeletionAt"/>).
 /// </summary>

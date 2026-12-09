@@ -72,14 +72,6 @@ module.exports = {
       to: { path: ['[.]spec[.]ts$', '(^|/)testing[.]ts$'] },
     },
     {
-      name: 'no-design-folder-imports',
-      severity: 'error',
-      comment:
-        '.fr-tech-design is reference material: copy assets into the app instead.',
-      from: {},
-      to: { path: '^[.]fr-tech-design/' },
-    },
-    {
       name: 'not-to-dev-dependency',
       severity: 'error',
       comment:

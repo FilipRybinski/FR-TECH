@@ -51,6 +51,6 @@ public static class AuditActions
     public const string Deleted = "deleted";
     public const string Restored = "restored";
 
-    /// <summary>An administrator turned off two-step verification (lost phone, docs/archive/ACCOUNT-SETTINGS.md D-U5).</summary>
+    /// <summary>An administrator turned off two-step verification (lost phone, docs/ARCHITECTURE.md § 3.2 D-U5).</summary>
     public const string TwoFactorDisabled = "two-factor-disabled";
 }

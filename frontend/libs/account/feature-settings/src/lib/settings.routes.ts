@@ -8,7 +8,7 @@ import { SETTINGS_SCOPE } from './settings-keys';
 import { SettingsShell } from './shell/settings-shell';
 
 /**
- * `/app/settings` (docs/archive/ACCOUNT-SETTINGS.md § 1): tabs as child routes. The
+ * `/app/settings` (docs/ARCHITECTURE.md § 3.2): tabs as child routes. The
  * dashboard loads these lazily inside /app, which is behind authGuard.
  */
 export const settingsRoutes: Route[] = [

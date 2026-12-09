@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 namespace Identity.Core.DTO;
 
-/// <summary>One signed-in device in Settings → Bezpieczeństwo (docs/archive/ACCOUNT-SETTINGS.md D-U7).</summary>
+/// <summary>One signed-in device in Settings → Bezpieczeństwo (docs/ARCHITECTURE.md § 3.2 D-U7).</summary>
 /// <param name="Current">The session of this request ("To urządzenie").</param>
 /// <param name="Browser">E.g. <c>Chrome</c>; empty when unknown.</param>
 /// <param name="Os">E.g. <c>Windows</c>; empty when unknown.</param>

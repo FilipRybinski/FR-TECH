@@ -5,14 +5,14 @@ description: Use when the FR-TECH backend spec in microservices/.fr-tech-backend
 
 # Backend sync (`.fr-tech-backend/` → microservices → HANDOFF)
 
-Brings the backend in line with the spec **one change at a time**, then hands the contract to the frontend. `.fr-tech-backend/` and `frontend/.fr-tech-design/` are overwritten from the design canvas: read them, never edit them; what is wrong in them goes to HANDOFF "Uwagi do designu".
+Brings the backend in line with the spec **one change at a time**, then hands the contract to the frontend. `.fr-tech-backend/` is overwritten from the design canvas: read it, never edit it; what is wrong in them goes to HANDOFF "Uwagi do designu".
 
 State lives in `.claude/notes/BACKEND-SYNC.md` (baseline, backend-only decisions, log) and the shared `.claude/notes/HANDOFF.md` (board, contract, shared decisions). Read both first, every time.
 
 ## 1. Find the changes
 
 1. `BACKEND-CHANGELOG.md` (newest on top): every entry above "Last entry" in BACKEND-SYNC.md is pending.
-2. Details: the referenced sections of `BACKEND-FR-TECH.md`, and for screens the matching `frontend/.fr-tech-design/SPEC.md` section and mockup (what the user sees decides which fields and errors exist).
+2. Details: the referenced sections of `BACKEND-FR-TECH.md`, and for screens the mockup the user gave (what the user sees decides which fields and errors exist).
 3. Compare with the code (`microservices/`) and with HANDOFF: an item already done or decided differently is not pending.
 
 No pending entry → say the backend is in sync and stop.

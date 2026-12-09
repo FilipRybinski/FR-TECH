@@ -1,7 +1,7 @@
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// A long-lived token that renews the short session JWT (docs/archive/CLEANUP-AND-SESSION.md § 4). Only the SHA-256 hash
+/// A long-lived token that renews the short session JWT (docs/ARCHITECTURE.md § 3.1). Only the SHA-256 hash
 /// of the token is stored. Every renewal replaces the token with a new one of the same <see cref="FamilyId"/>
 /// (one sign-in on one device); a replaced token used again means it was copied, and the whole family is revoked.
 /// </summary>

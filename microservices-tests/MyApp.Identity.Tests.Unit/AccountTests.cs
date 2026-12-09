@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace MyApp.Identity.Tests.Unit;
 
-/// <summary>Account settings, profile tab (docs/archive/ACCOUNT-SETTINGS.md D-U2).</summary>
+/// <summary>Account settings, profile tab (docs/ARCHITECTURE.md § 3.2 D-U2).</summary>
 public class AccountTests
 {
     private readonly FakeAccountRepository _accounts = new();

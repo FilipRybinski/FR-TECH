@@ -2,7 +2,7 @@ using Identity.Core.Dictionary;
 using System.ComponentModel.DataAnnotations;
 namespace Identity.Core.DTO;
 
-// Admin panel contract (ADMIN-PANEL § 3.2, HANDOFF "Zmiany kontraktu" 2026-12-06). Times are UTC.
+// Admin panel contract (docs/ARCHITECTURE.md § 6). Times are UTC.
 
 /// <param name="Status">active | pending | blocked | deactivated | deleted</param>
 /// <param name="DeletedAt">Set only for deleted accounts; the data is removed <c>purgeAt</c> after it.</param>

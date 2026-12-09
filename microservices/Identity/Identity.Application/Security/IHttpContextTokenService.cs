@@ -14,7 +14,7 @@ public static class SessionClaims
     public const string SessionId = "session_id";
 }
 
-/// <summary>The session cookies: <c>token</c> (short JWT) and the refresh token (docs/archive/CLEANUP-AND-SESSION.md § 4).</summary>
+/// <summary>The session cookies: <c>token</c> (short JWT) and the refresh token (docs/ARCHITECTURE.md § 3.1).</summary>
 public interface IHttpContextTokenService
 {
     /// <summary>Id of the user from a valid, current session cookie, or null for an anonymous request.</summary>

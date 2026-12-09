@@ -45,7 +45,7 @@ export interface AppPaths {
   /** Start page of a signed-in user (after login, instead of the landing page). */
   dashboard: AppPath;
   preferences: AppPath;
-  /** Account settings (docs/archive/ACCOUNT-SETTINGS.md): tabs `profile`, `security`. */
+  /** Account settings (docs/ARCHITECTURE.md § 3.2): tabs `profile`, `security`. */
   settings: AppPath;
   settingsProfile: AppPath;
   /** Target of the Google linking redirect (`?google=linked|failed`): keep in sync with the backend. */

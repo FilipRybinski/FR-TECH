@@ -1,7 +1,7 @@
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// One of the ten recovery codes of two-step verification (docs/archive/ACCOUNT-SETTINGS.md D-U5). Only the SHA-256 hash is
+/// One of the ten recovery codes of two-step verification (docs/ARCHITECTURE.md § 3.2 D-U5). Only the SHA-256 hash is
 /// stored (the code is random, 40 bits, so a fast hash is enough); a used code keeps its row with <see cref="UsedAt"/>.
 /// </summary>
 public sealed class TwoFactorRecoveryCode

@@ -17,7 +17,7 @@ public static class AccessClaims
     public const string AccessStamp = "access_stamp";
 
     /// <summary>
-    /// One claim per module the user may not open (<c>deniedModules</c>, ADMIN-PANEL § 2). Module APIs check it without
+    /// One claim per module the user may not open (<c>deniedModules</c>, docs/ARCHITECTURE.md § 6). Module APIs check it without
     /// calling Identity; a change renews the access stamp, so a token with an outdated list is refused (decision D2).
     /// </summary>
     public const string DeniedModule = "denied_module";

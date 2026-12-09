@@ -100,3 +100,22 @@ Not done in this audit (larger changes, worth planning):
 - `npm run check` in the frontend: format, lint, tests, build, typecheck, dependency-cruiser, Knip – exit 0.
 - `deploy/local` rebuilt (all images, including tests and e2e in the `web` image), health OK, Google `Available` = `true`, live tests from § 2.1–2.3, no `fail`/`crit` in the logs.
 - To verify in the real environment: real OAuth, SMTP, PostgreSQL roles, the proxy in front of nginx (XFF), backups.
+
+## 7. PhotoDrop threat model
+
+Kept from the PhotoDrop specification (verified 2026-12-06). The organizer's requirements: FR-TECH reaches only its own files on Drive, keeps no copies of photos, holds the access only while the event runs, and the organizer knows the connection works before sharing the code.
+
+| Threat | Protection |
+|---|---|
+| Guessing event codes | 10 characters of Crockford base32 (≈ 2^50) from `RandomNumberGenerator`, a per-IP limit on unknown codes, optional PIN, "new link" (`rotate-code`) |
+| Intercepted upload session URL | valid for one file of the declared size and type in the event folder, at most a week (Google's limit); HTTPS only, never logged or stored; checked after `complete` (size, type, parent) |
+| Flooding the organizer's Drive | per-device limit, per-event hourly limit, file size limit, auto-close; the organizer can close the event and delete files |
+| Malicious file with a fake type | type allowlist, type and signature checked after the upload; the content is not scanned (accepted limitation of direct upload, D1); photos are never shown publicly by us, so no XSS on our side |
+| CSRF / OAuth connection hijacking | `state` + PKCE, `state` bound to the user, single use, 10 min; `returnTo` only from a path allowlist |
+| PhotoDrop database leak | refresh tokens encrypted with a key kept outside the database (`PHOTODROP_SETTINGS`, `KeyId` rotation), never in responses, logs or the browser; no photo content; minimum guest data; separate database user |
+| Reading someone else's events | every query filtered by the owner from the JWT; someone else's id → 404, not 403 |
+| PIN abuse | PBKDF2-SHA256 (100k iterations, salt), lockout after wrong attempts, `pinToken` HMAC bound to the event and the device |
+| Guest privacy (GDPR) | no accounts or e-mails, name optional, IP only in limiter counters (TTL), deletion with the event; notice at upload with links to the terms and the privacy policy (the organizer is the data controller, FR-TECH the processor) |
+| Location in photos (EXIF GPS) | kept, like any file upload (D2); removing it would need upload through the server or processing in the browser |
+| Workspace accounts with the app blocked | a clear message on `admin_policy_enforced` / `access_denied` |
+| Access left behind | per-event connection, token deleted after closing + 30 min, unused wizard connections deleted after 24 h; the organizer can also revoke it in the Google account; a revoked grant is noticed at the next refresh (`invalid_grant`) |

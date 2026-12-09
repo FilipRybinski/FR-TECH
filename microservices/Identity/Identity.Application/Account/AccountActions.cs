@@ -12,7 +12,7 @@ using Shared.Core.Access;
 namespace Identity.Application.Account;
 
 /// <summary>
-/// Steps every account settings action shares (docs/archive/ACCOUNT-SETTINGS.md): loading the account, checking the current
+/// Steps every account settings action shares (docs/ARCHITECTURE.md § 3.2): loading the account, checking the current
 /// password against the sign-in limit, ending sessions, telling other services and the user.
 /// </summary>
 public sealed class AccountActions(

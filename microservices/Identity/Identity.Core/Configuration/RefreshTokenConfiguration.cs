@@ -1,6 +1,6 @@
 namespace Identity.Core.Configuration;
 
-/// <summary>Section <c>RefreshTokenConfiguration</c> of Identity's appsettings (docs/archive/CLEANUP-AND-SESSION.md § 4, D-S1).</summary>
+/// <summary>Section <c>RefreshTokenConfiguration</c> of Identity's appsettings (docs/ARCHITECTURE.md § 3.1, D-S1).</summary>
 public sealed class RefreshTokenConfiguration
 {
     /// <summary>Without "Zapamiętaj mnie": the session ends this long after the last renewal (and when the browser closes).</summary>

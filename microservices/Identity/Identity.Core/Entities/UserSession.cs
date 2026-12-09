@@ -1,7 +1,7 @@
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// One sign-in on one device (docs/archive/ACCOUNT-SETTINGS.md D-U7): the token family of <see cref="RefreshToken"/>, with what
+/// One sign-in on one device (docs/ARCHITECTURE.md § 3.2 D-U7): the token family of <see cref="RefreshToken"/>, with what
 /// the settings show about it. <see cref="Id"/> is the family id and the <c>sid</c> claim of its session tokens.
 /// </summary>
 public sealed class UserSession

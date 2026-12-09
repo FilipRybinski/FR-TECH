@@ -9,7 +9,7 @@ public interface ISecretProtector
     string? Unprotect(string value);
 }
 
-/// <summary>What a sign-in ticket lets the browser finish (docs/archive/ACCOUNT-SETTINGS.md D-U5, D-U8).</summary>
+/// <summary>What a sign-in ticket lets the browser finish (docs/ARCHITECTURE.md § 3.2 D-U5, D-U8).</summary>
 public enum SignInTicketPurpose
 {
     /// <summary>The password was right; the second step (code) is missing.</summary>

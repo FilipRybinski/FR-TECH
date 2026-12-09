@@ -5,7 +5,7 @@ description: UI/UX and accessibility rules for the FR-TECH web app - WCAG 2.2 AA
 
 # UI/UX and accessibility
 
-Design source: `.fr-tech-design/SPEC.md` (§ 5 responsiveness, § 6 accessibility) and the mockups. Building blocks: `zard-ui` (components), `theme` (tokens), `angular-component` (states, skeletons), `gsap` (motion).
+Design source: `../docs/DESIGN.md` (§ 3 responsiveness, § 4 accessibility), the existing screens and the mockup of the task. Building blocks: `zard-ui` (components), `theme` (tokens), `angular-component` (states, skeletons), `gsap` (motion).
 
 ## Every screen
 

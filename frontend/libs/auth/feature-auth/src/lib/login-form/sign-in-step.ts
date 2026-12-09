@@ -35,7 +35,7 @@ const RECOVERY_CODE = /^[a-z0-9]{4}-?[a-z0-9]{4}$/i;
 const compact = (value: string) => value.replace(/\s+/g, '');
 
 /**
- * The step after a correct password (docs/archive/ACCOUNT-SETTINGS.md D-U5, D-U8):
+ * The step after a correct password (docs/ARCHITECTURE.md § 3.2 D-U5, D-U8):
  * the code of the authenticator app (or a recovery code), then, for a
  * deactivated or deleted account, "Aktywuj konto" / "Przywróć konto".
  */

@@ -23,7 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <!-- Copies of frontend/.fr-tech-design/emails (the design is the source of truth). -->
+      <!-- E-mail templates, the source of truth (rules: docs/DESIGN.md § 5). -->
       <EmbeddedResource Include="Mailbox\Templates\*.html;Mailbox\Templates\*.txt" LogicalName="Mailer.Templates.%(Filename)%(Extension)" />
       <!-- English translations of the same templates (keep them in step with the Polish ones). -->
       <EmbeddedResource Include="Mailbox\Templates\en\*.html;Mailbox\Templates\en\*.txt" LogicalName="Mailer.Templates.en.%(Filename)%(Extension)" />

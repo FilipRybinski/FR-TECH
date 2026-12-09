@@ -3,7 +3,7 @@ import { provideI18nScope } from '@myapp/shared/util-i18n';
 
 import { HOME_SCOPE } from './home-keys';
 
-/** /app/dashboard: the tile dashboard (DASHBOARD-AND-PHOTO-DROP § 2). */
+/** /app/dashboard: the tile dashboard (docs/ARCHITECTURE.md § 4). */
 export const homeRoutes: Route[] = [
   {
     path: '',

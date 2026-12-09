@@ -1,5 +1,5 @@
 # Project config of Codex CLI, loaded for this trusted project on top of ~/.codex/config.toml.
-# The same MCP servers Claude Code gets from frontend/.mcp.json (keep the pinned versions in step).
+# The same MCP servers Claude Code gets from frontend/.mcp.json and the root .mcp.json (keep the pinned versions in step).
 # `cwd` is relative to where Codex starts: start Codex from the repository root.
 # On Windows npx is npx.cmd, so it runs through cmd.exe.
 
@@ -17,3 +17,7 @@ cwd = "frontend"
 command = "cmd.exe"
 args = ["/d", "/c", "npx", "-y", "zard-mcp@1.2.0"]
 cwd = "frontend"
+
+# Official Microsoft docs (.NET, ASP.NET Core, EF Core): the same server Claude Code gets from the root .mcp.json.
+[mcp_servers.microsoft-learn]
+url = "https://learn.microsoft.com/api/mcp"

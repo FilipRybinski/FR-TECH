@@ -9,7 +9,7 @@ import type { CommonKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS, type TileModuleKey } from '@myapp/shared/util-models';
 
 /**
- * A module of the panel (DASHBOARD-AND-PHOTO-DROP § 1): one source for the sidebar,
+ * A module of the panel (docs/ARCHITECTURE.md § 4): one source for the sidebar,
  * the dashboard tiles, the guards and the admin panel. Pulpit and Preferencje
  * are not modules (they cannot be pinned).
  */

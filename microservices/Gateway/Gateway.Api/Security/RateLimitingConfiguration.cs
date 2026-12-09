@@ -22,7 +22,7 @@ public sealed class RateLimitingConfiguration
         ["/Identity/ConfirmEmail"] = 10,
         ["/Identity/Unsubscribe"] = 10,
 
-        // Account settings (docs/archive/ACCOUNT-SETTINGS.md § 3); wrong passwords and codes also count toward the sign-in lockout.
+        // Account settings (docs/ARCHITECTURE.md § 3.2); wrong passwords and codes also count toward the sign-in lockout.
         ["/Identity/SignIn/TwoFactor"] = 20,
         ["/Identity/ChangePassword"] = 10,
         ["/Identity/RequestEmailChange"] = 10,

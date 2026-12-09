@@ -9,7 +9,7 @@ using Shared.Core.Policies;
 namespace Identity.Api.Controllers;
 
 /// <summary>
-/// Admin panel: users (ADMIN-PANEL § 3.2, HANDOFF "Zmiany kontraktu" 2026-12-06). Administrators only (decision D1:
+/// Admin panel: users (docs/ARCHITECTURE.md § 6). Administrators only (decision D1:
 /// no Moderator role); the frontend also requires the <c>management</c> feature flag (D6).
 /// </summary>
 [ApiController]

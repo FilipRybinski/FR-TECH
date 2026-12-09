@@ -114,7 +114,7 @@ const defaultWait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * The guest upload queue (DASHBOARD-AND-PHOTO-DROP § 4): 2 files at a time, 8 MiB
+ * The guest upload queue (docs/ARCHITECTURE.md § 5): 2 files at a time, 8 MiB
  * chunks, retries 1–16 s, resume from the bytes the receiver has, waiting
  * while offline. Files stay only on the guest device (IndexedDB) and are
  * removed after `done` or "Usuń z listy".

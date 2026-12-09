@@ -1,5 +1,5 @@
 /*
- * Pure functions of the dashboard grid (DASHBOARD-AND-PHOTO-DROP § 2.1, design
+ * Pure functions of the dashboard grid (docs/ARCHITECTURE.md § 4, design
  * `TileGrid`, `Main`). Coordinates are 1-based: column x, row y, width w and
  * height h in cells. The backend checks the same limits (Identity `DashboardGrid`).
  */

@@ -37,7 +37,7 @@ export async function qrPngDataUrl(text: string): Promise<string> {
 }
 
 /**
- * QR code of a guest link (DASHBOARD-AND-PHOTO-DROP § 3.3): generated in the
+ * QR code of a guest link (docs/ARCHITECTURE.md § 5): generated in the
  * browser, drawn with theme tokens; `inactive` greys it out with a label.
  */
 @Component({

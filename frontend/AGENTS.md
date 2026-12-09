@@ -57,20 +57,21 @@ New code goes into libraries split by domain and type (feature / ui / data-acces
 
 Skills are in `.claude/skills/` (Codex gets generated pointers in `../.agents/skills/`). Start every frontend task with the `frontend` skill: it gives the work order and says which of the skills below to load at each step. When a skill is added, renamed or removed, update this table and `frontend/SKILL.md`, then run `node ../.agents/sync-skills.mjs`.
 
-| Skill                                                       | When                                                  |
-| ----------------------------------------------------------- | ----------------------------------------------------- |
-| `angular-component`                                         | any Angular code: components, services, routes, forms |
-| `zard-ui`                                                   | any UI element; adding/updating zard components       |
-| `ui-ux`                                                     | any screen or component: states, a11y (WCAG 2.2 AA)   |
-| `theme`                                                     | colors, dark mode, fonts, applying a design           |
-| `nx-library`                                                | where code belongs, creating/moving libraries         |
-| `testing`                                                   | writing tests, and the checks before finishing        |
-| `seo`                                                       | public pages/routes, meta tags, prerender, sitemap    |
-| `gsap`                                                      | animations, scroll reveal, links to page sections     |
-| `performance`                                               | lag, FPS drops, slow start/navigation, bundle size    |
-| `deprecations`                                              | deprecation audit, "deprecated" warnings, upgrades    |
-| `design-sync`                                               | `.fr-tech-design/` changed: implement the diff        |
-| `nx-generate`, `nx-run-tasks`, `nx-workspace`, `nx-plugins` | Nx generators, tasks, workspace questions             |
+| Skill                                                       | When                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| `angular-component`                                         | any Angular code: components, services, routes, forms  |
+| `zard-ui`                                                   | any UI element; adding/updating zard components        |
+| `ui-ux`                                                     | any screen or component: states, a11y (WCAG 2.2 AA)    |
+| `theme`                                                     | colors, dark mode, fonts, applying a design            |
+| `nx-library`                                                | where code belongs, creating/moving libraries          |
+| `testing`                                                   | writing tests, and the checks before finishing         |
+| `seo`                                                       | public pages/routes, meta tags, prerender, sitemap     |
+| `gsap`                                                      | animations, scroll reveal, links to page sections      |
+| `performance`                                               | lag, FPS drops, slow start/navigation, bundle size     |
+| `deprecations`                                              | deprecation audit, "deprecated" warnings, upgrades     |
+| `angular-developer`                                         | Angular API questions (third-party: `angular/skills`)  |
+| `seo-audit`                                                 | diagnosing SEO problems (third-party: marketingskills) |
+| `nx-generate`, `nx-run-tasks`, `nx-workspace`, `nx-plugins` | Nx generators, tasks, workspace questions              |
 
 Cross-cutting root skills: `security`, `quality-gate`, `devops`, `local-stack`, `frontend-audit` (see `../AGENTS.md`).
 
@@ -97,7 +98,7 @@ MCP servers, the same for both agents (Claude: `.mcp.json`; Codex: `../.codex/co
 
 ## Design
 
-The folder `.fr-tech-design/` (tracked in git since 2026-12-04) holds the FR-TECH design: `SPEC.md` (requirements and work order), `PROMPT.md` (how to work on it), `theme/fr-tech-theme.css`, `assets/`, `mockups/` (reference only, not code). Read `SPEC.md` first when building app screens. It is reference material, not app code: copy assets (logo, favicon) into the app when needed, but do not import from it.
+Design rules (brand, theme, responsiveness, accessibility, e-mails): `../docs/DESIGN.md`; the built screens are the reference for layout and texts.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

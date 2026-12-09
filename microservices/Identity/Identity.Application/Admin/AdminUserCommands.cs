@@ -10,7 +10,7 @@ using Shared.Core.Abstractions;
 
 namespace Identity.Application.Admin;
 
-// Administrator actions on one account (ADMIN-PANEL § 3.2). Each loads the account, checks the safeguards before
+// Administrator actions on one account (docs/ARCHITECTURE.md § 6). Each loads the account, checks the safeguards before
 // changing anything (so a refused action leaves nothing to save), writes the audit entry and saves once.
 
 /// <summary>"Potwierdź konto": confirms the e-mail address by hand. Idempotent.</summary>
@@ -215,7 +215,7 @@ public sealed class RestoreUserHandler(AdminUserChanges changes) : IQueryHandler
 }
 
 /// <summary>
-/// "Wyłącz 2FA" (docs/archive/ACCOUNT-SETTINGS.md D-U5): the user lost the phone and the recovery codes and proved who they are
+/// "Wyłącz 2FA" (docs/ARCHITECTURE.md § 3.2 D-U5): the user lost the phone and the recovery codes and proved who they are
 /// outside the app. Idempotent; written to the audit log; the user gets "Weryfikacja dwuetapowa wyłączona".
 /// </summary>
 public sealed record DisableUserTwoFactor(Guid ActorId, Guid UserId) : IQuery<AdminUserDto>;

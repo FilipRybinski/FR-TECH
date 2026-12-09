@@ -10,7 +10,7 @@ public partial class _20261206213323_RemoveUserMessages : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        // User-to-user messages were removed from the product (decision 2026-12-06, docs/archive/CLEANUP-AND-SESSION.md § 2):
+        // User-to-user messages were removed from the product (decision 2026-12-06, docs/ARCHITECTURE.md § 1):
         // their rows go too; per-user states are deleted by the cascade on NotificationStates.
         migrationBuilder.Sql("""DELETE FROM "Notifications" WHERE "Type" = 'User';""");
 

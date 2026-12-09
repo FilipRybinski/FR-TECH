@@ -35,7 +35,7 @@ import { fullName, initials } from '../user-display';
 
 /**
  * Sidebar content: logo, "Pulpit", the modules with pins (design `Sidebar`,
- * DASHBOARD-AND-PHOTO-DROP § 1, § 2.1), the admin sub-pages inside /app/admin,
+ * docs/ARCHITECTURE.md § 4), the admin sub-pages inside /app/admin,
  * theme and language, profile. Collapsed (SPEC § 4.5): icons only, each with
  * a title and aria-label. In the mobile sheet (not collapsible) the pins are
  * 44 × 44 and always visible.

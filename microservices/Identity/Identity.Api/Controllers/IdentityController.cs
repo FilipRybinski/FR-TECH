@@ -48,7 +48,7 @@ public sealed class IdentityController(
     /// 400 <c>InvalidCredentials</c>; 429 <c>TOO_MANY_ATTEMPTS</c> with <c>Retry-After</c> after 5 failures in 15 min (5 min lockout);
     /// 403 <c>ACCOUNT_BLOCKED</c>; 400 <c>EmailNotConfirmed</c>. Without cookies, 200 <c>{ code: TWO_FACTOR_REQUIRED,
     /// challenge }</c> (then <c>SignIn/TwoFactor</c>) or <c>{ code: ACCOUNT_DEACTIVATED | ACCOUNT_PENDING_DELETION,
-    /// reactivation, deletionAt }</c> (then <c>ReactivateAccount</c>), docs/archive/ACCOUNT-SETTINGS.md § 3.
+    /// reactivation, deletionAt }</c> (then <c>ReactivateAccount</c>), docs/ARCHITECTURE.md § 3.2
     /// </summary>
     [HttpPost]
     [ProducesResponseType<IdentityDto>(StatusCodes.Status200OK)]
