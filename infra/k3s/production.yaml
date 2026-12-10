@@ -38,7 +38,7 @@ spec:
         - name: registry-1
       containers:
         - name: gateway
-          image: ghcr.io/filiprybinski/myapp/gateway:latest
+          image: ghcr.io/filiprybinski/fr-tech/gateway:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -105,7 +105,7 @@ spec:
         - name: registry-1
       containers:
         - name: identity
-          image: ghcr.io/filiprybinski/myapp/identity:latest
+          image: ghcr.io/filiprybinski/fr-tech/identity:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -210,7 +210,7 @@ spec:
         - name: registry-1
       containers:
         - name: featureflags
-          image: ghcr.io/filiprybinski/myapp/featureflags:latest
+          image: ghcr.io/filiprybinski/fr-tech/featureflags:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -275,7 +275,7 @@ spec:
         - name: registry-1
       containers:
         - name: mailer
-          image: ghcr.io/filiprybinski/myapp/mailer:latest
+          image: ghcr.io/filiprybinski/fr-tech/mailer:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -350,7 +350,7 @@ spec:
         - name: registry-1
       containers:
         - name: notification
-          image: ghcr.io/filiprybinski/myapp/notification:latest
+          image: ghcr.io/filiprybinski/fr-tech/notification:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -425,7 +425,7 @@ spec:
         - name: registry-1
       containers:
         - name: photodrop
-          image: ghcr.io/filiprybinski/myapp/photodrop:latest
+          image: ghcr.io/filiprybinski/fr-tech/photodrop:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -490,7 +490,7 @@ spec:
         - name: registry-1
       containers:
         - name: actiontokens
-          image: ghcr.io/filiprybinski/myapp/actiontokens:latest
+          image: ghcr.io/filiprybinski/fr-tech/actiontokens:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -602,7 +602,7 @@ spec:
         - name: registry-1
       containers:
         - name: web
-          image: ghcr.io/filiprybinski/myapp/web:latest
+          image: ghcr.io/filiprybinski/fr-tech/web:latest
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
