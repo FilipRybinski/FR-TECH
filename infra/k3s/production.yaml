@@ -38,7 +38,7 @@ spec:
         - name: registry-1
       containers:
         - name: gateway
-          image: ghcr.io/filiprybinski/fr-tech/gateway:latest
+          image: ghcr.io/filiprybinski/fr-tech/gateway:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -105,7 +105,7 @@ spec:
         - name: registry-1
       containers:
         - name: identity
-          image: ghcr.io/filiprybinski/fr-tech/identity:latest
+          image: ghcr.io/filiprybinski/fr-tech/identity:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -210,7 +210,7 @@ spec:
         - name: registry-1
       containers:
         - name: featureflags
-          image: ghcr.io/filiprybinski/fr-tech/featureflags:latest
+          image: ghcr.io/filiprybinski/fr-tech/featureflags:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -275,7 +275,7 @@ spec:
         - name: registry-1
       containers:
         - name: mailer
-          image: ghcr.io/filiprybinski/fr-tech/mailer:latest
+          image: ghcr.io/filiprybinski/fr-tech/mailer:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -350,7 +350,7 @@ spec:
         - name: registry-1
       containers:
         - name: notification
-          image: ghcr.io/filiprybinski/fr-tech/notification:latest
+          image: ghcr.io/filiprybinski/fr-tech/notification:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -425,7 +425,7 @@ spec:
         - name: registry-1
       containers:
         - name: photodrop
-          image: ghcr.io/filiprybinski/fr-tech/photodrop:latest
+          image: ghcr.io/filiprybinski/fr-tech/photodrop:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -490,7 +490,7 @@ spec:
         - name: registry-1
       containers:
         - name: actiontokens
-          image: ghcr.io/filiprybinski/fr-tech/actiontokens:latest
+          image: ghcr.io/filiprybinski/fr-tech/actiontokens:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -602,7 +602,7 @@ spec:
         - name: registry-1
       containers:
         - name: web
-          image: ghcr.io/filiprybinski/fr-tech/web:latest
+          image: ghcr.io/filiprybinski/fr-tech/web:sha-994fc584d772a5be5decc7c741b4bfdaff059915
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
