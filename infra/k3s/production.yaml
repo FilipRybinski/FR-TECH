@@ -1,0 +1,664 @@
+# Replace all eight initial latest tags with the same published sha-<full-commit> before enabling Portainer.
+# Publish Services maintains these image references on the deploy/prod branch.
+# Create this namespace before applying the secrets and the Portainer application.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fr-tech
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: identity-keys
+  namespace: fr-tech
+spec:
+  # Set storageClassName here if the cluster has no suitable default class.
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: gateway
+          image: ghcr.io/filiprybinski/fr-tech/gateway:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: gateway-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  namespace: fr-tech
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: identity
+  template:
+    metadata:
+      labels:
+        app: identity
+    spec:
+      securityContext:
+        fsGroup: 1654
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: identity
+          image: ghcr.io/filiprybinski/fr-tech/identity:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 8443
+          env:
+            # NPM redirects public HTTP. Port 8443 serves private gRPC only.
+            - name: HTTPS_PORT
+              value: "-1"
+            - name: Kestrel__Endpoints__Http__Url
+              value: http://0.0.0.0:8080
+            - name: Kestrel__Endpoints__Grpc__Url
+              value: https://0.0.0.0:8443
+            - name: Kestrel__Endpoints__Grpc__Protocols
+              value: Http2
+            - name: Kestrel__Endpoints__Grpc__Certificate__Path
+              value: /run/grpc/server.pfx
+            - name: SSL_CERT_FILE
+              value: /run/grpc-ca/ca.crt
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: identity-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - name: grpc-server
+              mountPath: /run/grpc
+              readOnly: true
+            - name: grpc-ca
+              mountPath: /run/grpc-ca
+              readOnly: true
+            - name: identity-keys
+              mountPath: /var/lib/myapp/identity-keys
+      volumes:
+        - name: grpc-server
+          secret:
+            secretName: identity-grpc
+            items:
+              - key: server.pfx
+                path: server.pfx
+        - name: grpc-ca
+          secret:
+            secretName: grpc-ca
+        - name: identity-keys
+          persistentVolumeClaim:
+            claimName: identity-keys
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: identity
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: grpc
+      port: 8443
+      targetPort: grpc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: featureflags
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: featureflags
+  template:
+    metadata:
+      labels:
+        app: featureflags
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: featureflags
+          image: ghcr.io/filiprybinski/fr-tech/featureflags:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: featureflags-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: featureflags
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: featureflags
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailer
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailer
+  template:
+    metadata:
+      labels:
+        app: mailer
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: mailer
+          image: ghcr.io/filiprybinski/fr-tech/mailer:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SSL_CERT_FILE
+              value: /run/grpc-ca/ca.crt
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: mailer-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - name: grpc-ca
+              mountPath: /run/grpc-ca
+              readOnly: true
+      volumes:
+        - name: grpc-ca
+          secret:
+            secretName: grpc-ca
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailer
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: mailer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification
+  template:
+    metadata:
+      labels:
+        app: notification
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: notification
+          image: ghcr.io/filiprybinski/fr-tech/notification:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SSL_CERT_FILE
+              value: /run/grpc-ca/ca.crt
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: notification-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - name: grpc-ca
+              mountPath: /run/grpc-ca
+              readOnly: true
+      volumes:
+        - name: grpc-ca
+          secret:
+            secretName: grpc-ca
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: notification
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: photodrop
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: photodrop
+  template:
+    metadata:
+      labels:
+        app: photodrop
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: photodrop
+          image: ghcr.io/filiprybinski/fr-tech/photodrop:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: photodrop-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: photodrop
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: photodrop
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: actiontokens
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: actiontokens
+  template:
+    metadata:
+      labels:
+        app: actiontokens
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: actiontokens
+          image: ghcr.io/filiprybinski/fr-tech/actiontokens:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 8443
+          env:
+            # NPM redirects public HTTP. Port 8443 serves private gRPC only.
+            - name: HTTPS_PORT
+              value: "-1"
+            - name: Kestrel__Endpoints__Http__Url
+              value: http://0.0.0.0:8080
+            - name: Kestrel__Endpoints__Grpc__Url
+              value: https://0.0.0.0:8443
+            - name: Kestrel__Endpoints__Grpc__Protocols
+              value: Http2
+            - name: Kestrel__Endpoints__Grpc__Certificate__Path
+              value: /run/grpc/server.pfx
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+          envFrom:
+            - secretRef:
+                name: shared-runtime
+            - secretRef:
+                name: actiontokens-runtime
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          volumeMounts:
+            - name: grpc-server
+              mountPath: /run/grpc
+              readOnly: true
+      volumes:
+        - name: grpc-server
+          secret:
+            secretName: actiontokens-grpc
+            items:
+              - key: server.pfx
+                path: server.pfx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: actiontokens
+  namespace: fr-tech
+spec:
+  type: ClusterIP
+  selector:
+    app: actiontokens
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: grpc
+      port: 8443
+      targetPort: grpc
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-entrypoint
+  namespace: fr-tech
+data:
+  19-k3s-resolver.envsh: |
+    # Use the pod resolver before the image renders the nginx template.
+    DNS_RESOLVER=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+    test -n "$DNS_RESOLVER" || exit 1
+    case "$DNS_RESOLVER" in *:*) DNS_RESOLVER="[$DNS_RESOLVER]" ;; esac
+    export DNS_RESOLVER
+  40-proxy-https.sh: |
+    #!/bin/sh
+    # All public traffic reaches web after TLS termination at NPM.
+    # The node firewall restricts the LoadBalancer port to NPM.
+    set -eu
+    config=/etc/nginx/conf.d/default.conf
+    sed -i 's/proxy_set_header X-Forwarded-Proto \$scheme;/proxy_set_header X-Forwarded-Proto https;/' "$config"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: fr-tech
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: registry-1
+      containers:
+        - name: web
+          image: ghcr.io/filiprybinski/fr-tech/web:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: API_UPSTREAM
+              value: http://gateway:8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+          volumeMounts:
+            - name: web-entrypoint
+              mountPath: /docker-entrypoint.d/19-k3s-resolver.envsh
+              subPath: 19-k3s-resolver.envsh
+              readOnly: true
+            - name: web-entrypoint
+              mountPath: /docker-entrypoint.d/40-proxy-https.sh
+              subPath: 40-proxy-https.sh
+              readOnly: true
+      volumes:
+        - name: web-entrypoint
+          configMap:
+            name: web-entrypoint
+            defaultMode: 365
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: fr-tech
+spec:
+  # K3s ServiceLB requires this host port to be free. Allow it from NPM only.
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
