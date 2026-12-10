@@ -10,12 +10,12 @@ builder.Configuration.AddSharedConfiguration(builder.Environment);
 
 builder.Services
     .AddNotificationApplication()
-    .AddNotificationInfrastructure(builder.Configuration, builder.Environment)
+    .AddNotificationInfrastructure(builder.Configuration)
     .AddControllers();
 
 var app = builder.Build();
 
 app.UseSharedInfrastructure();
-app.MapNotificationHub();
+app.MapNotificationStream();
 
 app.Run();

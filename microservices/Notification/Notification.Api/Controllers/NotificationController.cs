@@ -17,10 +17,10 @@ using Shared.Core.Policies;
 namespace Notification.Api.Controllers;
 
 /// <summary>
-/// The notification bell (BACKEND-FR-TECH § 3). Live updates: SignalR hub <c>/Notification/hub</c>.
+/// The notification bell (BACKEND-FR-TECH § 3). Live updates: SSE stream <c>/Notification/hub</c>.
 /// Everything except <c>GET public</c> is personal and must never be cached.
 /// </summary>
-// SignalR events of the hub (Notification/hub): documented here so the frontend generates their schemas.
+// SSE events (Notification/hub): documented here so the frontend generates their schemas.
 [OpenApiSchema(typeof(Notification.Core.DTO.NotificationStateChangedDto))]
 [OpenApiSchema(typeof(Notification.Core.DTO.NotificationWithdrawnDto))]
 [ApiController]
@@ -46,7 +46,7 @@ public sealed class NotificationController(
     /// <summary>
     /// Public notifications for guests. Only the gateway caches them (<c>s-maxage</c>; it evicts the route
     /// when an announcement is published or withdrawn); the browser must ask again every time
-    /// (<c>max-age=0</c>), otherwise reopening the bell after a live SignalR event would bring back
+    /// (<c>max-age=0</c>), otherwise reopening the bell after a live SSE event would bring back
     /// the list from before it and the badge would not match the list.
     /// </summary>
     [AllowAnonymous]
@@ -162,7 +162,7 @@ public sealed class NotificationController(
         Ok(await getSentHandler.HandleAsync(new GetSentNotifications(type, query, cursor, limit), cancellationToken));
 
     /// <summary>
-    /// "Wycofaj" (admin): hides a public announcement or update from everybody; SignalR <c>notificationWithdrawn</c>.
+    /// "Wycofaj" (admin): hides a public announcement or update from everybody; SSE <c>notificationWithdrawn</c>.
     /// 204, idempotent; 404 <c>NOT_FOUND</c> for a personal notification.
     /// </summary>
     [Authorize(Policy = AuthPolicies.Admin)]

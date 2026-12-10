@@ -1,71 +1,85 @@
-import { TestBed } from '@angular/core/testing';
-import { vi } from 'vitest';
+﻿import { TestBed } from '@angular/core/testing';
 
 import { REALTIME_CONNECTION_FACTORY } from './notification-realtime';
 
-const hub = vi.hoisted(() => ({
-  on: vi.fn(),
-  onreconnected: vi.fn(),
-  onclose: vi.fn(),
-  start: vi.fn(() => Promise.resolve()),
-  stop: vi.fn(() => Promise.resolve()),
-  state: 'Connected',
-}));
-const withUrl = vi.hoisted(() => vi.fn());
+class TestEventSource extends EventTarget {
+  static readonly CLOSED = 2;
+  static readonly instances: TestEventSource[] = [];
 
-vi.mock('@microsoft/signalr', () => {
-  class HubConnectionBuilder {
-    withUrl(url: string, options: unknown): this {
-      withUrl(url, options);
-      return this;
-    }
-    withAutomaticReconnect(): this {
-      return this;
-    }
-    configureLogging(): this {
-      return this;
-    }
-    build(): typeof hub {
-      return hub;
-    }
+  onopen: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  readyState = 0;
+  readonly close = vi.fn(() => {
+    this.readyState = TestEventSource.CLOSED;
+  });
+
+  constructor(
+    readonly url: string,
+    readonly options: EventSourceInit,
+  ) {
+    super();
+    TestEventSource.instances.push(this);
   }
-  return { HubConnectionBuilder, LogLevel: { None: 6 } };
-});
+}
 
 describe('REALTIME_CONNECTION_FACTORY', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    TestEventSource.instances.length = 0;
+    vi.stubGlobal('EventSource', TestEventSource);
+  });
 
-  it('builds the hub connection only on start and applies handlers registered before', async () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens a credentialed stream and passes only valid JSON to listeners', async () => {
     const connection = TestBed.inject(REALTIME_CONNECTION_FACTORY)('/hub');
     const handler = vi.fn();
-    connection.on('NotificationCreated', handler);
-    connection.onclose(vi.fn());
+    connection.on('notificationCreated', handler);
 
-    expect(withUrl).not.toHaveBeenCalled();
+    expect(TestEventSource.instances).toHaveLength(0);
+    const started = connection.start();
+    const [stream] = TestEventSource.instances;
+    stream.onopen?.();
+    await started;
 
-    await connection.start();
-
-    expect(withUrl).toHaveBeenCalledWith('/hub', { withCredentials: true });
-    expect(hub.on).toHaveBeenCalledWith('NotificationCreated', handler);
-    expect(hub.onclose).toHaveBeenCalledOnce();
-    expect(hub.start).toHaveBeenCalledOnce();
+    expect(stream.url).toBe('/hub');
+    expect(stream.options.withCredentials).toBe(true);
+    stream.dispatchEvent(
+      new MessageEvent('notificationCreated', { data: '{"id":"123"}' }),
+    );
+    stream.dispatchEvent(
+      new MessageEvent('notificationCreated', { data: 'invalid' }),
+    );
+    expect(handler).toHaveBeenCalledExactlyOnceWith({ id: '123' });
   });
 
-  it('stops nothing before the first start', async () => {
+  it('reports reconnection and handles a terminal close', async () => {
     const connection = TestBed.inject(REALTIME_CONNECTION_FACTORY)('/hub');
-
-    await connection.stop();
-
-    expect(hub.stop).not.toHaveBeenCalled();
-  });
-
-  it('applies a handler registered after start directly', async () => {
-    const connection = TestBed.inject(REALTIME_CONNECTION_FACTORY)('/hub');
-    await connection.start();
     const reconnected = vi.fn();
-
+    const closed = vi.fn();
     connection.onreconnected(reconnected);
+    connection.onclose(closed);
+    const started = connection.start();
+    const [stream] = TestEventSource.instances;
+    stream.onopen?.();
+    await started;
 
-    expect(hub.onreconnected).toHaveBeenCalledWith(reconnected);
+    stream.onerror?.();
+    expect(closed).not.toHaveBeenCalled();
+    stream.onopen?.();
+    expect(reconnected).toHaveBeenCalledOnce();
+
+    stream.readyState = TestEventSource.CLOSED;
+    stream.onerror?.();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it('closes the stream and settles start if stopped before opening', async () => {
+    const connection = TestBed.inject(REALTIME_CONNECTION_FACTORY)('/hub');
+    const started = connection.start();
+    const [stream] = TestEventSource.instances;
+    const rejected = expect(started).rejects.toThrow('Event stream stopped');
+    await connection.stop();
+    await rejected;
+    expect(stream.close).toHaveBeenCalledOnce();
   });
 });

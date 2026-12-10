@@ -189,48 +189,53 @@
       </div>
     }
 
-    @if (users.isPending()) {
-      <app-skeleton-table [rows]="8" [columns]="5" />
-    } @else if (users.isError()) {
-      <p class="m-0 text-sm text-destructive">
-        {{ t('admin.common.loadError') }}
-      </p>
-    } @else {
-      <div
-        class="overflow-x-auto motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
-      >
-        <table class="w-full min-w-[820px] border-collapse text-sm">
-          <thead>
-            <tr class="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" class="w-10 py-2 text-start">
-                <app-check-box
-                  labelHidden
-                  [checked]="allSelected()"
-                  (checkedChange)="toggleAll()"
-                  >{{ t('admin.users.selectAll') }}</app-check-box
-                >
-              </th>
-              <th scope="col" class="py-2 pe-3 text-start font-medium">
-                {{ t('admin.users.columns.user') }}
-              </th>
-              <th scope="col" class="py-2 pe-3 text-start font-medium">
-                {{ t('admin.users.columns.role') }}
-              </th>
-              <th scope="col" class="py-2 pe-3 text-start font-medium">
-                {{ t('admin.users.columns.status') }}
-              </th>
-              <th scope="col" class="py-2 pe-3 text-start font-medium">
-                {{ t('admin.users.columns.created') }}
-              </th>
-              <th scope="col" class="py-2 pe-3 text-start font-medium">
-                {{ t('admin.users.columns.seen') }}
-              </th>
-              <th scope="col" class="py-2 text-end font-medium">
-                {{ t('admin.users.columns.actions') }}
-              </th>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[820px] border-collapse text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs text-muted-foreground">
+            <th scope="col" class="w-10 py-2 text-start">
+              <app-check-box
+                labelHidden
+                [disabled]="items().length === 0"
+                [checked]="allSelected()"
+                (checkedChange)="toggleAll()"
+                >{{ t('admin.users.selectAll') }}</app-check-box
+              >
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.users.columns.user') }}
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.users.columns.role') }}
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.users.columns.status') }}
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.users.columns.created') }}
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.users.columns.seen') }}
+            </th>
+            <th scope="col" class="py-2 text-end font-medium">
+              {{ t('admin.users.columns.actions') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (users.isPending()) {
+            <tr>
+              <td colspan="7" class="px-3 py-6">
+                <app-skeleton-table />
+              </td>
             </tr>
-          </thead>
-          <tbody>
+          } @else if (users.isError()) {
+            <tr>
+              <td colspan="7" class="px-3 py-6 text-start text-destructive">
+                <span role="alert">{{ t('admin.common.loadError') }}</span>
+              </td>
+            </tr>
+          } @else {
             @for (u of items(); track u.id) {
               <tr class="border-b border-border last:border-0">
                 <td class="py-3">
@@ -340,30 +345,35 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="py-6 text-center text-muted-foreground">
+                <td
+                  colspan="7"
+                  class="px-3 py-6 text-start text-muted-foreground"
+                >
                   {{ t('admin.users.empty') }}
                 </td>
               </tr>
             }
-          </tbody>
-        </table>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3">
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="flex min-h-5 flex-wrap items-center justify-between gap-3">
+      @if (!users.isPending() && !users.isError()) {
         <span class="text-sm text-muted-foreground">{{
           t('admin.users.shown', { shown: items().length, total: total() })
         }}</span>
-        @if (users.hasNextPage()) {
-          <button
-            z-button
-            zType="outline"
-            type="button"
-            [zLoading]="users.isFetchingNextPage()"
-            (click)="users.fetchNextPage()"
-          >
-            {{ t('admin.common.loadMore') }}
-          </button>
-        }
-      </div>
-    }
+      }
+      @if (users.hasNextPage()) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [zLoading]="users.isFetchingNextPage()"
+          (click)="users.fetchNextPage()"
+        >
+          {{ t('admin.common.loadMore') }}
+        </button>
+      }
+    </div>
   </section>
 </ng-container>

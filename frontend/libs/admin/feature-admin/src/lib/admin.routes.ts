@@ -42,6 +42,14 @@ export const adminRoutes: Route[] = [
           import('./users/users-page').then((m) => m.UsersPage),
       },
       {
+        path: 'email-deliveries',
+        title: 'titles.adminEmailDeliveries',
+        loadComponent: () =>
+          import('./email-deliveries/email-deliveries-page').then(
+            (m) => m.EmailDeliveriesPage,
+          ),
+      },
+      {
         path: 'users/:id',
         title: 'titles.adminUser',
         loadComponent: () =>

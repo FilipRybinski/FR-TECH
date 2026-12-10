@@ -1,8 +1,7 @@
 namespace Notification.Infrastructure.Realtime;
 
 /// <summary>
-/// Names of the client methods the hub calls, as the frontend registers them
-/// (<c>connection.on('notificationCreated', ...)</c>). Payloads are camelCase JSON.
+/// Names of the SSE events the frontend subscribes to. Payloads are camelCase JSON.
 /// </summary>
 public static class NotificationClientMethods
 {

@@ -1,16 +1,30 @@
+using InternalClient.Grpc;
+using InternalClient.Grpc.ActionTokens;
+using InternalClient.Grpc.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using InternalClient.Requests;
 using InternalClient.Tokens;
 
 namespace InternalClient;
 
 public static class Extensions
 {
-    public static IServiceCollection AddInternalClient(this IServiceCollection services)
+    public static IServiceCollection AddInternalClient(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddHttpClient();
         services.AddSingleton<IInternalTokenFactory, InternalTokenFactory>();
-        services.AddScoped<IInternalRequestSender, InternalRequestSender>();
+        services.AddSingleton<InternalCallOptions>();
+        services.AddGrpcClient<ActionTokenRpc.ActionTokenRpcClient>(options =>
+            options.Address = ReadAddress(configuration, "ActionTokensAddress"));
+        services.AddGrpcClient<IdentityRpc.IdentityRpcClient>(options =>
+            options.Address = ReadAddress(configuration, "IdentityAddress"));
         return services;
+    }
+
+    private static Uri ReadAddress(IConfiguration configuration, string name)
+    {
+        var key = $"InternalGrpcConfiguration:{name}";
+        return Uri.TryCreate(configuration[key], UriKind.Absolute, out var address) && address.Scheme is "http" or "https"
+            ? address
+            : throw new InvalidOperationException($"{key} must be an absolute HTTP or HTTPS address");
     }
 }

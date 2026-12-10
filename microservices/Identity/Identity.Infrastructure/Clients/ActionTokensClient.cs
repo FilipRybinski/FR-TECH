@@ -1,17 +1,14 @@
-using System.Net;
 using ActionTokens.Contracts;
+using Grpc.Core;
 using Identity.Application.Services;
-using InternalClient.DTO;
-using InternalClient.Requests;
-using Shared.Application.Routes;
-using Shared.Core.Configuration;
+using InternalClient.Grpc;
+using InternalClient.Grpc.ActionTokens;
 
 namespace Identity.Infrastructure.Clients;
 
-internal sealed class ActionTokensClient(IInternalRequestSender sender, IRoutes routes) : IActionTokensClient
+internal sealed class ActionTokensClient(ActionTokenRpc.ActionTokenRpcClient client, InternalCallOptions callOptions)
+    : IActionTokensClient
 {
-    private ActionTokensRoutes Routes => routes.RoutesConfiguration.ActionTokensRoutes;
-
     public Task<IssuedActionToken?> IssueAsync(ActionTokenPurpose purpose, Guid userId, Guid requestId, CancellationToken cancellationToken) =>
         IssueAsync(new IssueActionToken(purpose, userId, RequestId: requestId), cancellationToken);
 
@@ -20,42 +17,55 @@ internal sealed class ActionTokensClient(IInternalRequestSender sender, IRoutes 
 
     private async Task<IssuedActionToken?> IssueAsync(IssueActionToken request, CancellationToken cancellationToken)
     {
-        var response = await sender.SendRequestAsync<IssueActionToken, IssuedActionToken>(
-            Routes.Issue, HttpMethod.Post, cancellationToken, request);
+        var message = new IssueRequest
+        {
+            Purpose = (int)request.Purpose,
+            SubjectId = request.SubjectId.ToString(),
+            RevokePrevious = request.RevokePrevious,
+        };
+        if (request.Lifetime is { } lifetime) message.LifetimeTicks = lifetime.Ticks;
+        if (request.MaxUses is { } maxUses) message.MaxUses = maxUses;
+        if (request.RequestId is { } requestId) message.RequestId = requestId.ToString();
 
-        if (response.HttpResponse.StatusCode == HttpStatusCode.TooManyRequests) return null;
-        response.HttpResponse.EnsureSuccessStatusCode();
-        return response.DeserializedResponseBody
-               ?? throw new InvalidOperationException("ActionTokens returned no token");
+        try
+        {
+            var response = await callOptions.InvokeAsync(() => client.IssueAsync(
+                message, callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
+            return new IssuedActionToken(response.Token, response.ExpiresAt.ToDateTime(),
+                TimeSpan.FromTicks(response.LifetimeTicks));
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.ResourceExhausted)
+        {
+            return null;
+        }
     }
 
-    public async Task<Guid?> CheckAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken)
-    {
-        var response = await sender.SendRequestAsync<CheckActionToken, CheckedActionToken>(
-            Routes.Check, HttpMethod.Post, cancellationToken, new CheckActionToken(purpose, token));
+    public Task<Guid?> CheckAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken) =>
+        VerifyAsync(() => client.CheckAsync(new VerifyRequest { Purpose = (int)purpose, Token = token },
+            callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
 
-        // 400: unknown, expired, revoked or used up.
-        if (response.HttpResponse.StatusCode == HttpStatusCode.BadRequest) return null;
-        response.HttpResponse.EnsureSuccessStatusCode();
-        return response.DeserializedResponseBody?.SubjectId
-               ?? throw new InvalidOperationException("ActionTokens returned no subject for a valid token");
-    }
-
-    public async Task<Guid?> ConsumeAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken)
-    {
-        var response = await sender.SendRequestAsync<ConsumeActionToken, ConsumedActionToken>(
-            Routes.Consume, HttpMethod.Post, cancellationToken, new ConsumeActionToken(purpose, token));
-
-        // 400: unknown, expired, revoked or used up. Anything else unexpected is a failure, not a bad link.
-        if (response.HttpResponse.StatusCode == HttpStatusCode.BadRequest) return null;
-        response.HttpResponse.EnsureSuccessStatusCode();
-        return response.DeserializedResponseBody?.SubjectId;
-    }
+    public Task<Guid?> ConsumeAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken) =>
+        VerifyAsync(() => client.ConsumeAsync(new VerifyRequest { Purpose = (int)purpose, Token = token },
+            callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
 
     public async Task RevokeAsync(ActionTokenPurpose purpose, Guid userId, CancellationToken cancellationToken)
     {
-        var response = await sender.SendRequestAsync<RevokeActionTokens, InternalClientResponseNoContent>(
-            Routes.Revoke, HttpMethod.Post, cancellationToken, new RevokeActionTokens(purpose, userId));
-        response.HttpResponse.EnsureSuccessStatusCode();
+        await callOptions.InvokeAsync(() => client.RevokeAsync(
+            new RevokeRequest { Purpose = (int)purpose, SubjectId = userId.ToString() },
+            callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
+    }
+
+    private async Task<Guid?> VerifyAsync(Func<Task<VerifyReply>> call)
+    {
+        try
+        {
+            var response = await callOptions.InvokeAsync(call);
+            return Guid.Parse(response.SubjectId);
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.InvalidArgument)
+        {
+            // Invalid, expired, revoked or used-up token.
+            return null;
+        }
     }
 }

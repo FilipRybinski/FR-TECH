@@ -63,6 +63,7 @@ export function fakeApi() {
     restore: vi.fn(),
     bulk: vi.fn(),
     sent: vi.fn(),
+    emailDeliveries: vi.fn(),
     createAnnouncement: vi.fn(async () => undefined),
     sendDirectBatch: vi.fn(),
     withdraw: vi.fn(async () => undefined),

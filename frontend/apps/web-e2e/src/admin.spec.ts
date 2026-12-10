@@ -101,6 +101,37 @@ test('a user without the role does not get into the admin panel', async ({
   await expect(page).toHaveURL(/\/app\/dashboard$/);
 });
 
+test('email delivery table keeps its height when the response is empty', async ({
+  page,
+}) => {
+  await mockAdmin(page);
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/Mailer/admin/deliveries', async (route) => {
+    await pending;
+    await json(route, 200, []);
+  });
+
+  try {
+    await page.goto('/app/admin/email-deliveries');
+    const table = page.getByRole('table', { name: 'Status wysyłek' });
+    await expect(table.getByRole('status')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const height = await table.evaluate(
+      (element) => element.getBoundingClientRect().height,
+    );
+
+    release();
+    await expect(table.getByText('Brak zdarzeń dostarczenia.')).toBeVisible();
+    const loadedHeight = await table.evaluate(
+      (element) => element.getBoundingClientRect().height,
+    );
+    expect(loadedHeight).toBe(height);
+  } finally {
+    release();
+  }
+});
+
 test(
   'an administrator opens a user from the list and blocks the account',
   { tag: '@desktop' },

@@ -10,6 +10,7 @@ type UserKey = readonly ['admin', 'user', string];
 type AuditKey = readonly ['admin', 'user', string, 'audit'];
 type SentKey = readonly ['admin', 'sent', SentFilter];
 type RecentKey = readonly ['admin', 'sent', 'recent'];
+type EmailDeliveriesKey = readonly ['admin', 'email-deliveries'];
 
 /** Cache keys of the admin panel (TanStack Query). */
 export const adminQueryKeys: Readonly<{
@@ -20,6 +21,7 @@ export const adminQueryKeys: Readonly<{
   audit: (id: string) => AuditKey;
   sent: (filter: SentFilter) => SentKey;
   recent: () => RecentKey;
+  emailDeliveries: () => EmailDeliveriesKey;
 }> = {
   all: () => ['admin'],
   users: (filter) => ['admin', 'users', filter],
@@ -28,6 +30,7 @@ export const adminQueryKeys: Readonly<{
   audit: (id) => ['admin', 'user', id, 'audit'],
   sent: (filter) => ['admin', 'sent', filter],
   recent: () => ['admin', 'sent', 'recent'],
+  emailDeliveries: () => ['admin', 'email-deliveries'],
 };
 
 const firstPage: string | null = null;
@@ -83,5 +86,12 @@ export function recentSentQueryOptions(api: AdminApi) {
     queryKey: adminQueryKeys.recent(),
     queryFn: async () =>
       (await api.sent({ type: null, query: '' }, null, 5)).items,
+  });
+}
+
+export function emailDeliveriesQueryOptions(api: AdminApi) {
+  return queryOptions({
+    queryKey: adminQueryKeys.emailDeliveries(),
+    queryFn: () => api.emailDeliveries(),
   });
 }

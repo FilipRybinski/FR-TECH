@@ -19,5 +19,10 @@
     "target": "http://localhost:5170",
     "secure": false,
     "changeOrigin": true
+  },
+  "/Mailer": {
+    "target": "http://localhost:5170",
+    "secure": false,
+    "changeOrigin": true
   }
 }

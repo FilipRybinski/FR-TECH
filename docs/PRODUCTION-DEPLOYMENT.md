@@ -1,5 +1,11 @@
 # Deploying MyApp to production
 
+## k3s release promotion
+
+The Portainer manifest lives at `infra/k3s/production.yaml` on the `deploy/prod` branch. Apply manifest changes directly on that branch. The manifest must contain one tagged GHCR image reference per service published by **Publish Services**. Configure the Portainer Kubernetes application to poll that branch and apply that path. Provide Kubernetes Secrets and GHCR pull credentials separately when required.
+
+On `prod`, after all eight images publish successfully, **Promote images for Portainer** commits their common `sha-<full-commit>` tag to `deploy/prod` using the workflow token. The branch rules must permit the token to push to that branch. A rerun for an older commit is skipped once `prod` has advanced.
+
 These instructions cover a Docker Compose/Portainer stack with nginx, the Gateway, six application services, PostgreSQL, RabbitMQ and Redis. PhotoDrop stores photos on the collection owner's Google Drive. Google sign-in and Drive access are separate OAuth flows.
 
 ## 1. Preparing the release
@@ -13,7 +19,7 @@ These instructions cover a Docker Compose/Portainer stack with nginx, the Gatewa
 
 On the Docker host prepare `/opt/fr-tech/config` with the layout `shared/sharedSettings.json` and `<service>/appsettings.json` for Gateway, Identity, ActionTokens, Mailer, Notification, FeatureFlags and PhotoDrop. Templates and the mapping are in `deploy/production/`. If that directory is excluded from Git, move it to the host from a trusted copy. The configuration files must be readable by the UID of the process of the corresponding container and protected from the other users of the host. Bind mount paths refer to the Docker host.
 
-Point the DNS for `fr-tech.pl` at the external reverse proxy with a TLS certificate. Redirect HTTP and alternative hosts to the canonical `https://fr-tech.pl`. The proxy routes traffic to `WEB_BIND_IP:WEB_PORT`, and web routes to `http://gateway:8080` in the Compose network. Preserve the path and query string when forwarding requests. Logs of the reverse proxy and the CDN provider should omit the query string, cookie headers and identifiers from collection links. At the entry point drop client-supplied headers that are expected only internally, and set `X-Forwarded-For` and `X-Forwarded-Proto` from the actual connection. Enable WebSockets for `/Notification/hub` and set the request size limit to at least `16m` for API uploads. A redirect to another host must keep a usable URL while respecting the logging rules.
+Point the DNS for `fr-tech.pl` at the external reverse proxy with a TLS certificate. Redirect HTTP and alternative hosts to the canonical `https://fr-tech.pl`. The proxy routes traffic to `WEB_BIND_IP:WEB_PORT`, and web routes to `http://gateway:8080` in the Compose network. Preserve the path and query string when forwarding requests. Logs of the reverse proxy and the CDN provider should omit the query string, cookie headers and identifiers from collection links. At the entry point drop client-supplied headers that are expected only internally, and set `X-Forwarded-For` and `X-Forwarded-Proto` from the actual connection. Disable response buffering for the SSE stream at `/Notification/hub` and set the request size limit to at least `16m` for API uploads. A redirect to another host must keep a usable URL while respecting the logging rules.
 
 Example Portainer variables or host environment file:
 
@@ -32,6 +38,8 @@ GATEWAY_PORT=5000
 ```
 
 For a reverse proxy on a separate host set a specific private address in `WEB_BIND_IP` and allow only the proxy address in the firewall. The RabbitMQ management panel is bound to loopback, and PostgreSQL and Redis use the private container network. The browser uses a single origin. Keep the direct Gateway port on the administrative network. Native Capacitor requires separate session verification before a public API is exposed for it.
+
+For Mailgun delivery history, copy the Mailer routes from the repository Gateway configuration into the mounted Gateway configuration and set the Mailer cluster address to `http://mailer:8080`. Set `MailgunWebhook:SigningKey` in the mounted Mailer configuration using Mailgun's HTTP webhook signing key. Configure a domain-level webhook for delivery, temporary failure and permanent failure pointing to `https://fr-tech.pl/Mailer/webhooks/mailgun`. In staging, send a test e-mail and verify that the event appears at `/app/admin/email-deliveries`.
 
 ## 3. PostgreSQL, broker and cache
 
@@ -55,7 +63,7 @@ For a reverse proxy on a separate host set a specific private address in `WEB_BI
    Repeat for the other databases. Database names must match `Database=` in the files. The services run migrations at startup, so each service's role owns its own database and must have DDL privileges in the schema it uses. For an existing database verify ownership of the existing tables, sequences and schema, and that migrations can run on a copy. Do not automatically change the owner of all objects on the cluster. Check that the PhotoDrop role has no `CONNECT` to Identity.
 
 3. In each relevant file set `PostgresConfiguration.connectionString`, e.g. `Host=postgres;Database=FrTechIdentity;Username=identity_app;Password=<secret>;`. For a managed database set TLS with certificate and host name verification according to the provider's CA. Protected volumes and backups cover all data, including unencrypted user fields and the history and metadata of collections.
-4. In `shared/sharedSettings.json` set consistent issuer/audience values and separate, random JWT keys for internal and external traffic. Set `CookieSettingsConfiguration.Path=/` and an empty `Domain` for a cookie limited to the canonical host. Configure `RabbitMqConfiguration.Host` with the broker address, the right account and vhost. Encode passwords containing reserved characters according to URI syntax if they are part of the broker URI. In `RoutesConfiguration` use container names and port `8080`.
+4. In `shared/sharedSettings.json` set consistent issuer/audience values and separate, random JWT keys for internal and external traffic. Set `CookieSettingsConfiguration.Path=/` and an empty `Domain` for a cookie limited to the canonical host. Configure `RabbitMqConfiguration.Host` with the broker address, the right account and vhost. Encode passwords containing reserved characters according to URI syntax if they are part of the broker URI. Set `InternalGrpcConfiguration.IdentityAddress` and `InternalGrpcConfiguration.ActionTokensAddress` to the internal HTTPS origins of the two services. On each server configure Kestrel with the HTTP listener for existing traffic and a separate TLS listener for gRPC (`Kestrel:Endpoints:Grpc:Protocols=Http2`). Mount the server certificate and configure its path and password outside source control. The clients must trust its issuing CA and the certificate must match the name in the configured origin. Keep the gRPC listeners on the private network, outside the Gateway routes.
 5. In the Gateway set the YARP addresses of Identity, FeatureFlags, Notification and PhotoDrop, and Redis in `OutputCacheConfiguration.RedisConnectionString`. Set `PhotoDropConfiguration.redisConnectionString`, e.g. `redis:6379`. Redis holds operation state and limits, so keep it in an isolated network. Log files, configuration and the Docker panel should be accessible only to operators.
 
 ## 4. Mailer, administrator account and flags

@@ -1,4 +1,5 @@
 using Identity.Application;
+using Identity.Api.Grpc;
 using Identity.Infrastructure;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
@@ -14,6 +15,8 @@ builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddControllers();
+
+builder.Services.AddGrpc();
 
 builder.Services.AddOptions<GoogleLoginConfiguration>()
     .BindConfiguration(nameof(GoogleLoginConfiguration))
@@ -33,5 +36,6 @@ builder.Services.AddScoped<GoogleAccountSignIn>();
 var app = builder.Build();
 
 app.UseSharedInfrastructure();
+app.MapGrpcService<IdentityGrpcService>();
 
 app.Run();

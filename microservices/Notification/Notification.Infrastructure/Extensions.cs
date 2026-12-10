@@ -2,7 +2,6 @@ using Notification.Core.Resources;
 using Shared.Infrastructure.Localization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Notification.Application.Abstractions;
 using Notification.Core.Configuration;
 using Notification.Infrastructure.DAL;
@@ -17,12 +16,12 @@ namespace Notification.Infrastructure;
 public static class Extensions
 {
     public static IServiceCollection AddNotificationInfrastructure(this IServiceCollection services,
-        IConfiguration configuration, IHostEnvironment environment)
+        IConfiguration configuration)
     {
         services.Configure<NotificationConfiguration>(configuration.GetSection(nameof(NotificationConfiguration)));
         services.AddPostgres(configuration);
         services.AddMessaging(configuration);
-        services.AddRealtime(environment);
+        services.AddRealtime();
         services.AddScoped<IUserDirectory, IdentityUserDirectory>();
         services.AddSharedInfrastructure(configuration);
         // Session tokens made stale by a block or role change are refused at once (decision D2).

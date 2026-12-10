@@ -9,7 +9,7 @@ As of 2026-12-09. The single place with the current description of the system: w
 | Public pages | `/` (landing), `/cv`, `/terms` (terms of service, `#privacy`, `#cookies`), cookie banner | the "Wyślij pomysł" form and the `/cv` contact form only show a message (deferred, awaiting a decision) |
 | Account | sign-up (first name, last name, e-mail, password 8–128 with a digit, consent), e-mail confirmation, password reset, sign-in with password and Google, "Zapamiętaj mnie", preferences (theme, language, text size, e-mails), account settings (§ 3.2), unsubscribe `/unsubscribe` | profile picture, passkeys, 2FA by SMS/e-mail, data export |
 | Panel `/app` | **"Pulpit"** (tiles), **"Zbiórka zdjęć"** (PhotoDrop), **"Administracja"** (Administrator role + `management` flag) | the Projects, Messages, Calendar, Files and Settings modules (removed 2026-12-06: the panel must not suggest features that do not exist) |
-| Bell | application updates and administrator announcements (public and to selected users), live over SignalR, notification e-mails | user → user messages (removed 2026-12-06 with their data, migration `RemoveUserMessages`); the "messages" tab key stays and means "from the administrator" |
+| Bell | application updates and administrator announcements (public and to selected users), live over server-sent events (SSE), notification e-mails | user → user messages (removed 2026-12-06 with their data, migration `RemoveUserMessages`); the "messages" tab key stays and means "from the administrator" |
 | Guest page | `/e/:code`: photo upload without an account, optional PIN and name | the application bell and navbar (D8: a one-time page) |
 
 A new feature is added to this table and to the module registry (`APP_MODULES` in the frontend, `ModuleKeys` in Identity), not as an empty template.
@@ -21,14 +21,14 @@ A new feature is added to this table and to the module registry (`APP_MODULES` i
 | Gateway | YARP, the only entry point from outside: CORS (exact origins), per-IP limits, blocking of `*/internal/*`, cache of public responses (Redis) | – |
 | Identity | accounts, session (JWT + refresh token), Google sign-in, preferences, account settings, dashboard, user administration, audit | `FrTechIdentity` |
 | ActionTokens | one-time/time-limited action tokens (e-mail confirmation, reset, unsubscribe, e-mail change, account actions); internal only | `FrTechActionTokens` |
-| Mailer | sends e-mails only via RabbitMQ, no HTTP API (nothing called it; removed 2026-12-06); Handlebars templates PL/EN, MailKit; dev: `.eml` in a directory | `FrTechMailer` (outbox/inbox) |
-| Notification | bell (REST + hub `/Notification/hub`), admin announcements and sends, notification e-mails | `FrTechNotification` |
+| Mailer | consumes RabbitMQ send commands; Handlebars templates PL/EN, MailKit; dev: `.eml` in a directory; receives signed Mailgun delivery webhooks and serves delivery history to administrators | `FrTechMailer` (outbox/inbox, delivery events) |
+| Notification | bell (REST + SSE at `/Notification/hub`), admin announcements and sends, notification e-mails | `FrTechNotification` |
 | PhotoDrop | Photo collection: events, Google Drive connection per event, guest page | `FrTechPhotoDrop` |
 | FeatureFlags | global flags from configuration: `dashboard`, `management`, `photoDrop` | – |
 
 Every service: Api / Application / Core / Infrastructure layers, its own CQRS (`ICommandHandler`, `IQueryHandler`, Scrutor), FluentValidation through the shared `ValidationFilter`, errors `{ code, reason[, errors] }` in PL/EN based on `Accept-Language`. Code rules: the `backend-architecture` skill.
 
-Browser traffic: `web` (nginx, same origin) → Gateway → service. Calls between services: HTTP to internal addresses from `RoutesConfiguration` (JWT of the `Internal` policy) or RabbitMQ/MassTransit with EF outbox/inbox.
+Browser traffic: `web` (nginx, same origin) → Gateway → service. Synchronous calls between services use gRPC with Protobuf over HTTP/2 and the `Internal` JWT policy. `InternalGrpcConfiguration` supplies the direct addresses of Identity and ActionTokens. Clients reuse connections, propagate cancellation, and set a ten-second deadline. RabbitMQ/MassTransit with EF outbox/inbox carries asynchronous messages.
 
 ## 3. Session and permissions
 
@@ -90,6 +90,8 @@ Deactivation and pending deletion block current sessions. Identity publishes `Us
 - Google configuration locally and in production: [CLOUD-SETUP.md](CLOUD-SETUP.md).
 
 ## 6. Administration
+
+- **E-mail deliveries** at `/app/admin/email-deliveries`: recent Mailgun delivery events with timestamps and masked recipients. The Gateway exposes `POST /Mailer/webhooks/mailgun` for signed provider events and `GET /Mailer/admin/deliveries` for administrators. The view tracks delivery events from activation onward. A delivered event means the recipient's mail server accepted the message.
 
 - Panel `/app/admin` (D6: `Administrator` role **and** the `management` flag): user list with filters and CSV (D5, formulas neutralized), details with audit, manual account confirmation, resending the confirmation, role, modules per person, block (until a date or indefinitely, with an optionally visible reason; it expires by itself, no job), soft delete with 30-day retention and restore (D3), bulk actions (up to 100, failures reported per person).
 - **Module access per person**: a list of **revoked** modules (`deniedModules`), so a new module is available to everyone by default. Effective access = the global flag is on **and** the key is not revoked; the frontend hides, and every module API checks the `denied_module` claim (the frontend is not a security boundary).

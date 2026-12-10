@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package myapp.internal.identity.v1;
+option csharp_namespace = "InternalClient.Grpc.Identity";
+
+import "google/protobuf/timestamp.proto";
+
+service IdentityRpc {
+  rpc GetUser (UserRequest) returns (UserReply);
+  rpc GetUsers (UsersRequest) returns (UsersReply);
+  rpc CreateUnsubscribeLink (UserRequest) returns (UnsubscribeReply);
+  rpc GetAccessChanges (AccessChangesRequest) returns (AccessChangesReply);
+}
+
+message UserRequest {
+  string id = 1;
+}
+
+message UsersRequest {
+  repeated string ids = 1;
+}
+
+message UserReply {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string surname = 4;
+  bool email_notifications = 5;
+  string language = 6;
+}
+
+message UsersReply {
+  repeated UserReply users = 1;
+}
+
+message UnsubscribeReply {
+  string url = 1;
+}
+
+message AccessChangesRequest {
+  google.protobuf.Timestamp since = 1;
+}
+
+message AccessChangesReply {
+  repeated AccessChange changes = 1;
+}
+
+message AccessChange {
+  string user_id = 1;
+  string access_stamp = 2;
+  google.protobuf.Timestamp changed_at = 3;
+}

@@ -18,21 +18,8 @@
   "RabbitMqConfiguration": {
     "Host": "localhost"
   },
-  "RoutesConfiguration": {
-    "ActionTokensRoutes": {
-      "Issue": "http://localhost:5228/ActionTokens/Issue",
-      "Consume": "http://localhost:5228/ActionTokens/Consume",
-      "Check": "http://localhost:5228/ActionTokens/Check",
-      "Revoke": "http://localhost:5228/ActionTokens/Revoke"
-    },
-    "NotificationRoutes": {
-      
-    },
-    "IdentityRoutes": {
-      "GetUser": "http://localhost:5165/Identity/internal/users/{0}",
-      "CreateUnsubscribeLink": "http://localhost:5165/Identity/internal/users/{0}/unsubscribe-link",
-      "GetUsers": "http://localhost:5165/Identity/internal/users/batch",
-      "GetAccessChanges": "http://localhost:5165/Identity/internal/access-changes"
-    }
+  "InternalGrpcConfiguration": {
+    "IdentityAddress": "http://localhost:6165",
+    "ActionTokensAddress": "http://localhost:6228"
   }
 }

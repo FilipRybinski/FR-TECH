@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package myapp.internal.actiontokens.v1;
+option csharp_namespace = "InternalClient.Grpc.ActionTokens";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service ActionTokenRpc {
+  rpc Issue (IssueRequest) returns (IssueReply);
+  rpc Check (VerifyRequest) returns (VerifyReply);
+  rpc Consume (VerifyRequest) returns (VerifyReply);
+  rpc Revoke (RevokeRequest) returns (google.protobuf.Empty);
+}
+
+message IssueRequest {
+  int32 purpose = 1;
+  string subject_id = 2;
+  optional int64 lifetime_ticks = 3;
+  optional int32 max_uses = 4;
+  bool revoke_previous = 5;
+  optional string request_id = 6;
+}
+
+message IssueReply {
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  int64 lifetime_ticks = 3;
+}
+
+message VerifyRequest {
+  int32 purpose = 1;
+  string token = 2;
+}
+
+message VerifyReply {
+  string subject_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message RevokeRequest {
+  int32 purpose = 1;
+  string subject_id = 2;
+}

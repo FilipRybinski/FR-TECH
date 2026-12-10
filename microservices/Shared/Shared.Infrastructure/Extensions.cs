@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using InternalClient;
-using Shared.Application.Routes;
 using Shared.Core.Configuration;
 using Shared.Infrastructure.Authorization;
 using Shared.Infrastructure.Documentation;
@@ -20,15 +19,13 @@ public static class Extensions
     public static IServiceCollection AddSharedInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<CookieSettingsConfiguration>(configuration.GetRequiredSection(nameof(CookieSettingsConfiguration)));
-        services.Configure<RoutesConfiguration>(configuration.GetRequiredSection(nameof(RoutesConfiguration)));
         services.AddDocumentation();
         
         services.ConfigureAuthorization(configuration);
         services.AddExceptionMiddleware();
         services.AddSharedLocalization();
         services.AddRequestValidation();
-        services.AddInternalClient();
-        services.AddSingleton<IRoutes, Routes.Routes>();
+        services.AddInternalClient(configuration);
 
         // API responses (MVC) and error bodies (minimal JSON) write stored UTC times with "Z".
         services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(o => o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));

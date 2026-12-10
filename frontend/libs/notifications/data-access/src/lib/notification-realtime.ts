@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
-import type { HubConnection } from '@microsoft/signalr';
 import { AuthStore } from '@myapp/auth/data-access';
 import {
   zNotificationDto,
@@ -23,7 +22,7 @@ import { QueryClient } from '@tanstack/angular-query';
 
 import { NotificationStore } from './notification-store';
 
-/** The part of a SignalR HubConnection this client uses (replaced in tests). */
+/** The event stream interface used by the bell and its tests. */
 export interface RealtimeConnection {
   on(method: string, handler: (payload: unknown) => void): void;
   onreconnected(handler: () => void): void;
@@ -32,57 +31,86 @@ export interface RealtimeConnection {
   stop(): Promise<void>;
 }
 
-/** Builds a connection to the hub at the given URL. */
+/** Builds an SSE connection at the given URL. */
 export type RealtimeConnectionFactory = (url: string) => RealtimeConnection;
 
 export const REALTIME_CONNECTION_FACTORY: InjectionToken<RealtimeConnectionFactory> =
   new InjectionToken<RealtimeConnectionFactory>('REALTIME_CONNECTION_FACTORY', {
     providedIn: 'root',
-    // SignalR (~77 kB) is loaded on the first start, so it stays out of the
-    // initial bundle; handlers registered before that are applied on build.
     factory: () => (url) => {
-      const handlers: ((connection: HubConnection) => void)[] = [];
-      let connection: HubConnection | null = null;
-      const register = (apply: (connection: HubConnection) => void): void => {
-        if (connection) apply(connection);
-        else handlers.push(apply);
-      };
+      const listeners: ((stream: EventSource) => void)[] = [];
+      let source: EventSource | null = null;
+      let abortStart: (() => void) | undefined;
+      let reconnected: (() => void) | undefined;
+      let closed: (() => void) | undefined;
       return {
-        on: (method, handler) => register((c) => c.on(method, handler)),
-        onreconnected: (handler) => register((c) => c.onreconnected(handler)),
-        onclose: (handler) => register((c) => c.onclose(handler)),
-        start: async () => {
-          if (!connection) {
-            const signalr = await import('@microsoft/signalr');
-            connection = new signalr.HubConnectionBuilder()
-              .withUrl(url, { withCredentials: true })
-              .withAutomaticReconnect()
-              .configureLogging(signalr.LogLevel.None)
-              .build();
-            for (const apply of handlers.splice(0)) apply(connection);
-          }
-          return connection.start();
+        on: (method, handler) => {
+          const subscribe = (stream: EventSource) =>
+            stream.addEventListener(method, (event) => {
+              if (source !== stream || !(event instanceof MessageEvent)) return;
+              let payload: unknown;
+              try {
+                payload = JSON.parse(event.data);
+              } catch {
+                return;
+              }
+              handler(payload);
+            });
+          listeners.push(subscribe);
+          if (source) subscribe(source);
         },
-        stop: () =>
-          !connection || connection.state === 'Disconnected'
-            ? Promise.resolve()
-            : connection.stop(),
+        onreconnected: (handler) => (reconnected = handler),
+        onclose: (handler) => (closed = handler),
+        start: () => {
+          const stream = new EventSource(url, { withCredentials: true });
+          source = stream;
+          for (const subscribe of listeners) subscribe(stream);
+
+          return new Promise<void>((resolve, reject) => {
+            let opened = false;
+            abortStart = () => reject(new Error('Event stream stopped'));
+            stream.onopen = () => {
+              if (source !== stream) return;
+              abortStart = undefined;
+              if (opened) reconnected?.();
+              else resolve();
+              opened = true;
+            };
+            stream.onerror = () => {
+              if (source !== stream) return;
+              // After a successful open, EventSource reconnects on transient failures.
+              if (opened && stream.readyState !== EventSource.CLOSED) return;
+              stream.close();
+              source = null;
+              abortStart = undefined;
+              if (opened) closed?.();
+              else reject(new Error('Event stream unavailable'));
+            };
+          });
+        },
+        stop: () => {
+          source?.close();
+          source = null;
+          abortStart?.();
+          abortStart = undefined;
+          return Promise.resolve();
+        },
       };
     },
   });
 
-/** Waits between attempts to connect when the hub is not reachable. */
+/** Waits between attempts to connect when the stream is unavailable. */
 const RECONNECT_DELAYS_MS: readonly number[] = [2_000, 5_000, 10_000, 30_000];
 
-/** Hub path (Notification service through the Gateway). */
-const HUB_PATH = 'Notification/hub';
+/** SSE path (Notification service through the Gateway). */
+const STREAM_PATH = 'Notification/hub';
 
 /**
- * Live bell (HANDOFF: SignalR `/Notification/hub`): new notifications, changes
+ * Live bell (SSE `/Notification/hub`): new notifications, changes
  * made on the user's other tabs and withdrawn announcements reach the bell
  * without a refresh. One connection, rebuilt on sign-in, sign-out, session
  * renewal (the 15-minute cookie changed) and change of language (`?lang=`,
- * the hub sends translated labels). When the hub is not
+ * the stream sends translated labels). When the stream is not
  * reachable the bell keeps working over HTTP and the client retries.
  */
 @Service()
@@ -102,7 +130,7 @@ export class NotificationRealtime {
 
   constructor() {
     effect(() => {
-      // Who is connected and in which language decides the hub groups.
+      // The session and language determine the stream's audience.
       if (this.auth.status() === 'unknown') return;
       this.auth.isAuthenticated();
       this.auth.renewals();
@@ -113,9 +141,11 @@ export class NotificationRealtime {
   }
 
   private rebuild(language: string): void {
-    void this.disconnect().then(() => {
-      const generation = this.generation;
-      const url = `${apiUrl(this.baseUrl, HUB_PATH)}?lang=${encodeURIComponent(language)}`;
+    const disconnected = this.disconnect();
+    const generation = this.generation;
+    void disconnected.then(() => {
+      if (generation !== this.generation) return;
+      const url = `${apiUrl(this.baseUrl, STREAM_PATH)}?lang=${encodeURIComponent(language)}`;
       const connection = this.createConnection(url);
       this.connection = connection;
       this.attempt = 0;
@@ -143,7 +173,7 @@ export class NotificationRealtime {
     connection.onreconnected(() => {
       if (current()) this.reload();
     });
-    // Automatic reconnection gave up: start over with the slower retries.
+    // EventSource closed permanently: start over with the slower retries.
     connection.onclose(() => {
       if (current()) this.scheduleRetry(connection, generation);
     });

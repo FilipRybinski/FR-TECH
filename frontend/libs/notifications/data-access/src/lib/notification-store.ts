@@ -293,7 +293,7 @@ export const NotificationStore = signalStore(
       },
 
       /**
-       * SignalR `notificationCreated`: the new notification goes on top of the
+       * SSE `notificationCreated`: the new notification goes on top of the
        * list (when loaded) and an unread one raises the counter.
        */
       applyCreated(item: NotificationDto): void {
@@ -316,7 +316,7 @@ export const NotificationStore = signalStore(
       },
 
       /**
-       * SignalR `notificationStateChanged` (signed-in user only): the same
+       * SSE `notificationStateChanged` (signed-in user only): the same
        * change as on the other tab, and the server's counter.
        */
       applyStateChange(change: NotificationStateChangedDto): void {
@@ -335,7 +335,7 @@ export const NotificationStore = signalStore(
       },
 
       /**
-       * SignalR `notificationWithdrawn`: the announcement disappears from every
+       * SSE `notificationWithdrawn`: the announcement disappears from every
        * list; an unread one no longer counts.
        */
       applyWithdrawn(id: string): void {

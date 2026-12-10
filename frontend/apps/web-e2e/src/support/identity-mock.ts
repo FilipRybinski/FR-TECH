@@ -473,8 +473,8 @@ export const USER_NOTIFICATION: NotificationDto = {
 
 /** Fakes the Notification API: public list for guests, one admin message for users. */
 async function mockNotifications(page: Page, signedIn: () => boolean) {
-  // No hub in the tests: the live bell retries in the background, HTTP works.
-  await page.route('**/Notification/hub/**', (route) =>
+  // The live stream retries in the background while the bell works over HTTP.
+  await page.route('**/Notification/hub?*', (route) =>
     route.fulfill({ status: 404, body: '' }),
   );
   let items = [PUBLIC_NOTIFICATION, USER_NOTIFICATION];

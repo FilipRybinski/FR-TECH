@@ -23,6 +23,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\microservices\Notification\Notification.Application\Notification.Application.csproj" />
+      <ProjectReference Include="..\..\microservices\Notification\Notification.Infrastructure\Notification.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>

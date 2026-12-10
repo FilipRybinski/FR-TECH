@@ -39,6 +39,34 @@ function setup() {
 }
 
 describe('UsersPage', () => {
+  it('keeps the table in place when loading finds no users', async () => {
+    const api = setup();
+    const emptyPage = {
+      items: [],
+      nextCursor: null,
+      total: 0,
+      counts: { all: 0, active: 0, pending: 0, blocked: 0, deleted: 0 },
+    };
+    let resolve: (page: typeof emptyPage) => void = () => undefined;
+    api.listUsers.mockReturnValue(new Promise((done) => (resolve = done)));
+    const fixture = TestBed.createComponent(UsersPage);
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    const table = page.querySelector('table');
+    expect(table?.querySelector('thead')).toBeTruthy();
+    expect(table?.querySelector('[role="status"]')).toBeTruthy();
+
+    resolve(emptyPage);
+    await settle(fixture);
+
+    expect(page.querySelector('table')).toBe(table);
+    expect(table?.querySelector('[role="status"]')).toBeNull();
+    expect(table?.querySelector('tbody')?.textContent).toContain(
+      'Nie znaleziono użytkowników.',
+    );
+  });
+
   it('lists the accounts with their status and the tab counters', async () => {
     setup();
     const fixture = TestBed.createComponent(UsersPage);

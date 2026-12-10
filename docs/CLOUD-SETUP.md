@@ -102,7 +102,7 @@ After a configuration change: `docker compose --profile apps up -d --force-recre
 
    `KeyDirectory` = a persistent volume writable by Identity (Data Protection keys for the Google flow cookie; shared when there are several replicas).
 5. `featureflags/appsettings.json`: `Dashboard` and `PhotoDrop` = `"true"` (PhotoDrop can stay disabled until OAuth is ready).
-6. Reverse proxy in front of `web`: preserves the path and query of callbacks, passes WebSockets for `/Notification/hub`, accepts bodies ≥ 16 MB and forwards the client address in `X-Forwarded-For` (per-IP limits in the Gateway and PhotoDrop). `www` redirected to the canonical domain; `publicBaseUrl` = `appOrigin` = the same address without a trailing slash.
+6. Reverse proxy in front of `web`: preserves the path and query of callbacks, streams SSE without buffering for `/Notification/hub`, accepts bodies ≥ 16 MB and forwards the client address in `X-Forwarded-For` (per-IP limits in the Gateway and PhotoDrop). `www` redirected to the canonical domain; `publicBaseUrl` = `appOrigin` = the same address without a trailing slash.
 
 ### Acceptance
 

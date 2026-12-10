@@ -46,7 +46,7 @@ describe('SentPage', () => {
     expect(api.withdraw).toHaveBeenCalledWith('n1');
   });
 
-  it('shows a table skeleton until the list arrives', async () => {
+  it('keeps table headers in place when the list is empty', async () => {
     const api = fakeApi();
     let resolve: (page: { items: never[]; nextCursor: null }) => void = () =>
       undefined;
@@ -56,12 +56,13 @@ describe('SentPage', () => {
     // whenStable() would wait for the pending request itself.
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('app-skeleton-table')).not.toBeNull();
-    expect(el.querySelector('table')).toBeNull();
+    const table = el.querySelector('table');
+    expect(table?.querySelector('thead')).toBeTruthy();
+    expect(table?.querySelector('[role="status"]')).toBeTruthy();
 
     resolve({ items: [], nextCursor: null });
     await settle(fixture);
-    expect(el.querySelector('app-skeleton-table')).toBeNull();
-    expect(el.querySelector('table')).not.toBeNull();
+    expect(el.querySelector('table')).toBe(table);
+    expect(table?.querySelector('[role="status"]')).toBeNull();
   });
 });

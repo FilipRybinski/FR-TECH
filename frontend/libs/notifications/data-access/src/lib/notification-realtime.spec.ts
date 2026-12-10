@@ -149,6 +149,18 @@ describe('NotificationRealtime', () => {
     expect(store.applyWithdrawn).not.toHaveBeenCalled();
   });
 
+  it('only opens the latest stream when the session changes before opening', async () => {
+    const { status, connections } = setup();
+    status.set('anonymous');
+    TestBed.tick();
+    status.set('authenticated');
+    TestBed.tick();
+    await flush();
+
+    expect(connections).toHaveLength(1);
+    expect(connections[0].started).toBe(1);
+  });
+
   it('reloads the bell after a reconnection', async () => {
     const { status, connections, queryClient } = setup();
     status.set('anonymous');

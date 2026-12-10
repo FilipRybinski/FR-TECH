@@ -11,8 +11,15 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Google.Protobuf" Version="3.34.1" />
+      <PackageReference Include="Grpc.Net.ClientFactory" Version="2.84.0" />
+      <PackageReference Include="Grpc.Tools" Version="2.84.0" PrivateAssets="all" />
       <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
       <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Protobuf Include="Grpc/*.proto" GrpcServices="Both" />
     </ItemGroup>
 
 </Project>

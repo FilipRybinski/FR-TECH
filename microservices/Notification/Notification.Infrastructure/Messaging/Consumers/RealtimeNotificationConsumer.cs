@@ -1,5 +1,4 @@
 using MassTransit;
-using Microsoft.AspNetCore.SignalR;
 using Notification.Application.Events;
 using Notification.Application.Mapping;
 using Notification.Infrastructure.Realtime;
@@ -9,13 +8,13 @@ namespace Notification.Infrastructure.Messaging.Consumers;
 
 /// <summary>
 /// Runs in every instance (own temporary queue each), so a notification saved by any instance reaches
-/// the SignalR connections of all instances. The notification is mapped once per language and sent
+/// the SSE connections of all instances. The notification is mapped once per language and sent
 /// to that language's group.
 /// </summary>
-internal sealed class RealtimeNotificationConsumer(IHubContext<NotificationHub> hubContext)
+internal sealed class RealtimeNotificationConsumer(NotificationStreams streams)
     : IConsumer<NotificationPublished>, IConsumer<NotificationStateChanged>, IConsumer<NotificationWithdrawn>
 {
-    public async Task Consume(ConsumeContext<NotificationPublished> context)
+    public Task Consume(ConsumeContext<NotificationPublished> context)
     {
         var message = context.Message;
         foreach (var language in SupportedLanguages.All)
@@ -26,27 +25,30 @@ internal sealed class RealtimeNotificationConsumer(IHubContext<NotificationHub> 
                 dto = message.Notification.ToDto();
             }
 
-            var group = message.RecipientId is { } recipientId
-                ? NotificationHub.UserGroup(recipientId, language)
-                : NotificationHub.PublicGroup(language);
-            await hubContext.Clients.Group(group)
-                .SendAsync(NotificationClientMethods.NotificationCreated, dto, context.CancellationToken);
+            streams.Publish(language, message.RecipientId, NotificationClientMethods.NotificationCreated, dto);
         }
+        return Task.CompletedTask;
     }
 
     public Task Consume(ConsumeContext<NotificationStateChanged> context)
     {
         // The change has no text: the same payload goes to the user's connections in every language.
-        var groups = SupportedLanguages.All.Select(l => NotificationHub.UserGroup(context.Message.UserId, l)).ToList();
-        return hubContext.Clients.Groups(groups)
-            .SendAsync(NotificationClientMethods.NotificationStateChanged, context.Message.Change, context.CancellationToken);
+        foreach (var language in SupportedLanguages.All)
+        {
+            streams.Publish(language, context.Message.UserId, NotificationClientMethods.NotificationStateChanged,
+                context.Message.Change);
+        }
+        return Task.CompletedTask;
     }
 
     public Task Consume(ConsumeContext<NotificationWithdrawn> context)
     {
         // Public notifications reach guests too, so every public group hears about it.
-        var groups = SupportedLanguages.All.Select(NotificationHub.PublicGroup).ToList();
-        return hubContext.Clients.Groups(groups).SendAsync(NotificationClientMethods.NotificationWithdrawn,
-            new Core.DTO.NotificationWithdrawnDto(context.Message.NotificationId), context.CancellationToken);
+        var dto = new Core.DTO.NotificationWithdrawnDto(context.Message.NotificationId);
+        foreach (var language in SupportedLanguages.All)
+        {
+            streams.Publish(language, null, NotificationClientMethods.NotificationWithdrawn, dto);
+        }
+        return Task.CompletedTask;
     }
 }
