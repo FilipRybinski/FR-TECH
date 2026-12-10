@@ -18,21 +18,8 @@
   "RabbitMqConfiguration": {
     "Host": ""
   },
-  "RoutesConfiguration": {
-    "ActionTokensRoutes": {
-      "Issue": "",
-      "Consume": "",
-      "Check": "",
-      "Revoke": ""
-    },
-    "NotificationRoutes": {
-
-    },
-    "IdentityRoutes": {
-      "GetUser": "",
-      "CreateUnsubscribeLink": "",
-      "GetUsers": "",
-      "GetAccessChanges": ""
-    }
+  "InternalGrpcConfiguration": {
+    "IdentityAddress": "",
+    "ActionTokensAddress": ""
   }
 }

@@ -1,7 +1,6 @@
-using System.Globalization;
-using System.Net;
-using InternalClient.Requests;
-using Shared.Application.Routes;
+using Google.Protobuf.WellKnownTypes;
+using InternalClient.Grpc;
+using InternalClient.Grpc.Identity;
 using Shared.Core.Access;
 
 namespace Shared.Infrastructure.Access;
@@ -12,24 +11,16 @@ public interface IAccessChangesSource
     Task<IReadOnlyList<UserAccessChanged>> GetSinceAsync(DateTime since, CancellationToken cancellationToken);
 }
 
-/// <summary>Reads them from Identity (<c>GET /Identity/internal/access-changes?since=</c>, internal token).</summary>
-internal sealed class IdentityAccessChangesSource(IInternalRequestSender requestSender, IRoutes routes) : IAccessChangesSource
+/// <summary>Reads them from the authenticated Identity gRPC endpoint.</summary>
+internal sealed class IdentityAccessChangesSource(IdentityRpc.IdentityRpcClient client, InternalCallOptions callOptions)
+    : IAccessChangesSource
 {
     public async Task<IReadOnlyList<UserAccessChanged>> GetSinceAsync(DateTime since, CancellationToken cancellationToken)
     {
-        var baseUrl = routes.RoutesConfiguration.IdentityRoutes.GetAccessChanges;
-        if (string.IsNullOrWhiteSpace(baseUrl))
-        {
-            throw new InvalidOperationException("RoutesConfiguration.IdentityRoutes.GetAccessChanges is not set");
-        }
-
-        var url = $"{baseUrl}?since={Uri.EscapeDataString(since.ToString("O", CultureInfo.InvariantCulture))}";
-        var response = await requestSender.SendRequestAsync<object, List<UserAccessChanged>>(url, HttpMethod.Get, cancellationToken);
-        if (response.HttpResponse.StatusCode != HttpStatusCode.OK)
-        {
-            response.HttpResponse.EnsureSuccessStatusCode();
-        }
-
-        return response.DeserializedResponseBody ?? [];
+        var request = new AccessChangesRequest { Since = since.ToUniversalTime().ToTimestamp() };
+        var response = await callOptions.InvokeAsync(() => client.GetAccessChangesAsync(request,
+            headers: callOptions.CreateHeaders(), deadline: callOptions.Deadline, cancellationToken: cancellationToken).ResponseAsync);
+        return response.Changes.Select(change => new UserAccessChanged(
+            Guid.Parse(change.UserId), Guid.Parse(change.AccessStamp), change.ChangedAt.ToDateTime())).ToArray();
     }
 }

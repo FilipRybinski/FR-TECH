@@ -74,7 +74,7 @@ export class SkeletonList {
   }
 }
 
-/** A table: a header line and `rows` rows of `columns` cells. */
+/** Compact placeholder for the body of an existing table. */
 @Component({
   selector: 'app-skeleton-table',
   imports: [TranslocoDirective, ZardSkeletonComponent],
@@ -82,38 +82,11 @@ export class SkeletonList {
     <ng-container *transloco="let t">
       <span class="sr-only">{{ t('loading.label') }}</span>
     </ng-container>
-    <div class="flex flex-col text-sm" aria-hidden="true">
-      <div class="flex gap-4 border-b border-border py-2.5">
-        @for (c of cols(); track c) {
-          <div class="min-w-0 flex-1"><z-skeleton class="h-3 w-16" /></div>
-        }
-      </div>
-      @for (r of items(); track r) {
-        <div class="flex items-center gap-4 border-b border-border py-3.5">
-          @for (c of cols(); track c) {
-            <div class="min-w-0 flex-1">
-              <div [class]="width(r + c)"><z-skeleton class="h-3.5" /></div>
-              @if (c === 0) {
-                <div class="mt-2 w-1/2"><z-skeleton class="h-3" /></div>
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
+    <z-skeleton class="h-5 w-full" />
   `,
-  host: { ...statusHost, class: 'block' },
+  host: { ...statusHost, class: 'block w-32' },
 })
-export class SkeletonTable {
-  readonly rows = input(5);
-  readonly columns = input(4);
-
-  protected readonly items = computed(() => range(this.rows()));
-  protected readonly cols = computed(() => range(this.columns()));
-  protected width(i: number): string {
-    return LINE_WIDTHS[i % LINE_WIDTHS.length];
-  }
-}
+export class SkeletonTable {}
 
 /** A grid of cards with a picture on top (event lists). */
 @Component({

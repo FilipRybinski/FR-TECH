@@ -1,0 +1,115 @@
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using Identity.Api.Grpc;
+using Identity.Application.Admin;
+using Identity.Application.Queries.CreateUnsubscribeLink;
+using Identity.Application.Queries.GetInternalUser;
+using Identity.Core.DTO;
+using InternalClient.Grpc.Identity;
+using Shared.Core.Abstractions;
+using Shared.Core.Access;
+
+namespace MyApp.Identity.Tests.Unit;
+
+public sealed class IdentityGrpcTests
+{
+    private readonly CallContext _context = new();
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(501)]
+    public async Task Rejects_batches_outside_supported_range(int count)
+    {
+        var request = new UsersRequest { Ids = { Enumerable.Repeat(Guid.NewGuid().ToString(), count) } };
+
+        var error = await Assert.ThrowsAsync<RpcException>(() => CreateService().GetUsers(request, _context));
+
+        Assert.Equal(StatusCode.InvalidArgument, error.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rejects_malformed_user_id()
+    {
+        var request = new UsersRequest { Ids = { Guid.NewGuid().ToString(), "bad-id" } };
+
+        var error = await Assert.ThrowsAsync<RpcException>(() => CreateService().GetUsers(request, _context));
+
+        Assert.Equal(StatusCode.InvalidArgument, error.StatusCode);
+    }
+
+    [Fact]
+    public async Task Returns_not_found_for_missing_user()
+    {
+        var request = new UserRequest { Id = Guid.NewGuid().ToString() };
+
+        var error = await Assert.ThrowsAsync<RpcException>(() => CreateService().GetUser(request, _context));
+
+        Assert.Equal(StatusCode.NotFound, error.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rejects_malformed_timestamp()
+    {
+        var request = new AccessChangesRequest { Since = new Timestamp { Nanos = -1 } };
+
+        var error = await Assert.ThrowsAsync<RpcException>(() => CreateService().GetAccessChanges(request, _context));
+
+        Assert.Equal(StatusCode.InvalidArgument, error.StatusCode);
+    }
+
+    [Fact]
+    public async Task Maps_access_changes_to_protobuf_with_utc_timestamps()
+    {
+        var changedAt = new DateTime(2026, 12, 9);
+        var change = new UserAccessChanged(Guid.NewGuid(), Guid.NewGuid(), changedAt);
+        var since = DateTime.SpecifyKind(changedAt.AddHours(-1), DateTimeKind.Utc);
+        var service = CreateService(new QueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>(query =>
+        {
+            Assert.Equal(since, query.Since);
+            return [change];
+        }));
+
+        var reply = await service.GetAccessChanges(new AccessChangesRequest { Since = Timestamp.FromDateTime(since) },
+            _context);
+
+        var actual = Assert.Single(reply.Changes);
+        Assert.Equal(change.UserId.ToString(), actual.UserId);
+        Assert.Equal(change.AccessStamp.ToString(), actual.AccessStamp);
+        var actualChangedAt = actual.ChangedAt.ToDateTime();
+        Assert.Equal(changedAt, actualChangedAt);
+        Assert.Equal(DateTimeKind.Utc, actualChangedAt.Kind);
+    }
+
+    private static IdentityGrpcService CreateService(
+        IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>? accessChanges = null) =>
+        new(new QueryHandler<GetInternalUser, InternalUserDto?>(_ => null),
+            new QueryHandler<GetInternalUsers, InternalUsersDto>(_ => throw new InvalidOperationException()),
+            new QueryHandler<CreateUnsubscribeLink, UnsubscribeLinkDto?>(_ => throw new InvalidOperationException()),
+            accessChanges ?? new QueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>(
+                _ => throw new InvalidOperationException()));
+
+    private sealed class QueryHandler<TQuery, TResult>(Func<TQuery, TResult> handle) : IQueryHandler<TQuery, TResult>
+        where TQuery : class, IQuery<TResult>
+    {
+        public Task<TResult> HandleAsync(TQuery query, CancellationToken cancellationToken) =>
+            Task.FromResult(handle(query));
+    }
+
+    private sealed class CallContext : ServerCallContext
+    {
+        protected override CancellationToken CancellationTokenCore => CancellationToken.None;
+        protected override string MethodCore => throw new NotSupportedException();
+        protected override string HostCore => throw new NotSupportedException();
+        protected override string PeerCore => throw new NotSupportedException();
+        protected override DateTime DeadlineCore => throw new NotSupportedException();
+        protected override Metadata RequestHeadersCore => throw new NotSupportedException();
+        protected override Metadata ResponseTrailersCore => throw new NotSupportedException();
+        protected override Status StatusCore { get; set; }
+        protected override WriteOptions? WriteOptionsCore { get; set; }
+        protected override AuthContext AuthContextCore => throw new NotSupportedException();
+        protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) =>
+            throw new NotSupportedException();
+        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) =>
+            throw new NotSupportedException();
+    }
+}

@@ -44,7 +44,7 @@ server {
     }
 
     # API through the Gateway (same origin, so the `token` cookie works).
-    location ~ ^/(Identity|FeatureFlags|Notification|PhotoDrop)(/|$) {
+    location ~ ^/(Identity|FeatureFlags|Notification|PhotoDrop|Mailer)(/|$) {
         # Upload chunks of the photo collection (variant B: 10 MiB) and the dev fake cloud (8 MiB).
         client_max_body_size 16m;
         proxy_request_buffering off;

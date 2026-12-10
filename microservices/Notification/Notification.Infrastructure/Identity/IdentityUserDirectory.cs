@@ -1,28 +1,25 @@
-using System.Globalization;
-using System.Net;
-using InternalClient.Requests;
+using Grpc.Core;
+using InternalClient.Grpc;
+using InternalClient.Grpc.Identity;
 using Notification.Application.Abstractions;
-using Shared.Application.Routes;
 
 namespace Notification.Infrastructure.Identity;
 
-/// <summary>Reads users from Identity (<c>GET /Identity/internal/users/{id}</c>, internal token).</summary>
-internal sealed class IdentityUserDirectory(IInternalRequestSender requestSender, IRoutes routes) : IUserDirectory
+/// <summary>Reads users from Identity over internal gRPC.</summary>
+internal sealed class IdentityUserDirectory(IdentityRpc.IdentityRpcClient client, InternalCallOptions callOptions) : IUserDirectory
 {
     public async Task<DirectoryUser?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
-        var url = string.Format(CultureInfo.InvariantCulture, routes.RoutesConfiguration.IdentityRoutes.GetUser, id);
-        var response = await requestSender.SendRequestAsync<object, IdentityUserResponse>(url, HttpMethod.Get, cancellationToken);
-
-        if (response.HttpResponse.StatusCode == HttpStatusCode.NotFound)
+        try
+        {
+            var response = await callOptions.InvokeAsync(() => client.GetUserAsync(new UserRequest { Id = id.ToString() },
+                callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
+            return MapUser(response);
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {
             return null;
         }
-
-        response.HttpResponse.EnsureSuccessStatusCode();
-        var user = response.DeserializedResponseBody
-                   ?? throw new InvalidOperationException($"Identity returned no body for user {id}");
-        return new DirectoryUser(user.Id, user.Email, user.Name, user.Surname, user.EmailNotifications, user.Language ?? "pl");
     }
 
     public async Task<IReadOnlyList<DirectoryUser>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
@@ -32,36 +29,29 @@ internal sealed class IdentityUserDirectory(IInternalRequestSender requestSender
             return [];
         }
 
-        var response = await requestSender.SendRequestAsync<UsersRequest, UsersResponse>(
-            routes.RoutesConfiguration.IdentityRoutes.GetUsers, HttpMethod.Post, cancellationToken, new UsersRequest(ids.ToList()));
-        response.HttpResponse.EnsureSuccessStatusCode();
-        var body = response.DeserializedResponseBody
-                   ?? throw new InvalidOperationException("Identity returned no body for the batch user lookup");
-        return body.Users
-            .Select(u => new DirectoryUser(u.Id, u.Email, u.Name, u.Surname, u.EmailNotifications, u.Language ?? "pl"))
-            .ToList();
+        var request = new UsersRequest();
+        request.Ids.AddRange(ids.Select(id => id.ToString()));
+        var response = await callOptions.InvokeAsync(() => client.GetUsersAsync(request,
+            callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
+        return response.Users.Select(MapUser).ToList();
     }
 
     public async Task<string?> CreateUnsubscribeUrlAsync(Guid id, CancellationToken cancellationToken)
     {
-        var url = string.Format(CultureInfo.InvariantCulture, routes.RoutesConfiguration.IdentityRoutes.CreateUnsubscribeLink, id);
-        var response = await requestSender.SendRequestAsync<object, UnsubscribeLinkResponse>(url, HttpMethod.Post, cancellationToken);
-
-        if (response.HttpResponse.StatusCode == HttpStatusCode.NotFound)
+        try
+        {
+            var response = await callOptions.InvokeAsync(() => client.CreateUnsubscribeLinkAsync(
+                new UserRequest { Id = id.ToString() }, callOptions.CreateHeaders(), callOptions.Deadline,
+                cancellationToken).ResponseAsync);
+            return response.Url;
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {
             return null;
         }
-
-        response.HttpResponse.EnsureSuccessStatusCode();
-        return response.DeserializedResponseBody?.Url
-               ?? throw new InvalidOperationException($"Identity returned no unsubscribe link for user {id}");
     }
 
-    private sealed record IdentityUserResponse(Guid Id, string Email, string Name, string Surname, bool EmailNotifications, string? Language);
-
-    private sealed record UnsubscribeLinkResponse(string Url);
-
-    private sealed record UsersRequest(List<Guid> Ids);
-
-    private sealed record UsersResponse(List<IdentityUserResponse> Users);
+    private static DirectoryUser MapUser(UserReply user) =>
+        new(Guid.Parse(user.Id), user.Email, user.Name, user.Surname, user.EmailNotifications,
+            user.Language.Length == 0 ? "pl" : user.Language);
 }

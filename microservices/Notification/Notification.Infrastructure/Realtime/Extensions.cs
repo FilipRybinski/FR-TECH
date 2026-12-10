@@ -1,30 +1,19 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Notification.Infrastructure.Realtime;
 
 public static class Extensions
 {
-    internal static IServiceCollection AddRealtime(this IServiceCollection services, IHostEnvironment environment)
-    {
-        services.AddSignalR(options =>
-        {
-            options.EnableDetailedErrors = environment.IsDevelopment();
-            // The hub receives nothing from clients but the handshake and pings.
-            options.MaximumReceiveMessageSize = 4 * 1024;
-        });
-        return services;
-    }
+    internal static IServiceCollection AddRealtime(this IServiceCollection services) =>
+        services.AddSingleton<NotificationStreams>().AddScoped<NotificationStream>();
 
-    public static WebApplication MapNotificationHub(this WebApplication app)
+    public static WebApplication MapNotificationStream(this WebApplication app)
     {
-        app.MapHub<NotificationHub>(NotificationHub.Path, options =>
-        {
-            options.Transports = HttpTransportType.WebSockets | HttpTransportType.ServerSentEvents |
-                                 HttpTransportType.LongPolling;
-        });
+        app.MapGet(NotificationStream.Path, (HttpContext context, NotificationStream stream) => stream.WriteAsync(context))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
         return app;
     }
 }

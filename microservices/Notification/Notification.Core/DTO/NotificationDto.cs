@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Notification.Core.DTO;
 
 /// <summary>
-/// Item of the notification list, as the frontend receives it (HTTP and SignalR).
+/// Item of the notification list, as the frontend receives it (HTTP and SSE).
 /// <c>type</c>: update | admin, <c>audience</c>: public | user, <c>label</c>: text shown above the title.
 /// </summary>
 public sealed record NotificationDto(

@@ -54,7 +54,7 @@ Legend: ✅ fixed in this audit · 🟢 checked, no issues · 🟡 risk accepted
 `CtaUrl`: on Linux `Uri.TryCreate("/app/x", Absolute)` yields `file:///app/x`, so the link in an e-mail could be `file://`. Now only `https` is accepted as absolute; paths are built from the application address.
 
 ### 2.7 Checked, no issues 🟢
-CSV export neutralizes formulas (`=`, `+`, `-`, `@`); e-mails: values in Handlebars are escaped; OAuth: `state` + PKCE, single use, `returnTo` from an allow-list; codes and tokens from `RandomNumberGenerator`; refresh tokens and action tokens stored only as SHA-256; the SignalR hub checks the cookie and the access stamp; password reset revokes sessions; `Logout` is a `POST`; cookies `HttpOnly`/`Secure`/`SameSite=Lax`; nginx logs without URI and query.
+CSV export neutralizes formulas (`=`, `+`, `-`, `@`); e-mails: values in Handlebars are escaped; OAuth: `state` + PKCE, single use, `returnTo` from an allow-list; codes and tokens from `RandomNumberGenerator`; refresh tokens and action tokens stored only as SHA-256; the notification SSE endpoint checks the cookie and the access stamp; password reset revokes sessions; `Logout` is a `POST`; cookies `HttpOnly`/`Secure`/`SameSite=Lax`; nginx logs without URI and query.
 
 ### 2.8 Accepted / pending decision 🟡
 - `SignUp` returns `EMAIL_TAKEN` (account enumeration). Mitigated by the 5/min/IP limit; the full solution = the same response and a "masz już konto" e-mail (UX change, user's decision).

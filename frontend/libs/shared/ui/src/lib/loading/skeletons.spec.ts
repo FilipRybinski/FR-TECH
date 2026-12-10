@@ -30,17 +30,12 @@ describe('skeletons', () => {
     expect(host.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(12);
   });
 
-  it('table: a header line and rows × columns cells', async () => {
+  it('table: one placeholder for a loading row', async () => {
     const fixture = TestBed.createComponent(SkeletonTable);
-    fixture.componentRef.setInput('rows', 3);
-    fixture.componentRef.setInput('columns', 2);
     await fixture.whenStable();
     const host: HTMLElement = fixture.nativeElement;
     expect(host.getAttribute('role')).toBe('status');
-    // 2 header cells + 3 rows × 2 cells + a second line in the first cell of each row.
-    expect(host.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
-      2 + 3 * 2 + 3,
-    );
+    expect(host.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(1);
   });
 
   it('cards: as many cards as asked', async () => {

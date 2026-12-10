@@ -43,6 +43,23 @@ function setup() {
 }
 
 describe('AdminApi', () => {
+  it('reads and parses Mailgun delivery events', async () => {
+    const { api, backend } = setup();
+    const result = api.emailDeliveries();
+    const event = {
+      id: U1,
+      recipient: 'a***@example.com',
+      status: 'delivered',
+      occurredAt: '2026-12-09T12:00:00Z',
+    };
+
+    const request = backend.expectOne('/Mailer/admin/deliveries');
+    expect(request.request.method).toBe('GET');
+    request.flush([event]);
+
+    expect(await result).toEqual([event]);
+  });
+
   it('sends only the filters that are set and parses the page', async () => {
     const { api, backend } = setup();
     const page = api.listUsers(

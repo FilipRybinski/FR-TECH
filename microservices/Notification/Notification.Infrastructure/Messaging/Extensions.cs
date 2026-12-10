@@ -23,7 +23,7 @@ internal static class Extensions
     /// <item>durable queues for commands from other services (<c>PublishAnnouncement</c>, <c>SendUserNotification</c>),
     /// with the EF inbox against duplicates;</item>
     /// <item>EF outbox for everything published (realtime events, Mailer e-mails);</item>
-    /// <item>one temporary queue per instance for realtime events, which pushes them to SignalR.</item>
+    /// <item>one temporary queue per instance for realtime events, which pushes them to SSE connections.</item>
     /// </list>
     /// </summary>
     public static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration configuration)

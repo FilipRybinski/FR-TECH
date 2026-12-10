@@ -1,5 +1,16 @@
 {
   "breadcrumb": "Panel administratora",
+  "emailDeliveries": {
+    "title": "Status wysyłek",
+    "subtitle": "Ostatnie zdarzenia dostarczenia zgłoszone przez Mailgun.",
+    "empty": "Brak zdarzeń dostarczenia.",
+    "recipient": "Odbiorca",
+    "status": "Status",
+    "date": "Data zdarzenia",
+    "delivered": "Dostarczono",
+    "temporaryError": "Chwilowy błąd",
+    "permanentError": "Trwały błąd"
+  },
   "common": {
     "cancel": "Anuluj",
     "loadMore": "Pokaż więcej",

@@ -1,5 +1,16 @@
 {
   "breadcrumb": "Admin panel",
+  "emailDeliveries": {
+    "title": "Email delivery status",
+    "subtitle": "Recent delivery events reported by Mailgun.",
+    "empty": "No delivery events yet.",
+    "recipient": "Recipient",
+    "status": "Status",
+    "date": "Event date",
+    "delivered": "Delivered",
+    "temporaryError": "Temporary failure",
+    "permanentError": "Permanent failure"
+  },
   "common": {
     "cancel": "Cancel",
     "loadMore": "Show more",

@@ -1,0 +1,75 @@
+<ng-container *transloco="let t">
+  <app-admin-page-header
+    title="admin.emailDeliveries.title"
+    crumb="admin.emailDeliveries.title"
+    lead="admin.emailDeliveries.subtitle"
+  />
+
+  <section [class]="card">
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <caption class="sr-only">
+          {{
+            t('admin.emailDeliveries.title')
+          }}
+        </caption>
+        <thead>
+          <tr class="border-b border-border text-xs text-muted-foreground">
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.emailDeliveries.recipient') }}
+            </th>
+            <th scope="col" class="py-2 pe-3 text-start font-medium">
+              {{ t('admin.emailDeliveries.status') }}
+            </th>
+            <th scope="col" class="py-2 text-start font-medium">
+              {{ t('admin.emailDeliveries.date') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (deliveries.isPending()) {
+            <tr>
+              <td colspan="3" class="py-6">
+                <app-skeleton-table class="mx-auto" />
+              </td>
+            </tr>
+          } @else if (deliveries.isError()) {
+            <tr>
+              <td colspan="3" class="py-3">
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                  <p class="m-0 text-destructive" role="alert">
+                    {{ t('admin.common.loadError') }}
+                  </p>
+                  <button
+                    z-button
+                    type="button"
+                    zType="outline"
+                    (click)="deliveries.refetch()"
+                  >
+                    {{ t('admin.common.retry') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (event of deliveries.data(); track event.id) {
+              <tr class="border-b border-border last:border-0">
+                <td class="py-3 pe-3 wrap-anywhere">{{ event.recipient }}</td>
+                <td class="py-3 pe-3">{{ t(statusKeys[event.status]) }}</td>
+                <td class="py-3">
+                  {{ event.occurredAt | date: t('admin.common.dateTime') }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="py-6 text-center text-muted-foreground">
+                  {{ t('admin.emailDeliveries.empty') }}
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</ng-container>

@@ -13,6 +13,8 @@ import {
   zAuditPageDto,
   zBulkResultDto,
 } from '@myapp/shared/util-api-contracts/identity/zod';
+import type { GetMailerAdminDeliveriesResponse } from '@myapp/shared/util-api-contracts/mailer/types';
+import { zGetMailerAdminDeliveriesResponse } from '@myapp/shared/util-api-contracts/mailer/zod';
 import type {
   CreateAnnouncementRequest,
   DirectBatchResultDto,
@@ -187,6 +189,13 @@ export class AdminApi {
       }),
     );
     return zSentPageDto.parse(body);
+  }
+
+  async emailDeliveries(): Promise<GetMailerAdminDeliveriesResponse> {
+    const body = await firstValueFrom(
+      this.http.get<unknown>(this.url('Mailer/admin/deliveries')),
+    );
+    return zGetMailerAdminDeliveriesResponse.parse(body);
   }
 
   async createAnnouncement(request: CreateAnnouncementRequest): Promise<void> {
