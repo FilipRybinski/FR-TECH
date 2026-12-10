@@ -1,5 +1,8 @@
 using Identity.Application;
 using Identity.Infrastructure;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
+using Identity.Infrastructure.Security;
 using Shared.Infrastructure;
 using Shared.Infrastructure.Configuration;
 
@@ -11,6 +14,21 @@ builder.Services
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddControllers();
+
+builder.Services.AddOptions<GoogleLoginConfiguration>()
+    .BindConfiguration(nameof(GoogleLoginConfiguration))
+    .Validate(settings => !settings.Enabled || (
+        !string.IsNullOrWhiteSpace(settings.ClientId) && !string.IsNullOrWhiteSpace(settings.ClientSecret)
+        && Uri.TryCreate(settings.PublicOrigin, UriKind.Absolute, out var origin)
+        && (origin.Scheme == Uri.UriSchemeHttps || (builder.Environment.IsDevelopment() && origin.IsLoopback && origin.Scheme == Uri.UriSchemeHttp))
+        && origin.AbsolutePath == "/" && string.IsNullOrEmpty(origin.UserInfo + origin.Query + origin.Fragment)),
+        "Google login requires OAuth credentials and a valid public origin.")
+    .ValidateOnStart();
+
+builder.Services.AddIdentityDataProtection(builder.Configuration);
+
+builder.Services.AddHttpClient("GoogleSignIn", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<GoogleAccountSignIn>();
 
 var app = builder.Build();
 

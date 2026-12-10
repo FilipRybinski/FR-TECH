@@ -2,3 +2,8 @@
 **/obj/
 ##
 /.idea
+# Mailer dev: e-mails saved instead of sent
+mail-pickup/
+
+# Rider per-user settings
+*.DotSettings.user

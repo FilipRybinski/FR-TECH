@@ -1,0 +1,93 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="event.isError() ? base : [base, eventId()]"
+    [label]="
+      t(
+        event.isError()
+          ? 'photoDrop.detail.back'
+          : 'photoDrop.navigation.backToEvent'
+      )
+    "
+  />
+  @if (event.data(); as e) {
+    <header class="flex flex-col gap-1.5">
+      <nav
+        class="text-[0.8125rem] text-muted-foreground"
+        [attr.aria-label]="t('photoDrop.breadcrumb')"
+      >
+        <a [routerLink]="base" class="hover:text-foreground hover:underline">{{
+          t('photoDrop.breadcrumb')
+        }}</a>
+        <span aria-hidden="true"> / </span>
+        <a
+          [routerLink]="[base, e.id]"
+          class="hover:text-foreground hover:underline"
+          >{{ e.name }}</a
+        >
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">{{ t('photoDrop.edit.title') }}</span>
+      </nav>
+      <h1
+        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+      >
+        {{ t('photoDrop.edit.title') }}
+      </h1>
+    </header>
+    @if (e.status === 'archived') {
+      <p class="m-0 rounded-xl border border-border bg-muted p-4 text-sm">
+        {{ t('photoDrop.edit.archived') }}
+      </p>
+    } @else {
+      <form
+        novalidate
+        class="flex max-w-3xl flex-col gap-5"
+        (submit)="$event.preventDefault(); save()"
+      >
+        <section [class]="card" class="gap-5">
+          <h2 class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.wizard.event.title') }}
+          </h2>
+          <app-event-info-fields
+            [form]="form"
+            [(cover)]="cover"
+            [existingCover]="existingCover()"
+            [(removeExisting)]="removeCover"
+          />
+        </section>
+        <section [class]="card" class="gap-5">
+          <h2 class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.wizard.rules.title') }}
+          </h2>
+          <app-event-rules-fields
+            [form]="form"
+            [hasPin]="hasPin()"
+            [closesAtPast]="pastClose()"
+            [pinMissing]="noPin()"
+          />
+        </section>
+        @if (submitError(); as key) {
+          <p
+            role="alert"
+            class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+          >
+            {{ t(key) }}
+          </p>
+        }
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <a z-button zType="outline" [routerLink]="[base, e.id]">{{
+            t('photoDrop.detail.cancel')
+          }}</a>
+          <button z-button type="submit" [zDisabled]="saving()">
+            {{
+              saving() ? t('photoDrop.edit.saving') : t('photoDrop.edit.save')
+            }}
+          </button>
+        </div>
+      </form>
+    }
+  } @else if (event.isError()) {
+    <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
+  } @else {
+    <app-skeleton-page [aside]="false" />
+  }
+</ng-container>

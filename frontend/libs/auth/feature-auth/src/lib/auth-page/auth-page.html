@@ -1,0 +1,93 @@
+<app-auth-layout *transloco="let t">
+  <h1 authHeading class="sr-only">
+    {{ isLogin() ? t('auth.page.heading') : t('auth.page.headingRegister') }}
+  </h1>
+
+  @if (registeredEmail(); as email) {
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
+        {{ t('auth.inbox.title') }}
+      </h2>
+    </div>
+    <app-inbox-status
+      [text]="registeredText(email)"
+      [cooldown]="cooldown"
+      [sending]="resending()"
+      (resend)="resend(email)"
+    />
+    <button
+      z-button
+      zType="outline"
+      type="button"
+      class="h-12 w-full rounded-[10px] text-[0.9375rem] font-semibold"
+      (click)="show('login')"
+    >
+      {{ t('auth.layout.footerBack') }}
+    </button>
+  } @else {
+    <div
+      role="tablist"
+      [attr.aria-label]="t('auth.page.tabsLabel')"
+      class="flex gap-1 rounded-[10px] border border-border bg-soft p-1"
+    >
+      <button
+        type="button"
+        role="tab"
+        id="tab-login"
+        aria-controls="auth-panel"
+        [attr.aria-selected]="isLogin()"
+        [attr.tabindex]="isLogin() ? 0 : -1"
+        class="min-h-10 flex-1 rounded-lg text-sm font-semibold"
+        [class]="
+          isLogin()
+            ? 'bg-card text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        (click)="show('login')"
+        (keydown)="onTabKeydown($event)"
+      >
+        {{ t('auth.page.tabLogin') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-register"
+        aria-controls="auth-panel"
+        [attr.aria-selected]="!isLogin()"
+        [attr.tabindex]="isLogin() ? -1 : 0"
+        class="min-h-10 flex-1 rounded-lg text-sm font-semibold"
+        [class]="
+          !isLogin()
+            ? 'bg-card text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground'
+        "
+        (click)="show('register')"
+        (keydown)="onTabKeydown($event)"
+      >
+        {{ t('auth.page.tabRegister') }}
+      </button>
+    </div>
+
+    <div
+      id="auth-panel"
+      role="tabpanel"
+      class="flex flex-col gap-[22px]"
+      [attr.aria-labelledby]="isLogin() ? 'tab-login' : 'tab-register'"
+    >
+      @if (isLogin()) {
+        <app-login-form
+          class="contents"
+          [email]="prefillEmail()"
+          (loggedIn)="onLoggedIn()"
+          (switchToRegister)="show('register')"
+        />
+      } @else {
+        <app-register-form
+          class="contents"
+          (registered)="onRegistered($event)"
+          (switchToLogin)="show('login')"
+        />
+      }
+    </div>
+  }
+</app-auth-layout>

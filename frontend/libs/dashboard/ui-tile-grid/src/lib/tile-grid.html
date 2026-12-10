@@ -1,0 +1,99 @@
+@let t = texts();
+<div
+  #grid
+  role="list"
+  class="app-tile-grid-bounds relative grid"
+  [attr.aria-label]="t.label"
+  [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'"
+  [style.grid-auto-rows.px]="rowHeight()"
+  [style.gap.px]="gap()"
+>
+  @for (cell of cells(); track cell.r + '-' + cell.c) {
+    <div
+      aria-hidden="true"
+      class="flex items-end rounded-[14px] border border-dashed border-border bg-muted p-2.5 text-xs text-muted-foreground"
+      [style.grid-area]="cell.r + ' / ' + cell.c"
+    >
+      @if (cell.c === 1 && cell.r === rows()) {
+        {{ t.freeCell }}
+      }
+    </div>
+  }
+
+  @for (tile of tiles(); track tile.module) {
+    <div
+      role="listitem"
+      cdkDrag
+      [cdkDragDisabled]="!editing()"
+      [cdkDragStartDelay]="touch() ? 400 : 0"
+      cdkDragBoundary=".app-tile-grid-bounds"
+      (cdkDragStarted)="dragStarted(tile, $event)"
+      (cdkDragMoved)="dragMoved($event)"
+      (cdkDragEnded)="dragEnded($event)"
+      class="relative z-[1] flex min-w-0 rounded-[14px]"
+      [class]="editing() ? 'cursor-grab active:cursor-grabbing' : ''"
+      [class.opacity-35]="active() === tile.module"
+      [style.grid-area]="area(tile)"
+    >
+      <ng-container
+        [ngTemplateOutlet]="tileTemplate()"
+        [ngTemplateOutletContext]="{ $implicit: tile }"
+      />
+      @if (editing()) {
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-[14px] border-2 border-dashed border-brand"
+        ></div>
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-brand shadow-sm"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="9" cy="6" r="1.6" />
+            <circle cx="15" cy="6" r="1.6" />
+            <circle cx="9" cy="12" r="1.6" />
+            <circle cx="15" cy="12" r="1.6" />
+            <circle cx="9" cy="18" r="1.6" />
+            <circle cx="15" cy="18" r="1.6" />
+          </svg>
+          {{ tile.w }}×{{ tile.h }}
+        </span>
+        <button
+          type="button"
+          class="absolute end-0 bottom-0 flex size-8 cursor-nwse-resize touch-none items-center justify-center rounded-tl-[10px] rounded-br-[14px] bg-primary text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          [attr.aria-label]="t.resize(tile)"
+          [title]="t.resize(tile)"
+          (pointerdown)="startResize(tile, $event)"
+          (mousedown)="stop($event)"
+          (touchstart)="stop($event)"
+        >
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <path d="M21 11v10H11M21 21 12 12" />
+          </svg>
+        </button>
+      }
+    </div>
+  }
+
+  @if (preview(); as p) {
+    <div
+      aria-hidden="true"
+      class="pointer-events-none z-[2] flex flex-col items-center justify-center gap-1 rounded-[14px] border-2 border-primary bg-primary/15 text-sm font-semibold text-primary"
+      [style.grid-area]="area(p)"
+    >
+      <span class="text-lg">{{ p.w }}×{{ p.h }}</span>
+      <span class="text-xs font-medium">{{
+        previewCollides() ? t.pushDown : t.dropHere
+      }}</span>
+    </div>
+  }
+</div>

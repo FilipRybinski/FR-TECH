@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+    <data name="ClosesAtInPast" xml:space="preserve">
+    <value>The closing time must be in the future. Change it or clear it.</value>
+  </data>
+  <data name="ConnectionNotFound" xml:space="preserve">
+    <value>The cloud connection was not found or has expired. Connect again.</value>
+  </data>
+  <data name="ConnectionNotTested" xml:space="preserve">
+    <value>Test the connection first. The event can use only a connection whose test passed.</value>
+  </data>
+  <data name="DeviceLimitReached" xml:space="preserve">
+    <value>You have sent the maximum of {0} photos from this phone.</value>
+  </data>
+  <data name="EventArchived" xml:space="preserve">
+    <value>An archived collection can only be viewed. Restore it to change it.</value>
+  </data>
+  <data name="EventClosed" xml:space="preserve">
+    <value>This photo collection has ended.</value>
+  </data>
+  <data name="EventNotFound" xml:space="preserve">
+    <value>We could not find this photo collection.</value>
+  </data>
+  <data name="FileTooLarge" xml:space="preserve">
+    <value>The file is too large. The limit is {0} MB.</value>
+  </data>
+  <data name="FileTypeNotAllowed" xml:space="preserve">
+    <value>This file type is not accepted.</value>
+  </data>
+  <data name="FolderRequired" xml:space="preserve">
+    <value>Choose the folder before testing the connection.</value>
+  </data>
+  <data name="GuestNameRequired" xml:space="preserve">
+    <value>Enter your name.</value>
+  </data>
+  <data name="InvalidCover" xml:space="preserve">
+    <value>The cover must be a JPG or PNG file up to 5 MB.</value>
+  </data>
+  <data name="InvalidEventState" xml:space="preserve">
+    <value>This action is not possible in the current state of the collection.</value>
+  </data>
+  <data name="InvalidFolderName" xml:space="preserve">
+    <value>The folder name cannot contain / \ : * ? " &lt; &gt; |.</value>
+  </data>
+  <data name="InvalidPin" xml:space="preserve">
+    <value>Invalid code.</value>
+  </data>
+  <data name="InvalidPinFormat" xml:space="preserve">
+    <value>The PIN must have 4 to 6 digits.</value>
+  </data>
+  <data name="InvalidValue" xml:space="preserve">
+    <value>Invalid value.</value>
+  </data>
+  <data name="PinRequired" xml:space="preserve">
+    <value>Enter the collection code.</value>
+  </data>
+  <data name="ProviderDisabled" xml:space="preserve">
+    <value>This cloud is not available.</value>
+  </data>
+  <data name="StorageOperationFailed" xml:space="preserve">
+    <value>The cloud did not accept the operation. Test the connection to see why.</value>
+  </data>
+  <data name="StorageUnavailable" xml:space="preserve">
+    <value>The photo collection is temporarily unavailable.</value>
+  </data>
+  <data name="TestNotFound" xml:space="preserve">
+    <value>The connection test has expired. Start it again.</value>
+  </data>
+  <data name="TooManyAttempts" xml:space="preserve">
+    <value>Too many attempts. Try again in {0} min.</value>
+  </data>
+  <data name="UploadNotFinished" xml:space="preserve">
+    <value>The file has not reached the cloud yet.</value>
+  </data>
+  <data name="UploadNotFound" xml:space="preserve">
+    <value>The upload was not found.</value>
+  </data>
+  <data name="UploadRejected" xml:space="preserve">
+    <value>The file was rejected: it differs from what was declared.</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Field_OrganizerLabel" xml:space="preserve">
+    <value>Organizer label</value>
+  </data>
+  <data name="Field_Greeting" xml:space="preserve">
+    <value>Greeting</value>
+  </data>
+  <data name="Field_Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Field_Pin" xml:space="preserve">
+    <value>PIN</value>
+  </data>
+  <data name="Field_PendingConnectionId" xml:space="preserve">
+    <value>Cloud connection</value>
+  </data>
+  <data name="Field_Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Field_FolderId" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Field_FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="Field_MimeType" xml:space="preserve">
+    <value>File type</value>
+  </data>
+  <data name="Field_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Field_DeviceId" xml:space="preserve">
+    <value>Device</value>
+  </data>
+  <data name="Field_GuestName" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="Field_PinToken" xml:space="preserve">
+    <value>PIN token</value>
+  </data>
+  <data name="Field_GuestNameMode" xml:space="preserve">
+    <value>Guest name</value>
+  </data>
+  <data name="Field_PerDeviceLimit" xml:space="preserve">
+    <value>Limit per person</value>
+  </data>
+  <data name="Test_auth_ok" xml:space="preserve">
+    <value>Signed in to the account, access limited to the FR-TECH folder.</value>
+  </data>
+  <data name="Test_folder_ok" xml:space="preserve">
+    <value>Event folder ready.</value>
+  </data>
+  <data name="Test_serverWrite_ok" xml:space="preserve">
+    <value>Test file saved.</value>
+  </data>
+  <data name="Test_browserUpload_ok" xml:space="preserve">
+    <value>Photo sent from the browser like a guest would.</value>
+  </data>
+  <data name="Test_verify_ok" xml:space="preserve">
+    <value>File checked: size and folder are correct.</value>
+  </data>
+  <data name="Test_cleanup_ok" xml:space="preserve">
+    <value>Test files deleted.</value>
+  </data>
+  <data name="Test_quota_ok" xml:space="preserve">
+    <value>Free space for about {0} photos.</value>
+  </data>
+  <data name="Test_quota_ok_NoValue" xml:space="preserve">
+    <value>No space limit.</value>
+  </data>
+  <data name="Test_skipped" xml:space="preserve">
+    <value>Skipped.</value>
+  </data>
+  <data name="Test_TOKEN_INVALID" xml:space="preserve">
+    <value>No access to the account. Connect again.</value>
+  </data>
+  <data name="Test_SCOPE_MISMATCH" xml:space="preserve">
+    <value>The permission granted is different from the one FR-TECH asks for. Connect again and accept only the requested access.</value>
+  </data>
+  <data name="Test_FOLDER_FAILED" xml:space="preserve">
+    <value>Could not create or find the event folder.</value>
+  </data>
+  <data name="Test_ADMIN_POLICY" xml:space="preserve">
+    <value>Your organization's administrator blocks this app.</value>
+  </data>
+  <data name="Test_STORAGE_FULL" xml:space="preserve">
+    <value>No free space in the cloud.</value>
+  </data>
+  <data name="Test_WRITE_FAILED" xml:space="preserve">
+    <value>Could not save a file in the cloud.</value>
+  </data>
+  <data name="Test_BROWSER_BLOCKED" xml:space="preserve">
+    <value>The browser could not send the photo (blocker, company network or connection problem).</value>
+  </data>
+  <data name="Test_VERIFY_FAILED" xml:space="preserve">
+    <value>The file in the cloud does not match the one sent.</value>
+  </data>
+  <data name="Test_CLEANUP_FAILED" xml:space="preserve">
+    <value>Could not delete the test files. You can delete them yourself.</value>
+  </data>
+  <data name="Test_LOW_SPACE" xml:space="preserve">
+    <value>Little free space: about {0} photos.</value>
+  </data>
+  <data name="Test_QUOTA_UNKNOWN" xml:space="preserve">
+    <value>Could not check the free space.</value>
+  </data>
+  <data name="Notify_AutoClosedTitle" xml:space="preserve">
+    <value>Photo collection closed automatically</value>
+  </data>
+  <data name="Notify_AutoClosedText" xml:space="preserve">
+    <value>»{0}« reached its closing time. The photos stay in your cloud.</value>
+  </data>
+  <data name="Notify_NewPhotosTitle" xml:space="preserve">
+    <value>New photos</value>
+  </data>
+  <data name="Notify_NewPhotosText" xml:space="preserve">
+    <value>{0} new photos in »{1}«</value>
+  </data>
+  <data name="Notify_StorageLostTitle" xml:space="preserve">
+    <value>No access to the cloud</value>
+  </data>
+  <data name="Notify_StorageLostText" xml:space="preserve">
+    <value>Guests cannot send photos to »{0}«. Connect the cloud again.</value>
+  </data>
+  <data name="Notify_LowSpaceTitle" xml:space="preserve">
+    <value>Low space in the cloud</value>
+  </data>
+  <data name="Notify_LowSpaceText" xml:space="preserve">
+    <value>The cloud of »{0}« has less than 1 GB free.</value>
+  </data>
+</root>

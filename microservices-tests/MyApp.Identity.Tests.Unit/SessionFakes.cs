@@ -1,0 +1,138 @@
+using System.Reflection;
+using Identity.Application.Account;
+using Identity.Application.Queries.SignIn;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
+using Identity.Core.Entities;
+using Identity.Core.Repositories;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace MyApp.Identity.Tests.Unit;
+
+internal sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
+{
+    public List<RefreshToken> Tokens { get; } = [];
+
+    public Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken) =>
+        Task.FromResult(Tokens.SingleOrDefault(t => t.TokenHash == tokenHash));
+
+    public Task AddAsync(RefreshToken token, CancellationToken cancellationToken)
+    {
+        Tokens.Add(token);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> TryReplaceAsync(Guid tokenId, RefreshToken replacement, DateTime now, CancellationToken cancellationToken)
+    {
+        var token = Tokens.Single(t => t.Id == tokenId);
+        if (token.IsReplaced || token.IsRevoked)
+        {
+            return Task.FromResult(false);
+        }
+
+        Set(token, nameof(RefreshToken.ReplacedAt), now);
+        Set(token, nameof(RefreshToken.ReplacedById), replacement.Id);
+        Tokens.Add(replacement);
+        return Task.FromResult(true);
+    }
+
+    public Task RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken cancellationToken)
+    {
+        foreach (var token in Tokens.Where(t => t.FamilyId == familyId && !t.IsRevoked)) Set(token, nameof(RefreshToken.RevokedAt), now);
+        return Task.CompletedTask;
+    }
+
+    public Task RevokeAllForUserAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        foreach (var token in Tokens.Where(t => t.UserId == userId && !t.IsRevoked)) Set(token, nameof(RefreshToken.RevokedAt), now);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken) =>
+        Task.FromResult(Tokens.RemoveAll(t => t.ExpiresAt < before || t.RevokedAt < before || t.ReplacedAt < before));
+
+    private static void Set(object target, string property, object? value) =>
+        target.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public)!.SetValue(target, value);
+}
+
+/// <summary>Same rules as the SQL statement of <c>PostgresSignInAttemptRepository</c>.</summary>
+internal sealed class FakeSignInAttemptRepository : ISignInAttemptRepository
+{
+    public Dictionary<string, (int Count, DateTime WindowStart, DateTime? LockedUntil)> Rows { get; } = [];
+
+    public Task<DateTime?> GetLockedUntilAsync(string key, DateTime now, CancellationToken cancellationToken) =>
+        Task.FromResult(Rows.TryGetValue(key, out var row) && row.LockedUntil > now ? row.LockedUntil : null);
+
+    public Task<DateTime?> RegisterFailureAsync(string key, DateTime now, TimeSpan window, int maxFailures, TimeSpan lockout,
+        CancellationToken cancellationToken)
+    {
+        if (!Rows.TryGetValue(key, out var row) || row.WindowStart <= now - window)
+        {
+            row = (0, now, row.LockedUntil);
+        }
+
+        if (row.Count + 1 >= maxFailures)
+        {
+            Rows[key] = (0, now, now + lockout);
+            return Task.FromResult<DateTime?>(now + lockout);
+        }
+
+        Rows[key] = (row.Count + 1, row.WindowStart, row.LockedUntil);
+        return Task.FromResult<DateTime?>(null);
+    }
+
+    public Task ResetAsync(string key, CancellationToken cancellationToken)
+    {
+        Rows.Remove(key);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> DeleteStaleAsync(DateTime before, DateTime now, CancellationToken cancellationToken) => Task.FromResult(0);
+}
+
+/// <summary>Builds the session services with fakes.</summary>
+internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
+{
+    public FakeHttpContextTokenService Cookies { get; } = new();
+    public FakeAuthenticator Authenticator { get; } = new();
+    public FakeRefreshTokenRepository RefreshTokens { get; } = new();
+    public FakeSignInAttemptRepository Attempts { get; } = new();
+    public RefreshTokenConfiguration RefreshConfiguration { get; } = new();
+    public SignInThrottlingConfiguration ThrottlingConfiguration { get; } = new();
+
+    public FakeRequestClient Client { get; } = new();
+    public FakeSignInTickets Tickets { get; } = new(time);
+    public FakeAccountRepository Accounts { get; } = new(users.Users);
+    public TwoFactorConfiguration TwoFactorConfiguration { get; } = new();
+    public AdministrationConfiguration AdministrationConfiguration { get; } = new();
+
+    public SessionService Sessions => new(RefreshTokens, SessionsRepository, Client, users, Authenticator, Cookies, time,
+        Options.Create(RefreshConfiguration), NullLogger<SessionService>.Instance);
+
+    public FakeUserSessionRepository SessionsRepository => _sessions ??= new FakeUserSessionRepository(RefreshTokens);
+    private FakeUserSessionRepository? _sessions;
+
+    public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),
+        Options.Create(AdministrationConfiguration));
+
+    public SignInThrottle Throttle => new(Attempts, time, Options.Create(ThrottlingConfiguration));
+
+    public FakeMessagePublisher Publisher { get; set; } = new();
+    public FakeUnitOfWork UnitOfWork { get; set; } = new();
+    public FakePasswordManager Passwords { get; } = new();
+
+    public AccountLinksConfiguration Links { get; } = new()
+    {
+        ConfirmEmailUrl = "https://fr-tech.pl/confirm-email",
+        ResetPasswordUrl = "https://fr-tech.pl/reset-password",
+        ConfirmEmailChangeUrl = "https://fr-tech.pl/confirm-email-change",
+        ConfirmAccountActionUrl = "https://fr-tech.pl/confirm-account-action",
+        ForgotPasswordUrl = "https://fr-tech.pl/forgot-password",
+    };
+
+    public AccountActions Actions => new(Accounts, SessionsRepository, Sessions, Throttle, Passwords, Publisher, UnitOfWork, time,
+        Options.Create(Links));
+
+    public SignInHandler SignIn => new(Flow, Throttle, new FakePasswordManager(), Accounts, users, time);
+}

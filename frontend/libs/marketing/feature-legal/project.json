@@ -1,0 +1,23 @@
+{
+  "name": "marketing-feature-legal",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/marketing/feature-legal/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:feature", "scope:marketing"],
+  "// targets": "to see all targets run: nx show project marketing-feature-legal --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/marketing/feature-legal/tsconfig.lib.json --noEmit",
+          "tsc -p libs/marketing/feature-legal/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

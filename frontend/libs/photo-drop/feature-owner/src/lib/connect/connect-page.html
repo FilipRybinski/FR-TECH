@@ -1,0 +1,115 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="event.isError() ? listPath : [listPath, eventId()]"
+    [label]="
+      t(
+        event.isError()
+          ? 'photoDrop.detail.back'
+          : 'photoDrop.navigation.backToEvent'
+      )
+    "
+  />
+  @if (event.data(); as e) {
+    <header class="flex flex-col gap-1.5">
+      <nav
+        class="text-[0.8125rem] text-muted-foreground"
+        [attr.aria-label]="t('photoDrop.breadcrumb')"
+      >
+        <a
+          [routerLink]="listPath"
+          class="hover:text-foreground hover:underline"
+          >{{ t('photoDrop.breadcrumb') }}</a
+        >
+        <span aria-hidden="true"> / </span>
+        <a
+          [routerLink]="[listPath, e.id]"
+          class="hover:text-foreground hover:underline"
+          >{{ e.name }}</a
+        >
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">{{
+          t('photoDrop.wizard.reconnectTitle')
+        }}</span>
+      </nav>
+      <h1
+        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+      >
+        {{ t('photoDrop.wizard.reconnectTitle') }}
+      </h1>
+      @if (reopening()) {
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('photoDrop.detail.reopenNote') }}
+        </p>
+      }
+    </header>
+
+    <section [class]="card" class="max-w-3xl gap-5">
+      <app-cloud-step
+        [eventName]="e.name"
+        [eventId]="e.id"
+        [returnTo]="returnTo()"
+        [oauthError]="pendingId() ? null : (error() ?? null)"
+        [(pendingId)]="pendingId"
+        [(tested)]="tested"
+      />
+      @if (reopening()) {
+        <div class="flex max-w-sm flex-col gap-1.5">
+          <label for="pd-reopen-closes" [class]="label">{{
+            t('photoDrop.reopen.closesAt')
+          }}</label>
+          <app-date-time-field
+            zId="pd-reopen-closes"
+            withTime
+            defaultTime="20:00"
+            [minDate]="today"
+            [locale]="locale()"
+            [placeholder]="t('photoDrop.dateField.pick')"
+            [timeLabel]="t('photoDrop.dateField.time')"
+            [clearLabel]="t('photoDrop.dateField.clear')"
+            [(value)]="closesAt"
+          />
+        </div>
+      }
+      @if (submitError(); as key) {
+        <p
+          role="alert"
+          class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+        >
+          {{ t(key) }}
+        </p>
+      }
+      <div
+        class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
+      >
+        <button z-button zType="ghost" type="button" (click)="cancel()">
+          {{ t('photoDrop.detail.cancel') }}
+        </button>
+        <div class="flex flex-wrap items-center gap-3">
+          @if (!canSave()) {
+            <span [class]="hint">{{
+              t('photoDrop.wizard.cloud.nextLocked')
+            }}</span>
+          }
+          <button
+            z-button
+            type="button"
+            [zDisabled]="!canSave() || saving()"
+            (click)="save()"
+          >
+            {{
+              reopening()
+                ? t('photoDrop.reopen.submit')
+                : t('photoDrop.wizard.cloud.save')
+            }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else if (event.isError()) {
+    <p class="m-0 text-sm text-destructive">
+      {{ t('photoDrop.detail.notFound') }}
+    </p>
+  } @else {
+    <app-skeleton-page [aside]="false" />
+  }
+</ng-container>

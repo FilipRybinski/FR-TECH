@@ -1,0 +1,214 @@
+{
+  "page": {
+    "heading": "Logowanie",
+    "headingRegister": "Rejestracja",
+    "claim": "Darmowe narzędzia.",
+    "claimAccent": "Proste i dla każdego.",
+    "lead": "Jedno konto daje dostęp do wszystkich modułów FR-TECH — działają w przeglądarce, bez instalacji i bez opłat.",
+    "perks": {
+      "free": "Wszystkie moduły za darmo",
+      "browser": "Działa w przeglądarce, bez instalacji",
+      "voice": "Twój głos decyduje o kolejnych narzędziach"
+    },
+    "back": "Strona główna",
+    "tabsLabel": "Logowanie lub rejestracja",
+    "tabLogin": "Logowanie",
+    "tabRegister": "Rejestracja"
+  },
+  "login": {
+    "google": "Zaloguj się przez Google",
+    "googleTermsRequired": "Zaznacz zgodę, aby zalogować się przez Google.",
+    "googleFailed": "Logowanie Google się nie powiodło. Spróbuj ponownie. Jeśli masz konto FR-TECH założone hasłem, zaloguj się hasłem i połącz Google w Preferencjach.",
+    "title": "Witaj ponownie",
+    "subtitle": "Zaloguj się, aby korzystać z modułów.",
+    "email": "E-mail",
+    "emailPlaceholder": "ty@przyklad.pl",
+    "password": "Hasło",
+    "forgot": "Nie pamiętasz hasła?",
+    "remember": "Zapamiętaj mnie",
+    "submit": "Zaloguj się",
+    "noAccount": "Nie masz konta?",
+    "createAccount": "Załóż darmowe konto",
+    "emailNotConfirmed": "Potwierdź adres e-mail, aby się zalogować.",
+    "resend": "Wyślij link ponownie",
+    "blockedUntil": "Twoje konto jest zablokowane do {{date}}.",
+    "blockedForever": "Twoje konto jest zablokowane bezterminowo.",
+    "blockedReason": "Powód: {{reason}}",
+    "blockedHelp": "Jeśli to pomyłka, skontaktuj się z administratorem.",
+    "tooManyAttempts": "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {{time}}."
+  },
+  "register": {
+    "title": "Załóż darmowe konto",
+    "subtitle": "Zajmie Ci to mniej niż minutę.",
+    "name": "Imię",
+    "surname": "Nazwisko",
+    "email": "E-mail",
+    "emailPlaceholder": "ty@przyklad.pl",
+    "password": "Hasło",
+    "passwordHint": "Minimum 8 znaków, w tym co najmniej jedna cyfra.",
+    "confirmPassword": "Powtórz hasło",
+    "termsBefore": "Akceptuję",
+    "terms": "regulamin",
+    "termsBetween": "i",
+    "privacy": "politykę prywatności",
+    "submit": "Załóż konto",
+    "haveAccount": "Masz już konto?",
+    "signIn": "Zaloguj się"
+  },
+  "password": {
+    "show": "Pokaż hasło",
+    "hide": "Ukryj hasło"
+  },
+  "errors": {
+    "nameRequired": "Podaj imię.",
+    "surnameRequired": "Podaj nazwisko.",
+    "length": "Maksymalnie 50 znaków.",
+    "emailRequired": "Podaj adres e-mail.",
+    "emailInvalid": "Podaj poprawny adres e-mail.",
+    "emailTooLong": "Adres e-mail może mieć najwyżej 254 znaki.",
+    "passwordTooLong": "Hasło może mieć najwyżej 128 znaków.",
+    "passwordRequired": "Podaj hasło.",
+    "passwordWeak": "Minimum 8 znaków, w tym co najmniej jedna cyfra.",
+    "confirmRequired": "Powtórz hasło.",
+    "mismatch": "Hasła nie są takie same.",
+    "terms": "Zaakceptuj regulamin i politykę prywatności.",
+    "emailTaken": "Ten e-mail jest już zajęty.",
+    "invalidCredentials": "Nieprawidłowy e-mail lub hasło.",
+    "generic": "Coś poszło nie tak. Spróbuj ponownie później.",
+    "server": {
+      "email": "Podaj poprawny adres e-mail.",
+      "name": "Imię musi mieć od 1 do 50 znaków.",
+      "surname": "Nazwisko musi mieć od 1 do 50 znaków.",
+      "password": "Hasło musi mieć co najmniej 8 znaków i cyfrę."
+    },
+    "invalidCharacters": "Usuń znaki specjalne (tabulatory, nowe wiersze).",
+    "codeRequired": "Wpisz kod.",
+    "codeInvalid": "Kod ma 6 cyfr.",
+    "recoveryInvalid": "Kod zapasowy ma postać xxxx-xxxx.",
+    "wrongCode": "Nieprawidłowy kod. Spróbuj ponownie.",
+    "challengeExpired": "Minęło zbyt dużo czasu. Zaloguj się ponownie.",
+    "reactivationExpired": "Minęło zbyt dużo czasu. Zaloguj się ponownie."
+  },
+  "layout": {
+    "footerBack": "Wróć do logowania",
+    "footerHome": "Strona główna"
+  },
+  "inbox": {
+    "title": "Sprawdź skrzynkę",
+    "registered": "Wysłaliśmy link na {{email}}. Link jest ważny 24 godziny.",
+    "resentConfirm": "Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Jest ważny przez 24 godziny.",
+    "spam": "Nie dostałeś wiadomości? Sprawdź folder spam albo",
+    "resend": "wyślij ponownie",
+    "resendIn": "wyślij ponownie za",
+    "resendButton": "Wyślij ponownie"
+  },
+  "forgot": {
+    "heading": "Nie pamiętasz hasła?",
+    "lead": "Podaj adres e-mail konta – wyślemy link do ustawienia nowego hasła. Link jest ważny przez 60 minut i działa tylko raz.",
+    "hint": "Jeśli przyszedłeś z logowania, adres jest już wpisany.",
+    "submit": "Wyślij link",
+    "sent": "Jeśli konto o tym adresie istnieje, wysłaliśmy link do ustawienia nowego hasła. Jest ważny przez 60 minut."
+  },
+  "expired": {
+    "submit": "Wyślij nowy link",
+    "confirm": {
+      "heading": "Link potwierdzający wygasł",
+      "lead": "Link do potwierdzenia adresu e-mail jest ważny przez 24 godziny i działa tylko raz. Ten wygasł albo został już użyty – wyślemy Ci nowy.",
+      "hint": "Podaj adres użyty przy rejestracji.",
+      "sent": "Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Jest ważny przez 24 godziny."
+    },
+    "reset": {
+      "heading": "Link do resetu hasła wygasł",
+      "lead": "Ze względów bezpieczeństwa link do zmiany hasła jest ważny przez 60 minut i działa tylko raz. Ten wygasł albo został już użyty.",
+      "hint": "Podaj adres e-mail swojego konta.",
+      "sent": "Jeśli konto o tym adresie istnieje, wysłaliśmy nowy link do zmiany hasła. Jest ważny przez 60 minut."
+    }
+  },
+  "reset": {
+    "heading": "Ustaw nowe hasło",
+    "lead": "Wpisz nowe hasło do swojego konta FR-TECH.",
+    "password": "Nowe hasło",
+    "confirmPassword": "Powtórz nowe hasło",
+    "rulesLabel": "Wymagania dotyczące hasła",
+    "rules": {
+      "length": "Co najmniej 8 znaków",
+      "digit": "Co najmniej jedna cyfra"
+    },
+    "ruleMet": "spełnione",
+    "ruleNotMet": "niespełnione",
+    "submit": "Zapisz nowe hasło",
+    "doneTitle": "Hasło zostało zmienione",
+    "doneText": "Możesz już zalogować się nowym hasłem.",
+    "login": "Zaloguj się"
+  },
+  "confirm": {
+    "loadingTitle": "Potwierdzamy Twój adres…",
+    "loadingText": "To potrwa tylko chwilę.",
+    "title": "Adres e-mail potwierdzony",
+    "text": "Dziękujemy! Twoje konto jest aktywne. Zaloguj się, aby korzystać ze wszystkich modułów FR-TECH – za darmo.",
+    "next": "Co dalej?",
+    "steps": {
+      "one": "Zajrzyj do panelu i wybierz pierwszy moduł.",
+      "two": "Ustaw tryb jasny lub ciemny – zapamiętamy wybór.",
+      "three": "Masz pomysł na narzędzie? Zgłoś go ze strony głównej."
+    },
+    "login": "Zaloguj się",
+    "goToApp": "Przejdź do aplikacji",
+    "errorTitle": "Nie udało się potwierdzić adresu",
+    "errorText": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie"
+  },
+  "unsubscribe": {
+    "heading": "Wyłączyć powiadomienia e-mail?",
+    "lead": "Nie będziemy wysyłać e-maili o nowych powiadomieniach. Powiadomienia w aplikacji zostaną bez zmian.",
+    "submit": "Wyłącz powiadomienia e-mail",
+    "doneTitle": "Powiadomienia e-mail wyłączone",
+    "doneText": "Nie wyślemy już e-maili o powiadomieniach na adres {{email}}. Możesz je włączyć ponownie w preferencjach.",
+    "invalidTitle": "Link jest nieaktualny",
+    "invalidText": "Powiadomienia e-mail wyłączysz też w preferencjach konta.",
+    "preferences": "Przejdź do preferencji"
+  },
+  "step": {
+    "twoFactorTitle": "Weryfikacja dwuetapowa",
+    "twoFactorText": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
+    "code": "Kod z aplikacji",
+    "verify": "Zweryfikuj",
+    "noPhone": "Nie masz telefonu?",
+    "useRecovery": "Użyj kodu zapasowego",
+    "recoveryTitle": "Kod zapasowy",
+    "recoveryText": "Wpisz jeden z kodów zapasowych zapisanych przy włączaniu weryfikacji. Każdy działa raz.",
+    "recoveryCode": "Kod zapasowy",
+    "useApp": "Użyj kodu z aplikacji",
+    "noCodes": "Nie masz ani telefonu, ani kodów? Napisz do administratora z adresu konta.",
+    "back": "← Wróć do logowania",
+    "deactivatedTitle": "Twoje konto jest dezaktywowane",
+    "deactivatedText": "Aktywuj je, aby wrócić do pulpitu – wszystkie dane są na miejscu.",
+    "activate": "Aktywuj konto",
+    "deletionTitle": "Konto zostanie usunięte",
+    "deletionText": "Usuniemy je {{date}}. Przywróć je teraz, jeśli zmienisz zdanie – dane są jeszcze na miejscu.",
+    "restore": "Przywróć konto",
+    "inactiveTitle": "Konto jest nieaktywne",
+    "inactiveText": "Konto jest dezaktywowane albo zaplanowane do usunięcia. Aktywuj je, aby wrócić do pulpitu – dane są na miejscu."
+  },
+  "link": {
+    "loadingTitle": "Sprawdzamy link…",
+    "loadingText": "To potrwa tylko chwilę.",
+    "emailChangedTitle": "Adres e-mail zmieniony",
+    "emailChangedText": "Od teraz logujesz się adresem {{email}}. Dla bezpieczeństwa wylogowaliśmy Cię ze wszystkich urządzeń.",
+    "emailTakenTitle": "Ten adres jest już zajęty",
+    "emailTakenText": "W międzyczasie ktoś założył konto na ten adres. Zmianę możesz zacząć od nowa z innym adresem w ustawieniach konta.",
+    "deletedTitle": "Konto zaplanowane do usunięcia",
+    "deletedText": "Usuniemy je {{date}}. Wylogowaliśmy Cię ze wszystkich urządzeń. Zmienisz zdanie? Zaloguj się przed tym dniem.",
+    "deactivatedTitle": "Konto dezaktywowane",
+    "deactivatedText": "Wylogowaliśmy Cię ze wszystkich urządzeń. Konto wróci, gdy się zalogujesz.",
+    "expiredTitle": "Link jest nieaktualny",
+    "expiredEmailText": "Link wygasł albo został już użyty. Zmianę adresu możesz zacząć od nowa w ustawieniach konta.",
+    "expiredActionText": "Link wygasł albo został już użyty. Możesz zacząć od nowa w ustawieniach konta.",
+    "errorTitle": "Nie udało się sprawdzić linku",
+    "errorText": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "login": "Zaloguj się",
+    "settings": "Przejdź do ustawień",
+    "home": "Strona główna"
+  }
+}

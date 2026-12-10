@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="EmailNotConfirmed" xml:space="preserve">
+    <value>Confirm your e-mail address before signing in. Check your inbox.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailTaken" xml:space="preserve">
+    <value>This e-mail address is already in use.</value>
+    <comment>Validation, code EMAIL_TAKEN.</comment>
+  </data>
+  <data name="Field_AcceptTerms" xml:space="preserve">
+    <value>Consent</value>
+  </data>
+  <data name="Field_Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Field_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="Field_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Field_Surname" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="Field_Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Field_Token" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="InvalidAccountLink" xml:space="preserve">
+    <value>The link is invalid or has expired.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidCharacters" xml:space="preserve">
+    <value>Remove special characters (tabs, line breaks).</value>
+    <comment>Validation, code INVALID_CHARACTERS.</comment>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Invalid e-mail or password.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidLanguage" xml:space="preserve">
+    <value>Choose one of the languages: {0}.</value>
+    <comment>Validation, code INVALID_LANGUAGE. {0} = list.</comment>
+  </data>
+  <data name="InvalidTextScale" xml:space="preserve">
+    <value>Choose one of the text sizes: {0}.</value>
+    <comment>Validation, code INVALID_TEXT_SCALE. {0} = list.</comment>
+  </data>
+  <data name="InvalidTheme" xml:space="preserve">
+    <value>Choose one of the themes: {0}.</value>
+    <comment>Validation, code INVALID_THEME. {0} = list.</comment>
+  </data>
+  <data name="PasswordNeedsDigit" xml:space="preserve">
+    <value>The password must contain at least one digit.</value>
+    <comment>Validation, code PASSWORD_NEEDS_DIGIT.</comment>
+  </data>
+  <data name="TermsNotAccepted" xml:space="preserve">
+    <value>Accept the terms of service and the privacy policy.</value>
+    <comment>Validation, code TERMS_NOT_ACCEPTED.</comment>
+  </data>
+  <data name="Unauthenticated" xml:space="preserve">
+    <value>You are not signed in.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="UserAlreadyExists" xml:space="preserve">
+    <value>This e-mail address is already in use.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>The user does not exist.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="AccountBlocked" xml:space="preserve">
+    <value>Your account is blocked indefinitely.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="AccountBlockedUntil" xml:space="preserve">
+    <value>Your account is blocked until {0}.</value>
+    <comment>Exception key; {0} = end of the block.</comment>
+  </data>
+  <data name="CannotModifyYourself" xml:space="preserve">
+    <value>You cannot do this to your own account.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="LastAdministrator" xml:space="preserve">
+    <value>This is the last active administrator: appoint another one first.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailAlreadyConfirmed" xml:space="preserve">
+    <value>This e-mail address is already confirmed.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="ConfirmationThrottled" xml:space="preserve">
+    <value>A confirmation link was sent a moment ago. Try again in a minute.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="UserDeleted" xml:space="preserve">
+    <value>This account is deleted. Restore it first.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidCursor" xml:space="preserve">
+    <value>The page cursor is invalid. Reload the list.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidFilter" xml:space="preserve">
+    <value>Unknown value of the filter "{0}".</value>
+    <comment>Exception key; {0} = parameter name.</comment>
+  </data>
+  <data name="InvalidRole" xml:space="preserve">
+    <value>Unknown role. Allowed: {0}.</value>
+    <comment>Validation message; {0} = roles.</comment>
+  </data>
+  <data name="InvalidModule" xml:space="preserve">
+    <value>Unknown module. Allowed: {0}.</value>
+    <comment>Validation message; {0} = module keys.</comment>
+  </data>
+  <data name="InvalidAction" xml:space="preserve">
+    <value>Unknown action. Allowed: {0}.</value>
+    <comment>Validation message; {0} = actions.</comment>
+  </data>
+  <data name="DateInPast" xml:space="preserve">
+    <value>The date must be in the future.</value>
+    <comment>Validation message.</comment>
+  </data>
+  <data name="TooManyItems" xml:space="preserve">
+    <value>At most {0} at a time.</value>
+    <comment>Validation message; {0} = limit.</comment>
+  </data>
+  <data name="Field_Role" xml:space="preserve">
+    <value>Role</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_DeniedModules" xml:space="preserve">
+    <value>Modules</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Until" xml:space="preserve">
+    <value>Blocked until</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Reason" xml:space="preserve">
+    <value>Reason</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Ids" xml:space="preserve">
+    <value>Accounts</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Action" xml:space="preserve">
+    <value>Action</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="Field_Block" xml:space="preserve">
+    <value>Block</value>
+    <comment>Field name.</comment>
+  </data>
+  <data name="DashboardConflict" xml:space="preserve">
+    <value>The dashboard was changed on another device. Refresh to see the current layout.</value>
+  </data>
+  <data name="TilesOverlap" xml:space="preserve">
+    <value>Tiles must not overlap.</value>
+  </data>
+  <data name="TooManyTiles" xml:space="preserve">
+    <value>The dashboard can hold at most {0} tiles.</value>
+  </data>
+  <data name="UnknownModule" xml:space="preserve">
+    <value>Unknown module.</value>
+  </data>
+  <data name="InvalidTileLayout" xml:space="preserve">
+    <value>The tile position or size is outside the grid, or a module appears twice.</value>
+  </data>
+  <data name="Field_Desktop" xml:space="preserve">
+    <value>Desktop layout</value>
+  </data>
+  <data name="Field_Mobile" xml:space="preserve">
+    <value>Phone layout</value>
+  </data>
+  <data name="Field_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="SessionExpired" xml:space="preserve">
+    <value>Your session has expired. Sign in again.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TooManySignInAttempts" xml:space="preserve">
+    <value>Too many failed sign-in attempts. Try again in {0} min.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidPassword" xml:space="preserve">
+    <value>The password is incorrect.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Set a password first.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Your account already has a password.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailUnchanged" xml:space="preserve">
+    <value>This is already your e-mail address.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailTakenByAnother" xml:space="preserve">
+    <value>This e-mail address is already in use.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="NoPendingEmailChange" xml:space="preserve">
+    <value>There is no e-mail change waiting for confirmation.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>Two-step verification is already on.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>Two-step verification is off.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorSetupExpired" xml:space="preserve">
+    <value>The setup took too long. Start again.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidTwoFactorCode" xml:space="preserve">
+    <value>The code is incorrect or has expired.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorChallengeExpired" xml:space="preserve">
+    <value>The sign-in took too long. Enter your password again.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="GoogleNotLinked" xml:space="preserve">
+    <value>No Google account is connected.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>This device is already signed out.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="CannotRevokeCurrentSession" xml:space="preserve">
+    <value>To sign out on this device, use “Wyloguj”.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="ReactivationExpired" xml:space="preserve">
+    <value>Too much time has passed. Sign in again.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordUnchanged" xml:space="preserve">
+    <value>The new password must be different from the current one.</value>
+    <comment>Validation, code PASSWORD_UNCHANGED.</comment>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Enter a valid e-mail address.</value>
+    <comment>Validation, code INVALID_EMAIL.</comment>
+  </data>
+  <data name="ConfirmationMismatch" xml:space="preserve">
+    <value>Type the word exactly as shown.</value>
+    <comment>Validation, code CONFIRMATION_MISMATCH.</comment>
+  </data>
+  <data name="Field_CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Field_NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Field_NewEmail" xml:space="preserve">
+    <value>New e-mail address</value>
+  </data>
+  <data name="Field_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Field_RecoveryCode" xml:space="preserve">
+    <value>Recovery code</value>
+  </data>
+  <data name="Field_Challenge" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="Field_Reactivation" xml:space="preserve">
+    <value>Reactivation</value>
+  </data>
+  <data name="Field_Confirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+</root>

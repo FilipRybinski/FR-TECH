@@ -1,0 +1,128 @@
+<ng-container *transloco="let t">
+  @let p = 'photoDrop.guide.google';
+  @if (!embedded()) {
+    <app-photo-drop-back
+      [destination]="parentEvent() ? [base, parentEvent() ?? ''] : base"
+      [label]="
+        t(
+          parentEvent()
+            ? 'photoDrop.navigation.backToEvent'
+            : 'photoDrop.detail.back'
+        )
+      "
+    />
+    <header class="flex max-w-[760px] flex-col gap-1.5">
+      <nav
+        class="text-[0.8125rem] text-muted-foreground"
+        [attr.aria-label]="t('photoDrop.breadcrumb')"
+      >
+        <a [routerLink]="base" class="hover:text-foreground hover:underline">{{
+          t('photoDrop.breadcrumb')
+        }}</a>
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">{{ t('photoDrop.guide.title') }}</span>
+      </nav>
+      <h1
+        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+      >
+        {{ t('photoDrop.guide.title') }}
+      </h1>
+      <p class="m-0 text-[0.9375rem] leading-normal text-muted-foreground">
+        {{ t('photoDrop.guide.lead') }}
+      </p>
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('photoDrop.wizard.cloud.moreProviders') }}
+      </p>
+    </header>
+  }
+
+  <div class="max-w-[900px]">
+    <section
+      class="flex min-w-0 flex-col gap-5 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6"
+    >
+      <div class="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          class="flex size-11 items-center justify-center rounded-[10px] bg-accent text-lg font-bold text-brand"
+          >{{ t('photoDrop.providerMono.google') }}</span
+        >
+        <div class="flex flex-col">
+          <h2 class="m-0 text-xl font-semibold">
+            {{ t('photoDrop.providers.google') }}
+          </h2>
+          <span class="text-[0.8125rem] text-muted-foreground">{{
+            t(p + '.status')
+          }}</span>
+        </div>
+      </div>
+
+      <div class="grid gap-3 lg:grid-cols-3">
+        @for (k of ['need', 'where', 'access']; track k) {
+          <div class="flex flex-col gap-1 rounded-xl bg-soft p-4">
+            <span
+              class="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+              >{{ t('photoDrop.guide.' + k) }}</span
+            >
+            <span class="text-sm leading-normal">{{ t(p + '.' + k) }}</span>
+          </div>
+        }
+      </div>
+
+      <details open class="group flex flex-col gap-3">
+        <summary class="cursor-pointer text-base font-semibold">
+          {{ t('photoDrop.guide.how') }}
+        </summary>
+        <ol class="m-0 mt-3 flex list-none flex-col gap-3 p-0">
+          @for (n of steps; track n) {
+            <li class="flex gap-3">
+              <span
+                aria-hidden="true"
+                class="flex size-7 flex-none items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+                >{{ n }}</span
+              >
+              <span class="flex flex-col gap-0.5 text-sm">
+                <strong>{{ t(p + '.s' + n) }}</strong>
+                <span class="leading-normal text-muted-foreground">{{
+                  t(p + '.s' + n + 'x')
+                }}</span>
+              </span>
+            </li>
+          }
+        </ol>
+      </details>
+
+      <details class="flex flex-col gap-2" open>
+        <summary class="cursor-pointer text-base font-semibold">
+          {{ t('photoDrop.guide.consent') }}
+        </summary>
+        <p
+          class="m-0 mt-2 rounded-xl border border-border bg-background p-4 text-sm leading-normal"
+        >
+          {{ t(p + '.consent') }}
+        </p>
+      </details>
+
+      <details class="flex flex-col gap-2">
+        <summary class="cursor-pointer text-base font-semibold">
+          {{ t('photoDrop.guide.revoke') }}
+        </summary>
+        <p class="m-0 mt-2 text-sm leading-normal text-muted-foreground">
+          {{ t(p + '.revoke') }}
+        </p>
+      </details>
+
+      <details class="flex flex-col gap-2">
+        <summary class="cursor-pointer text-base font-semibold">
+          {{ t('photoDrop.guide.problems') }}
+        </summary>
+        <ul
+          class="m-0 mt-2 flex flex-col gap-2 ps-5 text-sm leading-normal text-muted-foreground"
+        >
+          @for (n of problems; track n) {
+            <li>{{ t(p + '.p' + n) }}</li>
+          }
+        </ul>
+      </details>
+    </section>
+  </div>
+</ng-container>

@@ -1,0 +1,23 @@
+{
+  "name": "admin-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/admin/data-access/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:data-access", "scope:admin"],
+  "// targets": "to see all targets run: nx show project admin-data-access --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/admin/data-access/tsconfig.lib.json --noEmit",
+          "tsc -p libs/admin/data-access/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

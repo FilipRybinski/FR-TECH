@@ -1,0 +1,42 @@
+namespace Gateway.Api.Security;
+
+/// <summary>Per-IP limits of the Gateway; the section is optional, these defaults apply without it.</summary>
+public sealed class RateLimitingConfiguration
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Sustained requests per minute from one IP (all API paths except open WebSockets).</summary>
+    public int RequestsPerIpPerMinute { get; set; } = 1200;
+
+    /// <summary>Requests one IP may send at once before the sustained rate applies (page start, parallel chunks).</summary>
+    public int BurstPerIp { get; set; } = 300;
+
+    /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
+    public Dictionary<string, int> AccountPerIpPerMinute { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/Identity/SignIn"] = 20,
+        ["/Identity/SignUp"] = 5,
+        ["/Identity/ForgotPassword"] = 5,
+        ["/Identity/ResendConfirmationEmail"] = 5,
+        ["/Identity/ResetPassword"] = 10,
+        ["/Identity/ConfirmEmail"] = 10,
+        ["/Identity/Unsubscribe"] = 10,
+
+        // Account settings (docs/ARCHITECTURE.md § 3.2); wrong passwords and codes also count toward the sign-in lockout.
+        ["/Identity/SignIn/TwoFactor"] = 20,
+        ["/Identity/ChangePassword"] = 10,
+        ["/Identity/RequestEmailChange"] = 10,
+        ["/Identity/TwoFactor/Setup"] = 10,
+        ["/Identity/TwoFactor/Enable"] = 10,
+        ["/Identity/TwoFactor/Disable"] = 10,
+        ["/Identity/TwoFactor/RecoveryCodes"] = 10,
+        ["/Identity/Google/Unlink"] = 10,
+        ["/Identity/DeactivateAccount"] = 10,
+        ["/Identity/DeleteAccount"] = 10,
+        ["/Identity/SendSetPasswordLink"] = 5,
+        ["/Identity/ResendEmailChange"] = 5,
+        ["/Identity/ConfirmEmailChange"] = 10,
+        ["/Identity/ConfirmAccountAction"] = 10,
+        ["/Identity/ReactivateAccount"] = 10,
+    };
+}

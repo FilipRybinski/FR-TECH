@@ -1,0 +1,237 @@
+<ng-container *transloco="let t">
+  <div
+    class="flex h-16 flex-none items-center border-b border-sidebar-border"
+    [class.px-[18px]]="!collapsed()"
+    [class.justify-center]="collapsed()"
+  >
+    <a
+      [routerLink]="dashboardPath"
+      class="flex items-center rounded-lg"
+      [attr.aria-label]="t('brand.homeLink')"
+    >
+      <app-logo [size]="32" [showText]="!collapsed()" />
+    </a>
+  </div>
+
+  <nav
+    [attr.aria-label]="t('dashboard.sidebar.navLabel')"
+    class="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-4"
+  >
+    @let linkClass =
+      'flex min-h-11 items-center gap-2.5 rounded-lg font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground sm:min-h-10';
+    @let activeClass =
+      'bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground';
+    @if (!collapsed()) {
+      <p class="mx-2.5 mt-0 mb-2 text-xs font-medium text-muted-foreground">
+        {{ t('dashboard.sidebar.heading') }}
+      </p>
+    }
+    @if (showDashboard()) {
+      <a
+        [routerLink]="dashboardPath"
+        [routerLinkActive]="activeClass"
+        ariaCurrentWhenActive="page"
+        [class]="linkClass"
+        [class.px-2.5]="!collapsed()"
+        [class.justify-center]="collapsed()"
+        [attr.aria-label]="collapsed() ? t('nav.dashboard') : null"
+        [attr.title]="collapsed() ? t('nav.dashboard') : null"
+        (click)="navigated.emit()"
+      >
+        <ng-icon name="lucideHouse" size="18" aria-hidden="true" />
+        @if (!collapsed()) {
+          {{ t('nav.dashboard') }}
+        }
+      </a>
+    }
+
+    @if (modules().length > 0) {
+      @if (collapsed()) {
+        <hr class="mx-2 my-2 border-sidebar-border" />
+      } @else {
+        <p
+          class="mx-2.5 mt-[18px] mb-2 text-xs font-medium text-muted-foreground"
+        >
+          {{ t('dashboard.sidebar.modules') }}
+        </p>
+      }
+      @for (module of modules(); track module.key) {
+        @let isPinned = pinned().has(module.key);
+        @let pinLabel =
+          t(
+            isPinned
+              ? 'dashboard.sidebar.unpinAria'
+              : 'dashboard.sidebar.pinAria',
+            {
+              module: t(module.label),
+            }
+          );
+        @let pinTitle =
+          t(isPinned ? 'dashboard.sidebar.unpin' : 'dashboard.sidebar.pin');
+        <div class="group relative">
+          <a
+            [routerLink]="module.path"
+            [routerLinkActive]="activeClass"
+            #rla="routerLinkActive"
+            ariaCurrentWhenActive="page"
+            [class]="linkClass"
+            [class.px-2.5]="!collapsed()"
+            [class.pe-11]="!collapsed() && canPin()"
+            [class.justify-center]="collapsed()"
+            [attr.aria-label]="collapsed() ? t(module.label) : null"
+            [attr.title]="collapsed() ? t(module.label) : null"
+            (click)="navigated.emit()"
+          >
+            <ng-icon [name]="module.icon" size="18" aria-hidden="true" />
+            @if (!collapsed()) {
+              {{ t(module.label) }}
+            }
+          </a>
+          @if (canPin()) {
+            <button
+              type="button"
+              class="absolute flex items-center justify-center rounded-[7px] outline-none focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50"
+              [class]="
+                collapsible()
+                  ? 'size-8 hover:bg-card hover:text-brand'
+                  : 'size-11 hover:bg-card hover:text-brand'
+              "
+              [class.end-1]="!collapsed()"
+              [class.top-1]="!collapsed() && collapsible()"
+              [class.top-0]="!collapsed() && !collapsible()"
+              [class.-end-1]="collapsed()"
+              [class.-top-1]="collapsed()"
+              [class.scale-75]="collapsed()"
+              [class.opacity-0]="
+                collapsible() && !isPinned && hintKey() !== module.key
+              "
+              [class.group-hover:opacity-100]="collapsible()"
+              [class.text-brand]="isPinned && !rla.isActive"
+              [class.text-sidebar-primary-foreground]="rla.isActive"
+              [class.text-muted-foreground]="!isPinned && !rla.isActive"
+              [attr.aria-pressed]="isPinned"
+              [attr.aria-label]="pinLabel"
+              [title]="pinTitle"
+              (click)="togglePin(module)"
+            >
+              <ng-icon
+                name="lucidePin"
+                size="16"
+                aria-hidden="true"
+                [class]="isPinned ? '[&_svg]:fill-current' : ''"
+              />
+            </button>
+          }
+        </div>
+      }
+      @if (!collapsed() && canPin()) {
+        <p
+          class="mx-2.5 mt-3.5 mb-0 text-xs leading-normal text-muted-foreground"
+        >
+          {{
+            t(
+              collapsible()
+                ? 'dashboard.sidebar.pinHint'
+                : 'dashboard.sidebar.pinHintTouch'
+            )
+          }}
+        </p>
+      }
+    }
+
+    @if (showAdminLinks()) {
+      @if (collapsed()) {
+        <hr class="mx-2 my-2 border-sidebar-border" />
+      } @else {
+        <p class="mx-2.5 mt-4 mb-2 text-xs font-medium text-muted-foreground">
+          {{ t('dashboard.sidebar.admin.heading') }}
+        </p>
+      }
+      @for (item of adminLinks; track item.link) {
+        <a
+          [routerLink]="item.link"
+          [routerLinkActive]="activeClass"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
+          ariaCurrentWhenActive="page"
+          [class]="linkClass"
+          [class.px-2.5]="!collapsed()"
+          [class.justify-center]="collapsed()"
+          [attr.aria-label]="collapsed() ? t(item.label) : null"
+          [attr.title]="collapsed() ? t(item.label) : null"
+          (click)="navigated.emit()"
+        >
+          <ng-icon [name]="item.icon" size="18" aria-hidden="true" />
+          @if (!collapsed()) {
+            {{ t(item.label) }}
+          }
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="flex flex-col gap-1.5 border-t border-sidebar-border p-3">
+    @if (collapsible()) {
+      @let toggleLabel =
+        t(
+          collapsed()
+            ? 'dashboard.sidebar.expand'
+            : 'dashboard.sidebar.collapse'
+        );
+      <button
+        type="button"
+        class="flex min-h-10 items-center gap-2.5 rounded-lg text-sm font-medium text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        [class.px-2.5]="!collapsed()"
+        [class.justify-center]="collapsed()"
+        [attr.aria-label]="toggleLabel"
+        [attr.aria-expanded]="!collapsed()"
+        [title]="toggleLabel"
+        (click)="collapsed.set(!collapsed())"
+      >
+        <ng-icon
+          [name]="collapsed() ? 'lucideChevronsRight' : 'lucideChevronsLeft'"
+          size="18"
+          aria-hidden="true"
+        />
+        @if (!collapsed()) {
+          <span aria-hidden="true">{{ toggleLabel }}</span>
+        }
+      </button>
+    }
+    @if (collapsed()) {
+      <div class="flex flex-col items-center gap-1.5">
+        <app-theme-toggle />
+        <app-language-toggle />
+      </div>
+    } @else {
+      <app-theme-toggle variant="switch" class="px-2.5" />
+      <app-language-toggle variant="row" />
+    }
+    @if (user(); as u) {
+      <div
+        class="flex items-center gap-2.5 py-2"
+        [class.px-2.5]="!collapsed()"
+        [class.flex-col]="collapsed()"
+        [attr.title]="collapsed() ? fullName() : null"
+      >
+        <z-avatar [zFallback]="initials()" [zAlt]="fullName()" />
+        @if (!collapsed()) {
+          <div class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate font-semibold">{{ fullName() }}</span>
+            <span class="truncate text-xs text-muted-foreground">{{
+              u.email
+            }}</span>
+          </div>
+        }
+        <button
+          type="button"
+          class="inline-flex size-11 flex-none items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          [attr.aria-label]="t('dashboard.sidebar.logout')"
+          [title]="t('dashboard.sidebar.logout')"
+          (click)="logout()"
+        >
+          <ng-icon name="lucideLogOut" size="18" aria-hidden="true" />
+        </button>
+      </div>
+    }
+  </div>
+</ng-container>

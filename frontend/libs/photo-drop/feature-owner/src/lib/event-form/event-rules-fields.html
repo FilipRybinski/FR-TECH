@@ -1,0 +1,173 @@
+<ng-container *transloco="let t">
+  @let f = form();
+  <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+    <legend [class]="label" class="mb-2.5 p-0">
+      {{ t('photoDrop.wizard.rules.close') }}
+    </legend>
+    <div
+      role="radiogroup"
+      class="grid gap-2.5 sm:grid-cols-2"
+      [attr.aria-label]="t('photoDrop.wizard.rules.close')"
+    >
+      @for (auto of [false, true]; track auto) {
+        @let on = f.autoClose().value() === auto;
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="on"
+          [class]="choice(on)"
+          (click)="f.autoClose().value.set(auto)"
+        >
+          <span class="font-semibold">{{
+            t(
+              auto
+                ? 'photoDrop.wizard.rules.auto'
+                : 'photoDrop.wizard.rules.manual'
+            )
+          }}</span>
+          <span class="text-xs text-muted-foreground">{{
+            t(
+              auto
+                ? 'photoDrop.wizard.rules.autoText'
+                : 'photoDrop.wizard.rules.manualText'
+            )
+          }}</span>
+        </button>
+      }
+    </div>
+    @if (f.autoClose().value()) {
+      <div class="flex max-w-sm flex-col gap-1.5">
+        <label for="pd-closes" [class]="label">{{
+          t('photoDrop.wizard.rules.closesAt')
+        }}</label>
+        <app-date-time-field
+          zId="pd-closes"
+          withTime
+          defaultTime="20:00"
+          [formField]="f.closesAt"
+          [minDate]="today"
+          [locale]="locale()"
+          [placeholder]="t('photoDrop.dateField.pick')"
+          [timeLabel]="t('photoDrop.dateField.time')"
+          [clearLabel]="t('photoDrop.dateField.clear')"
+        />
+        @if (closesAtPast()) {
+          <span class="text-sm text-destructive">{{
+            t('photoDrop.wizard.rules.closesAtPast')
+          }}</span>
+        }
+      </div>
+    }
+  </fieldset>
+
+  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+    <legend [class]="label" class="mb-2.5 p-0">
+      {{ t('photoDrop.wizard.rules.guestName') }}
+    </legend>
+    <div
+      role="radiogroup"
+      class="flex flex-wrap gap-2"
+      [attr.aria-label]="t('photoDrop.wizard.rules.guestName')"
+    >
+      @for (mode of modes; track mode) {
+        @let on = f.guestNameMode().value() === mode;
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="on"
+          class="min-h-10 rounded-lg border-[1.5px] px-3.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          [class]="
+            on
+              ? 'border-primary bg-accent text-foreground'
+              : 'border-border text-muted-foreground hover:text-foreground'
+          "
+          (click)="f.guestNameMode().value.set(mode)"
+        >
+          {{ t(nameKey(mode)) }}
+        </button>
+      }
+    </div>
+    <span [class]="hint">{{ t('photoDrop.wizard.rules.guestNameHint') }}</span>
+  </fieldset>
+
+  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+    <legend [class]="label" class="mb-2.5 p-0">
+      {{ t('photoDrop.wizard.rules.limit') }}
+    </legend>
+    <div
+      role="radiogroup"
+      class="flex flex-wrap gap-2"
+      [attr.aria-label]="t('photoDrop.wizard.rules.limit')"
+    >
+      @for (limit of limits; track limit) {
+        @let on = f.limit().value() === limit;
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="on"
+          class="min-h-10 rounded-lg border-[1.5px] px-3.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          [class]="
+            on
+              ? 'border-primary bg-accent text-foreground'
+              : 'border-border text-muted-foreground hover:text-foreground'
+          "
+          (click)="f.limit().value.set(limit)"
+        >
+          {{
+            limit > 0
+              ? t('photoDrop.wizard.rules.limitFiles', { count: limit })
+              : t('photoDrop.wizard.rules.noLimit')
+          }}
+        </button>
+      }
+    </div>
+    <span [class]="hint">{{ t('photoDrop.wizard.rules.limitHint') }}</span>
+  </fieldset>
+
+  <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+    <legend [class]="label" class="mb-2.5 p-0">
+      {{ t('photoDrop.wizard.rules.files') }}
+    </legend>
+    <p class="m-0 text-sm">✓ {{ t('photoDrop.wizard.rules.photos') }}</p>
+    <z-switch [formField]="f.allowVideos" class="text-sm">{{
+      t('photoDrop.wizard.rules.videos')
+    }}</z-switch>
+  </fieldset>
+
+  <div class="flex flex-col gap-2">
+    <z-switch [formField]="f.requirePin" class="text-sm font-medium">{{
+      t('photoDrop.wizard.rules.pin')
+    }}</z-switch>
+    <span [class]="hint">{{ t('photoDrop.wizard.rules.pinText') }}</span>
+    @if (f.requirePin().value()) {
+      <div class="flex max-w-[200px] flex-col gap-1.5">
+        <label for="pd-pin" [class]="label">{{
+          t('photoDrop.wizard.rules.pinLabel')
+        }}</label>
+        <input
+          z-input
+          id="pd-pin"
+          inputmode="numeric"
+          autocomplete="off"
+          [formField]="f.pin"
+          [placeholder]="hasPin() ? '••••' : ''"
+          [attr.aria-invalid]="pinMissing() || f.pin().invalid() ? true : null"
+        />
+        @if (pinMissing() || f.pin().invalid()) {
+          <span class="text-sm text-destructive">{{
+            t('photoDrop.wizard.rules.pinInvalid')
+          }}</span>
+        } @else if (hasPin()) {
+          <span [class]="hint">{{ t('photoDrop.wizard.rules.pinKeep') }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <z-switch [formField]="f.notifyOwner" class="text-sm font-medium">{{
+      t('photoDrop.wizard.rules.notify')
+    }}</z-switch>
+    <span [class]="hint">{{ t('photoDrop.wizard.rules.notifyText') }}</span>
+  </div>
+</ng-container>

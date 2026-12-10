@@ -1,0 +1,23 @@
+{
+  "name": "dashboard-data-access-layout",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dashboard/data-access-layout/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:data-access", "scope:dashboard"],
+  "// targets": "to see all targets run: nx show project dashboard-data-access-layout --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/dashboard/data-access-layout/tsconfig.lib.json --noEmit",
+          "tsc -p libs/dashboard/data-access-layout/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

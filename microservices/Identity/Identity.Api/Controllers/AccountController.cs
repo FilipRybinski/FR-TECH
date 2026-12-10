@@ -1,0 +1,226 @@
+using Shared.Infrastructure.Documentation;
+using System.Security.Claims;
+using Identity.Application.Account;
+using Identity.Application.Queries.SignIn;
+using Identity.Core.DTO;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Shared.Core.Abstractions;
+using Shared.Core.Policies;
+
+namespace Identity.Api.Controllers;
+
+/// <summary>
+/// The user's own account settings, screen <c>/app/settings</c>, and the sign-in steps they add (docs/ARCHITECTURE.md § 3.2
+/// § 3). URLs keep the Identity convention <c>/Identity/ActionName</c>. Handlers come per action ([FromServices]).
+/// Wrong passwords and codes count toward the sign-in limit of the address (429 <c>TOO_MANY_ATTEMPTS</c>).
+/// </summary>
+[ApiController]
+[Route("Identity")]
+[Authorize(Policy = AuthPolicies.External)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class AccountController : ControllerBase
+{
+    /// <summary>Settings of the signed-in user (tabs Profil, Bezpieczeństwo, Konto). 404 <c>UserNotFound</c>.</summary>
+    [HttpGet("Account")]
+    public async Task<ActionResult<AccountDto>> Account(
+        [FromServices] IQueryHandler<GetAccount, AccountDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new GetAccount(UserId), cancellationToken));
+
+    /// <summary>
+    /// Changes the first name and surname (D-U2); returns the user as after sign-in.
+    /// 400 <c>VALIDATION_FAILED</c>: <c>NotEmpty</c>, <c>MaximumLength</c> (50), <c>INVALID_CHARACTERS</c>.
+    /// </summary>
+    [HttpPost("UpdateProfile")]
+    public async Task<ActionResult<IdentityDto>> UpdateProfile(UpdateProfileRequest request,
+        [FromServices] IQueryHandler<UpdateProfile, IdentityDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new UpdateProfile(UserId, request.Name, request.Surname), cancellationToken));
+
+    // ---- Password (D-U1, D-U4) ----
+
+    /// <summary>
+    /// 204; other devices signed out. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>; validation
+    /// <c>PASSWORD_UNCHANGED</c>, <c>PASSWORD_NEEDS_DIGIT</c>, <c>MinimumLength</c>, <c>MaximumLength</c>.
+    /// </summary>
+    [HttpPost("ChangePassword")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request,
+        [FromServices] ICommandHandler<ChangePassword> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new ChangePassword(UserId, request.CurrentPassword, request.NewPassword), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Account without a password: e-mails a link to set one. 204; 400 <c>PASSWORD_ALREADY_SET</c>.</summary>
+    [HttpPost("SendSetPasswordLink")]
+    public async Task<IActionResult> SendSetPasswordLink(
+        [FromServices] ICommandHandler<SendSetPasswordLink> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new SendSetPasswordLink(UserId), cancellationToken);
+        return NoContent();
+    }
+
+    // ---- E-mail change (D-U3) ----
+
+    /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>EMAIL_UNCHANGED</c>, <c>EMAIL_TAKEN</c>.</summary>
+    [HttpPost("RequestEmailChange")]
+    public async Task<IActionResult> RequestEmailChange(RequestEmailChangeRequest request,
+        [FromServices] ICommandHandler<RequestEmailChange> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new RequestEmailChange(UserId, request.NewEmail, request.Password), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>204. 400 <c>NO_PENDING_EMAIL_CHANGE</c>.</summary>
+    [HttpPost("ResendEmailChange")]
+    public async Task<IActionResult> ResendEmailChange(
+        [FromServices] ICommandHandler<ResendEmailChange> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new ResendEmailChange(UserId), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>204. 400 <c>NO_PENDING_EMAIL_CHANGE</c>.</summary>
+    [HttpPost("CancelEmailChange")]
+    public async Task<IActionResult> CancelEmailChange(
+        [FromServices] ICommandHandler<CancelEmailChange> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new CancelEmailChange(UserId), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Link from the new mailbox (page <c>/confirm-email-change</c>). 200 <c>{ email }</c>; 400 <c>InvalidAccountLink</c>, <c>EMAIL_TAKEN</c>.</summary>
+    [AllowAnonymous]
+    [HttpPost("ConfirmEmailChange")]
+    public async Task<ActionResult<EmailChangedDto>> ConfirmEmailChange(TokenRequest request,
+        [FromServices] IQueryHandler<ConfirmEmailChange, EmailChangedDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new ConfirmEmailChange(request.Token), cancellationToken));
+
+    // ---- Two-step verification (D-U5) ----
+
+    /// <summary>Wizard step 1. 200 <c>{ secret, otpauthUri }</c>; 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>TWO_FACTOR_ALREADY_ENABLED</c>.</summary>
+    [HttpPost("TwoFactor/Setup")]
+    public async Task<ActionResult<TwoFactorSetupDto>> SetupTwoFactor(PasswordRequest request,
+        [FromServices] IQueryHandler<SetupTwoFactor, TwoFactorSetupDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new SetupTwoFactor(UserId, request.Password), cancellationToken));
+
+    /// <summary>Wizard step 3. 200 <c>{ recoveryCodes }</c>; 400 <c>INVALID_TWO_FACTOR_CODE</c>, <c>TWO_FACTOR_SETUP_EXPIRED</c>.</summary>
+    [HttpPost("TwoFactor/Enable")]
+    public async Task<ActionResult<RecoveryCodesDto>> EnableTwoFactor(CodeRequest request,
+        [FromServices] IQueryHandler<EnableTwoFactor, RecoveryCodesDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new EnableTwoFactor(UserId, request.Code), cancellationToken));
+
+    /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>INVALID_TWO_FACTOR_CODE</c>, <c>TWO_FACTOR_NOT_ENABLED</c>.</summary>
+    [HttpPost("TwoFactor/Disable")]
+    public async Task<IActionResult> DisableTwoFactor(DisableTwoFactorRequest request,
+        [FromServices] ICommandHandler<DisableTwoFactor> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new DisableTwoFactor(UserId, request.Password, request.Code), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>200 <c>{ recoveryCodes }</c>; the old codes stop working. 400 <c>INVALID_PASSWORD</c>, <c>TWO_FACTOR_NOT_ENABLED</c>.</summary>
+    [HttpPost("TwoFactor/RecoveryCodes")]
+    public async Task<ActionResult<RecoveryCodesDto>> RecoveryCodes(PasswordRequest request,
+        [FromServices] IQueryHandler<RegenerateRecoveryCodes, RecoveryCodesDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new RegenerateRecoveryCodes(UserId, request.Password), cancellationToken));
+
+    /// <summary>
+    /// Second step of a password sign-in. 200 <c>IdentityDto</c> (cookies set) or <c>{ code: ACCOUNT_DEACTIVATED |
+    /// ACCOUNT_PENDING_DELETION, reactivation, deletionAt }</c>. 400 <c>INVALID_TWO_FACTOR_CODE</c>,
+    /// <c>TWO_FACTOR_CHALLENGE_EXPIRED</c>; 429 <c>TOO_MANY_ATTEMPTS</c>.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("SignIn/TwoFactor")]
+    [ProducesResponseType<IdentityDto>(StatusCodes.Status200OK)]
+    [OpenApiSchema(typeof(SignInStepDto))]
+    public async Task<IActionResult> SignInTwoFactor(SignInTwoFactor request,
+        [FromServices] IQueryHandler<SignInTwoFactor, SignInOutcome> handler, CancellationToken cancellationToken) =>
+        SignInResponse.From(await handler.HandleAsync(request, cancellationToken));
+
+    // ---- Google (D-U6) ----
+
+    /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>GOOGLE_NOT_LINKED</c>.</summary>
+    [HttpPost("Google/Unlink")]
+    public async Task<IActionResult> UnlinkGoogle(PasswordRequest request,
+        [FromServices] ICommandHandler<UnlinkGoogle> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new UnlinkGoogle(UserId, request.Password), cancellationToken);
+        return NoContent();
+    }
+
+    // ---- Sessions (D-U7) ----
+
+    /// <summary>Signed-in devices, this one first (<c>current: true</c>).</summary>
+    [HttpGet("Sessions")]
+    public async Task<ActionResult<IReadOnlyList<SessionDto>>> Sessions(
+        [FromServices] IQueryHandler<GetSessions, IReadOnlyList<SessionDto>> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new GetSessions(UserId), cancellationToken));
+
+    /// <summary>Signs the device out at once. 204; 404 <c>SESSION_NOT_FOUND</c>; 400 <c>CANNOT_REVOKE_CURRENT</c>.</summary>
+    [HttpDelete("Sessions/{id:guid}")]
+    public async Task<IActionResult> RevokeSession(Guid id,
+        [FromServices] ICommandHandler<RevokeSession> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new RevokeSession(UserId, id), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>"Wyloguj wszystkie inne". 200 <c>{ revoked }</c>.</summary>
+    [HttpPost("Sessions/RevokeOthers")]
+    public async Task<ActionResult<RevokedSessionsDto>> RevokeOtherSessions(
+        [FromServices] IQueryHandler<RevokeOtherSessions, RevokedSessionsDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new RevokeOtherSessions(UserId), cancellationToken));
+
+    // ---- Deactivation and deletion (D-U8) ----
+
+    /// <summary>
+    /// 204: deactivated and signed out (account with a password). 202: confirmation link sent (account without one).
+    /// 400 <c>INVALID_PASSWORD</c>; 409 <c>LAST_ADMINISTRATOR</c>.
+    /// </summary>
+    [HttpPost("DeactivateAccount")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> DeactivateAccount(DeactivateAccountRequest request,
+        [FromServices] IQueryHandler<DeactivateAccount, bool> handler, CancellationToken cancellationToken) =>
+        await handler.HandleAsync(new DeactivateAccount(UserId, request.Password), cancellationToken)
+            ? NoContent()
+            : Accepted();
+
+    /// <summary>
+    /// 200 <c>{ action: "delete", deletionAt }</c>: deleted in 30 days unless the user signs in, signed out.
+    /// 202: confirmation link sent (account without a password). 400 <c>INVALID_PASSWORD</c>,
+    /// <c>CONFIRMATION_MISMATCH</c>; 409 <c>LAST_ADMINISTRATOR</c>.
+    /// </summary>
+    [HttpPost("DeleteAccount")]
+    [ProducesResponseType<AccountActionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> DeleteAccount(DeleteAccountRequest request,
+        [FromServices] IQueryHandler<DeleteAccount, AccountActionDto?> handler, CancellationToken cancellationToken) =>
+        await handler.HandleAsync(new DeleteAccount(UserId, request.Password, request.Confirmation), cancellationToken) is { } done
+            ? Ok(done)
+            : Accepted();
+
+    /// <summary>Link of an account without a password (page <c>/confirm-account-action</c>). 200 <c>{ action, deletionAt? }</c>; 400 <c>InvalidAccountLink</c>.</summary>
+    [AllowAnonymous]
+    [HttpPost("ConfirmAccountAction")]
+    public async Task<ActionResult<AccountActionDto>> ConfirmAccountAction(TokenRequest request,
+        [FromServices] IQueryHandler<ConfirmAccountAction, AccountActionDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new ConfirmAccountAction(request.Token), cancellationToken));
+
+    /// <summary>"Aktywuj konto" / "Przywróć konto" after signing in. 200 <c>IdentityDto</c> (cookies); 400 <c>REACTIVATION_EXPIRED</c>.</summary>
+    [AllowAnonymous]
+    [HttpPost("ReactivateAccount")]
+    public async Task<ActionResult<IdentityDto>> ReactivateAccount(ReactivateAccountRequest request,
+        [FromServices] IQueryHandler<ReactivateAccount, IdentityDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new ReactivateAccount(request.Reactivation), cancellationToken));
+
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                                      ?? throw new InvalidOperationException("Missing user id claim."));
+}
+
+/// <summary>A sign-in answer: the user, or the next step (both 200; only the user comes with cookies).</summary>
+internal static class SignInResponse
+{
+    public static IActionResult From(SignInOutcome outcome) =>
+        outcome.User is { } user ? new OkObjectResult(user) : new OkObjectResult(outcome.Step);
+}

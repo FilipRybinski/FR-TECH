@@ -1,0 +1,43 @@
+<ng-container *transloco="let t">
+  <header>
+    <p class="m-0 mb-1.5 text-[0.8125rem] text-muted-foreground">
+      {{ t('settings.breadcrumb') }}
+    </p>
+    <h1
+      class="m-0 mb-1.5 text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+    >
+      {{ t('settings.title') }}
+    </h1>
+    <p class="m-0 text-[0.9375rem] leading-normal text-muted-foreground">
+      {{ t('settings.lead') }}
+    </p>
+  </header>
+
+  <nav
+    [attr.aria-label]="t('settings.tabs.label')"
+    class="flex w-max max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-muted p-1"
+  >
+    @for (tab of tabs; track tab.path) {
+      <a
+        [routerLink]="tab.path"
+        routerLinkActive="bg-card text-foreground shadow-card"
+        ariaCurrentWhenActive="page"
+        class="inline-flex min-h-[2.375rem] items-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ng-icon [name]="tab.icon" size="16" aria-hidden="true" />
+        {{ t(tab.label) }}
+      </a>
+    }
+  </nav>
+
+  <router-outlet />
+  @if (!actions.action()) {
+    @if (actions.error(); as error) {
+      <p role="alert" class="text-sm text-destructive">{{ t(error) }}</p>
+    }
+    @if (actions.retryIn(); as count) {
+      <p role="status">{{ t('settings.dialog.retry', { count }) }}</p>
+    }
+  }
+  <app-settings-dialog />
+</ng-container>

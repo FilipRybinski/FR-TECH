@@ -1,0 +1,99 @@
+using Mailer.Contracts;
+using Mailer.Core.Configuration;
+using Mailer.Infrastructure.Mailbox;
+using Mailer.Infrastructure.Mailbox.Handlers;
+using Mailer.Infrastructure.Mailbox.Rendering;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+
+namespace MyApp.Mailer.Tests.Unit;
+
+public class AccountNoticeTests
+{
+    private readonly CapturingSender _sender = new();
+
+    private AccountNoticeEmailMailboxHandler Handler => new(
+        new HandlebarsEmailTemplateRenderer(Options.Create(new EmailBrandingConfiguration { AppUrl = "https://fr-tech.pl" }),
+            new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero))),
+        new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
+        _sender);
+
+    [Fact]
+    public async Task Block_notice_shows_the_end_and_an_encoded_reason_in_polish()
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.Blocked,
+            BlockedUntil: new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc), Reason: "<b>spam</b>"), default);
+
+        var message = _sender.Sent.Single();
+        Assert.Equal("Konto zablokowane – FR-TECH", message.Subject);
+        Assert.Contains("Twoje konto zostało zablokowane do", message.HtmlBody);
+        Assert.Contains("Powód: &lt;b&gt;spam&lt;/b&gt;", message.HtmlBody);
+        Assert.Contains("Powód: <b>spam</b>", message.TextBody);
+        Assert.DoesNotContain("{{", message.HtmlBody);
+    }
+
+    [Theory]
+    [InlineData(AccountNoticeKind.Unblocked, null, "Account unblocked – FR-TECH", "You can sign in again.")]
+    [InlineData(AccountNoticeKind.RoleChanged, "Administrator", "Your role has changed – FR-TECH", "Your role is now: Administrator.")]
+    [InlineData(AccountNoticeKind.Blocked, null, "Account blocked – FR-TECH", "blocked indefinitely")]
+    public async Task Notices_are_written_in_english_for_english_users(AccountNoticeKind kind, string? role, string subject, string text)
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", kind, Role: role, Language: "en"), default);
+
+        var message = _sender.Sent.Single();
+        Assert.Equal(subject, message.Subject);
+        Assert.Contains(text, message.TextBody);
+    }
+
+    [Fact]
+    public async Task Link_notices_have_a_button_and_say_how_long_the_link_works()
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.PasswordSetLink,
+            ActionUrl: "https://fr-tech.pl/reset-password?token=abc", ValidFor: TimeSpan.FromHours(1)), default);
+
+        var message = _sender.Sent.Single();
+        Assert.Equal("Ustaw hasło – FR-TECH", message.Subject);
+        Assert.Contains("https://fr-tech.pl/reset-password?token=abc", message.HtmlBody);
+        Assert.Contains("Link działa przez", message.TextBody);
+        Assert.DoesNotContain("administrator", message.TextBody, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(AccountNoticeKind.PasswordChanged, "Hasło zostało zmienione – FR-TECH")]
+    [InlineData(AccountNoticeKind.TwoFactorEnabled, "Weryfikacja dwuetapowa włączona – FR-TECH")]
+    [InlineData(AccountNoticeKind.TwoFactorDisabled, "Weryfikacja dwuetapowa wyłączona – FR-TECH")]
+    [InlineData(AccountNoticeKind.AccountDeactivated, "Konto dezaktywowane – FR-TECH")]
+    public async Task Security_notices_say_what_to_do_when_it_was_not_you(AccountNoticeKind kind, string subject)
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", kind,
+            SecurityUrl: "https://fr-tech.pl/forgot-password"), default);
+
+        var message = _sender.Sent.Single();
+        Assert.Equal(subject, message.Subject);
+        Assert.Contains("Jeśli to nie Ty, od razu zresetuj hasło: https://fr-tech.pl/forgot-password", message.TextBody);
+    }
+
+    [Fact]
+    public async Task Email_change_notices_name_the_other_address_and_deletion_its_date()
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "old@example.com", "Anna", AccountNoticeKind.EmailChanged,
+            Detail: "new@example.com", Language: "en"), default);
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.AccountDeletionScheduled,
+            Date: new DateTime(2027, 1, 7, 12, 0, 0, DateTimeKind.Utc)), default);
+
+        Assert.Contains("Your account now uses new@example.com", _sender.Sent[0].TextBody);
+        Assert.Contains("zostanie trwale usunięte", _sender.Sent[1].TextBody);
+        Assert.Contains("2027", _sender.Sent[1].TextBody);
+    }
+
+    [Theory]
+    [InlineData("delete", "Potwierdź usunięcie konta – FR-TECH")]
+    [InlineData("deactivate", "Potwierdź dezaktywację konta – FR-TECH")]
+    public async Task Account_action_link_names_the_action(string action, string subject)
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.AccountActionConfirm,
+            ActionUrl: "https://fr-tech.pl/confirm-account-action?token=x", ValidFor: TimeSpan.FromHours(1), Detail: action), default);
+
+        Assert.Equal(subject, _sender.Sent.Single().Subject);
+    }
+}

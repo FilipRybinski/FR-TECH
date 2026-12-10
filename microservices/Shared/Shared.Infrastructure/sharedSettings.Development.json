@@ -3,29 +3,36 @@
     "issuer": "localhost",
     "audience": "localhost",
     "signingKey": "ReiNhoRTYPoSAlcHeRMAmscinasEOlAcLACkRaTOPOrmIdYMER",
-    "expiry": "00.01:00:00"
+    "expiry": "00:15:00"
   },
   "InternalAuthorizationConfiguration": {
     "issuer": "localhost",
     "audience": "localhost",
-    "signingKey": "ReiNhoRTYPoSAlcHeRMAmscinasEOlAcLACkRaTOPOrmIdYMER",
+    "signingKey": "gV7m28FPwV-iIuUhSQi1jxICCntfkBt8uem_TTySlY-0LZONsUD5wXuY4j6S762T",
     "expiry": "00.00:01:00"
   },
   "CookieSettingsConfiguration": {
     "Path": "/",
-    "Domain": "localhost",
-    "ExpireTime": 1
+    "Domain": "localhost"
   },
   "RabbitMqConfiguration": {
-    "Host": "192.168.1.221"
+    "Host": "localhost"
   },
   "RoutesConfiguration": {
-    "QueueMailerRoutes": {
-      "SendConfirmationEmail": "http://localhost:5169/QueueMailer/SendConfirmationEmail",
-      "SendResetPasswordEmail": "http://localhost:5169/QueueMailer/SendResetPasswordEmail"
+    "ActionTokensRoutes": {
+      "Issue": "http://localhost:5228/ActionTokens/Issue",
+      "Consume": "http://localhost:5228/ActionTokens/Consume",
+      "Check": "http://localhost:5228/ActionTokens/Check",
+      "Revoke": "http://localhost:5228/ActionTokens/Revoke"
     },
     "NotificationRoutes": {
       
+    },
+    "IdentityRoutes": {
+      "GetUser": "http://localhost:5165/Identity/internal/users/{0}",
+      "CreateUnsubscribeLink": "http://localhost:5165/Identity/internal/users/{0}/unsubscribe-link",
+      "GetUsers": "http://localhost:5165/Identity/internal/users/batch",
+      "GetAccessChanges": "http://localhost:5165/Identity/internal/access-changes"
     }
   }
 }

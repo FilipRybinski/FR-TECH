@@ -1,0 +1,164 @@
+<ng-container *transloco="let t">
+  @if (account.isPending()) {
+    <app-skeleton-page [aside]="false" />
+  } @else if (account.data(); as data) {
+    <section
+      aria-labelledby="st-data"
+      class="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 id="st-data" class="m-0 text-lg font-semibold">
+        {{ t('settings.profile.heading') }}
+      </h2>
+      <p class="-mt-2 mb-0 text-sm leading-normal text-muted-foreground">
+        {{ t('settings.profile.hint') }}
+      </p>
+      <form class="flex flex-col gap-4" [formRoot]="form">
+        <div class="flex flex-wrap gap-3.5">
+          @for (field of fields; track field.name) {
+            <div class="flex flex-[1_1_13.75rem] flex-col gap-1.5">
+              <label
+                [for]="'profile-' + field.name"
+                class="text-sm font-semibold"
+                >{{ t(field.label) }}</label
+              >
+              <input
+                z-input
+                type="text"
+                [id]="'profile-' + field.name"
+                [autocomplete]="field.autocomplete"
+                [formField]="form[field.name]"
+                class="h-11 rounded-[10px] bg-background"
+                [attr.aria-invalid]="error(field.name) ? true : null"
+                [attr.aria-describedby]="
+                  error(field.name) ? 'profile-' + field.name + '-error' : null
+                "
+              />
+              @if (error(field.name); as key) {
+                <span
+                  [id]="'profile-' + field.name + '-error'"
+                  class="text-[0.8125rem] text-destructive"
+                  >{{ t(key) }}</span
+                >
+              }
+            </div>
+          }
+        </div>
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zDisabled]="!changed() || form().submitting()"
+            (click)="reset()"
+          >
+            {{ t('settings.profile.cancel') }}
+          </button>
+          <button
+            z-button
+            type="submit"
+            data-testid="profile-save"
+            [zDisabled]="!changed()"
+            [zLoading]="form().submitting()"
+          >
+            {{ t('settings.profile.save') }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section
+      aria-labelledby="st-mail"
+      class="flex flex-col gap-3.5 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 id="st-mail" class="m-0 text-lg font-semibold">
+        {{ t('settings.profile.emailHeading') }}
+      </h2>
+      <p class="-mt-2 mb-0 text-sm leading-normal text-muted-foreground">
+        {{ t('settings.profile.emailHint') }}
+      </p>
+      <div class="flex flex-wrap items-center gap-3.5">
+        <span
+          aria-hidden="true"
+          class="flex size-11 flex-none items-center justify-center rounded-xl bg-accent text-brand"
+        >
+          <ng-icon name="lucideMail" size="18" />
+        </span>
+        <span class="flex min-w-0 flex-[1_1_15rem] flex-col gap-0.5">
+          <span class="font-semibold break-all" data-testid="account-email">{{
+            data.email
+          }}</span>
+          <span class="text-[0.8125rem] text-muted-foreground">
+            @if (data.emailConfirmedAt; as confirmedAt) {
+              {{
+                t('settings.profile.emailConfirmed', {
+                  date: confirmedAt | date: 'dd.MM.yyyy',
+                })
+              }}
+            } @else {
+              {{ t('settings.profile.emailConfirmedNoDate') }}
+            }
+          </span>
+        </span>
+      </div>
+      @if (data.pendingEmail; as email) {
+        <p role="status">{{ t('settings.flow.pending', { email }) }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zDisabled]="actions.busy() || actions.retryIn() > 0"
+            (click)="actions.immediate('resendEmail')"
+          >
+            {{ t('settings.flow.resend') }}
+          </button>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zDisabled]="actions.busy() || actions.retryIn() > 0"
+            (click)="actions.immediate('cancelEmail')"
+          >
+            {{ t('settings.flow.cancelEmail') }}
+          </button>
+        </div>
+      } @else if (data.hasPassword !== false) {
+        <div>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            (click)="actions.open('email', { currentEmail: data.email })"
+          >
+            {{ t('settings.actions.email') }}
+          </button>
+        </div>
+      } @else {
+        <p>{{ t('settings.flow.needPassword') }}</p>
+        <div>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zDisabled]="actions.busy() || actions.retryIn() > 0"
+            (click)="actions.immediate('sendPassword')"
+          >
+            {{ t('settings.flow.sendPassword') }}
+          </button>
+        </div>
+      }
+    </section>
+  } @else {
+    <div role="alert" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-sm text-destructive">{{ t('settings.loadFailed') }}</p>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        (click)="account.refetch()"
+      >
+        {{ t('settings.retry') }}
+      </button>
+    </div>
+  }
+</ng-container>

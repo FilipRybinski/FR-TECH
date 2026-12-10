@@ -1,0 +1,216 @@
+{
+  "brand": {
+    "homeLink": "FR-TECH: home page",
+    "tagline": "Simple tools for everyone",
+    "copyright": "© {{ year }} FR-TECH"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "footerLabel": "Footer",
+    "start": "Home",
+    "modules": "Modules",
+    "howItWorks": "How it works",
+    "cv": "CV and collaboration",
+    "login": "Sign in",
+    "register": "Sign up",
+    "contactMe": "Get in touch",
+    "contact": "Contact",
+    "about": "About",
+    "dashboard": "Dashboard",
+    "terms": "Terms",
+    "cookieSettings": "Cookie settings",
+    "legalLabel": "Legal information"
+  },
+  "menu": {
+    "open": "Menu",
+    "openPanel": "Open menu",
+    "close": "Close menu"
+  },
+  "theme": {
+    "toggle": "Toggle light / dark mode",
+    "dark": "Dark mode"
+  },
+  "language": {
+    "switch": "Language: English. Switch to Polish",
+    "short": "EN",
+    "menuLabel": "Language"
+  },
+  "cookies": {
+    "label": "Cookies",
+    "title": "We respect your privacy",
+    "text": "We use cookies and browser storage so that sign-in, settings and Photo collection work. With your consent we also remember small view settings. We use no advertising or analytics cookies.",
+    "policy": "Cookie policy",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "settings": "Settings",
+    "save": "Save choice",
+    "back": "Back",
+    "close": "Close cookie settings",
+    "settingsTitle": "Cookie settings",
+    "settingsText": "Choose what you agree to. You can change it at any time in the footer, under “Cookie settings”.",
+    "alwaysOn": "Always on",
+    "notUsed": "Not used",
+    "categories": {
+      "necessary": {
+        "title": "Necessary",
+        "text": "Sign-in session, security, your theme and language, this choice and the photo upload queue. The service does not work without them."
+      },
+      "functional": {
+        "title": "Functional",
+        "text": "Remember the collapsed sidebar, a copy of the dashboard layout (faster loading) and read announcements when you are not signed in."
+      },
+      "analytics": {
+        "title": "Analytics and marketing",
+        "text": "We do not track you or show ads, so there are no such files."
+      }
+    }
+  },
+  "titles": {
+    "home": "FR-TECH: free tools for everyone",
+    "cv": "CV and collaboration | FR-TECH",
+    "login": "Sign in | FR-TECH",
+    "register": "Sign up | FR-TECH",
+    "dashboard": "Dashboard | FR-TECH",
+    "forgotPassword": "Forgot your password? | FR-TECH",
+    "confirmEmail": "E-mail confirmation | FR-TECH",
+    "resetPassword": "New password | FR-TECH",
+    "preferences": "Preferences | FR-TECH",
+    "settings": "Account settings | FR-TECH",
+    "unsubscribe": "E-mail notifications | FR-TECH",
+    "admin": "Admin panel | FR-TECH",
+    "adminUsers": "Users | FR-TECH",
+    "adminUser": "User | FR-TECH",
+    "adminCompose": "New message | FR-TECH",
+    "adminSent": "Sent | FR-TECH",
+    "photoDrop": "Photo drop | FR-TECH",
+    "photoDropNew": "New photo drop | FR-TECH",
+    "photoDropEvent": "Photo drop | FR-TECH",
+    "photoDropEdit": "Edit photo drop | FR-TECH",
+    "photoDropPoster": "QR code poster | FR-TECH",
+    "photoDropClouds": "How to connect a cloud | FR-TECH",
+    "guestUpload": "Add photos | FR-TECH",
+    "terms": "Terms and cookie policy | FR-TECH",
+    "confirmEmailChange": "E-mail change | FR-TECH",
+    "confirmAccountAction": "Confirmation | FR-TECH"
+  },
+  "loading": {
+    "label": "Loading…",
+    "page": "Loading page…"
+  },
+  "pwa": {
+    "updateReady": "A new version of FR-TECH is available.",
+    "reload": "Reload",
+    "unrecoverable": "The app needs to reload to keep working correctly."
+  },
+  "apiErrors": {
+    "offline": {
+      "title": "No internet connection",
+      "text": "Check your connection and try again."
+    },
+    "network": {
+      "title": "The server is not responding",
+      "text": "Please try again in a moment."
+    },
+    "server": {
+      "title": "Something went wrong",
+      "text": "The server is not responding. Please try again in a moment."
+    },
+    "tooManyRequests": {
+      "title": "Too many attempts",
+      "text": "Try again in {{seconds}} s."
+    },
+    "tooManyRequestsLater": {
+      "title": "Too many attempts",
+      "text": "Try again in a moment."
+    },
+    "unauthorized": {
+      "title": "Your session has expired",
+      "text": "Please sign in again."
+    },
+    "forbidden": {
+      "title": "Not allowed",
+      "text": "You cannot do this."
+    },
+    "notFound": {
+      "title": "Not found",
+      "text": "It may have been removed already."
+    },
+    "validation": {
+      "title": "Check your data",
+      "text": "Check what you entered and try again."
+    },
+    "generic": {
+      "title": "The operation failed",
+      "text": "Please try again."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, new: {{count}}",
+    "filterLabel": "Notification filter",
+    "filters": {
+      "all": "All",
+      "updates": "Updates",
+      "messages": "From admin"
+    },
+    "types": {
+      "update": "Update",
+      "admin": "Administrator"
+    },
+    "unread": "Unread",
+    "remove": "Delete: {{title}}",
+    "emptyAll": "You have no notifications.",
+    "emptyFilter": "No notifications in this category.",
+    "markAllRead": "Mark all as read",
+    "removeAll": "Delete all",
+    "confirmRemoveAll": "Delete all notifications?",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "removed": {
+      "one": "1 notification deleted.",
+      "few": "{{count}} notifications deleted.",
+      "many": "{{count}} notifications deleted."
+    },
+    "undo": "Undo",
+    "guestLogin": "Sign in",
+    "guestHint": " to also get messages from the administrator.",
+    "showOlder": "Show older"
+  },
+  "snackbar": {
+    "region": "Action notifications",
+    "close": "Close notification"
+  },
+  "preferencesSave": {
+    "saved": {
+      "title": "Changes saved",
+      "text": "Your preferences have been updated."
+    },
+    "failed": {
+      "title": "Could not save",
+      "text": "The server is not responding. Please try again in a moment."
+    }
+  },
+  "modules": {
+    "photoDrop": {
+      "label": "Photo drop",
+      "description": "Guests' photos from your events straight to your cloud – through a QR code or a link."
+    },
+    "admin": {
+      "label": "Administration",
+      "description": "Messages to users, accounts and access to modules. Team only."
+    }
+  },
+  "dashboardLayout": {
+    "pinned": "Pinned to the dashboard",
+    "unpinned": "Unpinned from the dashboard",
+    "added": "Tile added",
+    "moved": "Tile moved",
+    "resized": "Tile resized",
+    "savedText": "Dashboard layout saved to your account.",
+    "conflict": "The dashboard changed on another device",
+    "conflictText": "Showing the layout saved last.",
+    "saveFailed": "Could not save the dashboard",
+    "saveFailedText": "The previous layout is back. Please try again."
+  }
+}

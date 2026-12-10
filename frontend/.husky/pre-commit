@@ -1,0 +1,6 @@
+# The git repository is the parent folder (Y:\MyApp); the frontend lives in
+# frontend/. Lint and format the staged frontend files only.
+# Codex skill pointers in .agents/skills must match the skills (node .agents/sync-skills.mjs).
+node .agents/sync-skills.mjs --check || exit 1
+cd frontend || exit 1
+npx lint-staged

@@ -1,0 +1,85 @@
+{
+  "greeting": "Good morning, {{ name }}",
+  "greetingNoName": "Good morning",
+  "lead": "Your shortcuts to modules. Pin them with the pin in the side menu or with “Add tile”.",
+  "arrange": "Arrange tiles",
+  "done": "Done",
+  "add": "Add tile",
+  "editHelp": "Arrange mode – 4-column grid.",
+  "editHelpText": "Drag a tile onto a free cell and change its size with the corner handle. With the keyboard: the ⋯ menu on the tile.",
+  "editHelpMobile": "2-column grid. Hold a tile and drag it onto a cell. The corner handle changes the size.",
+  "gridLabel": "Dashboard tiles",
+  "dropHere": "drop here",
+  "pushDown": "others move down",
+  "freeCell": "free cell",
+  "resize": "Resize: {{ name }} (now {{ size }})",
+  "empty": {
+    "title": "Your dashboard is still empty",
+    "step1": "Click the pin next to a module in the side menu.",
+    "step2": "Arrange the tiles on the grid and choose their size.",
+    "cta": "Add your first tile",
+    "noModules": "You do not have access to any module yet."
+  },
+  "addDialog": {
+    "title": "Add tile",
+    "lead": "Choose a module. The tile appears at the end of the dashboard.",
+    "module": "Module",
+    "onDashboard": "On the dashboard",
+    "size": "Size",
+    "sizes": {
+      "1x1": "Small 1×1",
+      "2x1": "Wide 2×1",
+      "2x2": "Large 2×2"
+    },
+    "sizeNote": "You can change the size later with the handle in “Arrange tiles”.",
+    "accessNote": "You only see modules you have access to.",
+    "cancel": "Cancel",
+    "submit": "Add to dashboard",
+    "allPinned": "All available modules are already on the dashboard."
+  },
+  "tile": {
+    "open": "Open →",
+    "menu": "Tile options: {{ name }}",
+    "openModule": "Open module",
+    "size": "Size (columns × rows)",
+    "sizeGroup": "Tile size",
+    "move": "Move by one cell",
+    "moveGroup": "Move tile",
+    "left": "Left",
+    "up": "Up",
+    "down": "Down",
+    "right": "Right",
+    "unpin": "Unpin from the dashboard",
+    "sheetTitle": "Tile: {{ name }}",
+    "close": "Close",
+    "loadError": "Could not load the data",
+    "retry": "Try again",
+    "loading": "Loading…"
+  },
+  "photo": {
+    "active": "active drops",
+    "photos": "photos",
+    "today": "today",
+    "line": "{{ active }} active · {{ photos }} photos",
+    "none": "No active drops",
+    "new": "New event →",
+    "rowPhotos": "{{ count }} photos",
+    "rowUntil": "{{ count }} photos · until {{ date }}",
+    "collecting": "Collecting"
+  },
+  "admin": {
+    "accounts": "accounts",
+    "pending": "waiting",
+    "announcements": "announcements",
+    "line": "{{ count }} accounts waiting",
+    "lineNone": "Nobody is waiting for confirmation",
+    "active": "Active",
+    "sent": "Sent"
+  },
+  "live": {
+    "moved": "Moved tile {{ name }}: column {{ x }}, row {{ y }}.",
+    "resized": "Resized tile {{ name }}: {{ size }}.",
+    "pinned": "Pinned {{ name }} to the dashboard.",
+    "unpinned": "Unpinned {{ name }} from the dashboard."
+  }
+}

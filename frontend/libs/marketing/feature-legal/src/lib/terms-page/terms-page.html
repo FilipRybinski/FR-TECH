@@ -1,0 +1,202 @@
+<ng-container *transloco="let t">
+  <div class="border-b border-border bg-dots px-4 pt-4 pb-14 sm:px-6">
+    <app-public-navbar
+      [links]="navLinks"
+      [secondaryAction]="login"
+      [primaryAction]="register"
+    />
+
+    <header class="mx-auto mt-10 flex max-w-[1112px] flex-col gap-3.5 sm:mt-16">
+      <span
+        class="inline-flex items-center gap-2 self-start rounded-full border border-border bg-soft px-3 py-[5px] text-[0.8125rem] font-semibold"
+      >
+        <ng-icon
+          name="lucideFileText"
+          size="14"
+          class="text-brand"
+          aria-hidden="true"
+        />
+        {{ t('legal.header.badge') }}
+      </span>
+      <h1
+        class="m-0 text-[2.125rem] leading-[1.08] font-bold tracking-[-0.04em] sm:text-[3rem]"
+      >
+        {{ t('legal.header.title') }}
+      </h1>
+      <p
+        class="m-0 max-w-[680px] text-base leading-relaxed text-muted-foreground"
+      >
+        {{ t('legal.header.lead') }}
+      </p>
+      <p
+        class="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] font-medium text-muted-foreground"
+      >
+        <span>{{ t('legal.header.effective') }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{
+          t('legal.header.version', { version: params.version })
+        }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ t('legal.header.contact', { email: params.email }) }}</span>
+      </p>
+    </header>
+  </div>
+
+  <main
+    class="mx-auto grid w-full max-w-[1160px] gap-10 px-6 py-12 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-16"
+  >
+    <nav
+      [attr.aria-label]="t('legal.header.toc')"
+      class="lg:sticky lg:top-6 lg:self-start"
+    >
+      <div class="rounded-2xl border border-border bg-soft p-4">
+        <h2
+          class="m-0 mb-2 px-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+        >
+          {{ t('legal.header.toc') }}
+        </h2>
+        <ol class="m-0 flex list-none flex-col p-0">
+          @for (section of sections; track section.anchor) {
+            <li>
+              <a
+                [routerLink]="termsPath"
+                [fragment]="section.anchor"
+                class="flex min-h-9 items-baseline gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <span class="w-7 flex-none text-xs font-semibold text-brand"
+                  >§ {{ section.number }}</span
+                >
+                <span>{{ t(section.title) }}</span>
+              </a>
+            </li>
+          }
+        </ol>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="mt-3 h-10 w-full rounded-[10px] font-semibold"
+          (click)="consent.openSettings()"
+        >
+          <ng-icon name="lucideCookie" size="16" aria-hidden="true" />
+          {{ t('legal.header.cookieSettings') }}
+        </button>
+      </div>
+    </nav>
+
+    <article class="flex max-w-[760px] min-w-0 flex-col">
+      @for (section of sections; track section.anchor; let first = $first) {
+        <section
+          [id]="section.anchor"
+          [attr.aria-labelledby]="section.anchor + '-title'"
+          class="scroll-mt-6 py-8"
+          [class.border-t]="!first"
+          [class.border-border]="!first"
+          [class.pt-0]="first"
+        >
+          <p class="m-0 mb-1.5 text-sm font-semibold text-brand">
+            § {{ section.number }}
+          </p>
+          <h2
+            [id]="section.anchor + '-title'"
+            class="m-0 mb-4 text-2xl font-bold tracking-[-0.02em]"
+          >
+            {{ t(section.title) }}
+          </h2>
+          <ol class="m-0 flex list-none flex-col gap-3 p-0">
+            @for (
+              paragraph of section.paragraphs;
+              track paragraph;
+              let i = $index
+            ) {
+              <li
+                class="flex gap-3 text-[0.9375rem] leading-relaxed text-muted-foreground"
+              >
+                <span
+                  class="w-5 flex-none text-end font-semibold text-foreground"
+                  >{{ i + 1 }}.</span
+                >
+                <span>{{ t(paragraph, params) }}</span>
+              </li>
+            }
+          </ol>
+
+          @if (section.cookies) {
+            <div
+              class="mt-6 overflow-x-auto rounded-2xl border border-border bg-card shadow-card"
+            >
+              <table class="w-full min-w-[640px] border-collapse text-sm">
+                <caption class="sr-only">
+                  {{
+                    t('legal.table.caption')
+                  }}
+                </caption>
+                <thead class="bg-soft text-start">
+                  <tr>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold">
+                      {{ t('legal.table.name') }}
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold">
+                      {{ t('legal.table.type') }}
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold">
+                      {{ t('legal.table.category') }}
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold">
+                      {{ t('legal.table.purpose') }}
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold">
+                      {{ t('legal.table.lifetime') }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows; track row.name) {
+                    <tr class="border-t border-border align-top">
+                      <th
+                        scope="row"
+                        class="px-4 py-3 text-start font-mono text-[0.8125rem] font-medium break-all"
+                      >
+                        {{ row.name }}
+                      </th>
+                      <td class="px-4 py-3 text-muted-foreground">
+                        {{ t(row.type) }}
+                      </td>
+                      <td class="px-4 py-3">
+                        <span
+                          class="inline-flex rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
+                          [class.bg-accent]="!row.functional"
+                          [class.text-brand]="row.functional"
+                          [class.bg-soft]="row.functional"
+                          >{{ t(row.category) }}</span
+                        >
+                      </td>
+                      <td class="px-4 py-3 text-muted-foreground">
+                        {{ t(row.purpose) }}
+                      </td>
+                      <td class="px-4 py-3 text-muted-foreground">
+                        {{ t(row.lifetime) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <button
+              z-button
+              type="button"
+              class="mt-5 h-11 rounded-[10px] px-5 font-semibold"
+              data-testid="terms-cookie-settings"
+              (click)="consent.openSettings()"
+            >
+              <ng-icon name="lucideCookie" size="18" aria-hidden="true" />
+              {{ t('legal.header.cookieSettings') }}
+            </button>
+          }
+        </section>
+      }
+    </article>
+  </main>
+
+  <app-footer [links]="footerLinks" />
+</ng-container>

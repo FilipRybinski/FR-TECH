@@ -1,0 +1,12 @@
+{{notification_label}}: {{notification_title}}
+
+Cześć {{name}},
+
+{{notification_text}}
+
+{{cta_label}}: {{cta_url}}
+
+--
+Masz włączone powiadomienia e-mail w FR-TECH.
+{{#if unsubscribe_url}}Zarządzaj powiadomieniami: {{unsubscribe_url}}
+{{/if}}© {{year}} FR-TECH · {{app_url}}

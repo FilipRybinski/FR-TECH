@@ -1,12 +1,13 @@
-using IHttpContextTokenService = Identity.Application.Security.IHttpContextTokenService;
+using Identity.Application.Security;
 
 namespace Identity.Application.Handlers.Logout;
 
-public sealed class LogoutHandler(IHttpContextTokenService httpContextTokenService) : ILogoutHandler
+/// <summary>Signs out on this device; works with an expired JWT too, because the refresh token is what gets revoked.</summary>
+public sealed class LogoutHandler(SessionService sessionService) : ILogoutHandler
 {
-    public bool Handle()
+    public async Task<bool> HandleAsync(CancellationToken cancellationToken)
     {
-        httpContextTokenService.Remove();
+        await sessionService.EndAsync(cancellationToken);
         return true;
     }
 }

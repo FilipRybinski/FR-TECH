@@ -1,0 +1,93 @@
+{
+  "sidebar": {
+    "label": "Menu boczne",
+    "navLabel": "Moduły",
+    "heading": "Nawigacja",
+    "logout": "Wyloguj się",
+    "collapse": "Zwiń menu",
+    "expand": "Rozwiń menu",
+    "admin": {
+      "heading": "Administracja",
+      "home": "Panel administratora",
+      "users": "Użytkownicy",
+      "compose": "Nowa wiadomość",
+      "sent": "Wysłane"
+    },
+    "modules": "Moduły",
+    "pin": "Przypnij do pulpitu",
+    "unpin": "Odepnij z pulpitu",
+    "pinAria": "Przypnij do pulpitu: {{ module }}",
+    "unpinAria": "Odepnij z pulpitu: {{ module }}",
+    "pinHint": "Kliknij pinezkę, aby dodać moduł na pulpit.",
+    "pinHintTouch": "Pinezka dodaje moduł na pulpit. Wypełniona = przypięty."
+  },
+  "gear": {
+    "label": "Ustawienia",
+    "preferences": "Preferencje",
+    "preferencesHint": "Motyw, język, rozmiar tekstu",
+    "logout": "Wyloguj się",
+    "settings": "Ustawienia konta",
+    "settingsHint": "Dane, hasło, bezpieczeństwo, sesje"
+  },
+  "preferences": {
+    "breadcrumb": "Konto / Preferencje",
+    "title": "Preferencje",
+    "lead": "Dostosuj wygląd, rozmiar tekstu i język aplikacji. Zmiany zapisują się automatycznie – potwierdzi je powiadomienie w rogu ekranu.",
+    "theme": {
+      "heading": "Wygląd",
+      "hint": "Motyw zmienisz też na dole sidebara, obok swojego profilu.",
+      "light": "Jasny",
+      "lightHint": "Biel i jasny niebieski",
+      "dark": "Ciemny",
+      "darkHint": "Granat i ciemny niebieski",
+      "system": "Systemowy",
+      "systemHint": "Jak w ustawieniach urządzenia"
+    },
+    "textScale": {
+      "heading": "Rozmiar tekstu",
+      "hint": "Powiększ tekst, jeśli chcesz czytać wygodniej. Zmienia się cały interfejs aplikacji.",
+      "sm": "Mały",
+      "md": "Standardowy",
+      "lg": "Duży",
+      "xl": "Bardzo duży",
+      "smHint": "90%",
+      "mdHint": "100%",
+      "lgHint": "112,5%",
+      "xlHint": "125%",
+      "preview": "Podgląd: Twoje wydarzenie „Wesele Ani i Tomka” ma 128 nowych zdjęć od gości."
+    },
+    "language": {
+      "heading": "Język",
+      "hint": "Język interfejsu. Przełączysz go też na dole sidebara, obok swojego profilu.",
+      "pl": "Polski",
+      "plNative": "Polski",
+      "en": "Angielski",
+      "enNative": "English"
+    },
+    "notifications": {
+      "heading": "Powiadomienia",
+      "email": "Powiadomienia e-mail",
+      "emailHint": "Wiadomości od administratora i innych użytkowników także na Twój adres e-mail."
+    },
+    "more": "Kolejne opcje pojawią się tutaj wkrótce."
+  },
+  "megaMenu": {
+    "label": "Wszystkie sekcje panelu",
+    "toggle": "Pokaż wszystkie sekcje panelu",
+    "new": "{{ count }} nowe",
+    "admin": {
+      "home": "Przegląd, ostatnio wysłane, kto co zobaczy",
+      "users": "Konta, potwierdzanie, blokady, usuwanie",
+      "compose": "Wiadomość do wybranych osób, aktualizacja albo ogłoszenie",
+      "sent": "Historia ogłoszeń i wiadomości"
+    },
+    "quick": {
+      "heading": "Szybka akcja",
+      "title": "Wydałeś nową wersję?",
+      "text": "Opublikuj aktualizację. Pojawi się w dzwonku u wszystkich, także u niezalogowanych.",
+      "action": "Opublikuj aktualizację",
+      "openAdmin": "Otwórz panel administratora"
+    },
+    "dashboard": "Przegląd najważniejszych informacji w jednym miejscu."
+  }
+}

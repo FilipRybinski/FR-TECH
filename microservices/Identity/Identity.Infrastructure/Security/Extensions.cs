@@ -10,7 +10,10 @@ internal static class Extensions
     {
         services
             .AddSingleton<IPasswordHasher<_Identity>, PasswordHasher<_Identity>>()
-            .AddSingleton<IPasswordManager, PasswordManager>();
+            .AddSingleton<IPasswordManager, PasswordManager>()
+            .AddSingleton<ISecretProtector, SecretProtector>()
+            .AddSingleton<ISignInTickets, SignInTickets>()
+            .AddSingleton<IRequestClient, Http.RequestClient>();
         
         return services;
     }

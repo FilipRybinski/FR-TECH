@@ -1,0 +1,190 @@
+{
+  "header": {
+    "badge": "Documents",
+    "title": "Terms of service and cookie policy",
+    "lead": "The rules of FR-TECH: your account, Photo collection, your data and cookies. We wrote them as plainly as we could. The Polish version is binding.",
+    "effective": "Effective from 7 December 2026.",
+    "version": "Version {{ version }}",
+    "toc": "Contents",
+    "cookieSettings": "Cookie settings",
+    "contact": "Questions: {{ email }}"
+  },
+  "sections": {
+    "general": {
+      "title": "General provisions",
+      "p1": "These Terms set out the rules for using the FR-TECH service available at {{ domain }} and in the FR-TECH mobile apps (the Service).",
+      "p2": "The Service is run by {{ operator }}, {{ address }}, e-mail: {{ email }} (the Provider).",
+      "p3": "The Service offers free web tools. Using it costs nothing and requires no purchases.",
+      "p4": "The Terms are available free of charge on this page, in a form you can save and print. By creating an account or using the Service you accept the Terms."
+    },
+    "definitions": {
+      "title": "Definitions",
+      "p1": "User – a person using the Service, with or without an account. An account may be created by a person aged 16 or older.",
+      "p2": "Account – the User's data in the Service (e-mail, first name, last name, settings), available after signing in.",
+      "p3": "Module – a tool available in the Service, for example Photo collection. Modules are shown on the dashboard and in the sidebar.",
+      "p4": "Collection – an event created in the Photo collection module, to which guests send photos through a link or a QR code.",
+      "p5": "Organizer – the User who created a Collection and connected their Cloud to it.",
+      "p6": "Guest – a person who sends photos to a Collection from its page, without an account.",
+      "p7": "Cloud – the Organizer's Google Drive, Dropbox or Microsoft OneDrive account that receives the photos."
+    },
+    "requirements": {
+      "title": "Technical requirements",
+      "p1": "To use the Service you need a device with internet access and an up-to-date browser with JavaScript, cookies and browser storage (localStorage) enabled.",
+      "p2": "To create an account you need an e-mail address. Signing in with Google requires a Google account.",
+      "p3": "The Organizer of a Collection needs an account with one of the supported Clouds. A Guest needs only a browser; photos can be taken with the camera or picked from the gallery."
+    },
+    "account": {
+      "title": "Account",
+      "p1": "You create an account by giving your e-mail, first name, last name and password and accepting the Terms. We send an activation link to that address; you can sign in after clicking it.",
+      "p2": "You can also sign in with Google. If an account with the same e-mail address already exists, Google sign-in is linked to it.",
+      "p3": "“Remember me” keeps you signed in on this device for up to 30 days from your last visit, 90 days at most. Without it the session ends after one day of inactivity.",
+      "p4": "We protect accounts against password guessing: after 5 failed attempts within 15 minutes, signing in is paused for 5 minutes.",
+      "p5": "Your password is yours alone: do not share it. If you forget it, set a new one through the link we send by e-mail.",
+      "p6": "The Provider may block an account that breaks the Terms; a blocked User cannot sign in. You can appeal a block with a complaint (§ 12).",
+      "p7": "You can delete your account in Account settings. You can restore it within 30 days by signing in again. After that, the account data is permanently deleted."
+    },
+    "rules": {
+      "title": "Rules of use",
+      "p1": "Use the Service in line with the law, these Terms and good practice.",
+      "p2": "In particular, it is forbidden to send unlawful or offensive content or content that violates the rights of others (including image rights and copyright), to send spam, or to try to bypass security, overload the Service or access other people's accounts.",
+      "p3": "Creating accounts in bulk or automatically, or sending photos in a way that bypasses a Collection's limits, is not allowed.",
+      "p4": "You are responsible for the content you publish or send through the Service (names, descriptions, covers, photos)."
+    },
+    "notifications": {
+      "title": "Notifications and e-mails",
+      "p1": "The bell in the Service shows announcements for everyone and messages from the administrator. A signed-out User sees public announcements only.",
+      "p2": "Messages needed for your account (activation link, password reset) are always sent. E-mails about new notifications can be turned off in the preferences or with the “Unsubscribe” link in each such e-mail.",
+      "p3": "We send no ads or newsletters and do not give your e-mail address to other companies for marketing."
+    },
+    "dashboard": {
+      "title": "Dashboard and preferences",
+      "p1": "When signed in, you have a dashboard with tiles of modules that you can pin, move and resize. The layout is saved to your account.",
+      "p2": "Set the theme (light, dark, system), the language (Polish, English) and e-mail consent in the preferences. When signed out, the theme and language are remembered only in the browser."
+    },
+    "photoDrop": {
+      "title": "Photo collection",
+      "p1": "The Organizer creates a Collection, connects it to their Cloud and shares a link or QR code with guests. They can set a per-person photo limit, a PIN, video uploads, whether a name is required, and a closing date.",
+      "p2": "Photos and videos go straight to the Organizer's Cloud: with Google Drive and Dropbox the Guest's browser sends them directly to that service; with OneDrive they pass through our server without being stored. The Provider does not keep photos or videos.",
+      "p3": "The Service can access only the files and folders it created in the Cloud (Google: files used by the app; Dropbox and OneDrive: the app folder). Cloud access data is stored encrypted. The Organizer can disconnect the Cloud at any time.",
+      "p4": "The Organizer is responsible for their Collection: its name, description and cover, telling guests who collects the photos and why, and using the photos lawfully, including data protection and image rights.",
+      "p5": "A Guest sends only photos they have rights to, and only ones that the people shown agreed to share with the Organizer. By sending photos, the Guest hands them over to the Organizer.",
+      "p6": "About a Guest we store only the name they give (if any) and a random device identifier needed for the photo limit. We do not store the Guest's IP address or e-mail. This data is deleted together with the Collection.",
+      "p7": "Deleting a Collection in the Service deletes its data on our side; the folder and photos stay in the Organizer's Cloud.",
+      "p8": "Storage space and file retention are set by the Cloud provider. The Provider is not responsible for Google, Dropbox or Microsoft services or for files in the Cloud."
+    },
+    "privacy": {
+      "title": "Personal data and privacy",
+      "p1": "The controller of personal data is the Provider ({{ operator }}, {{ email }}).",
+      "p2": "We process: e-mail, first name, last name, a password hash (not the password itself), preferences, dashboard layout, session and sign-in attempt history, notifications and Collection data (including Guests' names and device identifiers).",
+      "p3": "We do this to provide the services under these Terms (Art. 6(1)(b) GDPR) and to protect the Service and accounts against abuse (Art. 6(1)(f) GDPR, legitimate interest).",
+      "p4": "Account data is kept while you have an account and for 30 days after it is deleted (so it can be restored). Collection data is kept until the Organizer deletes it.",
+      "p5": "Server and e-mail providers process data on our behalf. When you sign in with Google or connect a Cloud, data also goes to that service, under its own terms.",
+      "p6": "You have the right to access, rectify and erase your data, to restrict processing, to data portability and to object. Write to {{ email }}. You can also lodge a complaint with the President of the Personal Data Protection Office (UODO).",
+      "p7": "Giving data is voluntary, but an account cannot be created without an e-mail address, first name and last name."
+    },
+    "cookies": {
+      "title": "Cookies and browser storage",
+      "p1": "Cookies are small files saved by your browser. Besides them we use browser storage (localStorage, sessionStorage, IndexedDB, the app cache). All of it is written by the Service itself; we use no third-party cookies.",
+      "p2": "Necessary files let you sign in, protect your account, and remember your theme, language and photo upload queue. They are always on, because the Service does not work without them.",
+      "p3": "Functional files are written only with your consent. We use no analytics or advertising files and do not track you across sites.",
+      "p4": "Change your consent at any time with the button below or “Cookie settings” in the footer. You can also clear the data in your browser settings; you will then be signed out and settings return to defaults. We remember your choice for 12 months."
+    },
+    "liability": {
+      "title": "Liability and availability",
+      "p1": "We try to keep the Service running without breaks, but maintenance and failures may happen. We announce longer breaks in the notifications.",
+      "p2": "Modules may be developed, changed or turned off. If a module you use is turned off, we will tell you in advance.",
+      "p3": "The Service is free. To the extent permitted by law, the Provider is not liable for damage caused by breaks in the Service, by external services (Google, Dropbox, Microsoft) or by content sent by Users.",
+      "p4": "Nothing in these Terms limits the rights that consumers have by law."
+    },
+    "complaints": {
+      "title": "Complaints",
+      "p1": "Send complaints about the Service to {{ email }}. Describe the problem and give your account's e-mail if it concerns an account.",
+      "p2": "We reply within 14 days of receiving the complaint, to the address it came from.",
+      "p3": "Consumers can also use out-of-court dispute resolution, for example the help of a municipal or district consumer ombudsman."
+    },
+    "changes": {
+      "title": "Changes to the Terms and final provisions",
+      "p1": "We may change the Terms for important reasons, such as new features, changes in the law or security. We will announce changes at least 7 days in advance in the Service and by e-mail.",
+      "p2": "If you do not accept the changes, you can delete your account before they take effect. Continuing to use the account means you accept the new Terms.",
+      "p3": "Polish law applies to matters not covered here. Disputes are settled by the court with jurisdiction under general rules.",
+      "p4": "These Terms are effective from 7 December 2026."
+    }
+  },
+  "table": {
+    "caption": "Files and data stored in the browser",
+    "name": "Name",
+    "type": "Type",
+    "category": "Category",
+    "purpose": "Purpose",
+    "lifetime": "Lifetime",
+    "types": {
+      "cookie": "Cookie",
+      "localStorage": "localStorage",
+      "sessionStorage": "sessionStorage",
+      "indexedDb": "IndexedDB",
+      "cacheStorage": "App cache"
+    },
+    "categories": {
+      "necessary": "Necessary",
+      "functional": "Functional"
+    },
+    "rows": {
+      "token": {
+        "purpose": "Sign-in session (not readable by scripts)",
+        "lifetime": "15 min, renewed automatically"
+      },
+      "refreshToken": {
+        "purpose": "Session renewal, “Remember me”",
+        "lifetime": "1 day or 30 days (max. 90)"
+      },
+      "googleSignIn": {
+        "purpose": "Protects sign-in with Google",
+        "lifetime": "10 min"
+      },
+      "consent": {
+        "purpose": "Your cookie choice",
+        "lifetime": "12 months"
+      },
+      "themeLanguage": {
+        "purpose": "Chosen theme, language and text size",
+        "lifetime": "Until changed or cleared"
+      },
+      "loginEmail": {
+        "purpose": "E-mail in the sign-in form, only with “Remember me” ticked",
+        "lifetime": "Until unticked"
+      },
+      "photoDropDevice": {
+        "purpose": "Random Guest device identifier (Collection photo limit)",
+        "lifetime": "Until cleared"
+      },
+      "photoDropPin": {
+        "purpose": "Proof that the Collection PIN was entered",
+        "lifetime": "Until the tab is closed (max. 12 h)"
+      },
+      "photoDropDraft": {
+        "purpose": "Draft of a new Collection while connecting a Cloud",
+        "lifetime": "Until the tab is closed"
+      },
+      "uploadQueue": {
+        "purpose": "Queue of photos to send when offline",
+        "lifetime": "Until the photos are sent"
+      },
+      "appCache": {
+        "purpose": "App files for a fast start and offline use",
+        "lifetime": "Until a new app version"
+      },
+      "sidebar": {
+        "purpose": "Collapsed or expanded sidebar",
+        "lifetime": "Until changed or consent is withdrawn"
+      },
+      "dashboardLayout": {
+        "purpose": "Copy of the dashboard layout, so it loads faster",
+        "lifetime": "Until consent is withdrawn"
+      },
+      "guestNotifications": {
+        "purpose": "Read and hidden announcements when signed out",
+        "lifetime": "Until consent is withdrawn"
+      }
+    }
+  }
+}

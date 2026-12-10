@@ -1,0 +1,321 @@
+{
+  "breadcrumb": "Panel administratora",
+  "common": {
+    "cancel": "Anuluj",
+    "loadMore": "Pokaż więcej",
+    "loadError": "Nie udało się wczytać danych.",
+    "retry": "Spróbuj ponownie",
+    "never": "nigdy",
+    "dateTime": "dd.MM.yyyy, HH:mm",
+    "date": "dd.MM.yyyy"
+  },
+  "home": {
+    "badge": "Tylko dla administratorów",
+    "title": "Panel administratora",
+    "subtitle": "Wysyłaj aktualizacje, ogłoszenia i wiadomości do użytkowników.",
+    "sent": "Wysłane",
+    "compose": "Nowa wiadomość",
+    "users": "Użytkownicy",
+    "pending": "Niepotwierdzone konta: {{count}}",
+    "audienceAll": "Wszyscy, także goście",
+    "audienceChosen": "Wybrani użytkownicy",
+    "update": {
+      "title": "Aktualizacja aplikacji",
+      "text": "Informacja o nowej wersji lub funkcji. Trafia do zakładki „Aktualizacje” w dzwonku.",
+      "action": "Opublikuj aktualizację"
+    },
+    "announcement": {
+      "title": "Ogłoszenie dla wszystkich",
+      "text": "Komunikat od administratora, np. o przerwie technicznej. Może sam zniknąć po wybranej dacie.",
+      "action": "Napisz ogłoszenie"
+    },
+    "direct": {
+      "title": "Wiadomość do wybranych",
+      "text": "Osobista wiadomość do jednej lub kilku osób. Opcjonalnie także e-mailem.",
+      "action": "Napisz wiadomość"
+    },
+    "recent": "Ostatnio wysłane",
+    "recentText": "Ogłoszenia, aktualizacje i wiadomości od administratorów.",
+    "seeAll": "Zobacz wszystkie",
+    "recentEmpty": "Nic jeszcze nie wysłano.",
+    "whoSees": "Kto co zobaczy",
+    "whoUpdate": "Aktualizacja – wszyscy, zakładka „Aktualizacje”. Bez e-maila.",
+    "whoAnnouncement": "Ogłoszenie – wszyscy, zakładka „Wiadomości”. Bez e-maila.",
+    "whoDirect": "Wiadomość – tylko wybrani, zalogowani. E-mail dostaną osoby, które się na to zgodziły, najwyżej jeden na 15 minut."
+  },
+  "kinds": {
+    "update": "Aktualizacja",
+    "announcement": "Ogłoszenie",
+    "direct": "Wiadomość"
+  },
+  "sentStatus": {
+    "active": "Aktywne",
+    "expired": "Wygasło",
+    "withdrawn": "Wycofane",
+    "sent": "Wysłano",
+    "partial": "Częściowo",
+    "failed": "Nie wysłano"
+  },
+  "audience": {
+    "everyone": "Wszyscy",
+    "users": "{{sent}} z {{total}} osób"
+  },
+  "compose": {
+    "title": "Nowa wiadomość",
+    "subtitle": "Wybierz, co wysyłasz i do kogo. Podgląd obok pokazuje, jak to będzie wyglądać w dzwonku.",
+    "kind": "Rodzaj",
+    "types": {
+      "direct": {
+        "label": "Wiadomość do wybranych",
+        "desc": "Osobista, tylko dla wskazanych osób"
+      },
+      "update": {
+        "label": "Aktualizacja",
+        "desc": "Nowa wersja lub funkcja, dla wszystkich"
+      },
+      "admin": {
+        "label": "Ogłoszenie",
+        "desc": "Komunikat dla wszystkich, także gości"
+      }
+    },
+    "recipients": "Odbiorcy",
+    "searchUsers": "Szukaj po imieniu, nazwisku lub e-mailu",
+    "add": "Dodaj",
+    "remove": "Usuń odbiorcę {{name}}",
+    "noUsers": "Nie znaleziono użytkowników.",
+    "recipientsRequired": "Wybierz co najmniej jedną osobę.",
+    "everyoneNote": "Zobaczą to wszyscy, także niezalogowani goście, w zakładce „{{tab}}” w dzwonku. Ogłoszenia nie są wysyłane e-mailem.",
+    "tabUpdates": "Aktualizacje",
+    "tabMessages": "Wiadomości",
+    "messageTitle": "Tytuł",
+    "text": "Treść",
+    "link": "Link (opcjonalnie)",
+    "linkHint": "Kliknięcie powiadomienia otworzy ten adres, np. /app/dashboard albo https://….",
+    "expires": "Widoczne do (opcjonalnie)",
+    "expiresHint": "Po tej dacie zniknie z dzwonka. Puste = bez końca.",
+    "sendEmail": "Wyślij też e-mailem",
+    "sendEmailHint": "Tylko do osób, które w preferencjach zgodziły się na e-maile o powiadomieniach. Jedna osoba dostanie najwyżej jeden taki e-mail na 15 minut.",
+    "required": "To pole jest wymagane.",
+    "tooLong": "Najwyżej {{max}} znaków.",
+    "send": {
+      "direct": "Wyślij wiadomość",
+      "update": "Opublikuj aktualizację",
+      "admin": "Opublikuj ogłoszenie"
+    },
+    "confirmTitle": "Wysłać do wszystkich?",
+    "confirmText": "Zobaczą to wszyscy użytkownicy i goście. Opublikowane ogłoszenie można później wycofać w „Wysłane”.",
+    "preview": "Podgląd w dzwonku",
+    "previewNow": "teraz",
+    "previewTitle": "Tytuł wiadomości",
+    "previewText": "Treść wiadomości",
+    "doneTitle": "Wysłano",
+    "donePublic": "Powiadomienie jest już w dzwonku u wszystkich.",
+    "doneDirect": "Wiadomość dotarła do {{count}} osób.",
+    "notFound": "Nie znaleziono {{count}} kont – do nich wiadomość nie została wysłana.",
+    "another": "Napisz kolejną",
+    "toSent": "Przejdź do wysłanych",
+    "linkInvalid": "Podaj ścieżkę aplikacji zaczynającą się od / (np. /app/dashboard) albo adres https://.",
+    "expiresPast": "Wybierz datę i godzinę w przyszłości."
+  },
+  "sent": {
+    "title": "Wysłane",
+    "subtitle": "Wszystkie ogłoszenia, aktualizacje i wiadomości od administratorów.",
+    "tabs": {
+      "deactivated": "Dezaktywowane",
+      "all": "Wszystkie",
+      "update": "Aktualizacje",
+      "admin": "Ogłoszenia",
+      "direct": "Wiadomości"
+    },
+    "search": "Szukaj po tytule",
+    "columns": {
+      "kind": "Rodzaj",
+      "title": "Tytuł",
+      "to": "Odbiorcy",
+      "by": "Wysłał",
+      "date": "Data",
+      "status": "Status",
+      "actions": "Akcje"
+    },
+    "withdraw": "Wycofaj",
+    "withdrawTitle": "Wycofać „{{title}}”?",
+    "withdrawText": "Powiadomienie zniknie z dzwonka u wszystkich. Tego nie da się cofnąć.",
+    "withdrawn": "Powiadomienie wycofane.",
+    "empty": "Brak wysłanych w tej kategorii."
+  },
+  "users": {
+    "title": "Użytkownicy",
+    "subtitle": "Przeglądaj konta, potwierdzaj je, nadawaj role i blokuj dostęp.",
+    "export": "Eksportuj CSV",
+    "pendingBanner": "Niepotwierdzone konta: {{count}}",
+    "pendingText": "Te osoby nie kliknęły linku z maila, więc nie mogą się zalogować. Możesz potwierdzić konta ręcznie.",
+    "show": "Pokaż",
+    "tabs": {
+      "deactivated": "Dezaktywowane",
+      "all": "Wszyscy",
+      "active": "Aktywni",
+      "pending": "Niepotwierdzeni",
+      "blocked": "Zablokowani",
+      "deleted": "Usunięci"
+    },
+    "search": "Szukaj użytkownika",
+    "role": "Rola",
+    "allRoles": "Wszystkie role",
+    "selected": "Zaznaczono: {{count}}",
+    "selectAll": "Zaznacz wszystkich na liście",
+    "select": "Zaznacz {{name}}",
+    "clear": "Odznacz",
+    "columns": {
+      "user": "Użytkownik",
+      "role": "Rola",
+      "status": "Status",
+      "created": "Rejestracja",
+      "seen": "Ostatnio aktywny",
+      "actions": "Akcje"
+    },
+    "details": "Szczegóły i uprawnienia",
+    "purgeAt": "Usunięcie na zawsze: {{date}}",
+    "empty": "Nie znaleziono użytkowników.",
+    "shown": "Wyświetlono {{shown}} z {{total}}",
+    "bulkDone": "Gotowe: {{count}}.",
+    "bulkFailed": "Nie udało się dla {{count}} kont: {{reason}}"
+  },
+  "status": {
+    "active": "Aktywne",
+    "pending": "Niepotwierdzone",
+    "blocked": "Zablokowane",
+    "deleted": "Usunięte",
+    "deactivated": "Dezaktywowane"
+  },
+  "roles": {
+    "User": "Użytkownik",
+    "Administrator": "Administrator"
+  },
+  "roleDesc": {
+    "User": "Korzysta z modułów, do których ma dostęp. Bez panelu administracyjnego.",
+    "Administrator": "Pełny dostęp: role, dostęp do modułów, blokady, usuwanie kont, aktualizacje i ogłoszenia."
+  },
+  "modules": {
+    "dashboard": "Pulpit (panel /app)",
+    "photo-drop": "Zbiórka zdjęć"
+  },
+  "actions": {
+    "confirm": "Potwierdź konto ręcznie",
+    "confirmMany": "Potwierdź konta",
+    "confirmAll": "Potwierdź wszystkie",
+    "resend": "Wyślij link ponownie",
+    "message": "Wyślij wiadomość",
+    "block": "Zablokuj konto",
+    "blockShort": "Zablokuj",
+    "unblock": "Odblokuj konto",
+    "unblockShort": "Odblokuj",
+    "delete": "Usuń konto",
+    "deleteShort": "Usuń",
+    "restore": "Przywróć konto",
+    "restoreShort": "Przywróć",
+    "deleteTitle": "Usunąć konto {{name}}?",
+    "deleteManyTitle": "Usunąć {{count}} kont?",
+    "deleteText": "Konto zniknie z listy i nie da się na nie zalogować. Przez 30 dni możesz je przywrócić, potem dane zostaną usunięte na zawsze.",
+    "blockManyTitle": "Zablokować {{count}} kont?",
+    "blockManyText": "Te osoby od razu stracą dostęp i nie zalogują się, dopóki ich nie odblokujesz.",
+    "done": {
+      "confirm": "Konto potwierdzone.",
+      "resend": "Link wysłany ponownie.",
+      "role": "Rola zapisana. Działa od razu.",
+      "modules": "Dostęp do modułów zapisany.",
+      "block": "Konto zablokowane.",
+      "unblock": "Konto odblokowane.",
+      "delete": "Konto usunięte. Możesz je przywrócić przez 30 dni.",
+      "restore": "Konto przywrócone.",
+      "disableTwoFactor": "Wyłączono weryfikację dwuetapową"
+    }
+  },
+  "detail": {
+    "back": "Użytkownicy",
+    "pendingTitle": "Adres e-mail nie jest potwierdzony.",
+    "pendingText": "Ta osoba nie może się zalogować. Link z maila jest ważny 24 godziny.",
+    "blockedUntil": "Konto zablokowane do {{date}}.",
+    "blockedForever": "Konto zablokowane bezterminowo.",
+    "blockedReason": "Powód: {{reason}}",
+    "blockedBy": "Zablokował(a): {{name}}, {{date}}.",
+    "deletedTitle": "Konto usunięte {{date}}.",
+    "deletedText": "Dane zostaną usunięte na zawsze {{date}}. Do tego czasu możesz przywrócić konto.",
+    "role": "Rola",
+    "roleText": "Rola decyduje, co ta osoba może robić w panelu administracyjnym.",
+    "roleNote": "Zmiana działa od razu, także w otwartych kartach tej osoby.",
+    "saveRole": "Zapisz rolę",
+    "grantTitle": "Nadać rolę Administrator?",
+    "grantText": "{{name}} dostanie pełny dostęp: zmianę ról, blokowanie i usuwanie kont oraz publikowanie ogłoszeń dla wszystkich.",
+    "grant": "Nadaj rolę",
+    "modules": "Dostęp do modułów",
+    "modulesText": "Wyłączony moduł znika z menu tej osoby i jest dla niej zablokowany. Nowe moduły pojawią się tu, gdy zostaną dodane do aplikacji.",
+    "saveModules": "Zapisz dostęp",
+    "moduleOn": "Włączony",
+    "moduleOff": "Wyłączony",
+    "account": "Konto",
+    "email": "E-mail",
+    "emailConfirmed": "Potwierdzony {{date}}",
+    "emailPending": "Niepotwierdzony",
+    "created": "Rejestracja",
+    "terms": "Regulamin",
+    "termsValue": "Zaakceptowany, wersja {{version}}, {{date}}",
+    "termsNone": "Brak akceptacji",
+    "language": "Język",
+    "languages": {
+      "pl": "Polski",
+      "en": "Angielski"
+    },
+    "emails": "E-maile o powiadomieniach",
+    "emailsOn": "Włączone",
+    "emailsOff": "Wyłączone",
+    "prefsNote": "Preferencje zmienia tylko użytkownik.",
+    "block": "Blokada konta",
+    "blockText": "Zablokowana osoba od razu traci dostęp i nie zaloguje się. Dane zostają.",
+    "duration": "Na jak długo",
+    "durations": {
+      "day": "24 godziny",
+      "week": "7 dni",
+      "month": "30 dni",
+      "forever": "Bezterminowo"
+    },
+    "reason": "Powód",
+    "showReason": "Pokaż powód tej osobie przy próbie logowania",
+    "blockConfirmTitle": "Zablokować {{name}}?",
+    "blockConfirmText": "{{name}} od razu straci dostęp i nie zaloguje się do końca blokady.",
+    "delete": "Usunięcie konta",
+    "deleteText": "Konto zniknie z list i logowania. Przez 30 dni możesz je przywrócić, potem dane zostaną usunięte na zawsze.",
+    "deleteConfirm": "Aby potwierdzić, wpisz adres: {{email}}",
+    "deleteEmail": "Adres e-mail konta",
+    "activity": "Aktywność",
+    "lastSignIn": "Ostatnie logowanie",
+    "lastSeen": "Ostatnio aktywna",
+    "history": "Historia zmian",
+    "historyEmpty": "Brak zmian.",
+    "self": "To Twoje konto: rolę, blokadę i usunięcie zmienia inny administrator.",
+    "notFound": "Nie ma takiego konta.",
+    "deletedBySelf": "Usunięte przez użytkownika",
+    "twoFactorEnabled": "Weryfikacja dwuetapowa włączona",
+    "disableTwoFactor": "Wyłącz 2FA",
+    "disableTwoFactorText": "Czy wyłączyć weryfikację dwuetapową dla {{name}}?"
+  },
+  "audit": {
+    "two-factor-disabled": "Wyłączono weryfikację dwuetapową",
+    "account-created": "Konto założone",
+    "email-confirmed": "Adres e-mail potwierdzony",
+    "email-confirmed-by-admin": "Konto potwierdzone ręcznie",
+    "confirmation-resent": "Link potwierdzający wysłany ponownie",
+    "role-changed": "Zmieniono rolę: {{from}} → {{to}}",
+    "modules-changed": "Zmieniono dostęp do modułów",
+    "blocked": "Konto zablokowane",
+    "unblocked": "Konto odblokowane",
+    "deleted": "Konto usunięte",
+    "restored": "Konto przywrócone",
+    "other": "Zmiana: {{action}}",
+    "system": "System"
+  },
+  "dateField": {
+    "pick": "Wybierz datę",
+    "time": "Godzina",
+    "clear": "Wyczyść datę"
+  }
+}

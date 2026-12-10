@@ -1,12 +1,48 @@
+using Identity.Core.DTO;
 using Identity.Core.Entities;
 
 namespace Identity.Core.Repositories;
 
 public interface IUserIdentityRepository
 {
-    public Task<_Identity?> GetSessionUserIdentityAsync();
-    public Task<_Identity> AddUserIdentityAsync(Entities._Identity user);
-    public Task<_Identity?> GetUserIdentityByEmailAsync(string email);
-    public bool IsEmailAlreadyExists(string email);
-    public bool IsUserNameAlreadyExists(string username);
+    /// <summary>Profile of a user, without the password hash; null when the user does not exist.</summary>
+    Task<IdentityDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>User with the role, preferences and denied modules, for signing in. <paramref name="email"/> must be normalized.</summary>
+    Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Saves a new user, and messages published before it (outbox), in one transaction;
+    /// throws <see cref="Exceptions.UserAlreadyExistsException"/> on a taken e-mail.
+    /// </summary>
+    Task AddAsync(_Identity user, CancellationToken cancellationToken);
+
+    /// <summary>Re-hashes the password of a successful sign-in; it also records that the user knows it (D-U1).</summary>
+    Task UpdatePasswordAsync(Guid id, string securedPassword, CancellationToken cancellationToken);
+
+    /// <summary>Marks the e-mail address as confirmed (keeps the first confirmation time). False when the user does not exist.</summary>
+    Task<bool> ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets a new password after a reset. The reset link reached the mailbox, so it also confirms the address.
+    /// False when the user does not exist.
+    /// </summary>
+    Task<bool> ResetPasswordAsync(Guid id, string securedPassword, DateTime now, CancellationToken cancellationToken);
+
+    /// <summary><paramref name="email"/> must be normalized.</summary>
+    bool IsEmailAlreadyExists(string email);
+
+    /// <summary>User with the role, preferences and denied modules (not tracked), for the session check; null when missing or deleted.</summary>
+    Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken);
+
+    Task SetLastSignInAsync(Guid id, DateTime now, CancellationToken cancellationToken);
+
+    /// <summary>Writes "last seen" unless it was written less than <paramref name="resolution"/> ago (one conditional UPDATE).</summary>
+    Task TouchLastSeenAsync(Guid id, DateTime now, TimeSpan resolution, CancellationToken cancellationToken);
+
+    /// <summary>Users for other services; missing and deleted ids are left out.</summary>
+    Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Recipient data for an account e-mail; null when the user no longer exists.</summary>
+    Task<AccountEmailRecipient?> GetEmailRecipientAsync(Guid id, CancellationToken cancellationToken);
 }

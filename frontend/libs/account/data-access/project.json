@@ -1,0 +1,23 @@
+{
+  "name": "account-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/account/data-access/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:data-access", "scope:account"],
+  "// targets": "to see all targets run: nx show project account-data-access --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/account/data-access/tsconfig.lib.json --noEmit",
+          "tsc -p libs/account/data-access/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

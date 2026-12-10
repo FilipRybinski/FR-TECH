@@ -1,0 +1,23 @@
+{
+  "name": "dashboard-ui-tile-grid",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/dashboard/ui-tile-grid/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:ui", "scope:dashboard"],
+  "// targets": "to see all targets run: nx show project dashboard-ui-tile-grid --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/dashboard/ui-tile-grid/tsconfig.lib.json --noEmit",
+          "tsc -p libs/dashboard/ui-tile-grid/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "page": {
+    "heading": "Sign in",
+    "headingRegister": "Sign up",
+    "claim": "Free tools.",
+    "claimAccent": "Simple and for everyone.",
+    "lead": "One account gives you access to every FR-TECH module — they run in the browser, with nothing to install and nothing to pay.",
+    "perks": {
+      "free": "All modules for free",
+      "browser": "Runs in the browser, nothing to install",
+      "voice": "Your voice decides on the next tools"
+    },
+    "back": "Home page",
+    "tabsLabel": "Sign in or sign up",
+    "tabLogin": "Sign in",
+    "tabRegister": "Sign up"
+  },
+  "login": {
+    "google": "Sign in with Google",
+    "googleTermsRequired": "Accept the terms to sign in with Google.",
+    "googleFailed": "Google sign-in failed. Please try again. If your FR-TECH account uses a password, sign in with it and connect Google in Preferences.",
+    "title": "Welcome back",
+    "subtitle": "Sign in to use the modules.",
+    "email": "E-mail",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "forgot": "Forgot your password?",
+    "remember": "Remember me",
+    "submit": "Sign in",
+    "noAccount": "No account yet?",
+    "createAccount": "Create a free account",
+    "emailNotConfirmed": "Confirm your e-mail address to sign in.",
+    "resend": "Send the link again",
+    "blockedUntil": "Your account is blocked until {{date}}.",
+    "blockedForever": "Your account is blocked indefinitely.",
+    "blockedReason": "Reason: {{reason}}",
+    "blockedHelp": "If this is a mistake, contact the administrator.",
+    "tooManyAttempts": "Too many failed sign-in attempts. Try again in {{time}}."
+  },
+  "register": {
+    "title": "Create a free account",
+    "subtitle": "It takes less than a minute.",
+    "name": "First name",
+    "surname": "Last name",
+    "email": "E-mail",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, including at least one digit.",
+    "confirmPassword": "Repeat password",
+    "termsBefore": "I accept the",
+    "terms": "terms of service",
+    "termsBetween": "and the",
+    "privacy": "privacy policy",
+    "submit": "Create account",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "errors": {
+    "nameRequired": "Enter your first name.",
+    "surnameRequired": "Enter your last name.",
+    "length": "At most 50 characters.",
+    "emailRequired": "Enter your e-mail address.",
+    "emailInvalid": "Enter a valid e-mail address.",
+    "emailTooLong": "The e-mail address can have at most 254 characters.",
+    "passwordTooLong": "The password can have at most 128 characters.",
+    "passwordRequired": "Enter your password.",
+    "passwordWeak": "At least 8 characters, including at least one digit.",
+    "confirmRequired": "Repeat the password.",
+    "mismatch": "The passwords do not match.",
+    "terms": "Accept the terms of service and the privacy policy.",
+    "emailTaken": "This e-mail is already in use.",
+    "invalidCredentials": "Incorrect e-mail or password.",
+    "generic": "Something went wrong. Please try again later.",
+    "server": {
+      "email": "Enter a valid e-mail address.",
+      "name": "The first name must be 1 to 50 characters long.",
+      "surname": "The last name must be 1 to 50 characters long.",
+      "password": "The password must be at least 8 characters long and contain a digit."
+    },
+    "invalidCharacters": "Remove special characters (tabs, line breaks).",
+    "codeRequired": "Enter the code.",
+    "codeInvalid": "The code has 6 digits.",
+    "recoveryInvalid": "A recovery code looks like xxxx-xxxx.",
+    "wrongCode": "Wrong code. Try again.",
+    "challengeExpired": "Too much time has passed. Sign in again.",
+    "reactivationExpired": "Too much time has passed. Sign in again."
+  },
+  "layout": {
+    "footerBack": "Back to sign in",
+    "footerHome": "Home page"
+  },
+  "inbox": {
+    "title": "Check your inbox",
+    "registered": "We sent a link to {{email}}. The link is valid for 24 hours.",
+    "resentConfirm": "If the account is waiting for confirmation, we sent a new link. It is valid for 24 hours.",
+    "spam": "No message? Check your spam folder or",
+    "resend": "send it again",
+    "resendIn": "send again in",
+    "resendButton": "Send again"
+  },
+  "forgot": {
+    "heading": "Forgot your password?",
+    "lead": "Enter your account's e-mail address – we will send you a link to set a new password. The link is valid for 60 minutes and works only once.",
+    "hint": "If you came from the sign-in page, the address is already filled in.",
+    "submit": "Send link",
+    "sent": "If an account with this address exists, we sent a link to set a new password. It is valid for 60 minutes."
+  },
+  "expired": {
+    "submit": "Send a new link",
+    "confirm": {
+      "heading": "The confirmation link has expired",
+      "lead": "The e-mail confirmation link is valid for 24 hours and works only once. This one has expired or was already used – we will send you a new one.",
+      "hint": "Enter the address you signed up with.",
+      "sent": "If the account is waiting for confirmation, we sent a new link. It is valid for 24 hours."
+    },
+    "reset": {
+      "heading": "The password reset link has expired",
+      "lead": "For security, the password change link is valid for 60 minutes and works only once. This one has expired or was already used.",
+      "hint": "Enter your account's e-mail address.",
+      "sent": "If an account with this address exists, we sent a new password change link. It is valid for 60 minutes."
+    }
+  },
+  "reset": {
+    "heading": "Set a new password",
+    "lead": "Enter a new password for your FR-TECH account.",
+    "password": "New password",
+    "confirmPassword": "Repeat the new password",
+    "rulesLabel": "Password requirements",
+    "rules": {
+      "length": "At least 8 characters",
+      "digit": "At least one digit"
+    },
+    "ruleMet": "met",
+    "ruleNotMet": "not met",
+    "submit": "Save new password",
+    "doneTitle": "Your password has been changed",
+    "doneText": "You can now sign in with your new password.",
+    "login": "Sign in"
+  },
+  "confirm": {
+    "loadingTitle": "Confirming your address…",
+    "loadingText": "This will only take a moment.",
+    "title": "E-mail address confirmed",
+    "text": "Thank you! Your account is active. Sign in to use all FR-TECH modules – for free.",
+    "next": "What's next?",
+    "steps": {
+      "one": "Open the dashboard and pick your first module.",
+      "two": "Choose light or dark mode – we will remember it.",
+      "three": "Have an idea for a tool? Suggest it from the home page."
+    },
+    "login": "Sign in",
+    "goToApp": "Go to the app",
+    "errorTitle": "We could not confirm your address",
+    "errorText": "Something went wrong. Please try again in a moment.",
+    "retry": "Try again"
+  },
+  "unsubscribe": {
+    "heading": "Turn off e-mail notifications?",
+    "lead": "We will stop sending e-mails about new notifications. Notifications in the app stay as they are.",
+    "submit": "Turn off e-mail notifications",
+    "doneTitle": "E-mail notifications turned off",
+    "doneText": "We will no longer send notification e-mails to {{email}}. You can turn them back on in your preferences.",
+    "invalidTitle": "This link is no longer valid",
+    "invalidText": "You can also turn off e-mail notifications in your account preferences.",
+    "preferences": "Go to preferences"
+  },
+  "step": {
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorText": "Enter the 6-digit code from your authenticator app.",
+    "code": "App code",
+    "verify": "Verify",
+    "noPhone": "No phone at hand?",
+    "useRecovery": "Use a recovery code",
+    "recoveryTitle": "Recovery code",
+    "recoveryText": "Enter one of the recovery codes you saved when you turned verification on. Each works once.",
+    "recoveryCode": "Recovery code",
+    "useApp": "Use a code from the app",
+    "noCodes": "No phone and no codes? Write to the administrator from your account's address.",
+    "back": "← Back to sign-in",
+    "deactivatedTitle": "Your account is deactivated",
+    "deactivatedText": "Activate it to get back to the dashboard – all your data is still here.",
+    "activate": "Activate account",
+    "deletionTitle": "Your account will be deleted",
+    "deletionText": "We will delete it on {{date}}. Restore it now if you change your mind – the data is still here.",
+    "restore": "Restore account",
+    "inactiveTitle": "Your account is inactive",
+    "inactiveText": "The account is deactivated or scheduled for deletion. Activate it to get back to the dashboard – your data is still here."
+  },
+  "link": {
+    "loadingTitle": "Checking the link…",
+    "loadingText": "This takes just a moment.",
+    "emailChangedTitle": "E-mail address changed",
+    "emailChangedText": "From now on you sign in with {{email}}. For your safety we signed you out on all devices.",
+    "emailTakenTitle": "This address is already taken",
+    "emailTakenText": "Someone created an account with this address in the meantime. Start the change again with another address in the account settings.",
+    "deletedTitle": "Account scheduled for deletion",
+    "deletedText": "We will delete it on {{date}}. We signed you out on all devices. Changed your mind? Sign in before that day.",
+    "deactivatedTitle": "Account deactivated",
+    "deactivatedText": "We signed you out on all devices. The account comes back when you sign in.",
+    "expiredTitle": "This link is no longer valid",
+    "expiredEmailText": "The link has expired or was already used. You can start the address change again in the account settings.",
+    "expiredActionText": "The link has expired or was already used. You can start again in the account settings.",
+    "errorTitle": "We could not check the link",
+    "errorText": "Something went wrong. Try again in a moment.",
+    "retry": "Try again",
+    "login": "Sign in",
+    "settings": "Go to settings",
+    "home": "Home page"
+  }
+}

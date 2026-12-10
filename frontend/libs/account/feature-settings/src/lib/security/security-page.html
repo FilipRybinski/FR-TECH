@@ -1,0 +1,208 @@
+<ng-container *transloco="let t">
+  @if (account.isPending()) {
+    <app-skeleton-page [aside]="false" />
+  } @else if (account.data(); as data) {
+    <section
+      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 class="text-lg font-semibold">
+        {{ t('settings.flow.passwordHeading') }}
+      </h2>
+      @if (data.hasPassword !== false) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          (click)="actions.open('password')"
+        >
+          {{ t('settings.actions.password') }}
+        </button>
+      } @else {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [zDisabled]="actions.busy() || actions.retryIn() > 0"
+          (click)="actions.immediate('sendPassword')"
+        >
+          {{ t('settings.flow.sendPassword') }}
+        </button>
+      }
+    </section>
+    <section
+      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+    >
+      <h2 class="text-lg font-semibold">{{ t('settings.flow.twoFactor') }}</h2>
+      @if (data.twoFactorEnabled) {
+        <p>
+          {{
+            t('settings.flow.enabled', { count: data.recoveryCodesLeft ?? 0 })
+          }}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            (click)="actions.open('codes')"
+          >
+            {{ t('settings.actions.codes') }}
+          </button>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            (click)="actions.open('disable')"
+          >
+            {{ t('settings.actions.disable') }}
+          </button>
+        </div>
+      } @else {
+        <p>{{ t('settings.flow.disabled') }}</p>
+        @if (data.hasPassword !== false) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            (click)="actions.open('setup')"
+          >
+            {{ t('settings.actions.setup') }}
+          </button>
+        } @else {
+          <p>{{ t('settings.flow.needPassword') }}</p>
+        }
+      }
+    </section>
+  } @else {
+    <p role="alert">{{ t('settings.loadFailed') }}</p>
+    <button z-button zType="outline" type="button" (click)="account.refetch()">
+      {{ t('settings.retry') }}
+    </button>
+  }
+  <section
+    aria-labelledby="st-google"
+    class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card"
+  >
+    <h2 id="st-google" class="m-0 text-lg font-semibold">
+      {{ t('settings.security.googleHeading') }}
+    </h2>
+    @if (googleLinked()) {
+      <p
+        role="status"
+        class="m-0 flex items-center gap-2.5 text-sm"
+        data-testid="google-linked"
+      >
+        <img src="/icons/google.svg" alt="" width="18" height="18" />
+        {{
+          googleResult === 'linked'
+            ? t('settings.security.googleLinkedNow')
+            : t('settings.security.googleLinked')
+        }}
+      </p>
+      @if (account.data(); as data) {
+        @if (data.google.email; as email) {
+          <p class="break-all">{{ email }}</p>
+        }
+        @if (data.hasPassword !== false) {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            (click)="actions.open('unlink')"
+          >
+            {{ t('settings.actions.unlink') }}
+          </button>
+        } @else {
+          <p>{{ t('settings.flow.unlinkHint') }}</p>
+        }
+      }
+    } @else if (googleAvailable()) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('settings.security.googleHint') }}
+      </p>
+      <a
+        z-button
+        zType="outline"
+        class="gap-2.5"
+        href="/Identity/Google/Start?link=true"
+      >
+        <img src="/icons/google.svg" alt="" width="18" height="18" />
+        {{ t('settings.security.googleLink') }}
+      </a>
+    } @else {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('settings.security.googleUnavailable') }}
+      </p>
+    }
+    @if (googleResult === 'failed' && !googleLinked()) {
+      <p role="alert" class="m-0 text-sm text-destructive">
+        {{ t('settings.security.googleFailed') }}
+      </p>
+    }
+  </section>
+  <section
+    class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+  >
+    <h2 class="text-lg font-semibold">{{ t('settings.flow.sessions') }}</h2>
+    @if (sessions.isPending()) {
+      <app-skeleton-list />
+    } @else if (sessions.data(); as devices) {
+      <ul class="w-full divide-y divide-border">
+        @for (device of devices; track device.id) {
+          <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div class="flex flex-col">
+              <span class="font-semibold"
+                >{{ device.browser || device.os || t('settings.flow.unknown') }}
+                @if (device.browser && device.os) {
+                  · {{ device.os }}
+                }
+              </span>
+              <span class="text-sm text-muted-foreground"
+                >{{ device.lastSeenAt | date: 'short' }}
+                @if (device.ipMasked) {
+                  · {{ device.ipMasked }}
+                }
+              </span>
+            </div>
+            @if (device.current) {
+              <span class="text-sm text-muted-foreground">{{
+                t('settings.flow.current')
+              }}</span>
+            } @else {
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                (click)="actions.open('revoke', { sessionId: device.id })"
+              >
+                {{ t('settings.actions.revoke') }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li>{{ t('settings.flow.empty') }}</li>
+        }
+      </ul>
+      @if (hasOtherSessions()) {
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          (click)="actions.open('revokeOthers')"
+        >
+          {{ t('settings.actions.revokeOthers') }}
+        </button>
+      }
+    } @else {
+      <p role="alert">{{ t('settings.loadFailed') }}</p>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        (click)="sessions.refetch()"
+      >
+        {{ t('settings.retry') }}
+      </button>
+    }
+  </section>
+</ng-container>

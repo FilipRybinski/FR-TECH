@@ -1,0 +1,189 @@
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
+using Shared.Core.Policies;
+
+namespace Identity.Api.Controllers;
+
+[ApiController]
+[Route("Identity/Google")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class GoogleSignInController(
+    IOptions<GoogleLoginConfiguration> options,
+    IDataProtectionProvider protection,
+    IHttpClientFactory clients,
+    GoogleAccountSignIn accounts,
+    ILogger<GoogleSignInController> logger) : ControllerBase
+{
+    private const string CookieName = "__Host-frtech-google";
+    private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+
+    private GoogleLoginConfiguration Settings => options.Value;
+    private string CallbackUrl => Settings.PublicOrigin.TrimEnd('/') + GoogleLoginConfiguration.CallbackPath;
+    private ITimeLimitedDataProtector Protector => protection.CreateProtector("Identity.GoogleSignIn.v1").ToTimeLimitedDataProtector();
+
+    [HttpGet("Available")]
+    public ActionResult<bool> Available() => Ok(Settings.Enabled);
+
+    [HttpGet("Start")]
+    public async Task<IActionResult> Start([FromQuery] bool acceptTerms = false, [FromQuery] bool link = false)
+    {
+        if (!Settings.Enabled)
+        {
+            return LocalRedirect(LocalResult(link));
+        }
+
+        var userId = link ? await GetSignedInUserAsync() : null;
+        if (link && userId is null)
+        {
+            return LocalRedirect(LocalResult(link));
+        }
+
+        var flow = new GoogleFlow(RandomValue(), RandomValue(), userId, acceptTerms);
+        Response.Cookies.Append(CookieName, Protector.Protect(JsonSerializer.Serialize(flow), Lifetime), CookieSettings());
+        var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(flow.Verifier)));
+        return Redirect(QueryHelpers.AddQueryString("https://accounts.google.com/o/oauth2/v2/auth",
+            new Dictionary<string, string?>
+            {
+                ["client_id"] = Settings.ClientId,
+                ["redirect_uri"] = CallbackUrl,
+                ["response_type"] = "code",
+                ["scope"] = "openid email profile",
+                ["state"] = flow.State,
+                ["code_challenge"] = challenge,
+                ["code_challenge_method"] = "S256",
+                ["prompt"] = "select_account",
+            }));
+    }
+
+    [HttpGet("Callback")]
+    public async Task<IActionResult> Callback(string? code, string? state, CancellationToken cancellationToken)
+    {
+        var flow = ReadFlow();
+        var linking = flow?.LinkUser is not null;
+        if (flow is null || !string.Equals(flow.State, state, StringComparison.Ordinal))
+        {
+            return LocalRedirect(LocalResult(linking));
+        }
+
+        Response.Cookies.Delete(CookieName, CookieSettings());
+        if (!Settings.Enabled || string.IsNullOrEmpty(code) || (linking && await GetSignedInUserAsync() != flow.LinkUser))
+        {
+            return LocalRedirect(LocalResult(linking));
+        }
+
+        try
+        {
+            var profile = await GetProfileAsync(code, flow.Verifier, cancellationToken);
+            var result = profile is null
+                ? GoogleSignInResult.Failed
+                : await accounts.CompleteAsync(profile, flow.LinkUser, flow.AcceptTerms, cancellationToken);
+            if (result.Success)
+            {
+                return LocalRedirect(linking ? "/app/settings/security?google=linked" : "/app");
+            }
+
+            if (result.Reactivation is { } reactivation)
+            {
+                // Deactivated or being deleted (D-U8): the login page asks "Aktywuj konto?".
+                return LocalRedirect("/login?reactivate=" + Uri.EscapeDataString(reactivation));
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException
+            && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Google sign-in failed while contacting Google ({ErrorType}).", exception.GetType().Name);
+        }
+
+        return LocalRedirect(LocalResult(linking));
+    }
+
+    private async Task<GoogleProfile?> GetProfileAsync(string code, string verifier, CancellationToken cancellationToken)
+    {
+        var client = clients.CreateClient("GoogleSignIn");
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = Settings.ClientId,
+            ["client_secret"] = Settings.ClientSecret,
+            ["redirect_uri"] = CallbackUrl,
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["code_verifier"] = verifier,
+        });
+        using var response = await client.PostAsync("https://oauth2.googleapis.com/token", form, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var token = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken);
+        if (string.IsNullOrEmpty(token?.AccessToken))
+        {
+            return null;
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, UserInfoUrl);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        using var userInfo = await client.SendAsync(request, cancellationToken);
+        userInfo.EnsureSuccessStatusCode();
+        var profile = await userInfo.Content.ReadFromJsonAsync<UserInfoResponse>(cancellationToken);
+        // Google is authoritative for Gmail and Workspace addresses. Third-party addresses may have changed owners.
+        return profile is { Verified: true, Subject: { Length: > 0 } subject, Email: { Length: > 0 } email }
+            && (email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(profile.HostedDomain))
+            ? new GoogleProfile(subject, email, profile.FirstName, profile.LastName)
+            : null;
+    }
+
+    private GoogleFlow? ReadFlow()
+    {
+        if (!Request.Cookies.TryGetValue(CookieName, out var cookie))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<GoogleFlow>(Protector.Unprotect(cookie));
+        }
+        catch (Exception exception) when (exception is CryptographicException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<Guid?> GetSignedInUserAsync()
+    {
+        var result = await HttpContext.AuthenticateAsync(AuthPolicies.External);
+        return result.Succeeded && Guid.TryParse(result.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            ? id : null;
+    }
+
+    private static CookieOptions CookieSettings() => new()
+    {
+        Path = "/",
+        Secure = true,
+        HttpOnly = true,
+        SameSite = SameSiteMode.Lax,
+    };
+
+    private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+
+    private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/login?google=failed";
+
+    private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms);
+    private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
+    private sealed record UserInfoResponse(
+        [property: JsonPropertyName("sub")] string? Subject,
+        [property: JsonPropertyName("email")] string? Email,
+        [property: JsonPropertyName("email_verified")] bool Verified,
+        [property: JsonPropertyName("hd")] string? HostedDomain,
+        [property: JsonPropertyName("given_name")] string? FirstName,
+        [property: JsonPropertyName("family_name")] string? LastName);
+}

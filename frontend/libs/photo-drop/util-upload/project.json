@@ -1,0 +1,23 @@
+{
+  "name": "photo-drop-util-upload",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/photo-drop/util-upload/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:util", "scope:photo-drop"],
+  "// targets": "to see all targets run: nx show project photo-drop-util-upload --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/photo-drop/util-upload/tsconfig.lib.json --noEmit",
+          "tsc -p libs/photo-drop/util-upload/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

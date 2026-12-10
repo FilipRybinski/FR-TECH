@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="EmailNotConfirmed" xml:space="preserve">
+    <value>Potwierdź adres e-mail, zanim się zalogujesz. Sprawdź skrzynkę.</value>
+  </data>
+  <data name="EmailTaken" xml:space="preserve">
+    <value>Ten adres e-mail jest już zajęty.</value>
+  </data>
+  <data name="Field_AcceptTerms" xml:space="preserve">
+    <value>Zgoda</value>
+  </data>
+  <data name="Field_Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Field_Language" xml:space="preserve">
+    <value>Język</value>
+  </data>
+  <data name="Field_Name" xml:space="preserve">
+    <value>Imię</value>
+  </data>
+  <data name="Field_Password" xml:space="preserve">
+    <value>Hasło</value>
+  </data>
+  <data name="Field_Surname" xml:space="preserve">
+    <value>Nazwisko</value>
+  </data>
+  <data name="Field_Theme" xml:space="preserve">
+    <value>Motyw</value>
+  </data>
+  <data name="Field_Token" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="InvalidAccountLink" xml:space="preserve">
+    <value>Link jest nieprawidłowy lub wygasł.</value>
+  </data>
+  <data name="InvalidCharacters" xml:space="preserve">
+    <value>Usuń znaki specjalne (tabulatory, nowe wiersze).</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Nieprawidłowy e-mail lub hasło.</value>
+  </data>
+  <data name="InvalidLanguage" xml:space="preserve">
+    <value>Wybierz jeden z języków: {0}.</value>
+  </data>
+  <data name="InvalidTextScale" xml:space="preserve">
+    <value>Wybierz jeden z rozmiarów tekstu: {0}.</value>
+  </data>
+  <data name="InvalidTheme" xml:space="preserve">
+    <value>Wybierz jeden z motywów: {0}.</value>
+  </data>
+  <data name="PasswordNeedsDigit" xml:space="preserve">
+    <value>Hasło musi zawierać co najmniej jedną cyfrę.</value>
+  </data>
+  <data name="TermsNotAccepted" xml:space="preserve">
+    <value>Zaakceptuj regulamin i politykę prywatności.</value>
+  </data>
+  <data name="Unauthenticated" xml:space="preserve">
+    <value>Nie jesteś zalogowany.</value>
+  </data>
+  <data name="UserAlreadyExists" xml:space="preserve">
+    <value>Ten adres e-mail jest już zajęty.</value>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>Użytkownik nie istnieje.</value>
+  </data>
+  <data name="AccountBlocked" xml:space="preserve">
+    <value>Twoje konto jest zablokowane bezterminowo.</value>
+  </data>
+  <data name="AccountBlockedUntil" xml:space="preserve">
+    <value>Twoje konto jest zablokowane do {0}.</value>
+  </data>
+  <data name="CannotModifyYourself" xml:space="preserve">
+    <value>Nie możesz tego zrobić z własnym kontem.</value>
+  </data>
+  <data name="LastAdministrator" xml:space="preserve">
+    <value>To ostatni aktywny administrator: najpierw nadaj tę rolę komuś innemu.</value>
+  </data>
+  <data name="EmailAlreadyConfirmed" xml:space="preserve">
+    <value>Ten adres e-mail jest już potwierdzony.</value>
+  </data>
+  <data name="ConfirmationThrottled" xml:space="preserve">
+    <value>Link potwierdzający został wysłany przed chwilą. Spróbuj ponownie za minutę.</value>
+  </data>
+  <data name="UserDeleted" xml:space="preserve">
+    <value>To konto jest usunięte. Najpierw je przywróć.</value>
+  </data>
+  <data name="InvalidCursor" xml:space="preserve">
+    <value>Nieprawidłowy kursor strony. Odśwież listę.</value>
+  </data>
+  <data name="InvalidFilter" xml:space="preserve">
+    <value>Nieznana wartość filtra „{0}”.</value>
+  </data>
+  <data name="InvalidRole" xml:space="preserve">
+    <value>Nieznana rola. Dozwolone: {0}.</value>
+  </data>
+  <data name="InvalidModule" xml:space="preserve">
+    <value>Nieznany moduł. Dozwolone: {0}.</value>
+  </data>
+  <data name="InvalidAction" xml:space="preserve">
+    <value>Nieznana akcja. Dozwolone: {0}.</value>
+  </data>
+  <data name="DateInPast" xml:space="preserve">
+    <value>Data musi być w przyszłości.</value>
+  </data>
+  <data name="TooManyItems" xml:space="preserve">
+    <value>Najwyżej {0} naraz.</value>
+  </data>
+  <data name="Field_Role" xml:space="preserve">
+    <value>Rola</value>
+  </data>
+  <data name="Field_DeniedModules" xml:space="preserve">
+    <value>Moduły</value>
+  </data>
+  <data name="Field_Until" xml:space="preserve">
+    <value>Zablokowane do</value>
+  </data>
+  <data name="Field_Reason" xml:space="preserve">
+    <value>Powód</value>
+  </data>
+  <data name="Field_Ids" xml:space="preserve">
+    <value>Konta</value>
+  </data>
+  <data name="Field_Action" xml:space="preserve">
+    <value>Akcja</value>
+  </data>
+  <data name="Field_Block" xml:space="preserve">
+    <value>Blokada</value>
+  </data>
+  <data name="DashboardConflict" xml:space="preserve">
+    <value>Pulpit zmienił się na innym urządzeniu. Odśwież, aby zobaczyć aktualny układ.</value>
+  </data>
+  <data name="TilesOverlap" xml:space="preserve">
+    <value>Kafelki nie mogą na siebie nachodzić.</value>
+  </data>
+  <data name="TooManyTiles" xml:space="preserve">
+    <value>Na pulpicie zmieści się najwyżej {0} kafelków.</value>
+  </data>
+  <data name="UnknownModule" xml:space="preserve">
+    <value>Nieznany moduł.</value>
+  </data>
+  <data name="InvalidTileLayout" xml:space="preserve">
+    <value>Położenie lub rozmiar kafelka wychodzi poza siatkę albo moduł występuje dwa razy.</value>
+  </data>
+  <data name="Field_Desktop" xml:space="preserve">
+    <value>Układ na komputerze</value>
+  </data>
+  <data name="Field_Mobile" xml:space="preserve">
+    <value>Układ na telefonie</value>
+  </data>
+  <data name="Field_Version" xml:space="preserve">
+    <value>Wersja</value>
+  </data>
+  <data name="SessionExpired" xml:space="preserve">
+    <value>Sesja wygasła. Zaloguj się ponownie.</value>
+  </data>
+  <data name="TooManySignInAttempts" xml:space="preserve">
+    <value>Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {0} min.</value>
+  </data>
+  <data name="InvalidPassword" xml:space="preserve">
+    <value>Nieprawidłowe hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordRequired" xml:space="preserve">
+    <value>Najpierw ustaw hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordAlreadySet" xml:space="preserve">
+    <value>Twoje konto ma już hasło.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailUnchanged" xml:space="preserve">
+    <value>To jest już Twój adres e-mail.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="EmailTakenByAnother" xml:space="preserve">
+    <value>Ten adres e-mail jest już używany.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="NoPendingEmailChange" xml:space="preserve">
+    <value>Nie ma zmiany adresu czekającej na potwierdzenie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa jest już włączona.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorNotEnabled" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa jest wyłączona.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorSetupExpired" xml:space="preserve">
+    <value>Konfiguracja trwała zbyt długo. Zacznij od nowa.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="InvalidTwoFactorCode" xml:space="preserve">
+    <value>Kod jest nieprawidłowy lub wygasł.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="TwoFactorChallengeExpired" xml:space="preserve">
+    <value>Logowanie trwało zbyt długo. Wpisz hasło ponownie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="GoogleNotLinked" xml:space="preserve">
+    <value>Konto Google nie jest połączone.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>To urządzenie jest już wylogowane.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="CannotRevokeCurrentSession" xml:space="preserve">
+    <value>Aby wylogować to urządzenie, użyj „Wyloguj”.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="ReactivationExpired" xml:space="preserve">
+    <value>Minęło zbyt dużo czasu. Zaloguj się ponownie.</value>
+    <comment>Exception key.</comment>
+  </data>
+  <data name="PasswordUnchanged" xml:space="preserve">
+    <value>Nowe hasło musi się różnić od obecnego.</value>
+    <comment>Validation, code PASSWORD_UNCHANGED.</comment>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Podaj poprawny adres e-mail.</value>
+    <comment>Validation, code INVALID_EMAIL.</comment>
+  </data>
+  <data name="ConfirmationMismatch" xml:space="preserve">
+    <value>Wpisz słowo dokładnie tak, jak pokazano.</value>
+    <comment>Validation, code CONFIRMATION_MISMATCH.</comment>
+  </data>
+  <data name="Field_CurrentPassword" xml:space="preserve">
+    <value>Obecne hasło</value>
+  </data>
+  <data name="Field_NewPassword" xml:space="preserve">
+    <value>Nowe hasło</value>
+  </data>
+  <data name="Field_NewEmail" xml:space="preserve">
+    <value>Nowy adres e-mail</value>
+  </data>
+  <data name="Field_Code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="Field_RecoveryCode" xml:space="preserve">
+    <value>Kod zapasowy</value>
+  </data>
+  <data name="Field_Challenge" xml:space="preserve">
+    <value>Logowanie</value>
+  </data>
+  <data name="Field_Reactivation" xml:space="preserve">
+    <value>Przywrócenie konta</value>
+  </data>
+  <data name="Field_Confirmation" xml:space="preserve">
+    <value>Potwierdzenie</value>
+  </data>
+</root>

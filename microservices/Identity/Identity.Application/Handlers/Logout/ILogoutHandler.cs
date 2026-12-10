@@ -2,5 +2,5 @@ namespace Identity.Application.Handlers.Logout;
 
 public interface ILogoutHandler
 {
-    bool Handle();
+    Task<bool> HandleAsync(CancellationToken cancellationToken);
 }

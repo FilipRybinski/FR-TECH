@@ -1,0 +1,259 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="listPath"
+    [label]="t('photoDrop.detail.back')"
+  />
+  <header class="flex flex-col gap-1.5">
+    <nav
+      class="text-[0.8125rem] text-muted-foreground"
+      [attr.aria-label]="t('photoDrop.breadcrumb')"
+    >
+      <a
+        [routerLink]="listPath"
+        class="hover:text-foreground hover:underline"
+        >{{ t('photoDrop.breadcrumb') }}</a
+      >
+      <span aria-hidden="true"> / </span>
+      <span aria-current="page">{{ t('photoDrop.wizard.title') }}</span>
+    </nav>
+    <h1
+      class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+    >
+      {{ t('photoDrop.wizard.title') }}
+    </h1>
+  </header>
+
+  <div class="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <ol
+      class="m-0 flex list-none gap-2 overflow-x-auto p-0 lg:flex-col"
+      [attr.aria-label]="t('photoDrop.wizard.stepsLabel')"
+    >
+      @for (s of steps; track s.step) {
+        @let state = stepState(s.step);
+        <li
+          class="flex min-w-[150px] flex-1 items-start gap-3 rounded-xl border p-3 lg:min-w-0 lg:flex-none"
+          [class]="
+            state === 'current'
+              ? 'border-primary bg-card shadow-card'
+              : 'border-transparent'
+          "
+          [attr.aria-current]="state === 'current' ? 'step' : null"
+        >
+          <span
+            aria-hidden="true"
+            class="flex size-7 flex-none items-center justify-center rounded-full text-xs font-bold"
+            [class]="
+              state === 'done'
+                ? 'bg-success text-success-foreground'
+                : state === 'current'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground'
+            "
+            >{{ state === 'done' ? '✓' : s.step }}</span
+          >
+          <span class="flex flex-col">
+            <span class="text-sm font-semibold">{{ t(s.label) }}</span>
+            <span class="text-xs text-muted-foreground">{{ t(s.sub) }}</span>
+          </span>
+        </li>
+      }
+    </ol>
+
+    <div class="flex min-w-0 flex-col gap-5">
+      @switch (current()) {
+        @case (1) {
+          <form
+            novalidate
+            [class]="card"
+            class="gap-5"
+            (submit)="$event.preventDefault(); toCloud()"
+          >
+            <div class="flex flex-col gap-1">
+              <h2 class="m-0 text-xl font-semibold">
+                {{ t('photoDrop.wizard.event.title') }}
+              </h2>
+              <p class="m-0 text-sm text-muted-foreground">
+                {{ t('photoDrop.wizard.event.lead') }}
+              </p>
+            </div>
+            <app-event-info-fields [form]="form" [(cover)]="cover" />
+            <div
+              class="flex flex-wrap justify-between gap-2.5 border-t border-border pt-4"
+            >
+              <button z-button zType="ghost" type="button" (click)="cancel()">
+                {{ t('photoDrop.wizard.event.cancel') }}
+              </button>
+              <button z-button type="submit">
+                {{ t('photoDrop.wizard.event.next') }}
+              </button>
+            </div>
+          </form>
+        }
+        @case (2) {
+          <section [class]="card" class="gap-5">
+            <app-cloud-step
+              [eventName]="model().name"
+              [returnTo]="returnTo"
+              [oauthError]="pendingId() ? null : oauthError()"
+              [(pendingId)]="pendingId"
+              [(tested)]="tested"
+              (leaving)="saveDraft()"
+            />
+            <div
+              class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
+            >
+              <button z-button zType="ghost" type="button" (click)="go(1)">
+                {{ t('photoDrop.wizard.cloud.back') }}
+              </button>
+              <div class="flex flex-wrap items-center gap-3">
+                @if (!canLeaveCloud()) {
+                  <span
+                    id="pd-next-locked"
+                    class="text-xs text-muted-foreground"
+                    >{{ t('photoDrop.wizard.cloud.nextLocked') }}</span
+                  >
+                }
+                <button
+                  z-button
+                  type="button"
+                  [zDisabled]="!canLeaveCloud()"
+                  [attr.aria-describedby]="
+                    canLeaveCloud() ? null : 'pd-next-locked'
+                  "
+                  (click)="toRules()"
+                >
+                  {{ t('photoDrop.wizard.cloud.next') }}
+                </button>
+              </div>
+            </div>
+          </section>
+        }
+        @case (3) {
+          <form
+            novalidate
+            [class]="card"
+            class="gap-5"
+            (submit)="$event.preventDefault(); create()"
+          >
+            <div class="flex flex-col gap-1">
+              <h2 class="m-0 text-xl font-semibold">
+                {{ t('photoDrop.wizard.rules.title') }}
+              </h2>
+              <p class="m-0 text-sm text-muted-foreground">
+                {{ t('photoDrop.wizard.rules.lead') }}
+              </p>
+            </div>
+            <app-event-rules-fields
+              [form]="form"
+              [closesAtPast]="pastClose()"
+              [pinMissing]="noPin()"
+            />
+            @if (submitError(); as key) {
+              <p
+                role="alert"
+                class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+              >
+                {{ t(key) }}
+              </p>
+            }
+            <div
+              class="flex flex-wrap justify-between gap-2.5 border-t border-border pt-4"
+            >
+              <button z-button zType="ghost" type="button" (click)="go(2)">
+                {{ t('photoDrop.wizard.cloud.back') }}
+              </button>
+              <button z-button type="submit" [zDisabled]="saving()">
+                {{
+                  saving()
+                    ? t('photoDrop.wizard.rules.creating')
+                    : t('photoDrop.wizard.rules.create')
+                }}
+              </button>
+            </div>
+          </form>
+        }
+        @case (4) {
+          @if (created(); as event) {
+            <section [class]="card" class="gap-5" aria-live="polite">
+              <div class="flex flex-col gap-1">
+                <h2 class="m-0 text-xl font-semibold">
+                  {{ t('photoDrop.wizard.done.title') }}
+                </h2>
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{
+                    t('photoDrop.wizard.done.summary', {
+                      name: event.name,
+                      close: closeText(event),
+                      provider: event.storage
+                        ? t('photoDrop.providers.' + event.storage.provider)
+                        : '',
+                    })
+                  }}
+                </p>
+              </div>
+              <app-share-panel
+                [eventId]="event.id"
+                [name]="event.name"
+                [url]="event.guestUrl"
+                [large]="true"
+              >
+                <p
+                  class="m-0 text-[0.8125rem] leading-normal text-muted-foreground"
+                >
+                  {{ t('photoDrop.share.tip') }}
+                </p>
+              </app-share-panel>
+              <div class="flex flex-wrap gap-2.5 border-t border-border pt-4">
+                <a z-button [routerLink]="[listPath, event.id]">{{
+                  t('photoDrop.wizard.done.goEvent')
+                }}</a>
+                <a z-button zType="outline" [routerLink]="listPath">{{
+                  t('photoDrop.wizard.done.goList')
+                }}</a>
+              </div>
+            </section>
+            <section [class]="card" class="max-w-md gap-3">
+              <h2 class="m-0 text-base font-semibold">
+                {{ t('photoDrop.wizard.done.preview') }}
+              </h2>
+              <div
+                class="flex flex-col gap-2 rounded-xl border border-border bg-background p-4"
+              >
+                @if (previewDate() || event.organizerLabel) {
+                  <p class="m-0 text-xs text-muted-foreground">
+                    {{ previewDate()
+                    }}{{ previewDate() && event.organizerLabel ? ' · ' : ''
+                    }}{{ event.organizerLabel }}
+                  </p>
+                }
+                <p class="m-0 font-heading text-lg font-bold">
+                  {{ event.name }}
+                </p>
+                @if (event.greeting) {
+                  <p class="m-0 line-clamp-2 text-sm text-muted-foreground">
+                    {{ event.greeting }}
+                  </p>
+                }
+                <span
+                  class="mt-1 flex h-10 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
+                  >{{ t('photoDrop.wizard.done.takePhoto') }}</span
+                >
+                <span
+                  class="flex h-10 items-center justify-center rounded-lg border border-border text-sm font-semibold"
+                  >{{ t('photoDrop.wizard.done.gallery') }}</span
+                >
+              </div>
+              <a
+                class="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                [href]="event.guestUrl"
+                target="_blank"
+                rel="noopener"
+                >{{ t('photoDrop.wizard.done.fullPreview') }}</a
+              >
+            </section>
+          }
+        }
+      }
+    </div>
+  </div>
+</ng-container>

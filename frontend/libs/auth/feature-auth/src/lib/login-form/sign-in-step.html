@@ -1,0 +1,138 @@
+<ng-container *transloco="let t">
+  @if (isTwoFactor()) {
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
+        {{
+          t(recovery() ? 'auth.step.recoveryTitle' : 'auth.step.twoFactorTitle')
+        }}
+      </h2>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        {{
+          t(recovery() ? 'auth.step.recoveryText' : 'auth.step.twoFactorText')
+        }}
+      </p>
+    </div>
+
+    <form class="flex flex-col gap-4" [formRoot]="form">
+      <div class="flex flex-col gap-1.5">
+        <label for="two-factor-code" [class]="labelClass">{{
+          t(recovery() ? 'auth.step.recoveryCode' : 'auth.step.code')
+        }}</label>
+        <input
+          z-input
+          id="two-factor-code"
+          data-testid="two-factor-code"
+          [attr.inputmode]="recovery() ? 'text' : 'numeric'"
+          [attr.autocomplete]="recovery() ? 'off' : 'one-time-code'"
+          [attr.maxlength]="recovery() ? 9 : 7"
+          [formField]="form.code"
+          [placeholder]="recovery() ? 'xxxx-xxxx' : '000000'"
+          [class]="fieldClass + ' font-mono tracking-[0.3em]'"
+          [attr.aria-invalid]="codeError() ? true : null"
+          [attr.aria-describedby]="codeError() ? 'two-factor-code-error' : null"
+        />
+        @if (codeError(); as key) {
+          <span id="two-factor-code-error" [class]="errorClass">{{
+            t(key)
+          }}</span>
+        }
+      </div>
+
+      @if (lockout.active()) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t('auth.login.tooManyAttempts', { time: lockout.label() }) }}
+        </p>
+      }
+      @if (serverError(); as key) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t(key) }}
+        </p>
+      }
+
+      <button
+        z-button
+        type="submit"
+        [zLoading]="form().submitting()"
+        [disabled]="lockout.active()"
+        [class]="submitClass"
+      >
+        {{ t('auth.step.verify') }}
+      </button>
+    </form>
+
+    <div class="flex flex-col gap-2 text-sm text-muted-foreground">
+      <p class="m-0">
+        @if (!recovery()) {
+          {{ t('auth.step.noPhone') }}
+        }
+        <button type="button" [class]="linkClass" (click)="toggleRecovery()">
+          {{ t(recovery() ? 'auth.step.useApp' : 'auth.step.useRecovery') }}
+        </button>
+      </p>
+      @if (recovery()) {
+        <p class="m-0">{{ t('auth.step.noCodes') }}</p>
+      }
+      <button
+        type="button"
+        class="self-start"
+        [class]="linkClass"
+        (click)="back.emit()"
+      >
+        {{ t('auth.step.back') }}
+      </button>
+    </div>
+  } @else {
+    @let deletion = current().code === 'ACCOUNT_PENDING_DELETION';
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
+        {{
+          t(
+            inactive()
+              ? 'auth.step.inactiveTitle'
+              : deletion
+                ? 'auth.step.deletionTitle'
+                : 'auth.step.deactivatedTitle'
+          )
+        }}
+      </h2>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        @if (inactive()) {
+          {{ t('auth.step.inactiveText') }}
+        } @else if (deletion) {
+          {{
+            t('auth.step.deletionText', {
+              date: current().deletionAt | date: 'longDate',
+            })
+          }}
+        } @else {
+          {{ t('auth.step.deactivatedText') }}
+        }
+      </p>
+    </div>
+
+    @if (serverError(); as key) {
+      <p role="alert" class="m-0 text-sm font-medium text-destructive">
+        {{ t(key) }}
+      </p>
+    }
+
+    <button
+      z-button
+      type="button"
+      data-testid="reactivate"
+      [zLoading]="busy()"
+      [class]="submitClass"
+      (click)="reactivate()"
+    >
+      {{ t(deletion ? 'auth.step.restore' : 'auth.step.activate') }}
+    </button>
+    <button
+      type="button"
+      class="self-start text-sm"
+      [class]="linkClass"
+      (click)="back.emit()"
+    >
+      {{ t('auth.step.back') }}
+    </button>
+  }
+</ng-container>

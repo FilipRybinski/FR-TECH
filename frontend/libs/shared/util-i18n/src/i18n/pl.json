@@ -1,0 +1,216 @@
+{
+  "brand": {
+    "homeLink": "FR-TECH: strona główna",
+    "tagline": "Proste narzędzia dla każdego",
+    "copyright": "© {{ year }} FR-TECH"
+  },
+  "nav": {
+    "label": "Główna nawigacja",
+    "footerLabel": "Stopka",
+    "start": "Start",
+    "modules": "Moduły",
+    "howItWorks": "Jak to działa",
+    "cv": "CV i współpraca",
+    "login": "Zaloguj się",
+    "register": "Załóż konto",
+    "contactMe": "Napisz do mnie",
+    "contact": "Kontakt",
+    "about": "O nas",
+    "dashboard": "Pulpit",
+    "terms": "Regulamin",
+    "cookieSettings": "Ustawienia cookies",
+    "legalLabel": "Informacje prawne"
+  },
+  "menu": {
+    "open": "Menu",
+    "openPanel": "Otwórz menu",
+    "close": "Zamknij menu"
+  },
+  "theme": {
+    "toggle": "Przełącz tryb jasny / ciemny",
+    "dark": "Tryb ciemny"
+  },
+  "language": {
+    "switch": "Język: polski. Zmień na angielski",
+    "short": "PL",
+    "menuLabel": "Język"
+  },
+  "cookies": {
+    "label": "Pliki cookies",
+    "title": "Szanujemy Twoją prywatność",
+    "text": "Używamy plików cookies i pamięci przeglądarki, żeby logowanie, ustawienia i Zbiórka zdjęć działały. Za Twoją zgodą zapamiętamy też drobne ustawienia widoku. Nie używamy cookies reklamowych ani analitycznych.",
+    "policy": "Polityka cookies",
+    "acceptAll": "Akceptuj wszystkie",
+    "necessaryOnly": "Tylko niezbędne",
+    "settings": "Ustawienia",
+    "save": "Zapisz wybór",
+    "back": "Wróć",
+    "close": "Zamknij ustawienia cookies",
+    "settingsTitle": "Ustawienia plików cookies",
+    "settingsText": "Wybierz, na co się zgadzasz. Zmienisz to w każdej chwili w stopce, przez „Ustawienia cookies”.",
+    "alwaysOn": "Zawsze włączone",
+    "notUsed": "Nie używamy",
+    "categories": {
+      "necessary": {
+        "title": "Niezbędne",
+        "text": "Sesja logowania, bezpieczeństwo, Twój motyw i język, ten wybór oraz kolejka wysyłki zdjęć. Bez nich serwis nie działa."
+      },
+      "functional": {
+        "title": "Funkcjonalne",
+        "text": "Zapamiętują zwinięte menu boczne, kopię układu pulpitu (szybsze ładowanie) i przeczytane ogłoszenia, gdy nie jesteś zalogowany."
+      },
+      "analytics": {
+        "title": "Analityczne i marketingowe",
+        "text": "Nie śledzimy Cię i nie wyświetlamy reklam, więc takich plików nie ma."
+      }
+    }
+  },
+  "titles": {
+    "home": "FR-TECH: darmowe narzędzia dla każdego",
+    "cv": "CV i współpraca | FR-TECH",
+    "login": "Logowanie | FR-TECH",
+    "register": "Rejestracja | FR-TECH",
+    "dashboard": "Pulpit | FR-TECH",
+    "forgotPassword": "Nie pamiętasz hasła? | FR-TECH",
+    "confirmEmail": "Potwierdzenie adresu e-mail | FR-TECH",
+    "resetPassword": "Nowe hasło | FR-TECH",
+    "preferences": "Preferencje | FR-TECH",
+    "settings": "Ustawienia konta | FR-TECH",
+    "unsubscribe": "Powiadomienia e-mail | FR-TECH",
+    "admin": "Panel administratora | FR-TECH",
+    "adminUsers": "Użytkownicy | FR-TECH",
+    "adminUser": "Użytkownik | FR-TECH",
+    "adminCompose": "Nowa wiadomość | FR-TECH",
+    "adminSent": "Wysłane | FR-TECH",
+    "photoDrop": "Zbiórka zdjęć | FR-TECH",
+    "photoDropNew": "Nowa zbiórka zdjęć | FR-TECH",
+    "photoDropEvent": "Zbiórka zdjęć | FR-TECH",
+    "photoDropEdit": "Edycja zbiórki | FR-TECH",
+    "photoDropPoster": "Plakat z kodem QR | FR-TECH",
+    "photoDropClouds": "Jak połączyć chmurę | FR-TECH",
+    "guestUpload": "Dodaj zdjęcia | FR-TECH",
+    "terms": "Regulamin i polityka cookies | FR-TECH",
+    "confirmEmailChange": "Zmiana adresu e-mail | FR-TECH",
+    "confirmAccountAction": "Potwierdzenie | FR-TECH"
+  },
+  "loading": {
+    "label": "Wczytywanie…",
+    "page": "Wczytywanie strony…"
+  },
+  "pwa": {
+    "updateReady": "Dostępna jest nowa wersja FR-TECH.",
+    "reload": "Odśwież",
+    "unrecoverable": "Aplikacja wymaga ponownego załadowania, aby działać poprawnie."
+  },
+  "apiErrors": {
+    "offline": {
+      "title": "Brak połączenia z internetem",
+      "text": "Sprawdź połączenie i spróbuj ponownie."
+    },
+    "network": {
+      "title": "Serwer nie odpowiada",
+      "text": "Spróbuj ponownie za chwilę."
+    },
+    "server": {
+      "title": "Coś poszło nie tak",
+      "text": "Serwer nie odpowiada. Spróbuj ponownie za chwilę."
+    },
+    "tooManyRequests": {
+      "title": "Za dużo prób",
+      "text": "Spróbuj ponownie za {{seconds}} s."
+    },
+    "tooManyRequestsLater": {
+      "title": "Za dużo prób",
+      "text": "Spróbuj ponownie za chwilę."
+    },
+    "unauthorized": {
+      "title": "Sesja wygasła",
+      "text": "Zaloguj się ponownie."
+    },
+    "forbidden": {
+      "title": "Brak uprawnień",
+      "text": "Nie możesz wykonać tej operacji."
+    },
+    "notFound": {
+      "title": "Nie znaleziono",
+      "text": "To mogło zostać już usunięte."
+    },
+    "validation": {
+      "title": "Popraw dane",
+      "text": "Sprawdź wprowadzone dane i spróbuj ponownie."
+    },
+    "generic": {
+      "title": "Nie udało się wykonać operacji",
+      "text": "Spróbuj ponownie."
+    }
+  },
+  "notifications": {
+    "title": "Powiadomienia",
+    "bell": "Powiadomienia",
+    "bellUnread": "Powiadomienia, nowe: {{count}}",
+    "filterLabel": "Filtr powiadomień",
+    "filters": {
+      "all": "Wszystkie",
+      "updates": "Aktualizacje",
+      "messages": "Od administratora"
+    },
+    "types": {
+      "update": "Aktualizacja",
+      "admin": "Administrator"
+    },
+    "unread": "Nieprzeczytane",
+    "remove": "Usuń: {{title}}",
+    "emptyAll": "Nie masz żadnych powiadomień.",
+    "emptyFilter": "Brak powiadomień w tej kategorii.",
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "removeAll": "Usuń wszystkie",
+    "confirmRemoveAll": "Usunąć wszystkie powiadomienia?",
+    "cancel": "Anuluj",
+    "confirm": "Usuń",
+    "removed": {
+      "one": "Usunięto 1 powiadomienie.",
+      "few": "Usunięto {{count}} powiadomienia.",
+      "many": "Usunięto {{count}} powiadomień."
+    },
+    "undo": "Cofnij",
+    "guestLogin": "Zaloguj się",
+    "guestHint": ", aby otrzymywać też wiadomości od administratora.",
+    "showOlder": "Pokaż starsze"
+  },
+  "snackbar": {
+    "region": "Powiadomienia o akcjach",
+    "close": "Zamknij powiadomienie"
+  },
+  "preferencesSave": {
+    "saved": {
+      "title": "Zapisano zmiany",
+      "text": "Twoje preferencje zostały zaktualizowane."
+    },
+    "failed": {
+      "title": "Nie udało się zapisać",
+      "text": "Serwer nie odpowiada. Spróbuj ponownie za chwilę."
+    }
+  },
+  "modules": {
+    "photoDrop": {
+      "label": "Zbiórka zdjęć",
+      "description": "Zdjęcia gości z wydarzeń prosto do Twojej chmury – przez kod QR lub link."
+    },
+    "admin": {
+      "label": "Administracja",
+      "description": "Wiadomości do użytkowników, konta i dostęp do modułów. Tylko dla zespołu."
+    }
+  },
+  "dashboardLayout": {
+    "pinned": "Przypięto do pulpitu",
+    "unpinned": "Odpięto z pulpitu",
+    "added": "Dodano kafelek",
+    "moved": "Przeniesiono kafelek",
+    "resized": "Zmieniono rozmiar kafelka",
+    "savedText": "Układ pulpitu zapisany na Twoim koncie.",
+    "conflict": "Pulpit zmienił się na innym urządzeniu",
+    "conflictText": "Pokazujemy układ zapisany jako ostatni.",
+    "saveFailed": "Nie udało się zapisać pulpitu",
+    "saveFailedText": "Przywróciliśmy poprzedni układ. Spróbuj ponownie."
+  }
+}

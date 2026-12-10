@@ -1,0 +1,88 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false,
+    "moduleResolution": "bundler",
+    "emitDecoratorMetadata": false,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "es2022",
+    "module": "esnext",
+    "lib": ["es2022", "dom"],
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "skipDefaultLibCheck": true,
+    "paths": {
+      "@myapp/shared/ui": ["./libs/shared/ui/src/index.ts"],
+      "@myapp/shared/ui/date-time": ["./libs/shared/ui/src/date-time.ts"],
+      "@myapp/shared/ui/motion": ["./libs/shared/ui/src/motion.ts"],
+      "@zard/*": ["./libs/shared/ui/src/lib/*"],
+      "@myapp/shared/ui-layout": ["./libs/shared/ui-layout/src/index.ts"],
+      "@myapp/shared/util-config": ["./libs/shared/util-config/src/index.ts"],
+      "@myapp/auth/data-access": ["./libs/auth/data-access/src/index.ts"],
+      "@myapp/auth/feature-auth": ["./libs/auth/feature-auth/src/index.ts"],
+      "@myapp/marketing/feature-landing": [
+        "./libs/marketing/feature-landing/src/index.ts"
+      ],
+      "@myapp/marketing/feature-cv": [
+        "./libs/marketing/feature-cv/src/index.ts"
+      ],
+      "@myapp/marketing/feature-legal": [
+        "./libs/marketing/feature-legal/src/index.ts"
+      ],
+      "@myapp/dashboard/feature-shell": [
+        "./libs/dashboard/feature-shell/src/index.ts"
+      ],
+      "@myapp/shared/util-i18n": ["./libs/shared/util-i18n/src/index.ts"],
+      "@myapp/shared/util-i18n/testing": [
+        "./libs/shared/util-i18n/src/testing.ts"
+      ],
+      "@myapp/shared/util-models": ["./libs/shared/util-models/src/index.ts"],
+      "@myapp/shared/state": ["./libs/shared/state/src/index.ts"],
+      "@myapp/notifications/data-access": [
+        "./libs/notifications/data-access/src/index.ts"
+      ],
+      "@myapp/notifications/feature-bell": [
+        "./libs/notifications/feature-bell/src/index.ts"
+      ],
+      "@myapp/shared/data-access-feature-flags": [
+        "./libs/shared/data-access-feature-flags/src/index.ts"
+      ],
+      "@myapp/admin/data-access": ["./libs/admin/data-access/src/index.ts"],
+      "@myapp/admin/feature-admin": ["./libs/admin/feature-admin/src/index.ts"],
+      "@myapp/dashboard/ui-tile-grid": [
+        "./libs/dashboard/ui-tile-grid/src/index.ts"
+      ],
+      "@myapp/dashboard/data-access-layout": [
+        "./libs/dashboard/data-access-layout/src/index.ts"
+      ],
+      "@myapp/dashboard/feature-home": [
+        "./libs/dashboard/feature-home/src/index.ts"
+      ],
+      "@myapp/photo-drop/data-access": [
+        "./libs/photo-drop/data-access/src/index.ts"
+      ],
+      "@myapp/photo-drop/util-upload": [
+        "./libs/photo-drop/util-upload/src/index.ts"
+      ],
+      "@myapp/photo-drop/ui": ["./libs/photo-drop/ui/src/index.ts"],
+      "@myapp/photo-drop/feature-owner": [
+        "./libs/photo-drop/feature-owner/src/index.ts"
+      ],
+      "@myapp/photo-drop/feature-guest": [
+        "./libs/photo-drop/feature-guest/src/index.ts"
+      ],
+      "@myapp/dashboard/util-grid": ["./libs/dashboard/util-grid/src/index.ts"],
+      "@myapp/account/data-access": ["./libs/account/data-access/src/index.ts"],
+      "@myapp/account/feature-settings": [
+        "./libs/account/feature-settings/src/index.ts"
+      ],
+      "@myapp/shared/util-api-contracts/*": [
+        "./libs/shared/util-api-contracts/src/generated/*.gen.ts"
+      ]
+    }
+  },
+  "exclude": ["node_modules", "tmp"]
+}

@@ -1,0 +1,88 @@
+using Identity.Application.Mapping;
+using Identity.Core.Configuration;
+using Identity.Core.DTO;
+using Identity.Core.Entities;
+using Identity.Core.Repositories;
+using Microsoft.Extensions.Options;
+
+namespace Identity.Application.Security;
+
+/// <summary>
+/// What follows a correct password or Google sign-in (docs/ARCHITECTURE.md § 3.2 D-U5, D-U8): the second step when
+/// two-step verification is on, "Aktywuj konto" for a deactivated or self-deleted account, else a new session.
+/// </summary>
+public sealed class SignInFlow(
+    SessionService sessions,
+    ISignInTickets tickets,
+    IUserIdentityRepository users,
+    TimeProvider timeProvider,
+    IOptions<TwoFactorConfiguration> twoFactor,
+    IOptions<AdministrationConfiguration> administration)
+{
+    /// <param name="skipTwoFactor">Google sign-ins (Google protects them) and a finished second step.</param>
+    public async Task<SignInOutcome> ContinueAsync(_Identity user, bool rememberMe, SessionMethod method, bool skipTwoFactor,
+        CancellationToken cancellationToken)
+    {
+        var ticket = new SignInTicket(user.Id, rememberMe, method == SessionMethod.Google ? "google" : "password");
+        if (!skipTwoFactor && user.IsTwoFactorEnabled)
+        {
+            return new SignInOutcome(null, new SignInStepDto(SignInStepDto.TwoFactorRequired,
+                Challenge: tickets.Issue(SignInTicketPurpose.TwoFactor, ticket, twoFactor.Value.ChallengeLifetime)));
+        }
+
+        if (user.IsDeactivated || user.IsDeletedBySelf)
+        {
+            var reactivation = tickets.Issue(SignInTicketPurpose.Reactivation, ticket, twoFactor.Value.ReactivationLifetime);
+            return new SignInOutcome(null, user.IsDeletedBySelf
+                ? new SignInStepDto(SignInStepDto.AccountPendingDeletion, Reactivation: reactivation,
+                    DeletionAt: user.DeletedAt + administration.Value.DeletedAccountRetention)
+                : new SignInStepDto(SignInStepDto.AccountDeactivated, Reactivation: reactivation));
+        }
+
+        return new SignInOutcome(await StartAsync(user, rememberMe, method, cancellationToken), null);
+    }
+
+    /// <summary>Starts the session; the user is signed in.</summary>
+    public async Task<IdentityDto> StartAsync(_Identity user, bool rememberMe, SessionMethod method,
+        CancellationToken cancellationToken)
+    {
+        await users.SetLastSignInAsync(user.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        await sessions.StartAsync(user, rememberMe, method, cancellationToken);
+        return user.ToDto();
+    }
+
+    public static SessionMethod Method(string value) => value == "google" ? SessionMethod.Google : SessionMethod.Password;
+}
+
+/// <summary>Checks a code of two-step verification: from the app (TOTP) or a recovery code (D-U5).</summary>
+public sealed class TwoFactorCodes(ISecretProtector protector, TimeProvider timeProvider)
+{
+    /// <summary>
+    /// True when the code is right; then it is used up on the tracked <paramref name="user"/> (the TOTP step or the
+    /// recovery code), which the caller saves. <paramref name="user"/> needs its recovery codes loaded.
+    /// </summary>
+    public bool TryUse(_Identity user, string? code, string? recoveryCode)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (!string.IsNullOrWhiteSpace(code) && user.TwoFactorSecret is { } protectedSecret
+            && protector.Unprotect(protectedSecret) is { } secret
+            && Totp.Verify(secret, code, now, user.TwoFactorLastStep) is { } step)
+        {
+            user.AcceptTwoFactorStep(step);
+            return true;
+        }
+
+        var recovery = string.IsNullOrWhiteSpace(recoveryCode) ? code : recoveryCode;
+        if (!string.IsNullOrWhiteSpace(recovery) && RecoveryCodes.IsWellFormed(recovery))
+        {
+            var hash = RecoveryCodes.Hash(recovery);
+            if (user.RecoveryCodes.FirstOrDefault(c => c.UsedAt is null && c.CodeHash == hash) is { } match)
+            {
+                match.MarkUsed(now);
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -1,0 +1,321 @@
+{
+  "breadcrumb": "Admin panel",
+  "common": {
+    "cancel": "Cancel",
+    "loadMore": "Show more",
+    "loadError": "Could not load the data.",
+    "retry": "Try again",
+    "never": "never",
+    "dateTime": "dd.MM.yyyy, HH:mm",
+    "date": "dd.MM.yyyy"
+  },
+  "home": {
+    "badge": "Administrators only",
+    "title": "Admin panel",
+    "subtitle": "Send updates, announcements and messages to users.",
+    "sent": "Sent",
+    "compose": "New message",
+    "users": "Users",
+    "pending": "Unconfirmed accounts: {{count}}",
+    "audienceAll": "Everyone, guests too",
+    "audienceChosen": "Chosen users",
+    "update": {
+      "title": "App update",
+      "text": "News about a new version or feature. Goes to the “Updates” tab of the bell.",
+      "action": "Publish an update"
+    },
+    "announcement": {
+      "title": "Announcement for everyone",
+      "text": "A message from the administrator, e.g. about maintenance. Can disappear by itself after a chosen date.",
+      "action": "Write an announcement"
+    },
+    "direct": {
+      "title": "Message to chosen users",
+      "text": "A personal message to one or more people. Optionally by e-mail as well.",
+      "action": "Write a message"
+    },
+    "recent": "Recently sent",
+    "recentText": "Announcements, updates and messages from administrators.",
+    "seeAll": "See all",
+    "recentEmpty": "Nothing sent yet.",
+    "whoSees": "Who sees what",
+    "whoUpdate": "Update – everyone, “Updates” tab. No e-mail.",
+    "whoAnnouncement": "Announcement – everyone, “Messages” tab. No e-mail.",
+    "whoDirect": "Message – chosen signed-in users only. People who agreed get an e-mail, at most one per 15 minutes."
+  },
+  "kinds": {
+    "update": "Update",
+    "announcement": "Announcement",
+    "direct": "Message"
+  },
+  "sentStatus": {
+    "active": "Active",
+    "expired": "Expired",
+    "withdrawn": "Withdrawn",
+    "sent": "Sent",
+    "partial": "Partly",
+    "failed": "Not sent"
+  },
+  "audience": {
+    "everyone": "Everyone",
+    "users": "{{sent}} of {{total}} people"
+  },
+  "compose": {
+    "title": "New message",
+    "subtitle": "Choose what you send and to whom. The preview shows how it will look in the bell.",
+    "kind": "Type",
+    "types": {
+      "direct": {
+        "label": "Message to chosen users",
+        "desc": "Personal, only for the people you pick"
+      },
+      "update": {
+        "label": "Update",
+        "desc": "A new version or feature, for everyone"
+      },
+      "admin": {
+        "label": "Announcement",
+        "desc": "A message for everyone, guests too"
+      }
+    },
+    "recipients": "Recipients",
+    "searchUsers": "Search by name or e-mail",
+    "add": "Add",
+    "remove": "Remove recipient {{name}}",
+    "noUsers": "No users found.",
+    "recipientsRequired": "Choose at least one person.",
+    "everyoneNote": "Everyone sees it, guests too, in the “{{tab}}” tab of the bell. Announcements are not sent by e-mail.",
+    "tabUpdates": "Updates",
+    "tabMessages": "Messages",
+    "messageTitle": "Title",
+    "text": "Text",
+    "link": "Link (optional)",
+    "linkHint": "Clicking the notification opens this address, e.g. /app/dashboard or https://….",
+    "expires": "Visible until (optional)",
+    "expiresHint": "After this date it disappears from the bell. Empty = no end.",
+    "sendEmail": "Send by e-mail too",
+    "sendEmailHint": "Only to people who agreed to notification e-mails in their preferences. One person gets at most one such e-mail per 15 minutes.",
+    "required": "This field is required.",
+    "tooLong": "At most {{max}} characters.",
+    "send": {
+      "direct": "Send message",
+      "update": "Publish update",
+      "admin": "Publish announcement"
+    },
+    "confirmTitle": "Send to everyone?",
+    "confirmText": "All users and guests will see it. A published announcement can be withdrawn later in “Sent”.",
+    "preview": "Preview in the bell",
+    "previewNow": "now",
+    "previewTitle": "Message title",
+    "previewText": "Message text",
+    "doneTitle": "Sent",
+    "donePublic": "The notification is already in everyone\u0027s bell.",
+    "doneDirect": "The message reached {{count}} people.",
+    "notFound": "{{count}} accounts were not found – they did not get the message.",
+    "another": "Write another",
+    "toSent": "Go to sent",
+    "linkInvalid": "Enter an app path starting with / (e.g. /app/dashboard) or an https:// address.",
+    "expiresPast": "Choose a date and time in the future."
+  },
+  "sent": {
+    "title": "Sent",
+    "subtitle": "All announcements, updates and messages from administrators.",
+    "tabs": {
+      "deactivated": "Deactivated",
+      "all": "All",
+      "update": "Updates",
+      "admin": "Announcements",
+      "direct": "Messages"
+    },
+    "search": "Search by title",
+    "columns": {
+      "kind": "Type",
+      "title": "Title",
+      "to": "Recipients",
+      "by": "Sent by",
+      "date": "Date",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "withdraw": "Withdraw",
+    "withdrawTitle": "Withdraw “{{title}}”?",
+    "withdrawText": "The notification disappears from everyone\u0027s bell. This cannot be undone.",
+    "withdrawn": "Notification withdrawn.",
+    "empty": "Nothing sent in this category."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Browse accounts, confirm them, assign roles and block access.",
+    "export": "Export CSV",
+    "pendingBanner": "Unconfirmed accounts: {{count}}",
+    "pendingText": "These people did not click the link in the e-mail, so they cannot sign in. You can confirm the accounts by hand.",
+    "show": "Show",
+    "tabs": {
+      "deactivated": "Deactivated",
+      "all": "All",
+      "active": "Active",
+      "pending": "Unconfirmed",
+      "blocked": "Blocked",
+      "deleted": "Deleted"
+    },
+    "search": "Search users",
+    "role": "Role",
+    "allRoles": "All roles",
+    "selected": "Selected: {{count}}",
+    "selectAll": "Select everyone on the list",
+    "select": "Select {{name}}",
+    "clear": "Clear",
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "status": "Status",
+      "created": "Signed up",
+      "seen": "Last active",
+      "actions": "Actions"
+    },
+    "details": "Details and permissions",
+    "purgeAt": "Removed for good: {{date}}",
+    "empty": "No users found.",
+    "shown": "Showing {{shown}} of {{total}}",
+    "bulkDone": "Done: {{count}}.",
+    "bulkFailed": "Failed for {{count}} accounts: {{reason}}"
+  },
+  "status": {
+    "active": "Active",
+    "pending": "Unconfirmed",
+    "blocked": "Blocked",
+    "deleted": "Deleted",
+    "deactivated": "Deactivated"
+  },
+  "roles": {
+    "User": "User",
+    "Administrator": "Administrator"
+  },
+  "roleDesc": {
+    "User": "Uses the modules they have access to. No admin panel.",
+    "Administrator": "Full access: roles, module access, blocks, deleting accounts, updates and announcements."
+  },
+  "modules": {
+    "dashboard": "Dashboard (the /app panel)",
+    "photo-drop": "Photo drop"
+  },
+  "actions": {
+    "confirm": "Confirm account by hand",
+    "confirmMany": "Confirm accounts",
+    "confirmAll": "Confirm all",
+    "resend": "Send link again",
+    "message": "Send a message",
+    "block": "Block account",
+    "blockShort": "Block",
+    "unblock": "Unblock account",
+    "unblockShort": "Unblock",
+    "delete": "Delete account",
+    "deleteShort": "Delete",
+    "restore": "Restore account",
+    "restoreShort": "Restore",
+    "deleteTitle": "Delete the account of {{name}}?",
+    "deleteManyTitle": "Delete {{count}} accounts?",
+    "deleteText": "The account disappears from the list and nobody can sign in to it. You can restore it for 30 days; after that the data is removed for good.",
+    "blockManyTitle": "Block {{count}} accounts?",
+    "blockManyText": "These people lose access at once and cannot sign in until you unblock them.",
+    "done": {
+      "confirm": "Account confirmed.",
+      "resend": "Link sent again.",
+      "role": "Role saved. It works at once.",
+      "modules": "Module access saved.",
+      "block": "Account blocked.",
+      "unblock": "Account unblocked.",
+      "delete": "Account deleted. You can restore it for 30 days.",
+      "restore": "Account restored.",
+      "disableTwoFactor": "Two-step verification disabled"
+    }
+  },
+  "detail": {
+    "back": "Users",
+    "pendingTitle": "The e-mail address is not confirmed.",
+    "pendingText": "This person cannot sign in. The link in the e-mail is valid for 24 hours.",
+    "blockedUntil": "Account blocked until {{date}}.",
+    "blockedForever": "Account blocked indefinitely.",
+    "blockedReason": "Reason: {{reason}}",
+    "blockedBy": "Blocked by: {{name}}, {{date}}.",
+    "deletedTitle": "Account deleted {{date}}.",
+    "deletedText": "The data will be removed for good on {{date}}. Until then you can restore the account.",
+    "role": "Role",
+    "roleText": "The role decides what this person can do in the admin panel.",
+    "roleNote": "The change works at once, also in this person\u0027s open tabs.",
+    "saveRole": "Save role",
+    "grantTitle": "Give the Administrator role?",
+    "grantText": "{{name}} gets full access: changing roles, blocking and deleting accounts and publishing announcements for everyone.",
+    "grant": "Give role",
+    "modules": "Module access",
+    "modulesText": "A turned-off module disappears from this person\u0027s menu and is blocked for them. New modules show up here when they are added to the app.",
+    "saveModules": "Save access",
+    "moduleOn": "On",
+    "moduleOff": "Off",
+    "account": "Account",
+    "email": "E-mail",
+    "emailConfirmed": "Confirmed {{date}}",
+    "emailPending": "Not confirmed",
+    "created": "Signed up",
+    "terms": "Terms",
+    "termsValue": "Accepted, version {{version}}, {{date}}",
+    "termsNone": "Not accepted",
+    "language": "Language",
+    "languages": {
+      "pl": "Polish",
+      "en": "English"
+    },
+    "emails": "Notification e-mails",
+    "emailsOn": "On",
+    "emailsOff": "Off",
+    "prefsNote": "Only the user changes their preferences.",
+    "block": "Block account",
+    "blockText": "A blocked person loses access at once and cannot sign in. The data stays.",
+    "duration": "For how long",
+    "durations": {
+      "day": "24 hours",
+      "week": "7 days",
+      "month": "30 days",
+      "forever": "Indefinitely"
+    },
+    "reason": "Reason",
+    "showReason": "Show the reason to this person when they try to sign in",
+    "blockConfirmTitle": "Block {{name}}?",
+    "blockConfirmText": "{{name}} loses access at once and cannot sign in until the block ends.",
+    "delete": "Delete account",
+    "deleteText": "The account disappears from lists and sign-in. You can restore it for 30 days; after that the data is removed for good.",
+    "deleteConfirm": "To confirm, type the address: {{email}}",
+    "deleteEmail": "E-mail of the account",
+    "activity": "Activity",
+    "lastSignIn": "Last sign-in",
+    "lastSeen": "Last active",
+    "history": "History of changes",
+    "historyEmpty": "No changes.",
+    "self": "This is your account: another administrator changes its role, block and deletion.",
+    "notFound": "There is no such account.",
+    "deletedBySelf": "Deleted by the user",
+    "twoFactorEnabled": "Two-step verification enabled",
+    "disableTwoFactor": "Disable 2FA",
+    "disableTwoFactorText": "Disable two-step verification for {{name}}?"
+  },
+  "audit": {
+    "two-factor-disabled": "Two-step verification disabled",
+    "account-created": "Account created",
+    "email-confirmed": "E-mail address confirmed",
+    "email-confirmed-by-admin": "Account confirmed by hand",
+    "confirmation-resent": "Confirmation link sent again",
+    "role-changed": "Role changed: {{from}} → {{to}}",
+    "modules-changed": "Module access changed",
+    "blocked": "Account blocked",
+    "unblocked": "Account unblocked",
+    "deleted": "Account deleted",
+    "restored": "Account restored",
+    "other": "Change: {{action}}",
+    "system": "System"
+  },
+  "dateField": {
+    "pick": "Pick a date",
+    "time": "Time",
+    "clear": "Clear date"
+  }
+}

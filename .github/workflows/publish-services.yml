@@ -31,37 +31,35 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      # One failing image (e.g. frontend tests) must not cancel the others.
+      fail-fast: false
       matrix:
         include:
           - name: "gateway"
             dockerPath: "./microservices/Gateway/Gateway.Api/Dockerfile"
-            settingsPath: "./microservices/Gateway/Gateway.Api/appsettings.json"
-            settings_secret: "GATEWAY_SETTINGS"
 
           - name: "identity"
             dockerPath: "./microservices/Identity/Identity.Api/Dockerfile"
-            settingsPath: "./microservices/Identity/Identity.Api/appsettings.json"
-            settings_secret: "IDENTITY_SETTINGS"
 
           - name: "featureflags"
             dockerPath: "./microservices/FeatureFlags/FeatureFlags.Api/Dockerfile"
-            settingsPath: "./microservices/FeatureFlags/FeatureFlags.Api/appsettings.json"
-            settings_secret: "FEATUREFLAGS_SETTINGS"
 
-          - name: "queuemailer"
-            dockerPath: "./microservices/QueueMailer/QueueMailer.Api/Dockerfile"
-            settingsPath: "./microservices/QueueMailer/QueueMailer.Api/appsettings.json"
-            settings_secret: "QUEUEMAILER_SETTINGS"
+          - name: "mailer"
+            dockerPath: "./microservices/Mailer/Mailer.Api/Dockerfile"
 
           - name: "notification"
             dockerPath: "./microservices/Notification/Notification.Api/Dockerfile"
-            settingsPath: ""
-            settings_secret: ""
 
-          - name: "tokenregistry"
-            dockerPath: "./microservices/TokenRegistry/TokenRegistry.Api/Dockerfile"
-            settingsPath: ""
-            settings_secret: ""
+          - name: "photodrop"
+            dockerPath: "./microservices/PhotoDrop/PhotoDrop.Api/Dockerfile"
+
+          - name: "actiontokens"
+            dockerPath: "./microservices/ActionTokens/ActionTokens.Api/Dockerfile"
+
+          # Frontend PWA (nginx). The image build runs all checks and e2e tests.
+          - name: "web"
+            dockerPath: "./frontend/Dockerfile"
+            context: "./frontend"
 
     steps:
       - name: Checkout Repository
@@ -73,15 +71,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.REGISTRY_TOKEN }}
 
-      - name: Override settings
-        uses: ./.github/actions/override-settings
-        with:
-          shared_settings_path: "./microservices/Shared/Shared.Infrastructure/sharedSettings.json"
-          shared_settings: ${{ secrets.SHARED_SETTINGS }}
-          service_name: ${{ matrix.name }}
-          service_settings_path: ${{ matrix.settingsPath }}
-          service_settings: ${{ secrets[matrix.settings_secret] }}
-
       - name: Build and Publish ${{ matrix.name }} Service
         uses: ./.github/actions/build-and-publish-docker
         with:
@@ -89,3 +78,80 @@ jobs:
           image_name: ${{ matrix.name }}
           registry: ${{ env.REGISTRY }}
           namespace: ${{ needs.initialize-environment.outputs.repo_name }}
+          context: ${{ matrix.context || '.' }}
+
+  promote-production:
+    name: Promote images for Portainer
+    needs: publish-services
+    if: github.ref == 'refs/heads/prod'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: promote-production
+      cancel-in-progress: false
+    env:
+      IMAGE_NAMESPACE: ${{ github.repository }}
+      RELEASE_TAG: sha-${{ github.sha }}
+      MANIFEST_PATH: infra/k3s/production.yaml
+
+    steps:
+      - name: Checkout deployment branch
+        uses: actions/checkout@v7
+        with:
+          ref: deploy/prod
+
+      - name: Update production manifest
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          manifest = Path(os.environ["MANIFEST_PATH"])
+          if not manifest.is_file():
+              raise SystemExit(f"Add {manifest} to deploy/prod before promoting a release.")
+
+          services = {"actiontokens", "featureflags", "gateway", "identity",
+                      "mailer", "notification", "photodrop", "web"}
+          registry = os.environ["REGISTRY"]
+          namespace = os.environ["IMAGE_NAMESPACE"].lower()
+          tag = os.environ["RELEASE_TAG"]
+          prefix = re.escape(f"{registry}/{namespace}/")
+          image = re.compile(
+              rf"(?m)^(?P<key>[ \t]*image:[ \t]*)(?P<quote>['\"]?)"
+              rf"{prefix}(?P<service>[a-z0-9-]+):[\w][\w.-]*"
+              rf"(?P=quote)(?P<suffix>[ \t]*(?:#[^\n]*)?)$"
+          )
+          original = manifest.read_text(encoding="utf-8")
+          matches = [match["service"] for match in image.finditer(original)]
+          if len(matches) != len(services) or set(matches) != services:
+              raise SystemExit("Expected exactly one image reference for each of the eight services.")
+
+          def replace_image(match):
+              quote = match["quote"]
+              return (f"{match['key']}{quote}{registry}/{namespace}/"
+                      f"{match['service']}:{tag}{quote}{match['suffix']}")
+
+          updated = image.sub(replace_image, original)
+          if updated != original:
+              manifest.write_text(updated, encoding="utf-8")
+          PY
+
+      - name: Push manifest for Portainer
+        run: |
+          if git diff --quiet -- "$MANIFEST_PATH"; then
+            exit 0
+          fi
+
+          prod_head=$(git ls-remote --exit-code origin refs/heads/prod | cut -f1)
+          if [[ "$prod_head" != "$GITHUB_SHA" ]]; then
+            echo "Production has advanced. Skipping promotion of $GITHUB_SHA."
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$MANIFEST_PATH"
+          git commit -m "chore(ci): promote $RELEASE_TAG"
+          git push origin HEAD:refs/heads/deploy/prod

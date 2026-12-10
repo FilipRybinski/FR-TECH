@@ -1,0 +1,3 @@
+# Capacitor native projects (Gradle / Xcode, not Nx projects)
+apps/web/android
+apps/web/ios

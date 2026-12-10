@@ -1,0 +1,199 @@
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
+import { injectDispatch } from '@ngrx/signals/events';
+import { featureFlagsQueryKey } from '@myapp/shared/data-access-feature-flags';
+import { PreferencesStore } from '@myapp/shared/state';
+import type {
+  AccountActionDto,
+  IdentityDto,
+  ResetPassword,
+  SignIn,
+  SignInTwoFactor,
+  SignUp,
+} from '@myapp/shared/util-api-contracts/identity/types';
+import { injectQuery, QueryClient } from '@tanstack/angular-query';
+
+import { AuthApi } from './auth-api';
+import { authEvents } from './auth-events';
+import { authQueryKeys, sessionQueryOptions } from './auth-queries';
+import type { AuthStatus, SignInResult } from './models';
+
+/**
+ * Who is signed in (NgRx SignalStore). The session itself is the HttpOnly
+ * cookie; the user comes from the cached IsAuthorized query (TanStack Query),
+ * so it is asked for once, not on every navigation. login/logout update that
+ * cache and dispatch global authEvents. Errors of login/register are rethrown
+ * as HttpErrorResponse: map them with toAuthError().
+ */
+export const AuthStore = signalStore(
+  { providedIn: 'root' },
+  /** `renewals`: bumped on every refresh-token renewal (the hub reconnects with the new cookie). */
+  withState({ renewals: 0 }),
+  withProps(() => {
+    const api = inject(AuthApi);
+    return {
+      _api: api,
+      _queryClient: inject(QueryClient),
+      _dispatch: injectDispatch(authEvents),
+      _preferences: inject(PreferencesStore),
+      _session: injectQuery(() => sessionQueryOptions(api)),
+    };
+  }),
+  withComputed(({ _session }) => {
+    const user = computed<IdentityDto | null>(() => _session.data() ?? null);
+    return {
+      user,
+      status: computed<AuthStatus>(() => {
+        if (_session.isPending()) {
+          return 'unknown';
+        }
+        return user() ? 'authenticated' : 'anonymous';
+      }),
+      isAuthenticated: computed(() => user() !== null),
+      /** Role Administrator (the admin panel also needs the `management` flag: adminGuard). */
+      isAdmin: computed(() => user()?.role === 'Administrator'),
+      /** Modules the administrator took away from this user. */
+      deniedModules: computed<readonly string[]>(
+        () => user()?.deniedModules ?? [],
+      ),
+    };
+  }),
+  withMethods((store) => {
+    const { _api, _queryClient, _dispatch, _preferences } = store;
+    const setSession = (identity: IdentityDto | null) =>
+      _queryClient.setQueryData(authQueryKeys.session(), identity);
+    /** A finished sign-in starts the session; a step leaves it as it is. */
+    const signedIn = (result: SignInResult): SignInResult => {
+      if (result.kind === 'signedIn') {
+        setSession(result.identity);
+        _dispatch.signedIn(result.identity);
+      }
+      return result;
+    };
+
+    return {
+      /** Makes sure the session is known (app start, guards). Never throws. */
+      async restoreSession(): Promise<void> {
+        try {
+          // Cached session if known, else fetched once (was ensureQueryData).
+          await _queryClient.query({
+            ...sessionQueryOptions(_api),
+            staleTime: 'static',
+          });
+        } catch {
+          setSession(null);
+        }
+      },
+
+      /**
+       * Renews the session after a 401: the 15-minute token expired, or an
+       * administrator changed this user's role or modules (the old token is
+       * refused everywhere, HANDOFF 2026-12-06). `POST Identity/Refresh` hands
+       * out new cookies from the refresh token; when it is gone, expired or the
+       * account is blocked or deleted, the session ends. The user, or null.
+       */
+      async refreshSession(): Promise<IdentityDto | null> {
+        try {
+          const identity = await _api.refresh();
+          setSession(identity);
+          patchState(store, (state) => ({ renewals: state.renewals + 1 }));
+          return identity;
+        } catch {
+          setSession(null);
+          _dispatch.signedOut();
+          return null;
+        }
+      },
+
+      /** Signs in, or returns the next step (2FA, reactivation) without a session. */
+      async login(request: SignIn): Promise<SignInResult> {
+        return signedIn(await _api.signIn(request));
+      },
+
+      /** Second step of a sign-in with 2FA (D-U5). */
+      async completeTwoFactor(request: SignInTwoFactor): Promise<SignInResult> {
+        return signedIn(await _api.signInTwoFactor(request));
+      },
+
+      /** Brings back a deactivated or deleted account and signs in (D-U8). */
+      async reactivate(reactivation: string): Promise<IdentityDto> {
+        const identity = await _api.reactivateAccount(reactivation);
+        setSession(identity);
+        _dispatch.signedIn(identity);
+        return identity;
+      },
+
+      confirmEmailChange(token: string): Promise<string> {
+        return _api.confirmEmailChange(token);
+      },
+
+      confirmAccountAction(token: string): Promise<AccountActionDto> {
+        return _api.confirmAccountAction(token);
+      },
+
+      /**
+       * Creates the account; the user still has to sign in afterwards. The
+       * e-mails come in the language picked in the top bar.
+       */
+      register(request: SignUp): Promise<IdentityDto> {
+        return _api.signUp({ language: _preferences.language(), ...request });
+      },
+
+      /** Turns off notification e-mails (link from the e-mail); the masked address. */
+      unsubscribe(token: string): Promise<string> {
+        return _api.unsubscribe(token);
+      },
+
+      /** Confirms the e-mail address (link from the e-mail). Does not sign in. */
+      confirmEmail(token: string): Promise<void> {
+        return _api.confirmEmail(token);
+      },
+
+      /** Sends a new confirmation link; always succeeds for any address. */
+      resendConfirmationEmail(email: string): Promise<void> {
+        return _api.resendConfirmationEmail(email);
+      },
+
+      /** Sends a password reset link; always succeeds for any address. */
+      forgotPassword(email: string): Promise<void> {
+        return _api.forgotPassword(email);
+      },
+
+      /** Sets a new password from the e-mail link. Does not sign in. */
+      resetPassword(request: ResetPassword): Promise<void> {
+        return _api.resetPassword(request);
+      },
+
+      /**
+       * Signs out. Local state and every cached response of the user are
+       * cleared even when the request fails.
+       */
+      async logout(): Promise<void> {
+        try {
+          await _api.logout();
+        } catch {
+          // The cookie may already be gone; the user is signed out locally anyway.
+        } finally {
+          // Global data (session, feature flags) stays cached.
+          const global = [authQueryKeys.all()[0], featureFlagsQueryKey()[0]];
+          _queryClient.removeQueries({
+            predicate: (query) =>
+              !global.some((key) => key === query.queryKey[0]),
+          });
+          setSession(null);
+          _dispatch.signedOut();
+        }
+      },
+    };
+  }),
+);
+
+/** Instance type of the store (for parameters and fields). */
+export type AuthStore = InstanceType<typeof AuthStore>;

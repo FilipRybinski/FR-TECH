@@ -1,0 +1,309 @@
+<ng-container *transloco="let t">
+  <app-admin-page-header
+    title="admin.compose.title"
+    lead="admin.compose.subtitle"
+    crumb="admin.compose.title"
+  />
+
+  @if (done(); as d) {
+    <section [class]="card" role="status" aria-live="polite">
+      <h2 class="m-0 text-xl font-semibold">
+        {{ t('admin.compose.doneTitle') }}
+      </h2>
+      @if (d.result; as r) {
+        <p class="m-0 text-sm">
+          {{ t('admin.compose.doneDirect', { count: r.sent.length }) }}
+        </p>
+        @if (r.failed.length > 0) {
+          <p class="m-0 text-sm text-destructive">
+            {{ t('admin.compose.notFound', { count: r.failed.length }) }}
+          </p>
+        }
+      } @else {
+        <p class="m-0 text-sm">{{ t('admin.compose.donePublic') }}</p>
+      }
+      <div class="flex flex-wrap gap-2.5">
+        <button z-button type="button" (click)="again()">
+          {{ t('admin.compose.another') }}
+        </button>
+        <button z-button zType="outline" type="button" (click)="toSent()">
+          {{ t('admin.compose.toSent') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <form [formRoot]="form" [class]="card" class="gap-5">
+        <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+          <legend class="mb-2.5 p-0" [class]="label">
+            {{ t('admin.compose.kind') }}
+          </legend>
+          <div role="radiogroup" class="grid gap-2.5 sm:grid-cols-3">
+            @for (type of types; track type) {
+              @let on = selected() === type;
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="on"
+                class="flex flex-col gap-1 rounded-xl border-[1.5px] bg-background p-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                [class]="
+                  on ? 'border-primary ring-3 ring-primary/22' : 'border-border'
+                "
+                (click)="selected.set(type)"
+              >
+                <span class="font-semibold">{{
+                  t('admin.compose.types.' + type + '.label')
+                }}</span>
+                <span class="text-xs text-muted-foreground">{{
+                  t('admin.compose.types.' + type + '.desc')
+                }}</span>
+              </button>
+            }
+          </div>
+        </fieldset>
+
+        @if (isDirect()) {
+          <div class="flex flex-col gap-2">
+            <label for="compose-search" [class]="label">
+              {{ t('admin.compose.recipients') }} ({{ recipients().length }})
+            </label>
+            @if (recipients().length > 0) {
+              <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+                @for (r of recipients(); track r.id) {
+                  <li
+                    class="inline-flex items-center gap-1.5 rounded-full border border-border bg-soft py-1 ps-3 pe-1 text-sm"
+                  >
+                    {{ r.name }}
+                    <button
+                      type="button"
+                      class="inline-flex size-7 items-center justify-center rounded-full hover:bg-accent"
+                      [attr.aria-label]="
+                        t('admin.compose.remove', { name: r.name })
+                      "
+                      (click)="remove(r.id)"
+                    >
+                      <ng-icon name="lucideX" size="14" aria-hidden="true" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <input
+              z-input
+              id="compose-search"
+              type="search"
+              autocomplete="off"
+              [value]="searchText()"
+              [placeholder]="t('admin.compose.searchUsers')"
+              [attr.aria-invalid]="recipientsError() ? true : null"
+              (input)="onSearch(value($event))"
+            />
+            @if (recipientsError()) {
+              <span class="text-sm text-destructive" role="alert">{{
+                t('admin.compose.recipientsRequired')
+              }}</span>
+            }
+            @if (searchText().trim().length >= 2) {
+              <ul
+                class="m-0 flex list-none flex-col rounded-xl border border-border p-1"
+                [attr.aria-label]="t('admin.compose.recipients')"
+              >
+                @for (u of suggestions(); track u.id) {
+                  <li
+                    class="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-accent"
+                  >
+                    <span
+                      class="inline-flex size-8 flex-none items-center justify-center rounded-full bg-soft text-xs font-semibold"
+                      >{{ u.initials }}</span
+                    >
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="truncate text-sm font-medium"
+                        >{{ u.name }} {{ u.surname }}</span
+                      >
+                      <span class="truncate text-xs text-muted-foreground">{{
+                        u.email
+                      }}</span>
+                    </span>
+                    <button
+                      z-button
+                      zType="outline"
+                      zSize="sm"
+                      type="button"
+                      (click)="add(u)"
+                    >
+                      {{ t('admin.compose.add') }}
+                    </button>
+                  </li>
+                } @empty {
+                  @if (search.isFetching()) {
+                    <li
+                      role="status"
+                      class="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground"
+                    >
+                      <z-spinner aria-hidden="true" />
+                      {{ t('loading.label') }}
+                    </li>
+                  } @else {
+                    <li class="px-2 py-1.5 text-sm text-muted-foreground">
+                      {{ t('admin.compose.noUsers') }}
+                    </li>
+                  }
+                }
+              </ul>
+            }
+          </div>
+        } @else {
+          <p class="m-0 rounded-xl bg-soft p-3 text-sm leading-normal">
+            {{
+              t('admin.compose.everyoneNote', {
+                tab: t(
+                  selected() === 'update'
+                    ? 'admin.compose.tabUpdates'
+                    : 'admin.compose.tabMessages'
+                ),
+              })
+            }}
+          </p>
+        }
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-baseline justify-between">
+            <label for="compose-title" [class]="label">{{
+              t('admin.compose.messageTitle')
+            }}</label>
+            <span class="text-xs text-muted-foreground"
+              >{{ model().title.length }} / {{ limits.title }}</span
+            >
+          </div>
+          <input
+            z-input
+            id="compose-title"
+            [formField]="form.title"
+            [attr.aria-invalid]="error('title') ? true : null"
+          />
+          @if (error('title'); as key) {
+            <span class="text-sm text-destructive">{{
+              t(key, { max: limits.title })
+            }}</span>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-baseline justify-between">
+            <label for="compose-text" [class]="label">{{
+              t('admin.compose.text')
+            }}</label>
+            <span class="text-xs text-muted-foreground"
+              >{{ model().text.length }} / {{ limits.text }}</span
+            >
+          </div>
+          <textarea
+            z-textarea
+            id="compose-text"
+            rows="5"
+            [formField]="form.text"
+            [attr.aria-invalid]="error('text') ? true : null"
+          ></textarea>
+          @if (error('text'); as key) {
+            <span class="text-sm text-destructive">{{
+              t(key, { max: limits.text })
+            }}</span>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="compose-link" [class]="label">{{
+            t('admin.compose.link')
+          }}</label>
+          <input
+            z-input
+            id="compose-link"
+            [formField]="form.link"
+            aria-describedby="compose-link-hint"
+            [attr.aria-invalid]="error('link') ? true : null"
+          />
+          @if (error('link'); as key) {
+            <span class="text-sm text-destructive">{{ t(key) }}</span>
+          } @else {
+            <span
+              id="compose-link-hint"
+              class="text-xs text-muted-foreground"
+              >{{ t('admin.compose.linkHint') }}</span
+            >
+          }
+        </div>
+
+        @if (isDirect()) {
+          <div class="flex flex-col gap-1">
+            <z-checkbox
+              [formField]="form.sendEmail"
+              class="text-sm font-medium"
+              >{{ t('admin.compose.sendEmail') }}</z-checkbox
+            >
+            <span class="text-xs text-muted-foreground">{{
+              t('admin.compose.sendEmailHint')
+            }}</span>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            <label for="compose-expires" [class]="label">{{
+              t('admin.compose.expires')
+            }}</label>
+            <app-date-time-field
+              zId="compose-expires"
+              withTime
+              defaultTime="23:30"
+              [formField]="form.expires"
+              [minDate]="today"
+              [locale]="locale()"
+              [placeholder]="t('admin.dateField.pick')"
+              [timeLabel]="t('admin.dateField.time')"
+              [clearLabel]="t('admin.dateField.clear')"
+            />
+            @if (error('expires'); as key) {
+              <span class="text-sm text-destructive">{{ t(key) }}</span>
+            }
+            <span
+              id="compose-expires-hint"
+              class="text-xs text-muted-foreground"
+              >{{ t('admin.compose.expiresHint') }}</span
+            >
+          </div>
+        }
+
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <a z-button zType="outline" [routerLink]="paths.home">{{
+            t('admin.common.cancel')
+          }}</a>
+          <button z-button type="submit" [zLoading]="form().submitting()">
+            {{ t('admin.compose.send.' + selected()) }}
+          </button>
+        </div>
+      </form>
+
+      <aside
+        [class]="card"
+        class="gap-3"
+        [attr.aria-label]="t('admin.compose.preview')"
+      >
+        <h2 class="m-0 text-sm font-semibold">
+          {{ t('admin.compose.preview') }}
+        </h2>
+        <div
+          class="flex flex-col gap-1 rounded-xl border border-border bg-background p-3.5"
+        >
+          <span class="text-xs text-muted-foreground">
+            {{ t(previewLabel()) }} · {{ t('admin.compose.previewNow') }}
+          </span>
+          <span class="font-semibold break-words">{{
+            model().title || t('admin.compose.previewTitle')
+          }}</span>
+          <span
+            class="text-sm break-words whitespace-pre-line text-muted-foreground"
+            >{{ model().text || t('admin.compose.previewText') }}</span
+          >
+        </div>
+      </aside>
+    </div>
+  }
+</ng-container>

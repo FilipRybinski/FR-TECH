@@ -1,0 +1,515 @@
+<ng-container *transloco="let t">
+  @let dt = t('admin.common.dateTime');
+  @if (user.isPending()) {
+    <app-skeleton-page />
+  } @else if (user.isError()) {
+    <app-admin-page-header
+      title="admin.detail.notFound"
+      crumb="admin.detail.back"
+      [crumbLink]="usersPath"
+    />
+  } @else if (user.data(); as u) {
+    <app-admin-page-header
+      title="admin.users.title"
+      [heading]="fullName()"
+      crumb="admin.detail.back"
+      [crumbLink]="usersPath"
+      [current]="fullName()"
+    >
+      @if (u.status !== 'deleted') {
+        <button z-button zType="outline" type="button" (click)="message(u)">
+          {{ t('admin.actions.message') }}
+        </button>
+      }
+    </app-admin-page-header>
+
+    <div class="-mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-muted-foreground">{{ u.email }}</span>
+      <span class="rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium">{{
+        t('admin.roles.' + u.role)
+      }}</span>
+      <span
+        class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+        [class]="statusClass(u.status)"
+        >{{ t('admin.status.' + u.status) }}</span
+      >
+    </div>
+
+    @if (isSelf()) {
+      <p class="m-0 rounded-xl bg-soft p-3 text-sm">
+        {{ t('admin.detail.self') }}
+      </p>
+    }
+
+    @if (u.status === 'pending') {
+      <section
+        role="status"
+        class="flex flex-wrap items-center gap-3 rounded-[14px] border border-warning/40 bg-warning/10 p-4"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="m-0 font-semibold">{{ t('admin.detail.pendingTitle') }}</p>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ t('admin.detail.pendingText') }}
+          </p>
+        </div>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="resend()"
+        >
+          {{ t('admin.actions.resend') }}
+        </button>
+        <button
+          z-button
+          type="button"
+          [disabled]="busy()"
+          (click)="confirmEmail()"
+        >
+          {{ t('admin.actions.confirm') }}
+        </button>
+      </section>
+    }
+
+    @if (u.block; as b) {
+      <section
+        role="status"
+        class="flex flex-wrap items-center gap-3 rounded-[14px] border border-destructive/40 bg-destructive/10 p-4"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="m-0 font-semibold text-destructive">
+            @if (b.until) {
+              {{
+                t('admin.detail.blockedUntil', { date: (b.until | date: dt) })
+              }}
+            } @else {
+              {{ t('admin.detail.blockedForever') }}
+            }
+          </p>
+          @if (b.reason) {
+            <p class="m-0 text-sm">
+              {{ t('admin.detail.blockedReason', { reason: b.reason }) }}
+            </p>
+          }
+          @if (b.blockedBy) {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{
+                t('admin.detail.blockedBy', {
+                  name: b.blockedBy.name,
+                  date: (b.blockedAt | date: t('admin.common.date')),
+                })
+              }}
+            </p>
+          }
+        </div>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          [disabled]="busy() || isSelf()"
+          (click)="unblock()"
+        >
+          {{ t('admin.actions.unblock') }}
+        </button>
+      </section>
+    }
+
+    @if (u.deletedBySelf) {
+      <p class="text-sm text-muted-foreground">
+        {{ t('admin.detail.deletedBySelf') }}
+      </p>
+    }
+    @if (u.twoFactorEnabled) {
+      <section [class]="card" aria-labelledby="ud-two-factor">
+        <h2 id="ud-two-factor" class="text-lg font-semibold">
+          {{ t('admin.detail.twoFactorEnabled') }}
+        </h2>
+        @if (u.status !== 'deleted') {
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [disabled]="busy()"
+            (click)="disableTwoFactor()"
+          >
+            {{ t('admin.detail.disableTwoFactor') }}
+          </button>
+        }
+      </section>
+    }
+    @if (u.status === 'deleted') {
+      <section
+        role="status"
+        class="flex flex-wrap items-center gap-3 rounded-[14px] border border-border bg-muted p-4"
+      >
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p class="m-0 font-semibold">
+            {{
+              t('admin.detail.deletedTitle', { date: (u.deletedAt | date: dt) })
+            }}
+          </p>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{
+              t('admin.detail.deletedText', { date: (u.purgeAt | date: dt) })
+            }}
+          </p>
+        </div>
+        <button z-button type="button" [disabled]="busy()" (click)="restore()">
+          {{ t('admin.actions.restore') }}
+        </button>
+      </section>
+    }
+
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="flex flex-col gap-5">
+        @if (u.status !== 'deleted') {
+          <section [class]="card" aria-labelledby="ud-role">
+            <h2 id="ud-role" class="m-0 text-lg font-semibold">
+              {{ t('admin.detail.role') }}
+            </h2>
+            <p class="-mt-2 mb-0 text-sm text-muted-foreground">
+              {{ t('admin.detail.roleText') }}
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="ud-role"
+              class="grid gap-2.5 sm:grid-cols-2"
+            >
+              @for (r of roles; track r) {
+                @let on = role() === r;
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="on"
+                  [disabled]="isSelf()"
+                  class="flex flex-col gap-1 rounded-xl border-[1.5px] bg-background p-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+                  [class]="
+                    on
+                      ? 'border-primary ring-3 ring-primary/22'
+                      : 'border-border'
+                  "
+                  (click)="role.set(r)"
+                >
+                  <span class="font-semibold">{{ t('admin.roles.' + r) }}</span>
+                  <span class="text-xs leading-normal text-muted-foreground">{{
+                    t('admin.roleDesc.' + r)
+                  }}</span>
+                </button>
+              }
+            </div>
+            <p class="m-0 text-xs text-muted-foreground">
+              {{ t('admin.detail.roleNote') }}
+            </p>
+            @if (role() !== u.role) {
+              <div class="flex justify-end gap-2.5">
+                <button
+                  z-button
+                  zType="outline"
+                  type="button"
+                  (click)="role.set(u.role)"
+                >
+                  {{ t('admin.common.cancel') }}
+                </button>
+                <button
+                  z-button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="saveRole()"
+                >
+                  {{ t('admin.detail.saveRole') }}
+                </button>
+              </div>
+            }
+          </section>
+
+          <section [class]="card" aria-labelledby="ud-modules">
+            <h2 id="ud-modules" class="m-0 text-lg font-semibold">
+              {{ t('admin.detail.modules') }}
+            </h2>
+            <p class="-mt-2 mb-0 text-sm text-muted-foreground">
+              {{ t('admin.detail.modulesText') }}
+            </p>
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (m of modules; track m) {
+                @let allowed = !denied().has(m);
+                <li
+                  class="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
+                >
+                  <span class="font-medium">{{ t('admin.modules.' + m) }}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    [attr.aria-checked]="allowed"
+                    [attr.aria-label]="t('admin.modules.' + m)"
+                    class="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    [class]="
+                      allowed
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground'
+                    "
+                    (click)="toggleModule(m)"
+                  >
+                    {{
+                      t(
+                        allowed
+                          ? 'admin.detail.moduleOn'
+                          : 'admin.detail.moduleOff'
+                      )
+                    }}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (modulesChanged()) {
+              <div class="flex justify-end gap-2.5">
+                <button
+                  z-button
+                  zType="outline"
+                  type="button"
+                  (click)="resetModules(u)"
+                >
+                  {{ t('admin.common.cancel') }}
+                </button>
+                <button
+                  z-button
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="saveModules()"
+                >
+                  {{ t('admin.detail.saveModules') }}
+                </button>
+              </div>
+            }
+          </section>
+
+          @if (!u.block && !isSelf()) {
+            <section [class]="card" aria-labelledby="ud-block">
+              <h2 id="ud-block" class="m-0 text-lg font-semibold">
+                {{ t('admin.detail.block') }}
+              </h2>
+              <p class="-mt-2 mb-0 text-sm text-muted-foreground">
+                {{ t('admin.detail.blockText') }}
+              </p>
+              <div class="flex flex-col gap-1.5">
+                <span [class]="label" aria-hidden="true">{{
+                  t('admin.detail.duration')
+                }}</span>
+                <z-select
+                  id="ud-duration"
+                  [zValue]="duration()"
+                  [zLabel]="t('admin.detail.duration')"
+                  (zSelectionChange)="setDuration($event)"
+                >
+                  @for (d of durations; track d) {
+                    <z-select-item [zValue]="d">{{
+                      t('admin.detail.durations.' + d)
+                    }}</z-select-item>
+                  }
+                </z-select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="ud-reason" [class]="label">{{
+                  t('admin.detail.reason')
+                }}</label>
+                <textarea
+                  z-textarea
+                  id="ud-reason"
+                  rows="3"
+                  [maxLength]="limits.reason"
+                  [value]="reason()"
+                  (input)="reason.set(value($event))"
+                ></textarea>
+              </div>
+              <app-check-box
+                class="text-sm"
+                [checked]="showReason()"
+                (checkedChange)="showReason.set($event)"
+                >{{ t('admin.detail.showReason') }}</app-check-box
+              >
+              <div class="flex justify-end">
+                <button
+                  z-button
+                  zType="destructive"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="block()"
+                >
+                  {{ t('admin.actions.block') }}
+                </button>
+              </div>
+            </section>
+          }
+
+          @if (!isSelf()) {
+            <section [class]="card" aria-labelledby="ud-delete">
+              <h2 id="ud-delete" class="m-0 text-lg font-semibold">
+                {{ t('admin.detail.delete') }}
+              </h2>
+              <p class="-mt-2 mb-0 text-sm text-muted-foreground">
+                {{ t('admin.detail.deleteText') }}
+              </p>
+              <label for="ud-delete-email" class="text-sm">{{
+                t('admin.detail.deleteConfirm', { email: u.email })
+              }}</label>
+              <input
+                z-input
+                id="ud-delete-email"
+                autocomplete="off"
+                [value]="deleteText()"
+                [attr.aria-label]="t('admin.detail.deleteEmail')"
+                (input)="deleteText.set(value($event))"
+              />
+              <div class="flex justify-end">
+                <button
+                  z-button
+                  zType="destructive"
+                  type="button"
+                  [disabled]="busy() || !canDelete(u)"
+                  (click)="remove()"
+                >
+                  {{ t('admin.actions.delete') }}
+                </button>
+              </div>
+            </section>
+          }
+        }
+      </div>
+
+      <div class="flex flex-col gap-5">
+        <section [class]="card" aria-labelledby="ud-account">
+          <h2 id="ud-account" class="m-0 text-lg font-semibold">
+            {{ t('admin.detail.account') }}
+          </h2>
+          <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt class="text-muted-foreground">{{ t('admin.detail.email') }}</dt>
+            <dd class="m-0">
+              @if (u.emailConfirmedAt) {
+                {{
+                  t('admin.detail.emailConfirmed', {
+                    date: (u.emailConfirmedAt | date: t('admin.common.date')),
+                  })
+                }}
+              } @else {
+                {{ t('admin.detail.emailPending') }}
+              }
+            </dd>
+            <dt class="text-muted-foreground">
+              {{ t('admin.detail.created') }}
+            </dt>
+            <dd class="m-0">{{ u.createdAt | date: dt }}</dd>
+            <dt class="text-muted-foreground">{{ t('admin.detail.terms') }}</dt>
+            <dd class="m-0">
+              @if (u.termsAcceptedAt) {
+                {{
+                  t('admin.detail.termsValue', {
+                    version: u.termsVersion ?? '—',
+                    date: (u.termsAcceptedAt | date: t('admin.common.date')),
+                  })
+                }}
+              } @else {
+                {{ t('admin.detail.termsNone') }}
+              }
+            </dd>
+            <dt class="text-muted-foreground">
+              {{ t('admin.detail.language') }}
+            </dt>
+            <dd class="m-0">
+              {{
+                t(
+                  u.preferences.language === 'en'
+                    ? 'admin.detail.languages.en'
+                    : 'admin.detail.languages.pl'
+                )
+              }}
+            </dd>
+            <dt class="text-muted-foreground">
+              {{ t('admin.detail.emails') }}
+            </dt>
+            <dd class="m-0">
+              {{
+                t(
+                  u.preferences.emailNotifications
+                    ? 'admin.detail.emailsOn'
+                    : 'admin.detail.emailsOff'
+                )
+              }}
+            </dd>
+          </dl>
+          <p class="m-0 text-xs text-muted-foreground">
+            {{ t('admin.detail.prefsNote') }}
+          </p>
+        </section>
+
+        <section [class]="card" aria-labelledby="ud-activity">
+          <h2 id="ud-activity" class="m-0 text-lg font-semibold">
+            {{ t('admin.detail.activity') }}
+          </h2>
+          <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt class="text-muted-foreground">
+              {{ t('admin.detail.lastSignIn') }}
+            </dt>
+            <dd class="m-0">
+              {{
+                u.lastSignInAt
+                  ? (u.lastSignInAt | date: dt)
+                  : t('admin.common.never')
+              }}
+            </dd>
+            <dt class="text-muted-foreground">
+              {{ t('admin.detail.lastSeen') }}
+            </dt>
+            <dd class="m-0">
+              {{
+                u.lastSeenAt
+                  ? (u.lastSeenAt | date: dt)
+                  : t('admin.common.never')
+              }}
+            </dd>
+          </dl>
+        </section>
+
+        <section [class]="card" aria-labelledby="ud-history">
+          <h2 id="ud-history" class="m-0 text-lg font-semibold">
+            {{ t('admin.detail.history') }}
+          </h2>
+          @if (audit.isPending()) {
+            <app-skeleton-list [rows]="3" [divided]="false" rowClass="py-0.5" />
+          } @else {
+            <ol
+              class="m-0 flex list-none flex-col gap-3 p-0 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+            >
+              @for (line of history(); track line.id) {
+                <li class="flex flex-col gap-0.5 border-s-2 border-border ps-3">
+                  <span class="text-sm font-medium">{{
+                    t(line.key, line.params)
+                  }}</span>
+                  <span class="text-xs text-muted-foreground">
+                    {{ line.actor ?? t('admin.audit.system') }} ·
+                    {{ line.at | date: dt }}
+                  </span>
+                </li>
+              } @empty {
+                <li class="text-sm text-muted-foreground">
+                  {{ t('admin.detail.historyEmpty') }}
+                </li>
+              }
+            </ol>
+          }
+          @if (audit.hasNextPage()) {
+            <button
+              z-button
+              zType="outline"
+              zSize="sm"
+              type="button"
+              [zLoading]="audit.isFetchingNextPage()"
+              (click)="audit.fetchNextPage()"
+            >
+              {{ t('admin.common.loadMore') }}
+            </button>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</ng-container>

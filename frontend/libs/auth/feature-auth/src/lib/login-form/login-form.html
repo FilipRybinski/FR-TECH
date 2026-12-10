@@ -1,0 +1,243 @@
+<ng-container *transloco="let t">
+  @if (step(); as current) {
+    <app-sign-in-step
+      [step]="current"
+      [inactive]="stepFromGoogle()"
+      (signedIn)="stepSignedIn()"
+      (back)="leaveStep()"
+    />
+  } @else {
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
+        {{ t('auth.login.title') }}
+      </h2>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        {{ t('auth.login.subtitle') }}
+      </p>
+    </div>
+
+    <form class="flex flex-col gap-4" [formRoot]="form">
+      <div class="flex flex-col gap-1.5">
+        <label for="login-email" [class]="labelClass">{{
+          t('auth.login.email')
+        }}</label>
+        <input
+          z-input
+          id="login-email"
+          type="email"
+          autocomplete="username"
+          [formField]="form.email"
+          [placeholder]="t('auth.login.emailPlaceholder')"
+          [class]="fieldClass"
+          [attr.aria-invalid]="error('email') ? true : null"
+          [attr.aria-describedby]="error('email') ? 'login-email-error' : null"
+        />
+        @if (error('email'); as key) {
+          <span id="login-email-error" [class]="errorClass">{{ t(key) }}</span>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-baseline justify-between">
+          <label for="login-password" [class]="labelClass">{{
+            t('auth.login.password')
+          }}</label>
+          <button
+            type="button"
+            class="text-[0.8125rem]"
+            [class]="linkClass"
+            (click)="forgotPassword()"
+          >
+            {{ t('auth.login.forgot') }}
+          </button>
+        </div>
+        <div class="relative">
+          <input
+            z-input
+            id="login-password"
+            autocomplete="current-password"
+            [formField]="form.password"
+            [type]="showPassword() ? 'text' : 'password'"
+            [class]="fieldClass + ' pe-13'"
+            [attr.aria-invalid]="error('password') ? true : null"
+            [attr.aria-describedby]="
+              error('password') ? 'login-password-error' : null
+            "
+          />
+          <button
+            type="button"
+            class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            [attr.aria-label]="
+              showPassword() ? t('auth.password.hide') : t('auth.password.show')
+            "
+            [attr.aria-pressed]="showPassword()"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <ng-icon
+              [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
+              size="18"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        @if (error('password'); as key) {
+          <span id="login-password-error" [class]="errorClass">{{
+            t(key)
+          }}</span>
+        }
+      </div>
+
+      <div class="text-sm text-muted-foreground">
+        <z-checkbox zId="login-remember" [formField]="form.remember">
+          {{ t('auth.login.remember') }}
+        </z-checkbox>
+      </div>
+
+      @if (lockout.active()) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t('auth.login.tooManyAttempts', { time: lockout.label() }) }}
+        </p>
+      }
+
+      @if (serverError(); as key) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t(key) }}
+        </p>
+      }
+
+      @if (block(); as b) {
+        <div
+          role="alert"
+          class="flex flex-col gap-1 rounded-xl border border-destructive/40 bg-destructive/10 p-4"
+        >
+          <p class="m-0 text-sm font-semibold text-destructive">
+            @if (b.until) {
+              {{
+                t('auth.login.blockedUntil', {
+                  date: b.until | date: 'dd.MM.yyyy, HH:mm',
+                })
+              }}
+            } @else {
+              {{ t('auth.login.blockedForever') }}
+            }
+          </p>
+          @if (b.reason) {
+            <p class="m-0 text-sm">
+              {{ t('auth.login.blockedReason', { reason: b.reason }) }}
+            </p>
+          }
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ t('auth.login.blockedHelp') }}
+          </p>
+        </div>
+      }
+
+      @if (unconfirmedEmail()) {
+        @if (confirmationSent()) {
+          <app-inbox-status
+            [text]="inboxText()"
+            [cooldown]="cooldown"
+            [sending]="resending()"
+            (resend)="resendConfirmation()"
+          />
+        } @else {
+          <div
+            role="alert"
+            class="flex flex-col items-start gap-2 rounded-xl border border-border bg-soft p-4"
+          >
+            <p class="m-0 text-sm font-medium">
+              {{ t('auth.login.emailNotConfirmed') }}
+            </p>
+            <button
+              type="button"
+              class="text-sm"
+              [class]="linkClass"
+              [disabled]="resending()"
+              (click)="resendConfirmation()"
+            >
+              {{ t('auth.login.resend') }}
+            </button>
+          </div>
+        }
+      }
+
+      <button
+        z-button
+        type="submit"
+        [zLoading]="form().submitting()"
+        [disabled]="lockout.active()"
+        [class]="submitClass"
+      >
+        {{ t('auth.login.submit') }}
+      </button>
+    </form>
+
+    @if (googleFailed) {
+      <p role="alert" class="m-0 text-sm text-destructive">
+        {{ t('auth.login.googleFailed') }}
+      </p>
+    }
+    @if (googleAvailable()) {
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <z-checkbox
+            zId="google-login-terms"
+            [formField]="googleTermsField"
+            [zInvalid]="googleTermsError()"
+          >
+            {{ t('auth.register.termsBefore') }}
+            <a
+              [routerLink]="termsPath"
+              target="_blank"
+              rel="noopener"
+              [class]="linkClass"
+              >{{ t('auth.register.terms') }}</a
+            >
+            {{ t('auth.register.termsBetween') }}
+            <a
+              [routerLink]="termsPath"
+              fragment="privacy"
+              target="_blank"
+              rel="noopener"
+              [class]="linkClass"
+              >{{ t('auth.register.privacy') }}</a>.
+          </z-checkbox>
+          @if (googleTermsError()) {
+            <span
+              id="google-login-terms-error"
+              role="alert"
+              [class]="errorClass"
+            >
+              {{ t('auth.login.googleTermsRequired') }}
+            </span>
+          }
+        </div>
+        <a
+          z-button
+          zType="outline"
+          class="w-full gap-2.5"
+          [href]="
+            googleTerms()
+              ? '/Identity/Google/Start?acceptTerms=true'
+              : '/Identity/Google/Start'
+          "
+          (click)="startGoogle($event)"
+        >
+          <img src="/icons/google.svg" alt="" width="18" height="18" />
+          {{ t('auth.login.google') }}
+        </a>
+      </div>
+    }
+
+    <p class="m-0 text-center text-sm text-muted-foreground">
+      {{ t('auth.login.noAccount') }}
+      <button
+        type="button"
+        [class]="linkClass"
+        (click)="switchToRegister.emit()"
+      >
+        {{ t('auth.login.createAccount') }}
+      </button>
+    </p>
+  }
+</ng-container>

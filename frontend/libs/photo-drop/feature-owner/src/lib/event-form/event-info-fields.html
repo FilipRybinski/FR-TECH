@@ -1,0 +1,126 @@
+<ng-container *transloco="let t">
+  @let f = form();
+  <div class="flex flex-col gap-1.5">
+    <label for="pd-name" [class]="label">{{
+      t('photoDrop.wizard.event.name')
+    }}</label>
+    <input
+      z-input
+      id="pd-name"
+      [formField]="f.name"
+      [attr.maxlength]="limits.name"
+      aria-describedby="pd-name-hint"
+      [attr.aria-invalid]="error('name') ? true : null"
+    />
+    @if (error('name'); as key) {
+      <span class="text-sm text-destructive">{{
+        t(key, { max: limits.name })
+      }}</span>
+    } @else {
+      <span id="pd-name-hint" [class]="hint">{{
+        t('photoDrop.wizard.event.nameHint')
+      }}</span>
+    }
+  </div>
+
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div class="flex flex-col gap-1.5">
+      <label for="pd-date" [class]="label">{{
+        t('photoDrop.wizard.event.date')
+      }}</label>
+      <app-date-time-field
+        zId="pd-date"
+        [formField]="f.eventDate"
+        [locale]="locale()"
+        [placeholder]="t('photoDrop.dateField.pick')"
+        [timeLabel]="t('photoDrop.dateField.time')"
+        [clearLabel]="t('photoDrop.dateField.clear')"
+      />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="pd-org" [class]="label">{{
+        t('photoDrop.wizard.event.organizer')
+      }}</label>
+      <input
+        z-input
+        id="pd-org"
+        [formField]="f.organizerLabel"
+        [attr.maxlength]="limits.organizerLabel"
+        [placeholder]="t('photoDrop.wizard.event.organizerPlaceholder')"
+      />
+      @if (error('organizerLabel'); as key) {
+        <span class="text-sm text-destructive">{{
+          t(key, { max: limits.organizerLabel })
+        }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <label for="pd-greeting" [class]="label"
+      >{{ t('photoDrop.wizard.event.greeting') }}
+      <span class="font-normal text-muted-foreground">{{
+        t('photoDrop.wizard.event.optional')
+      }}</span></label
+    >
+    <textarea
+      z-textarea
+      id="pd-greeting"
+      rows="3"
+      [formField]="f.greeting"
+      [attr.maxlength]="limits.greeting"
+      [placeholder]="t('photoDrop.wizard.event.greetingPlaceholder')"
+    ></textarea>
+    @if (error('greeting'); as key) {
+      <span class="text-sm text-destructive">{{
+        t(key, { max: limits.greeting })
+      }}</span>
+    }
+  </div>
+
+  <div class="flex flex-col gap-1.5">
+    <span [class]="label" id="pd-cover-label"
+      >{{ t('photoDrop.wizard.event.cover') }}
+      <span class="font-normal text-muted-foreground">{{
+        t('photoDrop.wizard.event.optional')
+      }}</span></span
+    >
+    <div class="flex flex-wrap items-center gap-4">
+      @if (shown(); as src) {
+        <img
+          [src]="src"
+          alt=""
+          class="h-20 w-32 rounded-lg border border-border object-cover"
+        />
+        <button
+          type="button"
+          class="text-sm font-medium text-destructive hover:underline"
+          (click)="clear()"
+        >
+          {{ t('photoDrop.wizard.event.coverRemove') }}
+        </button>
+      }
+      <label
+        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium focus-within:ring-3 focus-within:ring-ring/50 hover:bg-accent"
+      >
+        <input
+          type="file"
+          accept="image/jpeg,image/png"
+          class="sr-only"
+          aria-labelledby="pd-cover-label"
+          aria-describedby="pd-cover-hint"
+          (change)="pick($event)"
+        />
+        {{ t('photoDrop.wizard.event.coverAdd') }}
+      </label>
+    </div>
+    @if (coverError()) {
+      <span class="text-sm text-destructive" role="alert">{{
+        t('photoDrop.wizard.event.coverInvalid')
+      }}</span>
+    }
+    <span id="pd-cover-hint" [class]="hint">{{
+      t('photoDrop.wizard.event.coverHint')
+    }}</span>
+  </div>
+</ng-container>
