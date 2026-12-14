@@ -31,9 +31,11 @@ public sealed class SessionService(
     /// Starts a new session on this device (a new token family, shown in the settings as one device, D-U7) and sets
     /// the cookies. A sign-in from a browser the account has not used before also queues the "new sign-in" e-mail
     /// (D-U10); the e-mail, the session and the browser record are saved together, and the browser cookie is set only
-    /// after that succeeded.
+    /// after that succeeded. The very first sign-in of an account (<paramref name="firstSignIn"/>) saves its browser
+    /// without the e-mail (D-A2).
     /// </summary>
-    public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, CancellationToken cancellationToken)
+    public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, bool firstSignIn,
+        CancellationToken cancellationToken)
     {
         var now = Now;
         var raw = RefreshTokenValue.Create();
@@ -45,7 +47,7 @@ public sealed class SessionService(
 
         // Malformed, empty or foreign-shaped values are no identifier: the browser gets a fresh one and counts as new.
         var browserId = BrowserId.Validate(cookies.ReadBrowserId()) ?? BrowserId.Create();
-        await sessions.StartAsync(session, token, BrowserId.Hash(browserId),
+        await sessions.StartAsync(session, token, BrowserId.Hash(browserId), firstSignIn,
             ct => signInAlert.QueueAsync(user, session, ct), cancellationToken);
 
         IssueAccessToken(user, familyId);

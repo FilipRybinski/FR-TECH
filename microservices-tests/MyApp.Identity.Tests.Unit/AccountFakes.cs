@@ -20,13 +20,13 @@ internal sealed class FakeUserSessionRepository(
     /// <summary>Alerts counted per account in the current window (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
     public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
 
-    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
+    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
         var isNew = browsers?.Rows.ContainsKey((session.UserId, browserHash)) != true;
         var remember = true;
         (DateTime, int)? slot = null;
-        if (isNew)
+        if (isNew && !firstSignIn)
         {
             slot = TakeAlertSlot(session.UserId, session.CreatedAt);
             if (slot is null)

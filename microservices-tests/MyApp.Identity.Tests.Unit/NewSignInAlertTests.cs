@@ -113,7 +113,7 @@ public sealed class NewSignInAlertTests
     {
         var unconfirmed = AddUser("unconfirmed@example.com", confirmed: false);
 
-        await _kit.Sessions.StartAsync(unconfirmed, false, SessionMethod.Password, default);
+        await _kit.Sessions.StartAsync(unconfirmed, false, SessionMethod.Password, firstSignIn: false, default);
 
         Assert.Single(_kit.SessionsRepository.Sessions);
         Assert.Single(_kit.Browsers.Rows);
@@ -306,6 +306,87 @@ public sealed class NewSignInAlertTests
         Assert.Equal(1, _kit.SessionsRepository.AlertLimits[other.Id].SentCount);
     }
 
+    // ---- the very first sign-in of an account is silent (D-A2, user decision R1) ----
+
+    [Fact]
+    public async Task The_first_sign_in_of_an_account_remembers_its_browser_without_an_alert_or_a_slot_of_the_limit()
+    {
+        var fresh = AddUser("nowa@example.com", signedInBefore: false);
+
+        await SignInAsync(fresh.Email);
+
+        Assert.Single(_kit.SessionsRepository.Sessions);
+        Assert.NotNull(_kit.Cookies.RefreshToken);
+        Assert.Empty(Alerts);
+        Assert.Empty(_kit.Publisher.Pending);
+        var row = Assert.Single(_kit.Browsers.Rows);
+        Assert.Equal((fresh.Id, BrowserId.Hash(_kit.Cookies.BrowserId!)), row.Key);
+        Assert.False(_kit.SessionsRepository.AlertLimits.ContainsKey(fresh.Id));
+        Assert.Equal(Now, _users.LastSignIn[fresh.Id]);
+    }
+
+    [Fact]
+    public async Task The_same_browser_never_alerts_afterwards_and_a_second_new_browser_alerts()
+    {
+        var fresh = AddUser("nowa@example.com", signedInBefore: false);
+        await SignInAsync(fresh.Email);
+        var first = _kit.Cookies.BrowserId;
+        await _kit.Sessions.EndAsync(default);
+
+        await SignInAsync(fresh.Email);
+        Assert.Equal(first, _kit.Cookies.BrowserId);
+        Assert.Empty(Alerts);
+
+        await SignInFromFreshBrowserAsync(fresh.Email);
+        var alert = Assert.Single(Alerts);
+        Assert.Equal(fresh.Email, alert.Email);
+        Assert.Equal(AccountNoticeKind.NewSignIn, alert.Kind);
+        Assert.Equal(2, _kit.Browsers.Rows.Count);
+        Assert.Equal(1, _kit.SessionsRepository.AlertLimits[fresh.Id].SentCount);
+    }
+
+    [Fact]
+    public async Task A_silent_first_sign_in_leaves_the_whole_limit_for_the_alerts_that_follow()
+    {
+        var fresh = AddUser("nowa@example.com", signedInBefore: false);
+        await SignInAsync(fresh.Email);
+
+        for (var i = 0; i < 4; i++)
+        {
+            await SignInFromFreshBrowserAsync(fresh.Email);
+        }
+
+        Assert.Equal(SignInAlertLimit.MaxAlerts, Alerts.Count());
+        Assert.Equal(SignInAlertLimit.MaxAlerts, _kit.SessionsRepository.AlertLimits[fresh.Id].SentCount);
+    }
+
+    [Fact]
+    public async Task An_account_whose_browsers_were_forgotten_is_not_first_again_and_alerts()
+    {
+        var fresh = AddUser("nowa@example.com", signedInBefore: false);
+        await SignInAsync(fresh.Email);
+        Assert.Empty(Alerts);
+
+        // Password reset and "sign out everywhere" forget every browser of the account (D-A2).
+        _kit.Browsers.Forget(fresh.Id, keepHash: null);
+        await SignInAsync(fresh.Email);
+
+        Assert.Equal(AccountNoticeKind.NewSignIn, Assert.Single(Alerts).Kind);
+        Assert.Single(_kit.Browsers.Rows);
+    }
+
+    [Fact]
+    public async Task A_first_sign_in_of_another_account_does_not_change_the_rules_of_this_one()
+    {
+        var fresh = AddUser("nowa@example.com", signedInBefore: false);
+        await SignInAsync(fresh.Email);
+
+        // The account that signed in before gets the alert on the very same browser.
+        await SignInAsync(_user.Email);
+
+        Assert.Equal(_user.Email, Assert.Single(Alerts).Email);
+    }
+
     // ---- ending sessions forgets the browsers (Opus R2, D-A2) ----
 
     [Fact]
@@ -331,9 +412,9 @@ public sealed class NewSignInAlertTests
         Assert.Equal(before + 1, Alerts.Count());
     }
 
-    private _Identity AddUser(string email, bool confirmed = true)
+    private _Identity AddUser(string email, bool confirmed = true, bool signedInBefore = true)
     {
-        var user = _users.AddUser(email, confirmed);
+        var user = _users.AddUser(email, confirmed, signedInBefore);
         typeof(_Identity).GetProperty(nameof(_Identity.Role))?.SetValue(user, new Role("User"));
         return user;
     }

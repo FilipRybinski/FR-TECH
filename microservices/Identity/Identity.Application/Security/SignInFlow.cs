@@ -46,8 +46,12 @@ public sealed class SignInFlow(
     public async Task<IdentityDto> StartAsync(_Identity user, bool rememberMe, SessionMethod method,
         CancellationToken cancellationToken)
     {
+        // Read before it is written: an account that never signed in has no "last sign-in", and it stays that way
+        // until this sign-in (recorded below, outside of the session transaction) has set it. Only a durable marker
+        // counts, so an account whose browsers were forgotten later is not "first" again (D-A2).
+        var firstSignIn = user.LastSignInAt is null;
         await users.SetLastSignInAsync(user.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        await sessions.StartAsync(user, rememberMe, method, cancellationToken);
+        await sessions.StartAsync(user, rememberMe, method, firstSignIn, cancellationToken);
         return user.ToDto();
     }
 

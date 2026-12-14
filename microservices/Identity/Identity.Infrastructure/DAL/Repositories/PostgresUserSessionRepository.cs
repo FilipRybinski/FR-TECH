@@ -12,12 +12,14 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext,
     /// <summary>The insert/update pair loses only when a clean-up deletes the row in between; two losses in a row do not happen.</summary>
     private const int MaxRegisterAttempts = 3;
 
-    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
+    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var now = session.CreatedAt;
-        if (await RememberBrowserAsync(session.UserId, browserHash, now, cancellationToken))
+        // The first sign-in an account ever had (D-A2) only remembers the browser: no alert and no slot of the limit.
+        // An account whose browsers were forgotten (password reset, "sign out everywhere") is not "first": it alerts.
+        if (await RememberBrowserAsync(session.UserId, browserHash, now, cancellationToken) && !firstSignIn)
         {
             if (await TakeAlertSlotAsync(session.UserId, now, cancellationToken))
             {

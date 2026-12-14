@@ -9,8 +9,10 @@ public interface IUserSessionRepository
     /// Saves the session, refresh token and browser together. If the browser is new for the account and the account is
     /// under its limit of alerts (<see cref="SignInAlertLimit"/>), <paramref name="onNewBrowser"/> queues the alert on the
     /// same context before saving; over the limit the browser is not remembered, so a later sign-in alerts again.
+    /// The first sign-in the account ever had (<paramref name="firstSignIn"/>) is the owner setting the account up, not a
+    /// stranger: its browser is remembered silently, with no alert and without using the limit.
     /// </summary>
-    Task StartAsync(UserSession session, RefreshToken token, string browserHash,
+    Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
 
     /// <summary>Sessions that still work, newest activity first.</summary>

@@ -14,12 +14,21 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
     public Dictionary<Guid, DateTime> Confirmed { get; } = [];
     public Dictionary<Guid, string> Passwords { get; } = [];
 
-    public _Identity AddUser(string email = "anna@example.com", bool confirmed = true)
+    /// <summary>
+    /// Adds an account. It has signed in before by default (so a new browser alerts, as it does for most accounts);
+    /// pass <paramref name="signedInBefore"/> = false for an account that never signed in (its first sign-in is silent).
+    /// </summary>
+    public _Identity AddUser(string email = "anna@example.com", bool confirmed = true, bool signedInBefore = true)
     {
         var user = new _Identity(email, "hash", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05");
         if (confirmed)
         {
             typeof(_Identity).GetProperty(nameof(_Identity.EmailConfirmedAt))!.SetValue(user, DateTime.UtcNow);
+        }
+
+        if (signedInBefore)
+        {
+            SetLastSignIn(user, DateTime.UtcNow.AddDays(-1));
         }
 
         Users.Add(user);
@@ -40,8 +49,13 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
     public Task SetLastSignInAsync(Guid id, DateTime now, CancellationToken cancellationToken)
     {
         LastSignIn[id] = now;
+        // The database column is the durable "has signed in before" marker the next sign-in reads.
+        SetLastSignIn(Users.Single(u => u.Id == id), now);
         return Task.CompletedTask;
     }
+
+    private static void SetLastSignIn(_Identity user, DateTime at) =>
+        typeof(_Identity).GetProperty(nameof(_Identity.LastSignInAt))!.SetValue(user, at);
 
     public Task TouchLastSeenAsync(Guid id, DateTime now, TimeSpan resolution, CancellationToken cancellationToken)
     {
