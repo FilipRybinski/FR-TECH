@@ -25,6 +25,7 @@ internal static class Extensions
         services.AddScoped<IDashboardLayoutRepository, PostgresDashboardLayoutRepository>();
         services.AddScoped<IRefreshTokenRepository, PostgresRefreshTokenRepository>();
         services.AddScoped<IUserSessionRepository, PostgresUserSessionRepository>();
+        services.AddScoped<IKnownBrowserRepository, PostgresKnownBrowserRepository>();
         services.AddScoped<ISignInAttemptRepository, PostgresSignInAttemptRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;

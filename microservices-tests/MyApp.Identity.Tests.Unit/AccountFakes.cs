@@ -7,14 +7,35 @@ using Identity.Core.Repositories;
 namespace MyApp.Identity.Tests.Unit;
 
 /// <summary>Sessions shown in the settings; starting one stores its first refresh token in <see cref="FakeRefreshTokenRepository"/>.</summary>
-internal sealed class FakeUserSessionRepository(FakeRefreshTokenRepository refreshTokens) : IUserSessionRepository
+internal sealed class FakeUserSessionRepository(
+    FakeRefreshTokenRepository refreshTokens,
+    FakeKnownBrowserRepository? browsers = null,
+    Func<FakeMessagePublisher>? publisher = null) : IUserSessionRepository
 {
     public List<UserSession> Sessions { get; } = [];
 
-    public Task StartAsync(UserSession session, RefreshToken token, CancellationToken cancellationToken)
+    /// <summary>Makes the next saves fail, as a broken database would (nothing is stored, queued messages are lost).</summary>
+    public Exception? FailWith { get; set; }
+
+    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
+        Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
+        if (browsers?.Rows.ContainsKey((session.UserId, browserHash)) != true)
+        {
+            await onNewBrowser(cancellationToken);
+        }
+
+        // One save for the session, the browser and the queued e-mail: all of it or none of it.
+        if (FailWith is { } failure)
+        {
+            publisher?.Invoke().Discard();
+            throw failure;
+        }
+
         Sessions.Add(session);
-        return refreshTokens.AddAsync(token, cancellationToken);
+        await refreshTokens.AddAsync(token, cancellationToken);
+        browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
+        publisher?.Invoke().Commit();
     }
 
     public Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>

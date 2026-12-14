@@ -70,6 +70,7 @@ type StorageCategory = 'necessary' | 'functional';
 type RowId =
   | 'token'
   | 'refreshToken'
+  | 'browserId'
   | 'googleSignIn'
   | 'consent'
   | 'themeLanguage'
@@ -106,6 +107,7 @@ const ROWS: readonly (readonly [
 ])[] = [
   ['token', 'token', 'cookie', 'necessary'],
   ['refreshToken', 'refresh_token', 'cookie', 'necessary'],
+  ['browserId', 'browser_id', 'cookie', 'necessary'],
   ['googleSignIn', '__Host-frtech-google', 'cookie', 'necessary'],
   ['consent', 'cookie-consent', 'localStorage', 'necessary'],
   ['themeLanguage', 'theme, lang, textScale', 'localStorage', 'necessary'],

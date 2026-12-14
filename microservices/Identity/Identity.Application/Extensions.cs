@@ -19,6 +19,7 @@ public static class Extensions
         services.AddScoped<IAccountEmails, AccountEmails>();
         services.AddScoped<Admin.AdminUserChanges>();
         services.AddScoped<Security.SessionService>();
+        services.AddScoped<Security.NewSignInAlert>();
         services.AddScoped<Security.SignInThrottle>();
         services.AddScoped<Security.SignInFlow>();
         services.AddScoped<Security.TwoFactorCodes>();

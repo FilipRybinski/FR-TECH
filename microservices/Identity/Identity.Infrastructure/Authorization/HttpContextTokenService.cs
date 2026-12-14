@@ -18,6 +18,7 @@ internal sealed class HttpContextTokenService(
     : IHttpContextTokenService
 {
     private const string CookieName = "token";
+    private const string BrowserCookieName = "browser_id";
     private readonly CookieSettingsConfiguration _cookieSettings = cookieSettings.Value;
     private readonly RefreshTokenConfiguration _refreshSettings = refreshSettings.Value;
 
@@ -65,6 +66,16 @@ internal sealed class HttpContextTokenService(
         HttpContext.Response.Cookies.Append(_refreshSettings.CookieName, token, CreateCookieOptions(_refreshSettings.CookiePath,
             expiresAt is { } end ? new DateTimeOffset(DateTime.SpecifyKind(end, DateTimeKind.Utc)) : null));
 
+    public string? ReadBrowserId() =>
+        HttpContext.Request.Cookies.TryGetValue(BrowserCookieName, out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value
+            : null;
+
+    public void SetBrowserId(string value, DateTime expiresAt) =>
+        HttpContext.Response.Cookies.Append(BrowserCookieName, value, CreateCookieOptions("/Identity",
+            new DateTimeOffset(DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc))));
+
+    /// <summary>Removes the session cookies; <c>browser_id</c> stays, so a sign-out does not make the browser new.</summary>
     public void Remove()
     {
         var past = DateTimeOffset.UnixEpoch;

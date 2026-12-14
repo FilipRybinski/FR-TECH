@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { CookieConsentStore } from '@myapp/shared/state';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
+import legalEn from '../../i18n/en.json';
 import legalPl from '../../i18n/pl.json';
 import { STORAGE_ROWS, TERMS_SECTIONS } from '../legal-content';
 import { TermsPage } from './terms-page';
@@ -61,6 +62,21 @@ describe('TermsPage', () => {
     expect(el.querySelector('#cookies tbody')?.textContent).toContain(
       'refresh_token',
     );
+    const browserRow = Array.from(rows).find(
+      (row) => row.querySelector('th')?.textContent?.trim() === 'browser_id',
+    );
+    expect(browserRow?.textContent).toContain(
+      legalPl.table.categories.necessary,
+    );
+    expect(browserRow?.textContent).toContain(
+      legalPl.table.rows.browserId.purpose,
+    );
+    expect(browserRow?.textContent).toContain('do 400 dni');
+    expect(legalEn.table.rows.browserId).toEqual({
+      purpose:
+        'Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.',
+      lifetime: 'up to 400 days',
+    });
     const consent = TestBed.inject(CookieConsentStore);
     consent.acceptAll();
     el.querySelector<HTMLButtonElement>(

@@ -1,4 +1,5 @@
 using Identity.Application.Services;
+using Mailer.Contracts;
 using MassTransit;
 
 namespace Identity.Infrastructure.Messaging;
@@ -10,5 +11,7 @@ namespace Identity.Infrastructure.Messaging;
 internal sealed class MessagePublisher(IPublishEndpoint publishEndpoint) : IMessagePublisher
 {
     public Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class =>
-        publishEndpoint.Publish(message, cancellationToken);
+        message is AccountNoticeEmail { Kind: AccountNoticeKind.NewSignIn } alert
+            ? publishEndpoint.Publish(message, context => context.MessageId = alert.Id, cancellationToken)
+            : publishEndpoint.Publish(message, cancellationToken);
 }

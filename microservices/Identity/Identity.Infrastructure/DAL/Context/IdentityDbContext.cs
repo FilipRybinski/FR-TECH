@@ -20,6 +20,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<SignInAttempt> SignInAttempts { get; set; }
     public DbSet<UserSession> UserSessions { get; set; }
+    public DbSet<KnownBrowser> KnownBrowsers { get; set; }
     public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

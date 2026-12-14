@@ -20,4 +20,11 @@ public sealed class AccountLinksConfiguration
 
     /// <summary>E.g. https://fr-tech.pl/forgot-password: "not you? reset your password" in security e-mails (D-U10).</summary>
     public string ForgotPasswordUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// E.g. https://fr-tech.pl/app/settings/security: the list of sessions, linked from the "new sign-in" e-mail (D-U10).
+    /// Required and checked at startup (<c>AccountLinksValidator</c>): an absolute https URL (http only on a loopback
+    /// host), so the alert never goes out without a working link.
+    /// </summary>
+    public string SessionsUrl { get; set; } = string.Empty;
 }

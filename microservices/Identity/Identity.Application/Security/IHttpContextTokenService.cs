@@ -35,6 +35,16 @@ public interface IHttpContextTokenService
     /// <param name="expiresAt">End of a persistent cookie ("Zapamiętaj mnie"); null = a browser-session cookie.</param>
     void SetRefreshToken(string token, DateTime? expiresAt);
 
-    /// <summary>Removes both cookies.</summary>
+    /// <summary>The value of the <c>browser_id</c> cookie as sent (not validated, see <see cref="BrowserId.Validate"/>), or null.</summary>
+    string? ReadBrowserId();
+
+    /// <summary>
+    /// Sets the long-lived browser identifier cookie (docs/ARCHITECTURE.md § 3.2 D-U10): on every successful sign-in, so
+    /// it stays alive for as long as the browser is used. Not removed by <see cref="Remove"/>: signing out must not make
+    /// the browser "new" again.
+    /// </summary>
+    void SetBrowserId(string value, DateTime expiresAt);
+
+    /// <summary>Removes the session cookies (not the browser identifier).</summary>
     void Remove();
 }

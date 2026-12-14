@@ -15,6 +15,7 @@ namespace Identity.Application.Security;
 public sealed class SessionService(
     IRefreshTokenRepository refreshTokens,
     IUserSessionRepository sessions,
+    NewSignInAlert signInAlert,
     IRequestClient client,
     IUserIdentityRepository users,
     IAuthenticator authenticator,
@@ -28,7 +29,9 @@ public sealed class SessionService(
 
     /// <summary>
     /// Starts a new session on this device (a new token family, shown in the settings as one device, D-U7) and sets
-    /// both cookies.
+    /// the cookies. A sign-in from a browser the account has not used before also queues the "new sign-in" e-mail
+    /// (D-U10); the e-mail, the session and the browser record are saved together, and the browser cookie is set only
+    /// after that succeeded.
     /// </summary>
     public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, CancellationToken cancellationToken)
     {
@@ -39,10 +42,15 @@ public sealed class SessionService(
             now + Lifetime(rememberMe), now + Configuration.AbsoluteLifetime);
         var session = new UserSession(familyId, user.Id, method, UserAgentParser.Parse(client.UserAgent), client.IpAddress,
             now, token.FamilyExpiresAt);
-        await sessions.StartAsync(session, token, cancellationToken);
+
+        // Malformed, empty or foreign-shaped values are no identifier: the browser gets a fresh one and counts as new.
+        var browserId = BrowserId.Validate(cookies.ReadBrowserId()) ?? BrowserId.Create();
+        await sessions.StartAsync(session, token, BrowserId.Hash(browserId),
+            ct => signInAlert.QueueAsync(user, session, ct), cancellationToken);
 
         IssueAccessToken(user, familyId);
         cookies.SetRefreshToken(raw, rememberMe ? token.ExpiresAt : null);
+        cookies.SetBrowserId(browserId, now + KnownBrowser.Lifetime);
     }
 
     /// <summary>

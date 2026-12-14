@@ -149,11 +149,27 @@ internal sealed class FakeMessagePublisher : IMessagePublisher
 {
     public List<object> Published { get; } = [];
 
+    /// <summary>
+    /// Behaves like the EF bus outbox: messages wait in <see cref="Pending"/> until the save that carries them succeeds
+    /// (<see cref="Commit"/>) and are lost when it fails (<see cref="Discard"/>). Off by default: messages count as published at once.
+    /// </summary>
+    public bool Transactional { get; set; }
+
+    public List<object> Pending { get; } = [];
+
     public Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class
     {
-        Published.Add(message);
+        (Transactional ? Pending : Published).Add(message);
         return Task.CompletedTask;
     }
+
+    public void Commit()
+    {
+        Published.AddRange(Pending);
+        Pending.Clear();
+    }
+
+    public void Discard() => Pending.Clear();
 }
 
 internal sealed class FakeUnitOfWork : IUnitOfWork
@@ -216,6 +232,22 @@ internal sealed class FakeHttpContextTokenService : IHttpContextTokenService
 
     public Task<SessionToken?> ReadSessionAsync() =>
         Task.FromResult(SignedInUserId is { } id ? new SessionToken(id, SessionStamp) : null);
+
+    /// <summary>The <c>browser_id</c> cookie the browser holds (set by the server or by the test; null = a browser that has none).</summary>
+    public string? BrowserId { get; set; }
+
+    public DateTime? BrowserIdExpiresAt { get; private set; }
+
+    public int BrowserIdSets { get; private set; }
+
+    public string? ReadBrowserId() => BrowserId;
+
+    public void SetBrowserId(string value, DateTime expiresAt)
+    {
+        BrowserId = value;
+        BrowserIdExpiresAt = expiresAt;
+        BrowserIdSets++;
+    }
     public void Set(JwtDto jwt) => Cookie = jwt;
 
     /// <summary>The refresh cookie the browser holds (set by the server or by the test).</summary>

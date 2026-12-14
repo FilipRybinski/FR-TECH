@@ -91,6 +91,22 @@ internal sealed class FakeSignInAttemptRepository : ISignInAttemptRepository
     public Task<int> DeleteStaleAsync(DateTime before, DateTime now, CancellationToken cancellationToken) => Task.FromResult(0);
 }
 
+/// <summary>The browsers each account has signed in from (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
+internal sealed class FakeKnownBrowserRepository : IKnownBrowserRepository
+{
+    public Dictionary<(Guid UserId, string Hash), (DateTime FirstSeenAt, DateTime LastSeenAt)> Rows { get; } = [];
+
+    public void Upsert(Guid userId, string hash, DateTime now) =>
+        Rows[(userId, hash)] = Rows.TryGetValue((userId, hash), out var row) ? (row.FirstSeenAt, now) : (now, now);
+
+    public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken)
+    {
+        var stale = Rows.Where(r => r.Value.LastSeenAt < before).Select(r => r.Key).ToList();
+        stale.ForEach(key => Rows.Remove(key));
+        return Task.FromResult(stale.Count);
+    }
+}
+
 /// <summary>Builds the session services with fakes.</summary>
 internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 {
@@ -107,10 +123,15 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
     public TwoFactorConfiguration TwoFactorConfiguration { get; } = new();
     public AdministrationConfiguration AdministrationConfiguration { get; } = new();
 
-    public SessionService Sessions => new(RefreshTokens, SessionsRepository, Client, users, Authenticator, Cookies, time,
+    public SessionService Sessions => new(RefreshTokens, SessionsRepository, SignInAlert, Client, users, Authenticator, Cookies, time,
         Options.Create(RefreshConfiguration), NullLogger<SessionService>.Instance);
 
-    public FakeUserSessionRepository SessionsRepository => _sessions ??= new FakeUserSessionRepository(RefreshTokens);
+    public NewSignInAlert SignInAlert => new(Publisher, Options.Create(Links));
+
+    public FakeKnownBrowserRepository Browsers { get; } = new();
+
+    public FakeUserSessionRepository SessionsRepository =>
+        _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher);
     private FakeUserSessionRepository? _sessions;
 
     public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),
@@ -129,6 +150,7 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
         ConfirmEmailChangeUrl = "https://fr-tech.pl/confirm-email-change",
         ConfirmAccountActionUrl = "https://fr-tech.pl/confirm-account-action",
         ForgotPasswordUrl = "https://fr-tech.pl/forgot-password",
+        SessionsUrl = "https://fr-tech.pl/app/settings/security",
     };
 
     public AccountActions Actions => new(Accounts, SessionsRepository, Sessions, Throttle, Passwords, Publisher, UnitOfWork, time,

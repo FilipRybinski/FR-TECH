@@ -137,6 +137,10 @@
         "purpose": "Odnawianie sesji, „Zapamiętaj mnie”",
         "lifetime": "1 dzień albo 30 dni (maks. 90)"
       },
+      "browserId": {
+        "purpose": "Rozpoznaje przeglądarkę, z której logowałeś się do konta, aby wysłać Ci alert o logowaniu z nowej przeglądarki.",
+        "lifetime": "do 400 dni"
+      },
       "googleSignIn": {
         "purpose": "Zabezpieczenie logowania przez Google",
         "lifetime": "10 min"

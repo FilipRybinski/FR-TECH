@@ -37,6 +37,13 @@ public enum AccountNoticeKind
     /// (<c>delete</c>) of an account without a password.
     /// </summary>
     AccountActionConfirm = 20,
+
+    /// <summary>
+    /// A session started from a browser the account does not know yet (docs/ARCHITECTURE.md § 3.2 D-U10 "nowe logowanie").
+    /// <see cref="AccountNoticeEmail.Id"/> is the stable alert identifier for the session, <see cref="AccountNoticeEmail.Date"/> its start,
+    /// <see cref="AccountNoticeEmail.ActionUrl"/> the page that lists the sessions (it does not sign anyone in or out).
+    /// </summary>
+    NewSignIn = 21,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>
@@ -50,6 +57,8 @@ public enum AccountNoticeKind
 /// <param name="Date">Date of <see cref="AccountNoticeKind.AccountDeletionScheduled"/> (UTC).</param>
 /// <param name="Detail">The other address of an e-mail change, or the action of <see cref="AccountNoticeKind.AccountActionConfirm"/>.</param>
 /// <param name="SecurityUrl">"Not you? Reset your password" link of security notices (the forgot-password page).</param>
+/// <param name="Browser">For <see cref="AccountNoticeKind.NewSignIn"/>: the browser's name ("Chrome"); null when unknown.</param>
+/// <param name="Os">For <see cref="AccountNoticeKind.NewSignIn"/>: the system's name ("Windows"); null when unknown.</param>
 public sealed record AccountNoticeEmail(
     Guid Id,
     string Email,
@@ -63,4 +72,6 @@ public sealed record AccountNoticeEmail(
     TimeSpan? ValidFor = null,
     DateTime? Date = null,
     string? Detail = null,
-    string? SecurityUrl = null) : ICommand;
+    string? SecurityUrl = null,
+    string? Browser = null,
+    string? Os = null) : ICommand;

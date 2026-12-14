@@ -137,6 +137,10 @@
         "purpose": "Session renewal, “Remember me”",
         "lifetime": "1 day or 30 days (max. 90)"
       },
+      "browserId": {
+        "purpose": "Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.",
+        "lifetime": "up to 400 days"
+      },
       "googleSignIn": {
         "purpose": "Protects sign-in with Google",
         "lifetime": "10 min"

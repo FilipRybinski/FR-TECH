@@ -50,6 +50,8 @@ Legend: ✅ fixed in this audit · 🟢 checked, no issues · 🟡 risk accepted
 - Password without an upper bound (PBKDF2 on several MB = cheap DoS): new password 8–128, sign-in ≤ 1024, e-mail ≤ 254. The same limits in the frontend.
 - Google flow cookie `__Host-myapp-google` → `__Host-frtech-google`, Data Protection application name `FrTech.Identity` (invalidates only Google sign-ins in progress at the moment of deployment).
 
+- **New sign-in alert (ARCHITECTURE § 3.2 D-U10).** Identity issues the essential `browser_id` cookie with HttpOnly, Secure, SameSite=Lax and `Path=/Identity`. It stores the SHA-256 hash per account, with a unique key and account deletion cascade. The cookie only controls browser recognition and grants no access. Identity uses the verified address on the account. The links open the existing authenticated security page and the public password-reset request page. The message carries no session identifier or session revocation link.
+
 ### 2.6 Notification ✅
 `CtaUrl`: on Linux `Uri.TryCreate("/app/x", Absolute)` yields `file:///app/x`, so the link in an e-mail could be `file://`. Now only `https` is accepted as absolute; paths are built from the application address.
 

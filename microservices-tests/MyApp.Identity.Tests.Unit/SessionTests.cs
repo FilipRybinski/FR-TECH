@@ -6,6 +6,7 @@ using Identity.Application.Security;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Exceptions;
+using Mailer.Contracts;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -86,6 +87,8 @@ public class SessionTests
         Assert.Equal(Now.AddDays(30), current.ExpiresAt);
         Assert.Equal(old.FamilyExpiresAt, current.FamilyExpiresAt);
         Assert.Equal(Now, _users.LastSeen[_user.Id]);
+        Assert.Single(_kit.Publisher.Published.OfType<AccountNoticeEmail>());
+        Assert.Equal(1, _kit.Cookies.BrowserIdSets);
     }
 
     [Fact]
@@ -222,6 +225,8 @@ public class SessionTests
 
         Assert.Equal(_user.Id, result?.Id);
         Assert.Equal(2, _kit.RefreshTokens.Tokens.Count);
+        Assert.Single(_kit.Publisher.Published.OfType<AccountNoticeEmail>());
+        Assert.Equal(1, _kit.Cookies.BrowserIdSets);
     }
 
     [Fact]

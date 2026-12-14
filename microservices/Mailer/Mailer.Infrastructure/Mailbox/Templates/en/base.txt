@@ -8,6 +8,8 @@
 
 {{/if}}{{#if note}}{{note}}
 
+{{/if}}{{#if warning_text}}{{warning_text}}
+
 {{/if}}--
 {{footer_reason}}
 {{#if unsubscribe_url}}Manage e-mail notifications: {{unsubscribe_url}}

@@ -102,7 +102,7 @@ public class AccountSettingsTests
         Assert.Equal("hashed:newpassword1", _user.Password);
         Assert.NotNull(_kit.SessionsRepository.Sessions.Single(s => s.Id == other).RevokedAt);
         Assert.Null(_kit.SessionsRepository.Sessions.Single(s => s.Id == current).RevokedAt);
-        Assert.Equal(AccountNoticeKind.PasswordChanged, Assert.Single(Published<AccountNoticeEmail>()).Kind);
+        Assert.Single(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.PasswordChanged);
         Assert.Equal(_user.AccessStamp, Assert.Single(Published<UserAccessChanged>()).AccessStamp);
         Assert.Equal(1, _kit.UnitOfWork.Saves);
     }
@@ -189,7 +189,7 @@ public class AccountSettingsTests
         Assert.Equal("new@example.com", _user.Email);
         Assert.Null(_user.PendingEmail);
         Assert.All(_kit.SessionsRepository.Sessions, s => Assert.NotNull(s.RevokedAt));
-        var notice = Assert.Single(Published<AccountNoticeEmail>());
+        var notice = Assert.Single(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.EmailChanged);
         Assert.Equal((AccountNoticeKind.EmailChanged, "anna@example.com"), (notice.Kind, notice.Email));
         Assert.Equal(1, _kit.UnitOfWork.Commits);
     }
@@ -286,11 +286,16 @@ public class AccountSettingsTests
         var (secret, _) = await EnableTwoFactorAsync();
         var challenge = (await SignInAsync()).Step!.Challenge!;
         var code = Totp.CodeAt(secret, Now);
+        Assert.DoesNotContain(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.NewSignIn);
+        Assert.Null(_kit.Cookies.BrowserId);
 
         var outcome = await SecondStep.HandleAsync(new SignInTwoFactor(challenge, code, null), default);
 
         Assert.Equal(_user.Id, outcome.User!.Id);
         Assert.NotNull(_kit.Cookies.Cookie);
+        var alert = Assert.Single(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.NewSignIn);
+        Assert.Equal(_user.Email, alert.Email);
+        Assert.NotNull(_kit.Cookies.BrowserId);
         // The same code cannot be replayed within its 30 seconds.
         await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
             SecondStep.HandleAsync(new SignInTwoFactor(challenge, code, null), default));
@@ -463,7 +468,7 @@ public class AccountSettingsTests
         Assert.All(_kit.SessionsRepository.Sessions, s => Assert.NotNull(s.RevokedAt));
         Assert.Null(_kit.Cookies.RefreshToken);
         Assert.True(Assert.Single(Published<UserAccountSuspended>()).Suspended);
-        Assert.Equal(AccountNoticeKind.AccountDeactivated, Assert.Single(Published<AccountNoticeEmail>()).Kind);
+        Assert.Single(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.AccountDeactivated);
     }
 
     [Fact]
@@ -476,6 +481,8 @@ public class AccountSettingsTests
         Assert.Null(outcome.User);
         Assert.Equal(SignInStepDto.AccountDeactivated, outcome.Step!.Code);
         Assert.Empty(_kit.SessionsRepository.Sessions);
+        Assert.DoesNotContain(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.NewSignIn);
+        Assert.Null(_kit.Cookies.BrowserId);
 
         var user = await new ReactivateAccountHandler(_kit.Tickets, _kit.Accounts, Actions, _kit.Flow)
             .HandleAsync(new ReactivateAccount(outcome.Step.Reactivation!), default);
@@ -483,6 +490,8 @@ public class AccountSettingsTests
         Assert.Equal(_user.Id, user.Id);
         Assert.False(_user.IsDeactivated);
         Assert.False(Assert.Single(Published<UserAccountSuspended>()).Suspended);
+        Assert.Equal(_user.Email, Assert.Single(Published<AccountNoticeEmail>(), mail => mail.Kind == AccountNoticeKind.NewSignIn).Email);
+        Assert.NotNull(_kit.Cookies.BrowserId);
         Assert.NotNull(_kit.Cookies.Cookie);
     }
 

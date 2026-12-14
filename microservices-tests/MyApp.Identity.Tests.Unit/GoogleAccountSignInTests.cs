@@ -3,6 +3,7 @@ using Identity.Application.Security;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Repositories;
+using Mailer.Contracts;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -44,9 +45,12 @@ public sealed class GoogleAccountSignInTests
         Assert.True(user.ToDto().GoogleLinked);
         Assert.Equal("filip@admin.pl", user.Email);
         Assert.Null(sessions.Cookies.RefreshToken);
+        Assert.Empty(sessions.Publisher.Published.OfType<AccountNoticeEmail>());
 
         Assert.True((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.NotNull(sessions.Cookies.RefreshToken);
+        var alert = Assert.Single(sessions.Publisher.Published.OfType<AccountNoticeEmail>());
+        Assert.Equal((AccountNoticeKind.NewSignIn, user.Email), (alert.Kind, alert.Email));
         Assert.Single(_users.Users);
     }
 

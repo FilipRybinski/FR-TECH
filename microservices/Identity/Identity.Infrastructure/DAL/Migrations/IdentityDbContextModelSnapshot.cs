@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208110901_AccountSettings";
+    public override string LastMigrationId => "20261214134741_AddKnownBrowsers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -82,6 +82,28 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId");
 
                 b.ToTable("DashboardLayouts");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("BrowserHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("FirstSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("UserId", "BrowserHash");
+
+                b.HasIndex("LastSeenAt");
+
+                b.ToTable("KnownBrowsers");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.RefreshToken", b =>
@@ -648,6 +670,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Identity.Core.Entities.RefreshToken", b =>

@@ -7,11 +7,48 @@ namespace Identity.Infrastructure.DAL.Repositories;
 
 internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext) : IUserSessionRepository
 {
-    public async Task StartAsync(UserSession session, RefreshToken token, CancellationToken cancellationToken)
+    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
+        Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var now = session.CreatedAt;
+        if (await RememberBrowserAsync(session.UserId, browserHash, now, cancellationToken))
+        {
+            await onNewBrowser(cancellationToken);
+        }
+
         dbContext.UserSessions.Add(session);
         dbContext.RefreshTokens.Add(token);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private async Task<bool> RememberBrowserAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            // The unique key gives the alert to the one transaction that inserts the browser.
+            var inserted = await dbContext.Database.ExecuteSqlAsync($"""
+                INSERT INTO "KnownBrowsers" ("UserId", "BrowserHash", "FirstSeenAt", "LastSeenAt")
+                VALUES ({userId}, {browserHash}, {now}, {now})
+                ON CONFLICT ("UserId", "BrowserHash") DO NOTHING
+                """, cancellationToken);
+            if (inserted == 1)
+            {
+                return true;
+            }
+
+            var updated = await dbContext.Database.ExecuteSqlAsync($"""
+                UPDATE "KnownBrowsers" SET "LastSeenAt" = GREATEST("LastSeenAt", {now})
+                WHERE "UserId" = {userId} AND "BrowserHash" = {browserHash}
+                """, cancellationToken);
+            if (updated == 1)
+            {
+                return false;
+            }
+
+            // Cleanup removed the old row between INSERT and UPDATE. Register it as a new browser.
+        }
     }
 
     public async Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>

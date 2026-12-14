@@ -1,4 +1,5 @@
 using Identity.Core.Configuration;
+using Identity.Core.Entities;
 using Identity.Core.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -45,11 +46,15 @@ internal sealed class SessionCleanupService(
         // Ended sessions stay a while (D-U7), then go with their remaining tokens.
         tokens += await scope.ServiceProvider.GetRequiredService<IUserSessionRepository>()
             .DeleteEndedAsync(now - options.Value.SessionRetention, cancellationToken);
+        // A browser not seen for as long as its cookie lives can no longer present it (D-U10).
+        var browsers = await scope.ServiceProvider.GetRequiredService<IKnownBrowserRepository>()
+            .DeleteStaleAsync(now - KnownBrowser.Lifetime, cancellationToken);
         var attempts = await scope.ServiceProvider.GetRequiredService<ISignInAttemptRepository>()
             .DeleteStaleAsync(now - AttemptRetention, now, cancellationToken);
-        if (tokens + attempts > 0)
+        if (tokens + attempts + browsers > 0)
         {
-            logger.LogInformation("Removed {Tokens} old refresh tokens and {Attempts} old sign-in counts", tokens, attempts);
+            logger.LogInformation("Removed {Tokens} old refresh tokens, {Browsers} forgotten browsers and {Attempts} old sign-in counts",
+                tokens, browsers, attempts);
         }
     }
 }

@@ -22,40 +22,71 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         var notice = Content(message, en, language);
 
         var paragraphs = notice.Paragraphs.ToList();
-        if (notice.Security && message.SecurityUrl is { Length: > 0 })
+        if (notice.Security && notice.Warning is null && message.SecurityUrl is { Length: > 0 })
         {
             paragraphs.Add(en
                 ? "If it was not you, reset your password now: " + message.SecurityUrl
                 : "Jeśli to nie Ty, od razu zresetuj hasło: " + message.SecurityUrl);
         }
 
+        // Every part is encoded: the reason is written by a person.
+        var bodyHtml = string.Concat(paragraphs.Select(p => $"<p style=\"margin:16px 0 0\">{Encode(p)}</p>"));
+        string? warningHtml = null;
+        string? warningText = null;
+        if (notice.Warning is { } warning)
+        {
+            var resetUrl = message.SecurityUrl is { Length: > 0 } url ? url : null;
+            warningHtml = $"<p style=\"margin:16px 0 0\"><strong>{Encode(warning.Text)}</strong>"
+                + (resetUrl is null ? "" : $" <a href=\"{Encode(resetUrl)}\" class=\"brand\" style=\"color:#2563EB\">{Encode(warning.LinkLabel)}</a>")
+                + "</p>";
+            warningText = resetUrl is null ? warning.Text : $"{warning.Text} {warning.LinkLabel}: {resetUrl}";
+        }
+
         var email = renderer.Render(EmailTemplate.Base, language, $"{notice.Title} – FR-TECH", new Dictionary<string, object?>
         {
-            ["preheader"] = paragraphs[0],
+            ["preheader"] = notice.Preheader ?? paragraphs[0],
             ["label"] = en ? "Your account" : "Twoje konto",
             ["title"] = notice.Title,
-            ["greeting"] = en ? $"Hi {message.Name}," : $"Cześć {message.Name},",
-            // Every part is encoded: the reason is written by a person.
-            ["body_html"] = string.Concat(paragraphs.Select(p => $"<p style=\"margin:16px 0 0\">{Encode(p)}</p>")),
+            ["greeting"] = message.Kind == AccountNoticeKind.NewSignIn && string.IsNullOrWhiteSpace(message.Name)
+                ? en ? "Hi," : "Cześć,"
+                : en ? $"Hi {message.Name}," : $"Cześć {message.Name},",
+            ["body_html"] = bodyHtml,
             ["body_text"] = string.Join("\n\n", paragraphs),
             ["cta_url"] = notice.CtaLabel is null ? null : message.ActionUrl,
             ["cta_label"] = notice.CtaLabel,
             ["note"] = notice.Note,
-            ["footer_reason"] = notice.ByAdministrator
+            ["warning_html"] = warningHtml,
+            ["warning_text"] = warningText,
+            ["wide_cta"] = message.Kind == AccountNoticeKind.NewSignIn,
+            ["footer_reason"] = notice.Footer ?? (notice.ByAdministrator
                 ? en
                     ? "You are receiving this e-mail because an administrator changed your FR-TECH account."
                     : "Otrzymujesz tę wiadomość, bo administrator zmienił Twoje konto FR-TECH."
                 : en
                     ? "You are receiving this e-mail because of a change to your FR-TECH account."
-                    : "Otrzymujesz tę wiadomość, bo dotyczy zmiany Twojego konta FR-TECH.",
+                    : "Otrzymujesz tę wiadomość, bo dotyczy zmiany Twojego konta FR-TECH."),
         });
 
-        return sender.SendAsync(composer.Compose(message.Email, message.Name, email), cancellationToken);
+        var mime = composer.Compose(message.Email, message.Name, email);
+        // A sign-in alert has a Message-ID of its own, stable per session: a redelivery after the provider accepted the
+        // message carries the same one, so the receiving side can recognise the copy (docs/ARCHITECTURE.md § 3.2 D-U10).
+        if (message.Kind == AccountNoticeKind.NewSignIn && mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } domain)
+        {
+            mime.MessageId = $"new-sign-in.{message.Id:N}@{domain}";
+        }
+
+        return sender.SendAsync(mime, cancellationToken);
     }
 
     /// <param name="Security">Adds "if it was not you, reset your password".</param>
+    /// <param name="Warning">Bold "if it was not you" sentence followed by a link to reset the password (new sign-in).</param>
+    /// <param name="Preheader">Replaces the first paragraph as the inbox preview, for notices whose first paragraph carries details.</param>
+    /// <param name="Footer">Replaces the reason line of the footer.</param>
     private sealed record Notice(string Title, string[] Paragraphs, string? Note, string? CtaLabel = null,
-        bool Security = false, bool ByAdministrator = false);
+        bool Security = false, bool ByAdministrator = false, Warning? Warning = null, string? Preheader = null,
+        string? Footer = null);
+
+    private sealed record Warning(string Text, string LinkLabel);
 
     private static Notice Content(AccountNoticeEmail message, bool en, EmailLanguage language)
     {
@@ -183,6 +214,34 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                              : "Potwierdź, że chcesz dezaktywować konto FR-TECH. Zalogowanie je przywróci.",
                 ], linkNote,
                     delete ? en ? "Delete account" : "Usuń konto" : en ? "Deactivate account" : "Dezaktywuj konto");
+            }
+            case AccountNoticeKind.NewSignIn:
+            {
+                // Without these the alert would be a button-less or date-less mail: fail loudly (retry, then the error queue).
+                if (message.ActionUrl is not { Length: > 0 } || message.Date is not { } signedInAt)
+                {
+                    throw new InvalidOperationException($"New sign-in alert {message.Id} lacks its sessions link or its date.");
+                }
+
+                var when = language.FormatDateWithZone(signedInAt);
+                // The browser and the system only together, as the user sees them in the list of sessions.
+                var detail = message.Browser is { Length: > 0 } browser && message.Os is { Length: > 0 } os
+                    ? en ? $"Browser: {browser}, system: {os}." : $"Przeglądarka: {browser}, system: {os}."
+                    : null;
+                var intro = en ? $"Your account was signed in from a new browser: {when}." : $"Zalogowano się na Twoje konto z nowej przeglądarki: {when}.";
+                string[] paragraphs = detail is null ? [intro] : [intro, detail];
+                return new(en ? "New sign-in to your account" : "Nowe logowanie na Twoje konto", paragraphs,
+                    en ? "If this was you, you don't need to do anything." : "Jeśli to Ty, nic nie musisz robić.",
+                    en ? "Review active sessions" : "Sprawdź aktywne sesje",
+                    Security: true,
+                    Warning: new Warning(
+                        en ? "If this wasn't you, reset your password and end any sessions you don't recognise."
+                           : "Jeśli to nie Ty, zresetuj hasło i zakończ nieznane sesje.",
+                        en ? "Reset password" : "Zresetuj hasło"),
+                    Preheader: en ? "Your account was signed in from a new browser. Check it was you."
+                                  : "Zalogowano się z nowej przeglądarki. Sprawdź, czy to Ty.",
+                    Footer: en ? "This email is about your account security, so we send it regardless of your notification settings."
+                               : "Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.");
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "Unknown account notice");
