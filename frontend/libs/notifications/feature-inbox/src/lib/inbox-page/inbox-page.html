@@ -168,7 +168,9 @@
                 (click)="markRead(item)"
               >
                 <ng-icon name="lucideEye" size="20" aria-hidden="true" />
-                <span aria-hidden="true">{{ t('inbox.markRead') }}</span>
+                <span aria-hidden="true" class="text-foreground">{{
+                  t('inbox.markRead')
+                }}</span>
               </button>
             }
             <button
@@ -179,7 +181,9 @@
               (click)="remove(item)"
             >
               <ng-icon name="lucideTrash2" size="20" aria-hidden="true" />
-              <span aria-hidden="true">{{ t('inbox.remove') }}</span>
+              <span aria-hidden="true" class="text-foreground">{{
+                t('inbox.remove')
+              }}</span>
             </button>
           </div>
         </li>
