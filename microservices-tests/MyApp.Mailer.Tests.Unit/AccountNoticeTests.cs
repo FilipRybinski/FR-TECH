@@ -100,4 +100,36 @@ public class AccountNoticeTests
 
         Assert.Equal(subject, _sender.Sent.Single().Subject);
     }
+
+    /// <summary>
+    /// A long address (or any long string without spaces) in a paragraph must not widen the message on a 320 px phone:
+    /// the card cell wraps it with inline styles, so it also works in clients that drop the <c>&lt;style&gt;</c> block.
+    /// </summary>
+    [Theory]
+    [InlineData("pl")]
+    [InlineData("en")]
+    public async Task A_long_address_wraps_inside_the_card_in_every_kind_of_notice(string language)
+    {
+        foreach (var (name, make) in AccountNoticeGoldenTests.Cases)
+        {
+            var html = (await AccountNoticeGoldenTests.RenderAsync(make(language))).Split("===== TEXT =====")[0];
+            var card = html[html.IndexOf("class=\"card\"", StringComparison.Ordinal)..];
+            card = card[..card.IndexOf('>', StringComparison.Ordinal)];
+            Assert.True(card.Contains("overflow-wrap:anywhere") && card.Contains("word-break:break-word") && card.Contains("word-wrap:break-word"),
+                $"{name}.{language}: the card cell has no wrapping styles: {card}");
+        }
+    }
+
+    [Theory]
+    [InlineData("pl")]
+    [InlineData("en")]
+    public async Task A_long_address_is_written_whole_into_the_paragraph(string language)
+    {
+        const string address = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv@example.com";
+        var html = await AccountNoticeGoldenTests.RenderAsync(AccountNoticeGoldenTests.Notice(
+            AccountNoticeKind.EmailChanged, language, detail: address));
+
+        Assert.Contains($"<p style=\"margin:16px 0 0\">", html);
+        Assert.Contains(address, html);
+    }
 }

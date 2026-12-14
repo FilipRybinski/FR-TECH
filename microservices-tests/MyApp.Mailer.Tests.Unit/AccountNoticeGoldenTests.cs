@@ -54,6 +54,9 @@ public class AccountNoticeGoldenTests
             ["EmailChangeRequested"] = l => Notice(AccountNoticeKind.EmailChangeRequested, l, detail: "new@example.com",
                 securityUrl: ForgotUrl),
             ["EmailChanged"] = l => Notice(AccountNoticeKind.EmailChanged, l, detail: "new@example.com", securityUrl: ForgotUrl),
+            // A very long address must wrap inside the card (the layout test checks the wrapping styles in the markup).
+            ["EmailChanged-long-address"] = l => Notice(AccountNoticeKind.EmailChanged, l,
+                detail: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv@example.com", securityUrl: ForgotUrl),
             ["TwoFactorEnabled"] = l => Notice(AccountNoticeKind.TwoFactorEnabled, l, securityUrl: ForgotUrl),
             ["TwoFactorDisabled"] = l => Notice(AccountNoticeKind.TwoFactorDisabled, l, securityUrl: ForgotUrl),
             ["AccountDeactivated"] = l => Notice(AccountNoticeKind.AccountDeactivated, l, securityUrl: ForgotUrl),
@@ -132,6 +135,6 @@ public class AccountNoticeGoldenTests
         // Only the sign-in alert has a Message-ID of its own; the others get a random one from the host.
         var messageId = message.MessageId is { } id && id.StartsWith("new-sign-in.", StringComparison.Ordinal) ? id : "(generated)";
         return $"Subject: {message.Subject}\nTo: {message.To}\nMessage-Id: {messageId}\n"
-            + $"===== HTML =====\n{message.HtmlBody}\n===== TEXT =====\n{message.TextBody}\n";
+            + $"===== HTML =====\n{message.HtmlBody}\n===== TEXT =====\n{(message.TextBody ?? "").TrimEnd()}\n";
     }
 }
