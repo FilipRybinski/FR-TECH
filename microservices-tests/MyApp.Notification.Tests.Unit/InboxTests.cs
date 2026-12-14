@@ -39,6 +39,25 @@ public class InboxStatusTests
         Assert.Equal(400, error.StatusCode);
         Assert.Equal("InvalidInboxStatus", error.MessageKey);
     }
+
+    [Fact]
+    public void Rejected_status_echoes_only_its_first_characters()
+    {
+        var error = new InvalidInboxStatusException(new string('x', 5000));
+
+        var echoed = Assert.IsType<string>(Assert.Single(error.MessageArgs));
+        Assert.Equal(InvalidInboxStatusException.MaxEchoedLength + 1, echoed.Length);
+        Assert.StartsWith(new string('x', InvalidInboxStatusException.MaxEchoedLength), echoed);
+        Assert.DoesNotContain(new string('x', InvalidInboxStatusException.MaxEchoedLength + 1), error.Message);
+    }
+
+    [Fact]
+    public void Short_rejected_status_is_echoed_whole()
+    {
+        var error = new InvalidInboxStatusException("foo");
+
+        Assert.Equal("foo", Assert.Single(error.MessageArgs));
+    }
 }
 
 public class GetInboxHandlerTests

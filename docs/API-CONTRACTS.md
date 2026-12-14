@@ -38,7 +38,7 @@ A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensi
 
 ## Example: notification inbox (Notification)
 
-`GET /Notification/inbox?status=all|unread&cursor=&limit=` (policy `External`, a guest gets 401) returns `NotificationPageDto { items: NotificationDto[], nextCursor }`: the messages an administrator sent to the signed-in user, newest first. `status` defaults to `all`, `limit` to 20 (clamped to 1..50). Errors: 400 `VALIDATION_FAILED` for an unknown `status`, 400 for a malformed `cursor`. The response is `Cache-Control: no-store`. Marking a message read reuses `POST /Notification/{id}/read`. On the frontend: `NotificationApi.listInbox(status, cursor)` parses the page with `zNotificationPageDto`, and `inboxQueryOptions` keeps one infinite query per status under `['notifications', 'inbox', status]`.
+`GET /Notification/inbox?status=all|unread&cursor=&limit=` (policy `External`, a guest gets 401) returns `NotificationPageDto { items: NotificationDto[], nextCursor }`: the messages an administrator sent to the signed-in user, newest first. `status` defaults to `all`, `limit` to 20 (clamped to 1..50). Errors: 400 `VALIDATION_FAILED` for an unknown `status` (the rejected value is echoed back cut to 32 characters), 400 for a malformed `cursor`. The response is `Cache-Control: no-store`. Marking a message read reuses `POST /Notification/{id}/read`. On the frontend: `NotificationApi.listInbox(status, cursor)` parses the page with `zNotificationPageDto`, and `inboxQueryOptions` keeps one infinite query per status under `['notifications', 'inbox', status]`.
 
 ## State
 

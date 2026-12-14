@@ -30,10 +30,16 @@ public sealed class InvalidFilterException(string value)
 
 /// <summary>Unknown status of the inbox (<c>GET inbox?status=</c>).</summary>
 public sealed class InvalidInboxStatusException(string value)
-    : CustomException($"Unknown status '{value}', use all or unread")
+    : CustomException($"Unknown status '{Shorten(value)}', use all or unread")
 {
-    public override object[] MessageArgs => [value];
+    /// <summary>The rejected value is echoed back to the caller: only its first characters are.</summary>
+    public const int MaxEchoedLength = 32;
+
+    public override object[] MessageArgs => [Shorten(value)];
     public override string Code => "VALIDATION_FAILED";
+
+    private static string Shorten(string text) =>
+        text.Length <= MaxEchoedLength ? text : text[..MaxEchoedLength] + "…";
 }
 
 /// <summary>Unknown tab of "Wysłane" (<c>GET admin/sent?type=</c>).</summary>
