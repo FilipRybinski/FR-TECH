@@ -73,6 +73,8 @@ Locally e-mails are not sent out: they are saved as `.eml` files (open one in a 
 | A | `microservices/Mailer/Mailer.Api/mail-pickup/` |
 | B | `deploy/local/mail-pickup/` |
 
+In variant B the Mailer container runs as `root` (`user: root` on the `mailer` service in `deploy/local/docker-compose.yml`): the image's own user (`app`, uid 1654) cannot write to the bind-mounted directory, which Docker Desktop on Windows creates owned by root, and every send then fails with "Access to the path '/app/mail-pickup/*.eml' is denied". This is for the local stack only; the production image is unchanged. If you recreate `deploy/local/docker-compose.yml` from a template, keep that line. It is the only bind mount the app containers write to.
+
 Registration → e-mail with a confirmation link after about 2 s → click → sign-in. Without confirmation sign-in returns
 `EmailNotConfirmed`. Registration, "Nie pamiętasz hasła?" and resending respond immediately; the e-mail is sent in the background
 and arrives even when Mailer or ActionTokens was down for a moment.
