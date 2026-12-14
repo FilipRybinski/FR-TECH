@@ -19,40 +19,26 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter,
-        DateTime? createdBefore, int take, DateTime now, CancellationToken cancellationToken)
+        bool unreadOnly, NotificationCursor? before, int take, DateTime now, CancellationToken cancellationToken)
     {
         var query = Filter(Visible(userId, now), filter);
-        if (createdBefore is { } before)
-        {
-            query = query.Where(n => n.CreatedAt < before);
-        }
-
-        return await query
-            .OrderByDescending(n => n.CreatedAt)
-            .Take(take)
-            .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt,
-                n.States.Any(s => s.UserId == userId && s.ReadAt != null)))
-            .ToListAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<NotificationView>> GetInboxAsync(Guid userId, bool unreadOnly, DateTime? createdBefore,
-        int take, DateTime now, CancellationToken cancellationToken)
-    {
-        // Inbox content = visible AND sent by an administrator (updates and other services' notifications have no
-        // Admin type or no sender). Read state is the same NotificationStates row the bell uses.
-        var query = Visible(userId, now).Where(n => n.Type == NotificationType.Admin && n.SenderId != null);
         if (unreadOnly)
         {
             query = Unread(query, userId);
         }
 
-        if (createdBefore is { } before)
+        // Keyset on (CreatedAt, Id): items created at the same time are neither skipped nor repeated at a page boundary.
+        if (before is { } cursor)
         {
-            query = query.Where(n => n.CreatedAt < before);
+            var createdAt = cursor.CreatedAt;
+            query = cursor.Id is { } lastId
+                ? query.Where(n => n.CreatedAt < createdAt || (n.CreatedAt == createdAt && n.Id.CompareTo(lastId) < 0))
+                : query.Where(n => n.CreatedAt < createdAt);
         }
 
         return await query
             .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
             .Take(take)
             .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt,
                 n.States.Any(s => s.UserId == userId && s.ReadAt != null)))

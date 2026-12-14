@@ -24,11 +24,11 @@ public sealed class GetNotificationsHandler(
         var before = Cursor.Decode(query.Cursor);
 
         // One extra row tells whether another page exists.
-        var rows = await repository.GetForUserAsync(query.UserId, query.Filter, before, limit + 1,
+        var rows = await repository.GetForUserAsync(query.UserId, query.Filter, unreadOnly: false, before, limit + 1,
             timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         var page = rows.Take(limit).Select(r => r.ToDto()).ToList();
-        var nextCursor = rows.Count > limit ? Cursor.Encode(rows[limit - 1].CreatedAt) : null;
+        var nextCursor = rows.Count > limit ? Cursor.Encode(rows[limit - 1].CreatedAt, rows[limit - 1].Id) : null;
         return new NotificationPageDto(page, nextCursor);
     }
 }

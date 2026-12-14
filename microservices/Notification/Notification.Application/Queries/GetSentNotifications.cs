@@ -30,7 +30,7 @@ public sealed class GetSentNotificationsHandler(INotificationRepository reposito
 
         var limit = Math.Clamp(query.Limit ?? DefaultLimit, 1, MaxLimit);
         var items = await repository.GetSentAsync(kind, string.IsNullOrWhiteSpace(query.Query) ? null : query.Query.Trim(),
-            Cursor.Decode(query.Cursor), limit + 1, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+            Cursor.Decode(query.Cursor)?.CreatedAt, limit + 1, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         var page = items.Take(limit).ToList();
         return new SentPageDto(page, items.Count > limit ? Cursor.Encode(page[^1].CreatedAt) : null);

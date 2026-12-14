@@ -129,6 +129,43 @@ describe('InboxPage', () => {
     expect(el.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
   });
 
+  it('names the kind of every item in words: update, announcement, administrator message', async () => {
+    const { inboxRequest, render, cards } = await setup();
+    inboxRequest('all').flush({
+      items: [
+        {
+          ...item(3),
+          type: 'update',
+          audience: 'public',
+          label: 'Aktualizacja',
+        },
+        { ...item(2), type: 'admin', audience: 'public' },
+        { ...item(1), type: 'admin', audience: 'user' },
+      ],
+      nextCursor: null,
+    });
+    await render();
+
+    const badges = cards().map((c) => {
+      const badge = c.querySelector('[data-inbox-kind]');
+      return [
+        badge?.getAttribute('data-inbox-kind'),
+        badge?.textContent?.trim(),
+      ];
+    });
+    expect(badges).toEqual([
+      ['update', 'Aktualizacja'],
+      ['announcement', 'Ogłoszenie'],
+      ['message', 'Wiadomość od administratora'],
+    ]);
+    // The icon is decoration: the kind is always readable as text.
+    expect(
+      cards()[0]
+        .querySelector('[data-inbox-kind] ng-icon')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
+  });
+
   it('switches to the unread view with its own request', async () => {
     const { inboxRequest, render, button, cards } = await setup();
     inboxRequest('all').flush({
@@ -251,7 +288,7 @@ describe('InboxPage', () => {
     await render();
     expect(el.textContent).toContain('Nie masz jeszcze komunikatów');
     expect(el.textContent).toContain(
-      'Gdy administrator wyśle wiadomość, pojawi się tutaj.',
+      'Ogłoszenia, aktualizacje i wiadomości od administratora pojawią się tutaj.',
     );
   });
 

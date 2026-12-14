@@ -7,6 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideMail, lucideMegaphone, lucideSparkles } from '@ng-icons/lucide';
 import {
   INBOX_STATUSES,
   inboxItems,
@@ -20,7 +22,7 @@ import { PreferencesStore, SnackbarStore } from '@myapp/shared/state';
 import { SkeletonList } from '@myapp/shared/ui';
 import { injectInfiniteQuery } from '@tanstack/angular-query';
 
-import { formatInboxDate } from '../format';
+import { formatInboxDate, type InboxKind, inboxKind } from '../format';
 
 const SKELETON_ROWS = 4;
 
@@ -29,15 +31,31 @@ const FILTER_KEYS: Readonly<Record<InboxStatus, string>> = {
   unread: 'inbox.filterUnread',
 };
 
+const KIND_KEYS: Readonly<Record<InboxKind, string>> = {
+  update: 'inbox.kindUpdate',
+  announcement: 'inbox.kindAnnouncement',
+  message: 'inbox.kindMessage',
+};
+
+const KIND_ICONS: Readonly<Record<InboxKind, string>> = {
+  update: 'lucideSparkles',
+  announcement: 'lucideMegaphone',
+  message: 'lucideMail',
+};
+
 /**
- * /app/notifications: the messages the administration sent to the signed-in
- * user, newest first, with "Wszystkie" / "Nieprzeczytane" and "Pokaż starsze"
- * (cursor paging). Marking a message read goes through the shared store, so
- * the bell's badge and list follow at once.
+ * /app/notifications: the same notifications as the bell (updates,
+ * announcements and administrator messages), newest first, with "Wszystkie" /
+ * "Nieprzeczytane" and "Pokaż starsze" (cursor paging). Each card names its
+ * kind in words (plus an icon). Marking one read goes through the shared
+ * store, so the bell's badge and list follow at once.
  */
 @Component({
   selector: 'app-inbox-page',
-  imports: [SkeletonList, TranslocoDirective],
+  imports: [SkeletonList, TranslocoDirective, NgIcon],
+  viewProviders: [
+    provideIcons({ lucideMail, lucideMegaphone, lucideSparkles }),
+  ],
   templateUrl: './inbox-page.html',
   host: { class: 'flex min-w-0 flex-col gap-4' },
 })
@@ -52,6 +70,8 @@ export class InboxPage {
 
   protected readonly statuses = INBOX_STATUSES;
   protected readonly filterKeys = FILTER_KEYS;
+  protected readonly kindKeys = KIND_KEYS;
+  protected readonly kindIcons = KIND_ICONS;
   protected readonly skeletonRows = SKELETON_ROWS;
   protected readonly status = signal<InboxStatus>('all');
   /** Text of the polite live region ("Oznaczono jako przeczytane"). */
@@ -67,6 +87,10 @@ export class InboxPage {
   protected readonly loadFailed = computed(
     () => this.inbox.isError() && this.inbox.data() === undefined,
   );
+
+  protected kind(item: NotificationDto): InboxKind {
+    return inboxKind(item);
+  }
 
   protected date(item: NotificationDto): string {
     return formatInboxDate(item.createdAt, this.preferences.language());

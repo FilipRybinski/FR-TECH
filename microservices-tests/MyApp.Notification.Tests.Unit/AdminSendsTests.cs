@@ -124,17 +124,17 @@ public class AdminSendsTests
         }
     }
 
-    /// <summary>Shared with <see cref="InboxTests"/>: the inbox query is recorded and answered from <see cref="InboxRows"/>.</summary>
+    /// <summary>Shared with <see cref="InboxTests"/>: the list query is recorded and answered from <see cref="InboxRows"/>.</summary>
     internal sealed class FakeRepository : INotificationRepository
     {
         public List<NotificationItem> Items { get; } = [];
         public List<NotificationView> InboxRows { get; } = [];
-        public (Guid UserId, bool UnreadOnly, DateTime? CreatedBefore, int Take)? LastInboxQuery { get; private set; }
+        public (Guid UserId, NotificationFilter Filter, bool UnreadOnly, NotificationCursor? Before, int Take)? LastInboxQuery { get; private set; }
 
-        public Task<IReadOnlyList<NotificationView>> GetInboxAsync(Guid userId, bool unreadOnly, DateTime? createdBefore,
-            int take, DateTime now, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter, bool unreadOnly,
+            NotificationCursor? before, int take, DateTime now, CancellationToken cancellationToken)
         {
-            LastInboxQuery = (userId, unreadOnly, createdBefore, take);
+            LastInboxQuery = (userId, filter, unreadOnly, before, take);
             return Task.FromResult<IReadOnlyList<NotificationView>>(InboxRows.Take(take).ToList());
         }
 
@@ -163,8 +163,6 @@ public class AdminSendsTests
             DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteUserDataAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter, DateTime? createdBefore,
-            int take, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<int> CountUnreadAsync(Guid userId, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> IsVisibleAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) => Task.FromResult(false);

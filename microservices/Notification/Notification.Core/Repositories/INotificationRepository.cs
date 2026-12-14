@@ -13,16 +13,13 @@ public interface INotificationRepository
 {
     Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken);
 
-    /// <summary>Newest first; <paramref name="createdBefore"/> is the cursor of the previous page.</summary>
-    Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter,
-        DateTime? createdBefore, int take, DateTime now, CancellationToken cancellationToken);
-
     /// <summary>
-    /// The inbox: visible notifications sent by an administrator (type Admin, a sender is set), newest first;
-    /// <paramref name="createdBefore"/> is the cursor of the previous page.
+    /// The one list behind the bell and the inbox page: everything visible to the user (updates, announcements and
+    /// administrator messages), newest first, so both show the same items and <see cref="CountUnreadAsync"/> counts
+    /// exactly the unread ones of it. <paramref name="before"/> is the cursor of the previous page.
     /// </summary>
-    Task<IReadOnlyList<NotificationView>> GetInboxAsync(Guid userId, bool unreadOnly, DateTime? createdBefore,
-        int take, DateTime now, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotificationView>> GetForUserAsync(Guid userId, NotificationFilter filter, bool unreadOnly,
+        NotificationCursor? before, int take, DateTime now, CancellationToken cancellationToken);
 
     Task<int> CountUnreadAsync(Guid userId, DateTime now, CancellationToken cancellationToken);
 

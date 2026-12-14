@@ -115,7 +115,32 @@ public class GetInboxHandlerTests
 
         Assert.Equal(2, page.Items.Count);
         Assert.NotNull(page.NextCursor);
-        Assert.Equal(Start.AddMinutes(-1), Cursor.Decode(page.NextCursor));
+        var next = Cursor.Decode(page.NextCursor);
+        Assert.Equal(Start.AddMinutes(-1), next!.CreatedAt);
+        Assert.Equal(page.Items[^1].Id, next.Id);
+    }
+
+    [Fact]
+    public async Task Inbox_asks_for_the_same_list_as_the_bell_all_tab()
+    {
+        await Handler().HandleAsync(new GetInbox(_user, true, null, null), default);
+
+        Assert.Equal(NotificationFilter.All, _repository.LastInboxQuery!.Value.Filter);
+    }
+
+    [Fact]
+    public async Task Updates_announcements_and_messages_all_appear_in_the_inbox()
+    {
+        _repository.InboxRows.Add(new NotificationView(Guid.NewGuid(), NotificationType.Update,
+            NotificationAudience.Public, "Update", "Text", null, Start, false));
+        _repository.InboxRows.Add(new NotificationView(Guid.NewGuid(), NotificationType.Admin,
+            NotificationAudience.Public, "Announcement", "Text", null, Start.AddMinutes(-1), true));
+        _repository.InboxRows.Add(new NotificationView(Guid.NewGuid(), NotificationType.Admin,
+            NotificationAudience.User, "Message", "Text", null, Start.AddMinutes(-2), false));
+
+        var page = await Handler().HandleAsync(new GetInbox(_user, false, null, null), default);
+
+        Assert.Equal(["update:public", "admin:public", "admin:user"], page.Items.Select(i => $"{i.Type}:{i.Audience}"));
     }
 
     [Theory]
@@ -156,7 +181,12 @@ public class GetInboxHandlerTests
         var before = Start.AddMinutes(-7);
 
         await Handler().HandleAsync(new GetInbox(_user, false, Cursor.Encode(before), null), default);
-        Assert.Equal(before, _repository.LastInboxQuery!.Value.CreatedBefore);
+        Assert.Equal(before, _repository.LastInboxQuery!.Value.Before!.CreatedAt);
+        Assert.Null(_repository.LastInboxQuery!.Value.Before!.Id);
+
+        var id = Guid.NewGuid();
+        await Handler().HandleAsync(new GetInbox(_user, false, Cursor.Encode(before, id), null), default);
+        Assert.Equal(new NotificationCursor(before, id), _repository.LastInboxQuery!.Value.Before);
 
         await Assert.ThrowsAsync<InvalidCursorException>(() =>
             Handler().HandleAsync(new GetInbox(_user, false, "%%%", null), default));

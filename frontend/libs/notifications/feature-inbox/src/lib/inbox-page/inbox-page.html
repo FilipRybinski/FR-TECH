@@ -88,9 +88,16 @@
             class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
           >
             <span
-              class="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-brand"
-              >{{ item.label }}</span
+              class="inline-flex items-center gap-1.5 rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-brand"
+              [attr.data-inbox-kind]="kind(item)"
             >
+              <ng-icon
+                [name]="kindIcons[kind(item)]"
+                size="14"
+                aria-hidden="true"
+              />
+              {{ t(kindKeys[kind(item)]) }}
+            </span>
             <time
               class="text-xs text-muted-foreground"
               [attr.datetime]="item.createdAt"

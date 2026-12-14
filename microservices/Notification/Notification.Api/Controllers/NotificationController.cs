@@ -73,8 +73,9 @@ public sealed class NotificationController(
             new GetNotifications(UserId, ParseFilter(filter), cursor, limit), cancellationToken));
 
     /// <summary>
-    /// The inbox, a view of the bell's notifications: those sent by an administrator (not app updates and not other
-    /// modules' notifications), newest first. Read state is shared with the bell; mark one read with <c>POST {id}/read</c>.
+    /// The inbox page: the same notifications as the bell (updates, announcements and administrator messages),
+    /// newest first, so the unread ones are exactly what the bell's counter counts. Read state is shared with the bell;
+    /// mark one read with <c>POST {id}/read</c>.
     /// </summary>
     /// <param name="status">all (default) | unread</param>
     /// <param name="cursor"><c>nextCursor</c> of the previous page.</param>
