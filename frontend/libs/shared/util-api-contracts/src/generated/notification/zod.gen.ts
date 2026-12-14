@@ -179,6 +179,10 @@ export const zDeleteNotificationByIdPath = z.object({
     id: z.uuid()
 });
 
+export const zPostNotificationByIdRestorePath = z.object({
+    id: z.uuid()
+});
+
 export const zPostNotificationRestoreBody = zRestoreNotificationsRequest;
 
 /**

@@ -51,6 +51,9 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
     public Task<bool> IsVisibleAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) =>
         Visible(userId, now).AnyAsync(n => n.Id == notificationId, cancellationToken);
 
+    public Task<bool> IsInScopeAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) =>
+        InScope(userId, now).AnyAsync(n => n.Id == notificationId, cancellationToken);
+
     public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) =>
         dbContext.Notifications.AnyAsync(n => n.Id == notificationId, cancellationToken);
 
@@ -241,13 +244,17 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
         return expired + deleted;
     }
 
-    private IQueryable<NotificationItem> Visible(Guid userId, DateTime now) =>
+    /// <summary>Meant for the user and still alive, whether or not the user deleted it.</summary>
+    private IQueryable<NotificationItem> InScope(Guid userId, DateTime now) =>
         dbContext.Notifications
             .AsNoTracking()
             .Where(n => (n.Audience == NotificationAudience.Public || n.RecipientId == userId)
                         && n.WithdrawnAt == null
-                        && (n.ExpiresAt == null || n.ExpiresAt > now)
-                        && !n.States.Any(s => s.UserId == userId && s.DeletedAt != null));
+                        && (n.ExpiresAt == null || n.ExpiresAt > now));
+
+    /// <summary>What the user sees (the bell, the inbox and the counter): in scope and not deleted by the user.</summary>
+    private IQueryable<NotificationItem> Visible(Guid userId, DateTime now) =>
+        InScope(userId, now).Where(n => !n.States.Any(s => s.UserId == userId && s.DeletedAt != null));
 
     private static IQueryable<NotificationItem> Unread(IQueryable<NotificationItem> query, Guid userId) =>
         query.Where(n => !n.States.Any(s => s.UserId == userId && s.ReadAt != null));

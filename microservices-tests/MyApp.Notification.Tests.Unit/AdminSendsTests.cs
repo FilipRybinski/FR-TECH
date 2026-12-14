@@ -163,14 +163,51 @@ public class AdminSendsTests
             DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteUserDataAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<int> CountUnreadAsync(Guid userId, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> IsVisibleAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly, DateTime now,
             CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task MarkReadAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+        /// <summary>Per-account state, like <c>NotificationState</c>: (user, notification) pairs that were read / deleted.</summary>
+        public HashSet<(Guid UserId, Guid NotificationId)> Read { get; } = [];
+        public HashSet<(Guid UserId, Guid NotificationId)> Deleted { get; } = [];
+
+        private IEnumerable<NotificationItem> InScope(Guid userId, DateTime now) => Items.Where(n =>
+            !n.IsWithdrawn && (n.ExpiresAt is null || n.ExpiresAt > now)
+            && (n.Audience == NotificationAudience.Public || n.RecipientId == userId));
+
+        public Task<bool> IsInScopeAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) =>
+            Task.FromResult(InScope(userId, now).Any(n => n.Id == notificationId));
+
+        public Task<bool> IsVisibleAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken) =>
+            Task.FromResult(InScope(userId, now).Any(n => n.Id == notificationId && !Deleted.Contains((userId, n.Id))));
+
+        public Task<int> CountUnreadAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
+            Task.FromResult(InScope(userId, now).Count(n => !Deleted.Contains((userId, n.Id)) && !Read.Contains((userId, n.Id))));
+
+        public Task MarkReadAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken)
+        {
+            foreach (var id in notificationIds)
+            {
+                Read.Add((userId, id));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken)
+        {
+            foreach (var id in notificationIds)
+            {
+                Deleted.Add((userId, id));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken)
+        {
+            var restored = notificationIds.Where(id => Deleted.Remove((userId, id))).ToList();
+            return Task.FromResult<IReadOnlyList<Guid>>(restored);
+        }
         public Task<int> PurgeAsync(DateTime now, DateTime deletedBefore, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

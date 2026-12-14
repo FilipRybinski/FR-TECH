@@ -1,0 +1,64 @@
+== tree state ==
+{
+  "HEAD": "17fe656fc68530223bf5c4c5e31fa54d8a55d8eb",
+  "branch": "develop",
+  "dirty_entries": 127,
+  "sha256_of_diff_vs_HEAD_for_notification_paths": "91ead0a9d03408728c7cd87a42ac40be21c33db36a7ae86f5601e8d23624321f"
+}
+run c1ed7f
+PASS A signs in
+PASS B signs in
+PASS guest GET /Notification/inbox -> 401 :: 401
+PASS guest GET /Notification/unread-count -> 401 :: 401
+PASS guest GET /Notification -> 401 :: 401
+PASS guest POST /Notification/{id}/read -> 401 :: 401
+PASS guest DELETE /Notification/{id} -> 401 :: 401
+PASS guest POST /Notification/{id}/restore -> 401 :: 401
+PASS guest POST /Notification/restore -> 401 :: 401
+PASS A inbox (all): public items + own messages (also without sender), nothing else :: ['announce', 'announce-nosender', 'msg-A', 'system-A', 'tie0', 'tie1', 'tie2', 'tie3', 'tie4', 'update']
+PASS withdrawn, expired and deleted-by-A are skipped for A
+PASS B (all) = public incl. the one A deleted + own message; withdrawn/expired skipped :: ['announce', 'announce-nosender', 'deleted-by-A', 'msg-B', 'update']
+PASS unread = all while nothing was read (A, B) :: (['announce', 'announce-nosender', 'msg-A', 'system-A', 'tie0', 'tie1', 'tie2', 'tie3', 'tie4', 'update'], ['announce', 'announce-nosender', 'deleted-by-A', 'msg-B', 'update'])
+PASS bell list agrees with the inbox for A and B
+PASS bell counter == inbox unread (A, B) :: (10, 5)
+PASS Cache-Control no-store on the inbox :: no-store,no-cache
+PASS bad status -> 400
+PASS bad cursor -> 400
+PASS inbox limit=1: no duplicate, no gap across 10 pages
+PASS inbox limit=2: no duplicate, no gap across 5 pages
+PASS inbox limit=3: no duplicate, no gap across 4 pages
+PASS bell limit=1: no duplicate, no gap across 10 pages
+PASS bell limit=2: no duplicate, no gap across 5 pages
+PASS bell limit=3: no duplicate, no gap across 4 pages
+PASS B read: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS B delete: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS B restore: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS A read: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS A delete: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS A restore: foreign id and missing id -> the same 404 body :: (404, 404, '{"code":"NOT_FOUND","reason":"Powiadomienie nie istnieje lub zostało usunięte."}')
+PASS no state change after all refusals (states of both accounts, rows, both counters) :: (('14', 10, 5), ('14', 10, 5))
+PASS withdrawn item: DELETE (delete) -> 404 :: 404
+PASS withdrawn item: POST /restore -> 404 :: 404
+PASS withdrawn item: POST /read -> 404 :: 404
+PASS expired item: DELETE (delete) -> 404 :: 404
+PASS expired item: POST /restore -> 404 :: 404
+PASS expired item: POST /read -> 404 :: 404
+PASS still no state change after withdrawn/expired attempts
+PASS A reads the shared announcement
+PASS read for A only: A sees it read, B still unread, B counter unchanged
+PASS exactly one state row for the announcement (A)
+PASS A deletes the shared announcement (unread one)
+PASS hidden for A in inbox, unread view and bell; counter -1 :: (9, 8)
+PASS NOT hidden for B; B counter unchanged :: (5, 5)
+PASS the notification row itself stays (admin "Wysłane" list is unchanged)
+PASS delete twice -> 204 again, still one deleted state
+PASS A deletes an admin message addressed to A
+PASS B cannot undo or delete it (404) and B message stays
+PASS A undoes both: back in the inbox, counter back :: (9, 9)
+PASS undo twice -> 204, nothing deleted left for A on those two
+PASS after undo the order is the server order (update first, then announce ...) :: ['update', 'announce', 'announce-nosender', 'msg-A', 'system-A']
+PASS A reads a message: counter -1 :: (9, 8)
+PASS deleting an already-read message keeps the counter :: (8, 8)
+PASS undoing it keeps the counter too :: (8, 8)
+left after cleanup: Identities 5 | Notifications 5
+ALL PASS 54 / 54

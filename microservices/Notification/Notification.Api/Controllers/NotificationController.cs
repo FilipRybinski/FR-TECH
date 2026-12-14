@@ -35,6 +35,7 @@ public sealed class NotificationController(
     ICommandHandler<MarkAsRead> markAsReadHandler,
     ICommandHandler<MarkAllAsRead> markAllAsReadHandler,
     ICommandHandler<DeleteNotification> deleteHandler,
+    ICommandHandler<RestoreNotification> restoreOneHandler,
     IQueryHandler<DeleteAllNotifications, DeletedIdsDto> deleteAllHandler,
     IQueryHandler<RestoreNotifications, RestoredIdsDto> restoreHandler,
     IQueryHandler<CreateAnnouncement, NotificationDto?> createAnnouncementHandler,
@@ -109,10 +110,26 @@ public sealed class NotificationController(
         return NoContent();
     }
 
+    /// <summary>
+    /// Hides one notification for the signed-in user only (the trash icon of the inbox and the bell). 204, also when
+    /// it was already deleted; 404 <c>NOT_FOUND</c> for an id that is missing or not meant for the user (the same answer,
+    /// nothing changes). Undo with <c>POST {id}/restore</c>.
+    /// </summary>
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await deleteHandler.HandleAsync(new DeleteNotification(UserId, id), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// "Cofnij" after <c>DELETE {id}</c>: shows the notification again. 204, also when it was not deleted; 404
+    /// <c>NOT_FOUND</c> for an id that is missing, not meant for the user, withdrawn or expired.
+    /// </summary>
+    [HttpPost("{id:guid}/restore")]
+    public async Task<ActionResult> RestoreOne(Guid id, CancellationToken cancellationToken)
+    {
+        await restoreOneHandler.HandleAsync(new RestoreNotification(UserId, id), cancellationToken);
         return NoContent();
     }
 

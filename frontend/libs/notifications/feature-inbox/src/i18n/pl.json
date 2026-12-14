@@ -5,7 +5,7 @@
   "filterLabel": "Filtr komunikatów",
   "kindUpdate": "Aktualizacja",
   "kindAnnouncement": "Ogłoszenie",
-  "kindMessage": "Wiadomość od administratora",
+  "kindMessage": "Wiadomość",
   "unreadMark": "Nieprzeczytane",
   "markRead": "Oznacz jako przeczytane",
   "markReadFor": "Oznacz jako przeczytane: {{title}}",
@@ -19,5 +19,13 @@
   "retry": "Spróbuj ponownie",
   "markError": "Nie udało się oznaczyć komunikatu.",
   "showOlder": "Pokaż starsze",
-  "loading": "Ładowanie…"
+  "loading": "Ładowanie…",
+  "readMark": "Przeczytane",
+  "remove": "Usuń",
+  "removeFor": "Usuń: {{title}}",
+  "removed": "Usunięto.",
+  "undo": "Cofnij",
+  "undone": "Przywrócono.",
+  "removeError": "Nie udało się usunąć komunikatu.",
+  "loadingList": "Ładowanie komunikatów…"
 }

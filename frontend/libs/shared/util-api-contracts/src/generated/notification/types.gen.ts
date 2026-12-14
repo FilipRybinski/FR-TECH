@@ -250,6 +250,22 @@ export type DeleteNotificationByIdResponses = {
     200: unknown;
 };
 
+export type PostNotificationByIdRestoreData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/Notification/{id}/restore';
+};
+
+export type PostNotificationByIdRestoreResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type PostNotificationRestoreData = {
     body?: RestoreNotificationsRequest;
     path?: never;

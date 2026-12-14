@@ -5,7 +5,7 @@
   "filterLabel": "Message filter",
   "kindUpdate": "Update",
   "kindAnnouncement": "Announcement",
-  "kindMessage": "Message from the administrator",
+  "kindMessage": "Message",
   "unreadMark": "Unread",
   "markRead": "Mark as read",
   "markReadFor": "Mark as read: {{title}}",
@@ -19,5 +19,13 @@
   "retry": "Try again",
   "markError": "Could not mark the message as read.",
   "showOlder": "Show older",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "readMark": "Read",
+  "remove": "Delete",
+  "removeFor": "Delete: {{title}}",
+  "removed": "Deleted.",
+  "undo": "Undo",
+  "undone": "Restored.",
+  "removeError": "Could not delete the message.",
+  "loadingList": "Loading messages…"
 }

@@ -128,6 +128,14 @@ test('notification inbox is accessible @a11y', async ({ page }, testInfo) => {
   await unreadList;
   await expect(unread).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-inbox-id]').first()).toBeVisible();
-  await expect(page.locator('app-skeleton-list')).toHaveCount(0);
+  await expect(page.locator('[data-inbox-skeleton]')).toHaveCount(0);
   await audit(page, testInfo, undefined, 'inbox-unread');
+
+  // With the "Usunięto. Cofnij" bar on screen.
+  await page
+    .getByRole('button', { name: /^Usuń: / })
+    .first()
+    .click();
+  await expect(page.locator('[data-inbox-undo]')).toBeVisible();
+  await audit(page, testInfo, undefined, 'inbox-undo-bar');
 });

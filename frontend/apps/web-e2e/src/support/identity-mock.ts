@@ -496,12 +496,18 @@ async function mockNotifications(
   await page.route('**/Notification/hub?*', (route) =>
     route.fulfill({ status: 404, body: '' }),
   );
+  // Per-account hiding ("Usuń" / "Cofnij"): the lists below skip hidden ids.
+  const hidden = new Set<string>();
   let items = [PUBLIC_NOTIFICATION, USER_NOTIFICATION];
+  const visible = <T extends { id: string }>(list: T[]) =>
+    list.filter((n) => !hidden.has(n.id));
   await page.route('**/Notification/public', (route) =>
     json(route, 200, [PUBLIC_NOTIFICATION]),
   );
   await page.route('**/Notification/unread-count', (route) =>
-    json(route, 200, { count: items.filter((n) => !n.read).length }),
+    json(route, 200, {
+      count: visible(items).filter((n) => !n.read).length,
+    }),
   );
   // The inbox: administrator messages, newest first (its read state follows the bell's).
   let inbox = emptyInbox ? [] : [USER_NOTIFICATION, OLDER_ADMIN_NOTIFICATION];
@@ -509,7 +515,7 @@ async function mockNotifications(
     if (!signedIn()) return json(route, 401, null);
     const status = new URL(route.request().url()).searchParams.get('status');
     return json(route, 200, {
-      items: inbox.filter((n) => status !== 'unread' || !n.read),
+      items: visible(inbox).filter((n) => status !== 'unread' || !n.read),
       nextCursor: null,
     });
   });
@@ -519,8 +525,19 @@ async function mockNotifications(
     inbox = inbox.map((n) => (n.id === id ? { ...n, read: true } : n));
     return route.fulfill({ status: 204 });
   });
+  await page.route(/\/Notification\/[^/]+\/restore$/, (route) => {
+    hidden.delete(
+      new URL(route.request().url()).pathname.split('/').at(-2) ?? '',
+    );
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(/\/Notification\/[^/?]+$/, (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback();
+    hidden.add(new URL(route.request().url()).pathname.split('/').at(-1) ?? '');
+    return route.fulfill({ status: 204 });
+  });
   await page.route(/\/Notification(\?.*)?$/, (route) => {
     if (!signedIn()) return json(route, 401, null);
-    return json(route, 200, { items, nextCursor: null });
+    return json(route, 200, { items: visible(items), nextCursor: null });
   });
 }

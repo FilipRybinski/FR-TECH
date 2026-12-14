@@ -25,6 +25,13 @@ public interface INotificationRepository
 
     Task<bool> IsVisibleAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// True when the notification is meant for the user (public, or addressed to the user) and is neither withdrawn nor
+    /// expired, whether or not the user deleted it. A foreign or missing id gives false, so delete and "Cofnij" answer both
+    /// with the same 404 and never reveal that a notification of someone else exists.
+    /// </summary>
+    Task<bool> IsInScopeAsync(Guid userId, Guid notificationId, DateTime now, CancellationToken cancellationToken);
+
     Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly,

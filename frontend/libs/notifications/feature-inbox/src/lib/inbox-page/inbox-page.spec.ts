@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthStore } from '@myapp/auth/data-access';
 import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
@@ -91,7 +91,12 @@ async function setup() {
 describe('InboxPage', () => {
   it('shows a skeleton while loading', async () => {
     const { el } = await setup();
-    expect(el.querySelector('app-skeleton-list')).not.toBeNull();
+    expect(el.querySelector('[data-inbox-skeleton]')).not.toBeNull();
+    // The placeholder has the shape of a card (badge, title, text, two actions).
+    expect(el.querySelectorAll('[data-inbox-skeleton] li')).toHaveLength(4);
+    expect(el.querySelector('[data-inbox-skeleton]')?.textContent).toContain(
+      'Ładowanie komunikatów…',
+    );
     expect(el.querySelector('h1')?.textContent).toContain(
       'Skrzynka powiadomień',
     );
@@ -120,12 +125,30 @@ describe('InboxPage', () => {
       /^12 gru 2026, \d{2}:\d{2}$/,
     );
     expect(first.textContent).toContain('Nieprzeczytane');
-    expect(first.querySelector('button')?.getAttribute('aria-label')).toBe(
-      'Oznacz jako przeczytane: Tytuł 2',
-    );
-    // A read message has neither the marker nor the button.
+    expect(
+      first.querySelector('[data-inbox-action]')?.getAttribute('aria-label'),
+    ).toBe('Oznacz jako przeczytane: Tytuł 2');
+    expect(
+      first.querySelector('[data-inbox-delete]')?.getAttribute('aria-label'),
+    ).toBe('Usuń: Tytuł 2');
+    // Icon buttons: the icon is decoration, the tooltip repeats the name.
+    for (const selector of ['[data-inbox-action]', '[data-inbox-delete]']) {
+      const button = first.querySelector(selector);
+      expect(
+        button?.querySelector('ng-icon')?.getAttribute('aria-hidden'),
+      ).toBe('true');
+      expect(
+        button?.querySelector('span[aria-hidden]')?.textContent,
+      ).toBeTruthy();
+      expect(button?.className).toContain('size-11');
+    }
+    // A read message has neither the marker nor the eye button, but says it is read.
     expect(second.textContent).not.toContain('Nieprzeczytane');
-    expect(second.querySelector('button')).toBeNull();
+    expect(second.querySelector('[data-inbox-action]')).toBeNull();
+    expect(second.querySelector('[data-inbox-read]')?.textContent).toContain(
+      'Przeczytane',
+    );
+    expect(second.querySelector('[data-inbox-delete]')).not.toBeNull();
     expect(el.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
   });
 
@@ -156,7 +179,7 @@ describe('InboxPage', () => {
     expect(badges).toEqual([
       ['update', 'Aktualizacja'],
       ['announcement', 'Ogłoszenie'],
-      ['message', 'Wiadomość od administratora'],
+      ['message', 'Wiadomość'],
     ]);
     // The icon is decoration: the kind is always readable as text.
     expect(
@@ -200,7 +223,8 @@ describe('InboxPage', () => {
 
     const [first] = cards();
     expect(first.textContent).not.toContain('Nieprzeczytane');
-    expect(first.querySelector('button')).toBeNull();
+    expect(first.querySelector('[data-inbox-action]')).toBeNull();
+    expect(first.querySelector('[data-inbox-read]')).not.toBeNull();
     expect(el.querySelector('[role="status"]')?.textContent).toContain(
       'Oznaczono jako przeczytane',
     );
@@ -279,7 +303,12 @@ describe('InboxPage', () => {
 
     expect(snackbar).toHaveBeenCalledWith('Nie udało się oznaczyć komunikatu.');
     expect(cards()[0].textContent).toContain('Nieprzeczytane');
-    expect(cards()[0].querySelector('button')).not.toBeNull();
+    expect(cards()[0].querySelector('[data-inbox-action]')).not.toBeNull();
+    // The rolled-back card gets its button back, with the focus.
+    await settle();
+    expect(document.activeElement?.getAttribute('data-inbox-action')).toBe(
+      id(2),
+    );
   });
 
   it('shows the empty state of "Wszystkie"', async () => {
@@ -344,5 +373,201 @@ describe('InboxPage', () => {
     expect(cards()).toHaveLength(2);
     expect(button('Pokaż starsze')).toBeUndefined();
     expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+  it('keeps "Pokaż starsze" and does not claim "Wszystko przeczytane" while older unread messages exist', async () => {
+    const { http, inboxRequest, render, button, el, flushBell } = await setup();
+    inboxRequest('all').flush({ items: [item(2)], nextCursor: null });
+    await render();
+    button('Nieprzeczytane')?.click();
+    await settle();
+    inboxRequest('unread').flush({ items: [item(2)], nextCursor: 'CUR' });
+    await render();
+
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-action="${id(2)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http.expectOne(`/Notification/${id(2)}/read`).flush(null, NO_CONTENT);
+    await settle();
+
+    // The empty view fetches the next page by itself (no dead end).
+    const more = http.expectOne(
+      (r) =>
+        r.url === '/Notification/inbox' && r.params.get('cursor') === 'CUR',
+    );
+    expect(el.textContent).not.toContain('Wszystko przeczytane');
+    more.flush({ items: [item(1)], nextCursor: null });
+    await render();
+    expect(el.textContent).toContain('Tytuł 1');
+    expect(el.textContent).not.toContain('Wszystko przeczytane');
+  });
+
+  it('does not loop when fetching the next page of an empty unread view fails', async () => {
+    const { http, inboxRequest, render, button, el, flushBell } = await setup();
+    inboxRequest('all').flush({ items: [item(2)], nextCursor: null });
+    await render();
+    button('Nieprzeczytane')?.click();
+    await settle();
+    inboxRequest('unread').flush({ items: [item(2)], nextCursor: 'CUR' });
+    await render();
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-action="${id(2)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http.expectOne(`/Notification/${id(2)}/read`).flush(null, NO_CONTENT);
+    await settle();
+    http
+      .expectOne((r) => r.params.get('cursor') === 'CUR')
+      .flush(null, { status: 500, statusText: 'Error' });
+    await render();
+    await settle();
+
+    http.expectNone((r) => r.url === '/Notification/inbox');
+    expect(el.textContent).not.toContain('Wszystko przeczytane');
+    expect(button('Spróbuj ponownie')).toBeDefined();
+  });
+
+  it('deletes a card for this account: it goes at once, "Usunięto. Cofnij" appears, focus moves to the next card', async () => {
+    const { http, inboxRequest, render, cards, el, flushBell } = await setup();
+    inboxRequest('all').flush({
+      items: [item(3), item(2), item(1, true)],
+      nextCursor: null,
+    });
+    await render();
+
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(3)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    const req = http.expectOne(`/Notification/${id(3)}`);
+    expect(req.request.method).toBe('DELETE');
+    // Focus is already on the next card before the answer arrives.
+    expect(document.activeElement?.getAttribute('data-inbox-action')).toBe(
+      id(2),
+    );
+    req.flush(null, NO_CONTENT);
+    await render();
+
+    expect(cards().map((c) => c.getAttribute('data-inbox-id'))).toEqual([
+      id(2),
+      id(1),
+    ]);
+    const bar = el.querySelector('[data-inbox-undo]');
+    expect(bar?.textContent).toContain('Usunięto.');
+    expect(bar?.querySelector('button')?.textContent).toContain('Cofnij');
+    expect(bar?.parentElement?.getAttribute('aria-live')).toBe('polite');
+    expect(document.activeElement?.getAttribute('data-inbox-action')).toBe(
+      id(2),
+    );
+  });
+
+  it('moves focus to the previous card when the last one is deleted, to the heading when none is left', async () => {
+    const { http, inboxRequest, render, el, flushBell } = await setup();
+    inboxRequest('all').flush({
+      items: [item(2, true), item(1, true)],
+      nextCursor: null,
+    });
+    await render();
+
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(1)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    expect(document.activeElement?.getAttribute('data-inbox-id')).toBe(id(2));
+    http.expectOne(`/Notification/${id(1)}`).flush(null, NO_CONTENT);
+    await render();
+
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(2)}"]`,
+    )?.click();
+    await settle();
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    http.expectOne(`/Notification/${id(2)}`).flush(null, NO_CONTENT);
+    await render();
+  });
+
+  it('"Cofnij" restores the card in its place and focuses it', async () => {
+    const { http, inboxRequest, render, cards, el, flushBell } = await setup();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(3)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http.expectOne(`/Notification/${id(3)}`).flush(null, NO_CONTENT);
+    await render();
+    expect(cards()).toHaveLength(1);
+
+    el.querySelector<HTMLButtonElement>('[data-inbox-undo] button')?.click();
+    await settle();
+    const restore = http.expectOne(`/Notification/${id(3)}/restore`);
+    expect(restore.request.method).toBe('POST');
+    restore.flush(null, NO_CONTENT);
+    await settle();
+    flushBell();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    await settle();
+
+    expect(cards().map((c) => c.getAttribute('data-inbox-id'))).toEqual([
+      id(3),
+      id(2),
+    ]);
+    expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-inbox-id')).toBe(id(3));
+  });
+
+  it('puts the card back, shows the error snackbar and refocuses the delete button when deleting fails', async () => {
+    const { http, inboxRequest, render, cards, el, flushBell } = await setup();
+    const snackbar = vi.spyOn(TestBed.inject(SnackbarStore), 'error');
+    inboxRequest('all').flush({ items: [item(2), item(1)], nextCursor: null });
+    await render();
+
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(2)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http
+      .expectOne(`/Notification/${id(2)}`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    await render();
+    await settle();
+
+    expect(snackbar).toHaveBeenCalledWith('Nie udało się usunąć komunikatu.');
+    expect(cards()).toHaveLength(2);
+    expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-inbox-delete')).toBe(
+      id(2),
+    );
+  });
+
+  it('"Cofnij" goes away by itself after a few seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { http, inboxRequest, render, el, flushBell } = await setup();
+      inboxRequest('all').flush({ items: [item(2)], nextCursor: null });
+      await render();
+      el.querySelector<HTMLButtonElement>(
+        `[data-inbox-delete="${id(2)}"]`,
+      )?.click();
+      await vi.advanceTimersByTimeAsync(10);
+      flushBell();
+      http.expectOne(`/Notification/${id(2)}`).flush(null, NO_CONTENT);
+      await vi.advanceTimersByTimeAsync(50);
+      TestBed.inject(ApplicationRef).tick();
+      expect(el.querySelector('[data-inbox-undo]')).not.toBeNull();
+
+      await vi.advanceTimersByTimeAsync(10_500);
+      TestBed.inject(ApplicationRef).tick();
+      expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

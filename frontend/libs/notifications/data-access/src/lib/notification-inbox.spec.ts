@@ -199,6 +199,104 @@ describe('NotificationStore.markReadById', () => {
   });
 });
 
+describe('NotificationStore.removeById', () => {
+  beforeEach(() => localStorage.clear());
+
+  /** Same data as for `markReadById`: the bell holds N1 and N2, the inbox also older messages. */
+  async function loaded() {
+    const ctx = setup(true);
+    TestBed.tick();
+    await settle();
+    ctx.http
+      .expectOne((req) => req.url === '/Notification')
+      .flush({ items: [item(N1), item(N2, true)], nextCursor: null });
+    ctx.http.expectOne('/Notification/unread-count').flush({ count: 7 });
+    await settle();
+    ctx.queryClient.setQueryData(
+      inboxQueryKeys.status('all'),
+      page([item(N1), item(OLD), item(OLD_READ, true)]),
+    );
+    ctx.queryClient.setQueryData(
+      inboxQueryKeys.status('unread'),
+      page([item(N1), item(OLD)]),
+    );
+    return ctx;
+  }
+
+  const ids = (ctx: { queryClient: QueryClient }, status: 'all' | 'unread') =>
+    inboxItems(
+      ctx.queryClient.getQueryData<InboxData>(inboxQueryKeys.status(status)),
+    ).map((n) => n.id);
+
+  it('hides an unread message at once everywhere and lowers the counter by one', async () => {
+    const ctx = await loaded();
+    const done = ctx.store.removeById(N1);
+    expect(ctx.store.unreadCount()).toBe(6);
+    expect(ctx.store.notifications().map((n) => n.id)).toEqual([N2]);
+    expect(ids(ctx, 'all')).toEqual([OLD, OLD_READ]);
+    expect(ids(ctx, 'unread')).toEqual([OLD]);
+    const req = ctx.http.expectOne(`/Notification/${N1}`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, NO_CONTENT);
+    await done;
+    expect(ctx.store.lastRemoved()).toEqual([N1]);
+    expect(ctx.store.unreadCount()).toBe(6);
+  });
+
+  it('keeps the counter for a read message and works for one the bell never loaded', async () => {
+    const ctx = await loaded();
+    const done = ctx.store.removeById(OLD_READ);
+    expect(ctx.store.unreadCount()).toBe(7);
+    expect(ids(ctx, 'all')).toEqual([N1, OLD]);
+    ctx.http.expectOne(`/Notification/${OLD_READ}`).flush(null, NO_CONTENT);
+    await done;
+    expect(ctx.store.lastRemoved()).toEqual([OLD_READ]);
+  });
+
+  it('rolls everything back and offers no undo when the server fails', async () => {
+    const ctx = await loaded();
+    const done = ctx.store.removeById(N1);
+    ctx.http
+      .expectOne(`/Notification/${N1}`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    await expect(done).rejects.toMatchObject({ status: 500 });
+    expect(ctx.store.unreadCount()).toBe(7);
+    expect(ctx.store.notifications().map((n) => n.id)).toEqual([N1, N2]);
+    expect(ids(ctx, 'all')).toEqual([N1, OLD, OLD_READ]);
+    expect(ids(ctx, 'unread')).toEqual([N1, OLD]);
+    expect(ctx.store.lastRemoved()).toBeNull();
+  });
+
+  it('undo of one message uses the single endpoint and fetches the lists again', async () => {
+    const ctx = await loaded();
+    const done = ctx.store.removeById(N1);
+    ctx.http.expectOne(`/Notification/${N1}`).flush(null, NO_CONTENT);
+    await done;
+
+    const undo = ctx.store.undoRemove();
+    const req = ctx.http.expectOne(`/Notification/${N1}/restore`);
+    expect(req.request.method).toBe('POST');
+    req.flush(null, NO_CONTENT);
+    await settle();
+    expect(ctx.store.lastRemoved()).toBeNull();
+    ctx.http
+      .match(() => true)
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('unread-count')
+            ? { count: 7 }
+            : { items: [item(N1), item(N2, true)], nextCursor: null },
+        ),
+      );
+    await undo;
+  });
+
+  it('does nothing for a guest', () => {
+    const ctx = setup(false);
+    return ctx.store.removeById(OLD).then(() => ctx.http.verify());
+  });
+});
+
 describe('NotificationStore live updates reach the inbox', () => {
   beforeEach(() => localStorage.clear());
 

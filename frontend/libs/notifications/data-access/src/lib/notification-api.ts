@@ -107,9 +107,12 @@ export class NotificationApi {
     );
   }
 
-  async remove(id: string): Promise<void> {
+  /** `ownError`: the caller reports a failure itself (no global snackbar). */
+  async remove(id: string, ownError = false): Promise<void> {
     await firstValueFrom(
-      this.http.delete<unknown>(this.url(`Notification/${id}`)),
+      this.http.delete<unknown>(this.url(`Notification/${id}`), {
+        context: ownError ? BACKGROUND : undefined,
+      }),
     );
   }
 
@@ -123,10 +126,27 @@ export class NotificationApi {
     return zDeletedIdsDto.parse(body).deletedIds;
   }
 
-  /** "Cofnij": brings back deleted notifications. */
-  async restore(ids: readonly string[]): Promise<void> {
+  /**
+   * "Cofnij": brings back deleted notifications. One id uses the single
+   * endpoint (404 for an id that is gone), several the bulk one.
+   */
+  async restore(ids: readonly string[], ownError = false): Promise<void> {
+    const context = ownError ? BACKGROUND : undefined;
+    const [only] = ids;
     await firstValueFrom(
-      this.http.post<unknown>(this.url('Notification/restore'), { ids }),
+      ids.length === 1 && only
+        ? this.http.post<unknown>(
+            this.url(`Notification/${only}/restore`),
+            null,
+            {
+              context,
+            },
+          )
+        : this.http.post<unknown>(
+            this.url('Notification/restore'),
+            { ids },
+            { context },
+          ),
     );
   }
 

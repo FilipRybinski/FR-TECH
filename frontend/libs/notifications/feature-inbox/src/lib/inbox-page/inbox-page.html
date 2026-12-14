@@ -1,7 +1,7 @@
 <ng-container *transloco="let t">
   <h1
     tabindex="-1"
-    class="m-0 text-[1.875rem] leading-tight font-bold tracking-[-0.02em] outline-none"
+    class="m-0 rounded-sm text-[1.875rem] leading-tight font-bold tracking-[-0.02em] outline-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
   >
     {{ t('inbox.title') }}
   </h1>
@@ -14,7 +14,7 @@
     @for (option of statuses; track option) {
       <button
         type="button"
-        class="min-h-11 min-w-11 cursor-pointer rounded-lg border px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="min-h-11 min-w-11 cursor-pointer rounded-lg border px-4 text-sm font-semibold outline-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         [class]="
           status() === option
             ? 'border-primary bg-primary text-primary-foreground'
@@ -31,7 +31,33 @@
   <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
 
   @if (inbox.isPending()) {
-    <app-skeleton-list [rows]="skeletonRows" rowClass="p-4" [divided]="false" />
+    <div role="status" aria-live="polite" aria-busy="true" data-inbox-skeleton>
+      <span class="sr-only">{{ t('inbox.loadingList') }}</span>
+      <ul
+        class="m-0 flex min-w-0 list-none flex-col gap-3 p-0"
+        aria-hidden="true"
+      >
+        @for (row of skeletonRows; track row) {
+          <li
+            class="flex min-w-0 flex-col gap-3 rounded-lg border border-s-4 border-border bg-card p-4"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <z-skeleton class="h-6 w-28 rounded-md" />
+              <z-skeleton class="h-3 w-24" />
+            </div>
+            <z-skeleton class="h-4 w-2/3" />
+            <div class="flex flex-col gap-2">
+              <z-skeleton class="h-3 w-full" />
+              <z-skeleton class="h-3 w-4/5" />
+            </div>
+            <div class="flex justify-end gap-1">
+              <z-skeleton class="size-11 rounded-lg" />
+              <z-skeleton class="size-11 rounded-lg" />
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
   } @else if (loadFailed()) {
     <div
       role="alert"
@@ -40,13 +66,13 @@
       <p class="m-0 text-sm text-destructive">{{ t('inbox.loadError') }}</p>
       <button
         type="button"
-        class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         (click)="retry()"
       >
         {{ t('inbox.retry') }}
       </button>
     </div>
-  } @else if (items().length === 0) {
+  } @else if (items().length === 0 && !inbox.hasNextPage()) {
     <div
       class="flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-8 text-center motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
     >
@@ -66,7 +92,7 @@
         </p>
         <button
           type="button"
-          class="mt-2 min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          class="mt-2 min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           (click)="select('all')"
         >
           {{ t('inbox.showAll') }}
@@ -79,8 +105,9 @@
     >
       @for (item of items(); track item.id) {
         <li
+          animate.leave="motion-safe:animate-out motion-safe:fade-out-0 motion-safe:zoom-out-95 motion-safe:duration-200"
           tabindex="-1"
-          class="flex min-w-0 flex-col gap-2 rounded-lg border border-s-4 bg-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          class="flex min-w-0 flex-col gap-2 rounded-lg border border-s-4 bg-card p-4 outline-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           [class]="item.read ? 'border-border' : 'border-border border-s-brand'"
           [attr.data-inbox-id]="item.id"
         >
@@ -88,7 +115,7 @@
             class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
           >
             <span
-              class="inline-flex items-center gap-1.5 rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-brand"
+              class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-xs font-semibold text-brand"
               [attr.data-inbox-kind]="kind(item)"
             >
               <ng-icon
@@ -121,21 +148,48 @@
           >
             {{ item.text }}
           </p>
-          @if (!item.read) {
-            <div>
+          <div class="flex items-center justify-end gap-1">
+            @if (item.read) {
+              <span
+                class="me-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+                data-inbox-read
+              >
+                <ng-icon name="lucideCheck" size="14" aria-hidden="true" />
+                {{ t('inbox.readMark') }}
+              </span>
+            } @else {
               <button
                 type="button"
-                class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                class="group/tip relative inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 [attr.data-inbox-action]="item.id"
                 [attr.aria-label]="
                   t('inbox.markReadFor', { title: item.title })
                 "
                 (click)="markRead(item)"
               >
-                {{ t('inbox.markRead') }}
+                <ng-icon name="lucideEye" size="20" aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute end-0 bottom-full z-10 mb-1 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 motion-safe:transition-opacity motion-safe:duration-150"
+                  >{{ t('inbox.markRead') }}</span
+                >
               </button>
-            </div>
-          }
+            }
+            <button
+              type="button"
+              class="group/tip relative inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground outline-0 hover:bg-accent hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              [attr.data-inbox-delete]="item.id"
+              [attr.aria-label]="t('inbox.removeFor', { title: item.title })"
+              (click)="remove(item)"
+            >
+              <ng-icon name="lucideTrash2" size="20" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute end-0 bottom-full z-10 mb-1 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 motion-safe:transition-opacity motion-safe:duration-150"
+                >{{ t('inbox.remove') }}</span
+              >
+            </button>
+          </div>
         </li>
       }
     </ul>
@@ -148,7 +202,7 @@
     @if (inbox.hasNextPage()) {
       <button
         type="button"
-        class="mx-auto min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60"
+        class="mx-auto min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60"
         [disabled]="inbox.isFetchingNextPage()"
         [attr.aria-busy]="inbox.isFetchingNextPage()"
         (click)="inbox.fetchNextPage()"
@@ -163,4 +217,30 @@
       </button>
     }
   }
+
+  <div
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-center"
+  >
+    @if (store.lastRemoved(); as removed) {
+      <div
+        class="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-lg border border-border bg-card p-2 ps-4 text-sm shadow-lg motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+        data-inbox-undo
+        (mouseenter)="pauseUndoTimer()"
+        (mouseleave)="resumeUndoTimer()"
+        (focusin)="pauseUndoTimer()"
+        (focusout)="resumeUndoTimer()"
+      >
+        <span>{{ t('inbox.removed') }}</span>
+        <button
+          type="button"
+          class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          (click)="undo(removed)"
+        >
+          {{ t('inbox.undo') }}
+        </button>
+      </div>
+    }
+  </div>
 </ng-container>

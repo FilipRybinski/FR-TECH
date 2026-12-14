@@ -297,6 +297,45 @@ export const NotificationStore = signalStore(
         }
       },
 
+      /**
+       * The trash button of the inbox: hides one message for this account
+       * only, also when it is not in the bell's list (an old message). The
+       * bell list and the inbox views are patched at once (the unread counter
+       * drops by one only for an unread message) and restored when the
+       * request fails; the caller reports the failure (no global snackbar).
+       * On success "Cofnij" is offered (`lastRemoved`).
+       */
+      async removeById(id: string): Promise<void> {
+        if (store.isGuest()) return;
+        const known = [
+          ...(_queryClient.getQueryData<NotificationDto[]>(listKey()) ?? []),
+          ...snapshotInbox().flatMap(([, data]) => inboxItems(data)),
+        ].filter((item) => item.id === id);
+        const wasUnread = known.some((item) => !item.read);
+        const previousList =
+          _queryClient.getQueryData<NotificationDto[]>(listKey());
+        const previousCount = _queryClient.getQueryData<number>(countKey);
+        const inboxBefore = snapshotInbox();
+        const change = (items: NotificationDto[]) =>
+          items.filter((item) => item.id !== id);
+        if (previousList) {
+          _queryClient.setQueryData(listKey(), change(previousList));
+        }
+        patchInbox(change);
+        if (wasUnread && previousCount !== undefined) {
+          _queryClient.setQueryData(countKey, Math.max(0, previousCount - 1));
+        }
+        try {
+          await _api.remove(id, true);
+        } catch (error) {
+          _queryClient.setQueryData(listKey(), previousList);
+          _queryClient.setQueryData(countKey, previousCount);
+          restoreInbox(inboxBefore);
+          throw error;
+        }
+        patchState(store, { lastRemoved: [id] });
+      },
+
       async markAllRead(filter: NotificationFilter): Promise<void> {
         const ids = idsOf(filter);
         if (store.isGuest()) {

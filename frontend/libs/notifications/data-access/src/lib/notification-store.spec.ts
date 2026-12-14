@@ -181,9 +181,9 @@ describe('NotificationStore (signed in)', () => {
     expect(store.lastRemoved()).toEqual([N1]);
 
     const undo = store.undoRemove();
-    const restore = http.expectOne('/Notification/restore');
-    expect(restore.request.body).toEqual({ ids: [N1] });
-    restore.flush({ restoredIds: [N1] });
+    const restore = http.expectOne(`/Notification/${N1}/restore`);
+    expect(restore.request.method).toBe('POST');
+    restore.flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     // Refetch after the restore.
     http
