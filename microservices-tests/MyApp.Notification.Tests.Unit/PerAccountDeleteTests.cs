@@ -55,7 +55,7 @@ public class PerAccountDeleteTests
         Assert.False(await _repository.IsVisibleAsync(_anna, announcement.Id, Now, default));
         Assert.True(await _repository.IsVisibleAsync(_jan, announcement.Id, Now, default));
         Assert.Equal((0, 1), (Unread(_anna), Unread(_jan)));
-        Assert.Empty(_repository.Deleted.Where(d => d.UserId == _jan));
+        Assert.DoesNotContain(_repository.Deleted, d => d.UserId == _jan);
         var change = Assert.Single(_publisher.Published.OfType<NotificationStateChanged>());
         Assert.Equal(_anna, change.UserId);
         Assert.Equal(NotificationStateActions.Deleted, change.Change.Action);
