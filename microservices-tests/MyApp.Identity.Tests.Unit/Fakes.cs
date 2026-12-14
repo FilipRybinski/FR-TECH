@@ -51,7 +51,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<InternalUserDto>>(Users.Where(u => ids.Contains(u.Id) && !u.IsDeleted)
-            .Select(u => new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, true, "pl", u.IsEmailConfirmed)).ToList());
+            .Select(u => new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, !u.IsDeactivated, "pl", u.IsEmailConfirmed)).ToList());
 
     public Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Email == email));

@@ -3,21 +3,18 @@ using Shared.Core.Abstractions;
 namespace Mailer.Contracts;
 
 /// <summary>
-/// Asks Mailer to send the "your collection ends in 24 hours" reminder to its owner (template collection-end-reminder).
-/// Published on RabbitMQ by PhotoDrop.
+/// Asks Mailer to send the "your collection ends soon" reminder to its owner (template collection-end-reminder).
+/// Published on RabbitMQ by PhotoDrop. It carries no address: Mailer asks Identity for the owner's current verified address,
+/// name and language right before sending, so an address changed while the message waited is never used.
 /// </summary>
-/// <param name="Id">Id of the message, for idempotency and logs.</param>
-/// <param name="Email">Recipient: the verified address of the collection's owner.</param>
-/// <param name="Name">First name used in the greeting.</param>
+/// <param name="Id">Id of the reminder (stable across redeliveries): idempotency key and the Message-ID of the e-mail.</param>
+/// <param name="OwnerUserId">Identity user id of the collection's owner, the recipient.</param>
 /// <param name="CollectionName">Name of the collection (shown in the text and the subject).</param>
 /// <param name="ClosesAtUtc">End of the collection (UTC); Mailer shows it in Polish time with an explicit CET/CEST.</param>
-/// <param name="PanelUrl">Absolute link to the owner's panel of the collection (needs a sign-in; never a guest link).</param>
-/// <param name="Language">Language of the e-mail: <c>pl</c> or <c>en</c> (the recipient's preference); anything else falls back to Polish.</param>
+/// <param name="PanelUrl">Absolute HTTPS link to the owner's panel of the collection (needs a sign-in; never a guest link).</param>
 public sealed record CollectionEndReminderEmail(
     Guid Id,
-    string Email,
-    string Name,
+    Guid OwnerUserId,
     string CollectionName,
     DateTime ClosesAtUtc,
-    string PanelUrl,
-    string Language = "pl") : ICommand;
+    string PanelUrl) : ICommand;

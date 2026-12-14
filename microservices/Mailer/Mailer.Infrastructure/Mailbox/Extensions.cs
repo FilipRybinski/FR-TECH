@@ -2,6 +2,7 @@ using Mailer.Contracts;
 using Mailer.Core.Abstractions;
 using Mailer.Core.Configuration;
 using Mailer.Infrastructure.Mailbox.Handlers;
+using Mailer.Infrastructure.Mailbox.Recipients;
 using Mailer.Infrastructure.Mailbox.Rendering;
 using Mailer.Infrastructure.Mailbox.Sending;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,7 @@ internal static class Extensions
 
         services.AddSingleton<IEmailTemplateRenderer, HandlebarsEmailTemplateRenderer>();
         services.AddSingleton<IEmailComposer, EmailComposer>();
+        services.AddScoped<IRecipientDirectory, IdentityRecipientDirectory>();
 
         if (string.IsNullOrWhiteSpace(mailbox[nameof(MailboxConfiguration.PickupDirectory)]))
         {

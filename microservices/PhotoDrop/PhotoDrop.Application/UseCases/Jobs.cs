@@ -64,6 +64,19 @@ public sealed class SendEndRemindersHandler(IPhotoEventRepository events, IEndRe
     public async Task HandleAsync(SendEndReminders command, CancellationToken cancellationToken)
     {
         var due = await events.ListEndRemindersDueAsync(timeProvider.GetUtcNow().UtcDateTime, BatchSize, cancellationToken);
+        if (due.Count == 0)
+        {
+            return;
+        }
+
+        if (!IsSafePublicBaseUrl(options.Value.PublicBaseUrl))
+        {
+            // A link in an e-mail must never point to a plain-HTTP or relative address: nothing is queued or marked, so the
+            // reminders go out in the first run after the setting is fixed.
+            logger.LogError("PhotoDropConfiguration.PublicBaseUrl must be an absolute HTTPS address: {Count} end reminders wait", due.Count);
+            return;
+        }
+
         foreach (var photoEvent in due)
         {
             // Checked again with the time of this very moment: the owner may have closed or moved the end meanwhile.
@@ -109,6 +122,12 @@ public sealed class SendEndRemindersHandler(IPhotoEventRepository events, IEndRe
             }
         }
     }
+
+    /// <summary>Absolute, no credentials, HTTPS; plain HTTP only for a loopback host (the local stack on localhost).</summary>
+    private static bool IsSafePublicBaseUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.UserInfo.Length == 0
+        && (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
 }
 
 /// <summary>Deletes (and by the rule revokes) tokens of events closed more than 30 minutes ago (§ 3.1, § 6.1).</summary>

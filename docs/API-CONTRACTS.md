@@ -34,7 +34,7 @@ A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensi
 
 ## Example: end reminder (PhotoDrop)
 
-`PUT /PhotoDrop/events/{id}/end-reminder` takes `EndReminderRequest { enabled }` (required: a missing field is 400) and returns the whole `PhotoEventDto`, whose `endReminder` is `EndReminderDto { enabled, status: 'off' | 'scheduled' | 'sent', scheduledFor, sentAt }` (`scheduledFor` only while `scheduled`, `sentAt` only when `sent`). Errors: 409 `END_REMINDER_UNAVAILABLE` (enabling without a future end date, on a closed collection or after the reminder was sent), 409 `EVENT_ARCHIVED`, 404 for a collection of another user. The reminder is never sent to guests and carries no address in any response.
+`PUT /PhotoDrop/events/{id}/end-reminder` takes `EndReminderRequest { enabled }` (required: a missing field is 400) and returns the whole `PhotoEventDto`, whose `endReminder` is `EndReminderDto { enabled, status: 'off' | 'scheduled' | 'sent', scheduledFor, sentAt }` (`scheduledFor` only while `scheduled`, `sentAt` only when `sent`). Errors: 409 `END_REMINDER_UNAVAILABLE` (enabling without a future end date, on a closed collection or after the reminder was sent), 409 `EVENT_ARCHIVED`, 404 for a collection of another user. Switching off after the reminder was sent is accepted and changes nothing (`status` stays `sent`). The reminder is never sent to guests and carries no address in any response.
 
 ## State
 

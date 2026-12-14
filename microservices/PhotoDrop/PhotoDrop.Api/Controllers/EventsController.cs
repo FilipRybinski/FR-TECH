@@ -66,7 +66,7 @@ public sealed class EventsController : PhotoDropControllerBase
 
     /// <summary>
     /// One e-mail to the owner 24 h before the end. 409 <c>END_REMINDER_UNAVAILABLE</c> when it cannot be turned on (not active,
-    /// no end date in the future, already sent); turning it off is always allowed except in the archive (409 <c>EVENT_ARCHIVED</c>).
+    /// no end date in the future, already sent); turning it off is allowed except in the archive (409 <c>EVENT_ARCHIVED</c>) and changes nothing once the reminder was sent.
     /// </summary>
     [HttpPut("events/{id:guid}/end-reminder")]
     public async Task<ActionResult<PhotoEventDto>> SetEndReminder(Guid id, [FromBody] EndReminderRequest request,

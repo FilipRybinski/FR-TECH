@@ -197,7 +197,8 @@ public class PhotoEvent
 
     /// <summary>
     /// Turns the reminder before the end on or off. Turning it on needs an active collection with an end date in the future
-    /// that has not sent the reminder yet; turning it off is always allowed (and idempotent) except in the archive.
+    /// that has not sent the reminder yet; turning it off is always allowed (and idempotent) except in the archive. Once the
+    /// reminder was sent it is final: turning it off changes nothing and the status stays <c>sent</c>.
     /// </summary>
     public void SetEndReminder(bool enabled, DateTime now)
     {
@@ -210,7 +211,7 @@ public class PhotoEvent
             }
         }
 
-        if (EndReminderEnabled == enabled)
+        if (EndReminderEnabled == enabled || EndReminderSentAt is not null)
         {
             return;
         }

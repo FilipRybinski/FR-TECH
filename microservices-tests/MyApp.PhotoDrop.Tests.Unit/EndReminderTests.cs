@@ -110,6 +110,24 @@ public class EndReminderTests
     }
 
     [Fact]
+    public async Task U4b_turning_it_off_after_it_was_sent_changes_nothing_and_the_status_stays_sent()
+    {
+        var env = new TestEnvironment();
+        var photoEvent = await env.CreateEventAsync(closesAt: env.Now.AddHours(10));
+        await SetAsync(env, photoEvent, true);
+        await Job(env, new RecordingEndReminderSender()).HandleAsync(new SendEndReminders(), None);
+        var sentAt = photoEvent.EndReminderSentAt;
+        var updatedAt = photoEvent.UpdatedAt;
+        env.Time.Advance(TimeSpan.FromMinutes(5));
+
+        var dto = await SetAsync(env, photoEvent, false);
+
+        Assert.Equal(new EndReminderDto(true, "sent", null, sentAt), dto.EndReminder);
+        Assert.Equal(sentAt, photoEvent.EndReminderSentAt);
+        Assert.Equal(updatedAt, photoEvent.UpdatedAt);
+    }
+
+    [Fact]
     public async Task U5_enabling_twice_changes_nothing_the_second_time()
     {
         var env = new TestEnvironment();
@@ -322,6 +340,47 @@ public class EndReminderTests
         Assert.Empty(sender.Queued);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("/relative")]
+    [InlineData("http://fr-tech.pl")]
+    [InlineData("https://user:secret@fr-tech.pl")]
+    [InlineData("ftp://fr-tech.pl")]
+    public async Task U16_without_an_absolute_https_public_address_nothing_is_queued_and_the_reminder_waits(string publicBaseUrl)
+    {
+        var env = new TestEnvironment();
+        env.Configuration.PublicBaseUrl = publicBaseUrl;
+        var photoEvent = await env.CreateEventAsync(closesAt: env.Now.AddHours(10));
+        await SetAsync(env, photoEvent, true);
+        var sender = new RecordingEndReminderSender();
+
+        await Job(env, sender).HandleAsync(new SendEndReminders(), None);
+
+        Assert.Equal(0, sender.Attempts);
+        Assert.Null(photoEvent.EndReminderSentAt);
+        Assert.True(photoEvent.EndReminderEnabled);
+
+        env.Configuration.PublicBaseUrl = "https://fr-tech.pl/";
+        await Job(env, sender).HandleAsync(new SendEndReminders(), None);
+
+        Assert.Equal($"https://fr-tech.pl/app/photo-drop/{photoEvent.Id}", Assert.Single(sender.Queued).PanelUrl);
+        Assert.NotNull(photoEvent.EndReminderSentAt);
+    }
+
+    [Fact]
+    public async Task U16b_plain_http_is_allowed_only_on_a_loopback_host_for_the_local_stack()
+    {
+        var env = new TestEnvironment();
+        env.Configuration.PublicBaseUrl = "http://localhost:8080";
+        var photoEvent = await env.CreateEventAsync(closesAt: env.Now.AddHours(10));
+        await SetAsync(env, photoEvent, true);
+        var sender = new RecordingEndReminderSender();
+
+        await Job(env, sender).HandleAsync(new SendEndReminders(), None);
+
+        Assert.Equal($"http://localhost:8080/app/photo-drop/{photoEvent.Id}", Assert.Single(sender.Queued).PanelUrl);
+    }
+
     // ---- U15: what the API says
 
     [Fact]
@@ -359,30 +418,33 @@ public class EndReminderTests
     // ---- the sender: Identity lookup + Mailer message through the bus
 
     [Fact]
-    public async Task Sender_publishes_the_mail_for_a_verified_owner_in_their_language()
+    public async Task Sender_publishes_the_owner_id_and_the_reminder_but_never_an_address()
     {
         await using var provider = new ServiceCollection().AddMassTransitTestHarness().BuildServiceProvider(true);
         var harness = provider.GetRequiredService<ITestHarness>();
         await harness.Start();
+        var eventId = Guid.NewGuid();
         var closesAt = new DateTime(2026, 12, 15, 17, 0, 0, DateTimeKind.Unspecified);
         var identity = new FakeIdentity(new UserReply { Id = "x", Email = "anna@example.com", Name = "Anna", Language = "en", EmailConfirmed = true });
 
         await using (var scope = provider.CreateAsyncScope())
         {
             var sender = new EndReminderSender(identity, CallOptions(), scope.ServiceProvider.GetRequiredService<IPublishEndpoint>());
-            var queued = await sender.QueueAsync(new EndReminderMail(Guid.NewGuid(), TestEnvironment.Owner, "Wesele", closesAt, "https://x/app/photo-drop/1"), None);
+            var queued = await sender.QueueAsync(new EndReminderMail(eventId, TestEnvironment.Owner, "Wesele", closesAt, "https://x/app/photo-drop/1"), None);
             Assert.True(queued);
         }
 
         var message = Assert.Single(harness.Published.Select<CollectionEndReminderEmail>()).Context.Message;
-        Assert.Equal("anna@example.com", message.Email);
-        Assert.Equal("Anna", message.Name);
-        Assert.Equal("en", message.Language);
+        Assert.Equal(eventId, message.Id);
+        Assert.Equal(TestEnvironment.Owner, message.OwnerUserId);
         Assert.Equal("Wesele", message.CollectionName);
         Assert.Equal(DateTimeKind.Utc, message.ClosesAtUtc.Kind);
         Assert.Equal(closesAt, message.ClosesAtUtc);
         Assert.Equal("https://x/app/photo-drop/1", message.PanelUrl);
         Assert.Equal(TestEnvironment.Owner.ToString(), identity.AskedFor);
+        var json = JsonSerializer.Serialize(message);
+        Assert.DoesNotContain("anna@example.com", json);
+        Assert.DoesNotContain("Anna", json);
     }
 
     [Theory]

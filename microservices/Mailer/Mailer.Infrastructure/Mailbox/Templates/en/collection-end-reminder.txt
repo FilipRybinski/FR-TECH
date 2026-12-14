@@ -9,5 +9,5 @@ Open collection panel: {{panel_url}}
 Sign in to access the panel and copy the collection link.
 
 --
-You’re receiving this email because you enabled a reminder for this collection. You can turn it off in the collection panel.
+You’re receiving this email because you enabled a reminder for this collection. We send it only once per collection.
 © {{year}} FR-TECH · {{app_url}}

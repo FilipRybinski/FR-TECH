@@ -29,7 +29,9 @@ internal sealed class OwnerNotifier(IPublishEndpoint publishEndpoint) : IOwnerNo
 
 /// <summary>
 /// The reminder before the end of a collection goes to Mailer through the EF outbox: written with the job's SaveChanges, in the same
-/// transaction as <c>EndReminderSentAt</c>. The owner's address and language are read from Identity when sending and are never stored.
+/// transaction as <c>EndReminderSentAt</c>. Identity is asked here only whether the owner still has a verified address (otherwise the
+/// reminder is switched off); the message carries the owner's id, never the address: Mailer reads the current address and language
+/// from Identity right before it sends.
 /// </summary>
 internal sealed class EndReminderSender(IdentityRpc.IdentityRpcClient identity, InternalCallOptions callOptions, IPublishEndpoint publishEndpoint)
     : IEndReminderSender
@@ -53,9 +55,9 @@ internal sealed class EndReminderSender(IdentityRpc.IdentityRpcClient identity, 
             return false;
         }
 
-        await publishEndpoint.Publish(new CollectionEndReminderEmail(Guid.CreateVersion7(), owner.Email, owner.Name, mail.CollectionName,
-            DateTime.SpecifyKind(mail.ClosesAtUtc, DateTimeKind.Utc), mail.PanelUrl, owner.Language.Length == 0 ? "pl" : owner.Language),
-            cancellationToken);
+        // The id is the one of the reminder (the event): a redelivery or a second attempt carries the same Message-ID.
+        await publishEndpoint.Publish(new CollectionEndReminderEmail(mail.EventId, mail.OwnerUserId, mail.CollectionName,
+            DateTime.SpecifyKind(mail.ClosesAtUtc, DateTimeKind.Utc), mail.PanelUrl), cancellationToken);
         return true;
     }
 }
