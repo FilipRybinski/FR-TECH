@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the account notice e-mails (docs/ARCHITECTURE.md § 3.2 D-U10, docs/DESIGN.md § 5). This file is the English one
+     (the neutral resource); AccountNoticeMessages.pl.resx is the Polish one. Both must hold the same keys: a test checks it. -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common_Label" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="Common_GreetingNamed" xml:space="preserve">
+    <value>Hi {0},</value>
+  </data>
+  <data name="Common_GreetingAnonymous" xml:space="preserve">
+    <value>Hi,</value>
+  </data>
+  <data name="Common_ResetPasswordHint" xml:space="preserve">
+    <value>If it was not you, reset your password now: {0}</value>
+  </data>
+  <data name="Common_FooterAdministrator" xml:space="preserve">
+    <value>You are receiving this e-mail because an administrator changed your FR-TECH account.</value>
+  </data>
+  <data name="Common_FooterAccountChange" xml:space="preserve">
+    <value>You are receiving this e-mail because of a change to your FR-TECH account.</value>
+  </data>
+  <data name="Common_LinkNote" xml:space="preserve">
+    <value>The link works for {0} and only once. If you did not ask for it, ignore this e-mail.</value>
+  </data>
+  <data name="Common_MistakeNote" xml:space="preserve">
+    <value>If you think this is a mistake, reply to this e-mail.</value>
+  </data>
+  <data name="Role_Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Role_User" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Blocked_Title" xml:space="preserve">
+    <value>Account blocked</value>
+  </data>
+  <data name="Blocked_UntilParagraph" xml:space="preserve">
+    <value>Your account has been blocked until {0}.</value>
+  </data>
+  <data name="Blocked_IndefiniteParagraph" xml:space="preserve">
+    <value>Your account has been blocked indefinitely.</value>
+  </data>
+  <data name="Blocked_ReasonParagraph" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="Blocked_ConsequenceParagraph" xml:space="preserve">
+    <value>You cannot sign in until then.</value>
+  </data>
+  <data name="Unblocked_Title" xml:space="preserve">
+    <value>Account unblocked</value>
+  </data>
+  <data name="Unblocked_P1" xml:space="preserve">
+    <value>Your account has been unblocked.</value>
+  </data>
+  <data name="Unblocked_P2" xml:space="preserve">
+    <value>You can sign in again.</value>
+  </data>
+  <data name="RoleChanged_Title" xml:space="preserve">
+    <value>Your role has changed</value>
+  </data>
+  <data name="RoleChanged_P1" xml:space="preserve">
+    <value>Your role is now: {0}.</value>
+  </data>
+  <data name="RoleChanged_P2" xml:space="preserve">
+    <value>The change is already active.</value>
+  </data>
+  <data name="PasswordSetLink_Title" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="PasswordSetLink_P1" xml:space="preserve">
+    <value>You sign in to FR-TECH with Google. Set a password to sign in with your e-mail address too.</value>
+  </data>
+  <data name="PasswordSetLink_Cta" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="PasswordChanged_Title" xml:space="preserve">
+    <value>Password changed</value>
+  </data>
+  <data name="PasswordChanged_P1" xml:space="preserve">
+    <value>The password of your account has been changed. Other devices have been signed out.</value>
+  </data>
+  <data name="EmailChangeConfirm_Title" xml:space="preserve">
+    <value>Confirm your new e-mail address</value>
+  </data>
+  <data name="EmailChangeConfirm_P1" xml:space="preserve">
+    <value>Confirm that you want to use this address for your FR-TECH account.</value>
+  </data>
+  <data name="EmailChangeConfirm_P2" xml:space="preserve">
+    <value>Until you confirm, the account keeps the old address.</value>
+  </data>
+  <data name="EmailChangeConfirm_Cta" xml:space="preserve">
+    <value>Confirm address</value>
+  </data>
+  <data name="EmailChangeRequested_Title" xml:space="preserve">
+    <value>E-mail change requested</value>
+  </data>
+  <data name="EmailChangeRequested_P1" xml:space="preserve">
+    <value>Someone asked to change the e-mail address of your account to {0}.</value>
+  </data>
+  <data name="EmailChangeRequested_P2" xml:space="preserve">
+    <value>The address changes only after it is confirmed from the new mailbox.</value>
+  </data>
+  <data name="EmailChanged_Title" xml:space="preserve">
+    <value>E-mail address changed</value>
+  </data>
+  <data name="EmailChanged_P1" xml:space="preserve">
+    <value>Your account now uses {0}. Messages will no longer come to this address.</value>
+  </data>
+  <data name="EmailChanged_P2" xml:space="preserve">
+    <value>All devices have been signed out.</value>
+  </data>
+  <data name="TwoFactorEnabled_Title" xml:space="preserve">
+    <value>Two-step verification on</value>
+  </data>
+  <data name="TwoFactorEnabled_P1" xml:space="preserve">
+    <value>Signing in with a password now also asks for a code from your authenticator app.</value>
+  </data>
+  <data name="TwoFactorEnabled_P2" xml:space="preserve">
+    <value>Keep your recovery codes in a safe place.</value>
+  </data>
+  <data name="TwoFactorDisabled_Title" xml:space="preserve">
+    <value>Two-step verification off</value>
+  </data>
+  <data name="TwoFactorDisabled_P1" xml:space="preserve">
+    <value>Signing in no longer asks for a code from your authenticator app.</value>
+  </data>
+  <data name="AccountDeactivated_Title" xml:space="preserve">
+    <value>Account deactivated</value>
+  </data>
+  <data name="AccountDeactivated_P1" xml:space="preserve">
+    <value>Your account has been deactivated and all devices signed out.</value>
+  </data>
+  <data name="AccountDeactivated_P2" xml:space="preserve">
+    <value>To use it again, just sign in and choose “Activate account”.</value>
+  </data>
+  <data name="AccountDeletionScheduled_Title" xml:space="preserve">
+    <value>Account will be deleted</value>
+  </data>
+  <data name="AccountDeletionScheduled_P1" xml:space="preserve">
+    <value>Your account will be deleted for good on {0}, together with its data.</value>
+  </data>
+  <data name="AccountDeletionScheduled_P2" xml:space="preserve">
+    <value>Changed your mind? Sign in before that date and choose “Restore account”.</value>
+  </data>
+  <data name="AccountDeleted_Title" xml:space="preserve">
+    <value>Account deleted</value>
+  </data>
+  <data name="AccountDeleted_P1" xml:space="preserve">
+    <value>Your FR-TECH account and its data have been deleted for good.</value>
+  </data>
+  <data name="AccountDeleted_P2" xml:space="preserve">
+    <value>Thank you for using FR-TECH.</value>
+  </data>
+  <data name="AccountActionConfirmDelete_Title" xml:space="preserve">
+    <value>Confirm deleting your account</value>
+  </data>
+  <data name="AccountActionConfirmDelete_P1" xml:space="preserve">
+    <value>Confirm that you want to delete your FR-TECH account. You will have 30 days to change your mind.</value>
+  </data>
+  <data name="AccountActionConfirmDelete_Cta" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="AccountActionConfirmDeactivate_Title" xml:space="preserve">
+    <value>Confirm deactivating your account</value>
+  </data>
+  <data name="AccountActionConfirmDeactivate_P1" xml:space="preserve">
+    <value>Confirm that you want to deactivate your FR-TECH account. Signing in brings it back.</value>
+  </data>
+  <data name="AccountActionConfirmDeactivate_Cta" xml:space="preserve">
+    <value>Deactivate account</value>
+  </data>
+  <data name="NewSignIn_Title" xml:space="preserve">
+    <value>New sign-in to your account</value>
+  </data>
+  <data name="NewSignIn_Intro" xml:space="preserve">
+    <value>There was a sign-in to your account from a new browser: {0}.</value>
+  </data>
+  <data name="NewSignIn_Detail" xml:space="preserve">
+    <value>Browser: {0}, system: {1}.</value>
+  </data>
+  <data name="NewSignIn_Note" xml:space="preserve">
+    <value>If this was you, you don't need to do anything.</value>
+  </data>
+  <data name="NewSignIn_Cta" xml:space="preserve">
+    <value>Review active sessions</value>
+  </data>
+  <data name="NewSignIn_WarningText" xml:space="preserve">
+    <value>If this wasn't you, reset your password and end any sessions you don't recognise.</value>
+  </data>
+  <data name="NewSignIn_WarningLink" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="NewSignIn_Preheader" xml:space="preserve">
+    <value>There was a sign-in to your account from a new browser. Check it was you.</value>
+  </data>
+  <data name="NewSignIn_Footer" xml:space="preserve">
+    <value>This email is about your account security, so we send it regardless of your notification settings.</value>
+  </data>
+</root>
