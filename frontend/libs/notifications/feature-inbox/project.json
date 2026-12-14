@@ -1,0 +1,23 @@
+{
+  "name": "notifications-feature-inbox",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/notifications/feature-inbox/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": ["type:feature", "scope:notifications"],
+  "// targets": "to see all targets run: nx show project notifications-feature-inbox --web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "commands": [
+          "ngc -p libs/notifications/feature-inbox/tsconfig.lib.json --noEmit",
+          "tsc -p libs/notifications/feature-inbox/tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false
+      }
+    }
+  }
+}

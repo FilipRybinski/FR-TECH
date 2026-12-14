@@ -104,3 +104,30 @@ test('end reminder switch on the collection page is accessible @a11y', async ({
   await expect(reminder).toHaveAttribute('aria-checked', 'true');
   await audit(page, testInfo, 'app-end-reminder-row', 'end-reminder-on');
 });
+
+test('notification inbox is accessible @a11y', async ({ page }, testInfo) => {
+  // Entry animations would make axe sample half-faded text under load.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockIdentity(page, { signedIn: true });
+  await page.goto('/app/notifications');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Skrzynka powiadomień' }),
+  ).toBeVisible();
+  await expect(page.locator('[data-inbox-id]')).toHaveCount(2);
+  await audit(page, testInfo, undefined, 'inbox-list');
+
+  const unread = page.getByRole('button', {
+    name: 'Nieprzeczytane',
+    exact: true,
+  });
+  const unreadList = page.waitForResponse(
+    (r) =>
+      r.url().includes('/Notification/inbox') && r.url().includes('unread'),
+  );
+  await unread.click();
+  await unreadList;
+  await expect(unread).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-inbox-id]').first()).toBeVisible();
+  await expect(page.locator('app-skeleton-list')).toHaveCount(0);
+  await audit(page, testInfo, undefined, 'inbox-unread');
+});

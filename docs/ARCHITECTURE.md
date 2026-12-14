@@ -9,7 +9,7 @@ As of 2026-12-09. The single place with the current description of the system: w
 | Public pages | `/` (landing), `/cv`, `/terms` (terms of service, `#privacy`, `#cookies`), cookie banner | the "Wyślij pomysł" form and the `/cv` contact form only show a message (deferred, awaiting a decision) |
 | Account | sign-up (first name, last name, e-mail, password 8–128 with a digit, consent), e-mail confirmation, password reset, sign-in with password and Google, "Zapamiętaj mnie", preferences (theme, language, text size, e-mails), account settings (§ 3.2), unsubscribe `/unsubscribe` | profile picture, passkeys, 2FA by SMS/e-mail, data export |
 | Panel `/app` | **"Pulpit"** (tiles), **"Zbiórka zdjęć"** (PhotoDrop), **"Administracja"** (Administrator role + `management` flag) | the Projects, Messages, Calendar, Files and Settings modules (removed 2026-12-06: the panel must not suggest features that do not exist) |
-| Bell | application updates and administrator announcements (public and to selected users), live over server-sent events (SSE), notification e-mails | user → user messages (removed 2026-12-06 with their data, migration `RemoveUserMessages`); the "messages" tab key stays and means "from the administrator" |
+| Bell | application updates and administrator announcements (public and to selected users), live over server-sent events (SSE), notification e-mails; the **inbox** `/app/notifications` (2026-12-14, § 2): the full history of messages an administrator sent to the signed-in user, "Wszystkie" / "Nieprzeczytane", mark as read | user → user messages (removed 2026-12-06 with their data, migration `RemoveUserMessages`); the "messages" tab key stays and means "from the administrator". Not in the inbox: application updates and other modules' notifications, search, deleting, "mark all as read", restoring deleted messages |
 | Guest page | `/e/:code`: photo upload without an account, optional PIN and name | the application bell and navbar (D8: a one-time page) |
 | Collection end reminder | one e-mail to the owner of a collection with an end date, 24 h before it (off by default, a switch on the collection page; § 5 D9) | a reminder for guests, SMS, push, the bell, other intervals, a second reminder, automatic extension |
 
@@ -23,11 +23,20 @@ A new feature is added to this table and to the module registry (`APP_MODULES` i
 | Identity | accounts, session (JWT + refresh token), Google sign-in, preferences, account settings, dashboard, user administration, audit | `FrTechIdentity` |
 | ActionTokens | one-time/time-limited action tokens (e-mail confirmation, reset, unsubscribe, e-mail change, account actions); internal only | `FrTechActionTokens` |
 | Mailer | consumes RabbitMQ send commands; Handlebars templates PL/EN, MailKit; dev: `.eml` in a directory; receives signed Mailgun delivery webhooks and serves delivery history to administrators | `FrTechMailer` (outbox/inbox, delivery events) |
-| Notification | bell (REST + SSE at `/Notification/hub`), admin announcements and sends, notification e-mails | `FrTechNotification` |
+| Notification | bell (REST + SSE at `/Notification/hub`), the inbox (`GET /Notification/inbox`), admin announcements and sends, notification e-mails | `FrTechNotification` |
 | PhotoDrop | Photo collection: events, Google Drive connection per event, guest page | `FrTechPhotoDrop` |
 | FeatureFlags | global flags from configuration: `dashboard`, `management`, `photoDrop` | – |
 
 Every service: Api / Application / Core / Infrastructure layers, its own CQRS (`ICommandHandler`, `IQueryHandler`, Scrutor), FluentValidation through the shared `ValidationFilter`, errors `{ code, reason[, errors] }` in PL/EN based on `Accept-Language`. Code rules: the `backend-architecture` skill.
+
+**Notification inbox (decided 2026-12-14, replaces the earlier "no separate page" decision D-N2):**
+
+- **D1 Content.** `GET /Notification/inbox?status=all|unread&cursor=&limit=` returns what is visible to the user (the same `Visible` rule as the bell) with `Type = Admin` and a sender (`SenderId != null`). Newest first by `createdAt`; `limit` defaults to 20 and is clamped to 1..50; an unknown `status` or a malformed `cursor` is 400. Policy `External` (a guest gets 401); the response has `Cache-Control: no-store` and no author data.
+- **D3/D4 State.** Read state lives in `NotificationStates` (no migration); marking uses the existing `POST /Notification/{id}/read`. There is no new write endpoint.
+- **D6 Not a module.** The inbox is a route of the dashboard shell, not an entry of `APP_MODULES` / `ModuleKeys`, so an administrator cannot remove it with `deniedModules`.
+- **D7.** The bell keeps its short list and "Pokaż starsze" and links to the inbox ("Zobacz wszystkie komunikaty", signed-in users only).
+- **R1** (to be confirmed with the user): the inbox shows only messages an administrator sent directly (`Type = Admin`, `SenderId` = the administrator). System notifications from other services (no sender, e.g. PhotoDrop) stay in the bell only.
+- **R3** (known limit): the cursor encodes only `createdAt`; two messages with the same timestamp on a page boundary could be skipped or repeated. To be checked against a live database.
 
 Browser traffic: `web` (nginx, same origin) → Gateway → service. Synchronous calls between services use gRPC with Protobuf over HTTP/2 and the `Internal` JWT policy. `InternalGrpcConfiguration` supplies the direct addresses of Identity and ActionTokens. Clients reuse connections, propagate cancellation, and set a ten-second deadline. RabbitMQ/MassTransit with EF outbox/inbox carries asynchronous messages.
 

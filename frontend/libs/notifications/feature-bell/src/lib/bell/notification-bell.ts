@@ -82,6 +82,7 @@ export class NotificationBell {
   protected readonly filterKeys = FILTER_KEYS;
   protected readonly typeKeys = TYPE_KEYS;
   protected readonly loginPath = APP_PATHS.login;
+  protected readonly inboxPath = APP_PATHS.notifications;
   protected readonly panelId = `notification-panel-${nextId++}`;
 
   protected readonly visible = computed(() =>

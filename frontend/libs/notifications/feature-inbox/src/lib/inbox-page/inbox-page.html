@@ -1,0 +1,159 @@
+<ng-container *transloco="let t">
+  <h1
+    tabindex="-1"
+    class="m-0 text-[1.875rem] leading-tight font-bold tracking-[-0.02em] outline-none"
+  >
+    {{ t('inbox.title') }}
+  </h1>
+
+  <div
+    role="group"
+    class="flex flex-wrap gap-2"
+    [attr.aria-label]="t('inbox.filterLabel')"
+  >
+    @for (option of statuses; track option) {
+      <button
+        type="button"
+        class="min-h-11 min-w-11 cursor-pointer rounded-lg border px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        [class]="
+          status() === option
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-card text-foreground hover:bg-accent'
+        "
+        [attr.aria-pressed]="status() === option"
+        (click)="select(option)"
+      >
+        {{ t(filterKeys[option]) }}
+      </button>
+    }
+  </div>
+
+  <p class="sr-only" aria-live="polite" role="status">{{ announcement() }}</p>
+
+  @if (inbox.isPending()) {
+    <app-skeleton-list [rows]="skeletonRows" rowClass="p-4" [divided]="false" />
+  } @else if (loadFailed()) {
+    <div
+      role="alert"
+      class="flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-4"
+    >
+      <p class="m-0 text-sm text-destructive">{{ t('inbox.loadError') }}</p>
+      <button
+        type="button"
+        class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+        (click)="retry()"
+      >
+        {{ t('inbox.retry') }}
+      </button>
+    </div>
+  } @else if (items().length === 0) {
+    <div
+      class="flex flex-col items-center gap-2 rounded-lg border border-border bg-card p-8 text-center motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+    >
+      @if (status() === 'all') {
+        <h2 class="m-0 text-lg font-semibold">
+          {{ t('inbox.emptyAllTitle') }}
+        </h2>
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('inbox.emptyAllText') }}
+        </p>
+      } @else {
+        <h2 class="m-0 text-lg font-semibold">
+          {{ t('inbox.emptyUnreadTitle') }}
+        </h2>
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('inbox.emptyUnreadText') }}
+        </p>
+        <button
+          type="button"
+          class="mt-2 min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          (click)="select('all')"
+        >
+          {{ t('inbox.showAll') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <ul
+      class="m-0 flex min-w-0 list-none flex-col gap-3 p-0 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+    >
+      @for (item of items(); track item.id) {
+        <li
+          tabindex="-1"
+          class="flex min-w-0 flex-col gap-2 rounded-lg border border-s-4 bg-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          [class]="item.read ? 'border-border' : 'border-border border-s-brand'"
+          [attr.data-inbox-id]="item.id"
+        >
+          <div
+            class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1"
+          >
+            <span
+              class="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-brand"
+              >{{ item.label }}</span
+            >
+            <time
+              class="text-xs text-muted-foreground"
+              [attr.datetime]="item.createdAt"
+              >{{ date(item) }}</time
+            >
+          </div>
+          <h2
+            class="m-0 flex min-w-0 items-center gap-2 text-base font-semibold [overflow-wrap:anywhere]"
+          >
+            @if (!item.read) {
+              <span
+                aria-hidden="true"
+                class="size-2 flex-none rounded-full bg-brand"
+              ></span>
+              <span class="sr-only">{{ t('inbox.unreadMark') }}:</span>
+            }
+            {{ item.title }}
+          </h2>
+          <p
+            class="m-0 text-sm leading-normal [overflow-wrap:anywhere] break-words whitespace-pre-line text-muted-foreground"
+          >
+            {{ item.text }}
+          </p>
+          @if (!item.read) {
+            <div>
+              <button
+                type="button"
+                class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                [attr.data-inbox-action]="item.id"
+                [attr.aria-label]="
+                  t('inbox.markReadFor', { title: item.title })
+                "
+                (click)="markRead(item)"
+              >
+                {{ t('inbox.markRead') }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (inbox.isFetchNextPageError()) {
+      <p role="alert" class="m-0 text-center text-sm text-destructive">
+        {{ t('inbox.loadError') }}
+      </p>
+    }
+    @if (inbox.hasNextPage()) {
+      <button
+        type="button"
+        class="mx-auto min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60"
+        [disabled]="inbox.isFetchingNextPage()"
+        [attr.aria-busy]="inbox.isFetchingNextPage()"
+        (click)="inbox.fetchNextPage()"
+      >
+        {{
+          inbox.isFetchingNextPage()
+            ? t('inbox.loading')
+            : inbox.isFetchNextPageError()
+              ? t('inbox.retry')
+              : t('inbox.showOlder')
+        }}
+      </button>
+    }
+  }
+</ng-container>

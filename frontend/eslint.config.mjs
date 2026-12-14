@@ -91,6 +91,8 @@ const eslintConfig = [
                 'scope:photo-drop',
                 // Account settings: routes in /app (gear menu).
                 'scope:account',
+                // The notification inbox: a route in /app (the bell links to it).
+                'scope:notifications',
                 'scope:auth',
                 'scope:shared',
               ],

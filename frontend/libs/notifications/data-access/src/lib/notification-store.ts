@@ -12,6 +12,12 @@ import { AuthStore } from '@myapp/auth/data-access';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { readGuestState, storeGuestState } from './guest-storage';
+import {
+  inboxItems,
+  inboxQueryKeys,
+  mapInbox,
+  type InboxData,
+} from './inbox-queries';
 import { matchesFilter, type NotificationFilter } from './models';
 import { NotificationApi } from './notification-api';
 import type {
@@ -173,6 +179,37 @@ export const NotificationStore = signalStore(
           ids.has(item.id) ? { ...item, read: true } : item,
         );
 
+    type InboxSnapshot = ReturnType<typeof snapshotInbox>;
+    const snapshotInbox = () =>
+      _queryClient.getQueriesData<InboxData>({
+        queryKey: inboxQueryKeys.all(),
+      });
+    const restoreInbox = (snapshot: InboxSnapshot) => {
+      for (const [key, data] of snapshot) _queryClient.setQueryData(key, data);
+    };
+
+    /**
+     * Applies `change` to every loaded inbox view (all / unread). The unread
+     * view never keeps a read item, so a read one drops out of it at once.
+     */
+    const patchInbox = (
+      change: (items: NotificationDto[]) => NotificationDto[],
+    ) => {
+      for (const [key, data] of snapshotInbox()) {
+        if (!data) continue;
+        const status = key[2];
+        _queryClient.setQueryData<InboxData>(
+          key,
+          mapInbox(data, (items) => {
+            const changed = change(items);
+            return status === 'unread'
+              ? changed.filter((item) => !item.read)
+              : changed;
+          }),
+        );
+      }
+    };
+
     const idsOf = (filter: NotificationFilter) =>
       store
         .notifications()
@@ -181,9 +218,9 @@ export const NotificationStore = signalStore(
 
     return {
       /**
-       * "Pokaż starsze": appends the next page of the user's list (decision
-       * D-N2: no separate page with all notifications). Failures stay silent:
-       * the button stays and can be clicked again.
+       * "Pokaż starsze": appends the next page of the user's list (the full
+       * history is the inbox view, decision D7). Failures stay silent: the
+       * button stays and can be clicked again.
        */
       async loadMore(): Promise<void> {
         const cursor = store._nextCursor();
@@ -222,6 +259,42 @@ export const NotificationStore = signalStore(
           return;
         }
         await optimistic(markItemsRead(new Set([id])), () => _api.markRead(id));
+      },
+
+      /**
+       * Marks one message read by id, also when it is not in the bell's list
+       * (an old message of the inbox view). Always calls the API; the counter
+       * drops by one only when the message was unread; the bell list and the
+       * inbox views are patched at once and restored when the request fails;
+       * the caller reports the failure (no global snackbar).
+       */
+      async markReadById(id: string): Promise<void> {
+        if (store.isGuest()) return;
+        const known = [
+          ...(_queryClient.getQueryData<NotificationDto[]>(listKey()) ?? []),
+          ...snapshotInbox().flatMap(([, data]) => inboxItems(data)),
+        ].filter((item) => item.id === id);
+        const wasUnread = known.some((item) => !item.read);
+        const previousList =
+          _queryClient.getQueryData<NotificationDto[]>(listKey());
+        const previousCount = _queryClient.getQueryData<number>(countKey);
+        const inboxBefore = snapshotInbox();
+        const change = markItemsRead(new Set([id]));
+        if (previousList) {
+          _queryClient.setQueryData(listKey(), change(previousList));
+        }
+        patchInbox(change);
+        if (wasUnread && previousCount !== undefined) {
+          _queryClient.setQueryData(countKey, Math.max(0, previousCount - 1));
+        }
+        try {
+          await _api.markRead(id, true);
+        } catch (error) {
+          _queryClient.setQueryData(listKey(), previousList);
+          _queryClient.setQueryData(countKey, previousCount);
+          restoreInbox(inboxBefore);
+          throw error;
+        }
       },
 
       async markAllRead(filter: NotificationFilter): Promise<void> {
@@ -323,7 +396,15 @@ export const NotificationStore = signalStore(
         const ids = new Set(change.ids);
         if (change.action === 'restored') {
           void _queryClient.invalidateQueries({ queryKey: listKey() });
+          void _queryClient.invalidateQueries({
+            queryKey: inboxQueryKeys.all(),
+          });
         } else {
+          patchInbox(
+            change.action === 'deleted'
+              ? (items) => items.filter((item) => !ids.has(item.id))
+              : markItemsRead(ids),
+          );
           _queryClient.setQueryData<NotificationDto[]>(listKey(), (items) => {
             if (!items) return items;
             return change.action === 'deleted'
@@ -351,6 +432,7 @@ export const NotificationStore = signalStore(
             },
           );
         }
+        patchInbox((items) => items.filter((n) => n.id !== id));
         if (unreadRemoved) {
           _queryClient.setQueryData<number>(countKey, (count) =>
             count === undefined ? count : Math.max(0, count - 1),

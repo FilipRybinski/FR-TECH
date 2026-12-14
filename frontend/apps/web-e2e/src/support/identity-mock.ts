@@ -70,6 +70,8 @@ interface MockOptions {
   signUp?: { status: number; body: unknown };
   /** Status of POST /Identity/UpdatePreferences (default: 200). */
   updatePreferencesStatus?: number;
+  /** The notification inbox (GET /Notification/inbox) has no messages. */
+  emptyInbox?: boolean;
   /** Flags of GET /FeatureFlags/GetFeatureFlags that are not on (default: everything on). */
   featureFlags?: Partial<FeatureFlagsConfiguration>;
 }
@@ -421,7 +423,7 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
       ...changes,
     } satisfies PreferencesDto);
   });
-  await mockNotifications(page, () => signedIn);
+  await mockNotifications(page, () => signedIn, options.emptyInbox ?? false);
 }
 
 /** E-mail of an account that has not been confirmed yet (SignIn → 403). */
@@ -471,8 +473,25 @@ export const USER_NOTIFICATION: NotificationDto = {
   link: null,
 };
 
-/** Fakes the Notification API: public list for guests, one admin message for users. */
-async function mockNotifications(page: Page, signedIn: () => boolean) {
+/** An older message from the administrator: only the inbox lists it (the bell shows the newest). */
+export const OLDER_ADMIN_NOTIFICATION: NotificationDto = {
+  id: '0d6a0c1e-0000-4000-8000-000000000003',
+  type: 'admin',
+  audience: 'user',
+  label: 'Administrator',
+  title: 'Wcześniejsze ogłoszenie',
+  text: 'Pierwsza linia.\nDruga linia.',
+  createdAt: '2026-12-01T09:00:00Z',
+  read: false,
+  link: null,
+};
+
+/** Fakes the Notification API: public list for guests, admin messages for users (and the inbox). */
+async function mockNotifications(
+  page: Page,
+  signedIn: () => boolean,
+  emptyInbox: boolean,
+) {
   // The live stream retries in the background while the bell works over HTTP.
   await page.route('**/Notification/hub?*', (route) =>
     route.fulfill({ status: 404, body: '' }),
@@ -484,9 +503,20 @@ async function mockNotifications(page: Page, signedIn: () => boolean) {
   await page.route('**/Notification/unread-count', (route) =>
     json(route, 200, { count: items.filter((n) => !n.read).length }),
   );
+  // The inbox: administrator messages, newest first (its read state follows the bell's).
+  let inbox = emptyInbox ? [] : [USER_NOTIFICATION, OLDER_ADMIN_NOTIFICATION];
+  await page.route(/\/Notification\/inbox(\?.*)?$/, (route) => {
+    if (!signedIn()) return json(route, 401, null);
+    const status = new URL(route.request().url()).searchParams.get('status');
+    return json(route, 200, {
+      items: inbox.filter((n) => status !== 'unread' || !n.read),
+      nextCursor: null,
+    });
+  });
   await page.route(/\/Notification\/[^/]+\/read$/, (route) => {
     const id = new URL(route.request().url()).pathname.split('/').at(-2);
     items = items.map((n) => (n.id === id ? { ...n, read: true } : n));
+    inbox = inbox.map((n) => (n.id === id ? { ...n, read: true } : n));
     return route.fulfill({ status: 204 });
   });
   await page.route(/\/Notification(\?.*)?$/, (route) => {

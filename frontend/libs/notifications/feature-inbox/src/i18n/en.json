@@ -1,0 +1,20 @@
+{
+  "title": "Notification inbox",
+  "filterAll": "All",
+  "filterUnread": "Unread",
+  "filterLabel": "Message filter",
+  "unreadMark": "Unread",
+  "markRead": "Mark as read",
+  "markReadFor": "Mark as read: {{title}}",
+  "markedRead": "Marked as read",
+  "emptyAllTitle": "You have no messages yet",
+  "emptyAllText": "When an administrator sends a message, it will appear here.",
+  "emptyUnreadTitle": "All caught up",
+  "emptyUnreadText": "You have no unread messages.",
+  "showAll": "Show all",
+  "loadError": "Could not load messages.",
+  "retry": "Try again",
+  "markError": "Could not mark the message as read.",
+  "showOlder": "Show older",
+  "loading": "Loading…"
+}

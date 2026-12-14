@@ -9,6 +9,11 @@ export const NOTIFICATION_FILTERS: readonly NotificationFilter[] = [
   'messages',
 ];
 
+/** Filter of the inbox view (`/app/notifications`): all messages or unread only. */
+export type InboxStatus = 'all' | 'unread';
+
+export const INBOX_STATUSES: readonly InboxStatus[] = ['all', 'unread'];
+
 /** True when the notification belongs to the tab. */
 export function matchesFilter(
   notification: NotificationDto,

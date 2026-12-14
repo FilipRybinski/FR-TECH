@@ -14,10 +14,13 @@ import {
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 
-import type { NotificationFilter } from './models';
+import type { InboxStatus, NotificationFilter } from './models';
 
 /** Size of the list in the dropdown (the backend allows at most 50). */
 const PAGE_SIZE = 50;
+
+/** Size of one page of the inbox view. */
+const INBOX_PAGE_SIZE = 20;
 
 /**
  * Loading the list happens in the background (app start, opening the bell):
@@ -58,6 +61,26 @@ export class NotificationApi {
     return zNotificationPageDto.parse(body);
   }
 
+  /**
+   * The inbox (`/app/notifications`): messages the administration sent to the
+   * user, newest first, one page; the next one from `cursor`. The page shows
+   * its own error state (retry), so there is no snackbar.
+   */
+  async listInbox(
+    status: InboxStatus,
+    cursor?: string | null,
+  ): Promise<NotificationPageDto> {
+    const body = await firstValueFrom(
+      this.http.get<unknown>(this.url('Notification/inbox'), {
+        params: cursor
+          ? { status, limit: INBOX_PAGE_SIZE, cursor }
+          : { status, limit: INBOX_PAGE_SIZE },
+        context: BACKGROUND,
+      }),
+    );
+    return zNotificationPageDto.parse(body);
+  }
+
   async unreadCount(): Promise<number> {
     const body = await firstValueFrom(
       this.http.get<unknown>(this.url('Notification/unread-count'), {
@@ -67,9 +90,12 @@ export class NotificationApi {
     return zUnreadCountDto.parse(body).count;
   }
 
-  async markRead(id: string): Promise<void> {
+  /** `ownError`: the caller reports a failure itself (no global snackbar). */
+  async markRead(id: string, ownError = false): Promise<void> {
     await firstValueFrom(
-      this.http.post<unknown>(this.url(`Notification/${id}/read`), null),
+      this.http.post<unknown>(this.url(`Notification/${id}/read`), null, {
+        context: ownError ? BACKGROUND : undefined,
+      }),
     );
   }
 

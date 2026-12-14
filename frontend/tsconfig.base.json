@@ -47,6 +47,9 @@
       "@myapp/notifications/feature-bell": [
         "./libs/notifications/feature-bell/src/index.ts"
       ],
+      "@myapp/notifications/feature-inbox": [
+        "./libs/notifications/feature-inbox/src/index.ts"
+      ],
       "@myapp/shared/data-access-feature-flags": [
         "./libs/shared/data-access-feature-flags/src/index.ts"
       ],

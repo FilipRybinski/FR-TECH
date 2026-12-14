@@ -14,6 +14,7 @@ type AppPath =
   | '/app'
   | '/app/dashboard'
   | '/app/preferences'
+  | '/app/notifications'
   | '/app/settings'
   | '/app/settings/profile'
   | '/app/settings/security'
@@ -45,6 +46,8 @@ export interface AppPaths {
   /** Start page of a signed-in user (after login, instead of the landing page). */
   dashboard: AppPath;
   preferences: AppPath;
+  /** Inbox of the messages the administration sent to the user (not a module, decision D6). */
+  notifications: AppPath;
   /** Account settings (docs/ARCHITECTURE.md § 3.2): tabs `profile`, `security`. */
   settings: AppPath;
   settingsProfile: AppPath;
@@ -76,6 +79,7 @@ export const APP_PATHS: Readonly<AppPaths> = {
   app: '/app',
   dashboard: '/app/dashboard',
   preferences: '/app/preferences',
+  notifications: '/app/notifications',
   settings: '/app/settings',
   settingsProfile: '/app/settings/profile',
   settingsSecurity: '/app/settings/security',

@@ -46,6 +46,16 @@ export const dashboardRoutes: Route[] = [
         title: 'titles.preferences',
       },
       {
+        // Inbox of administrator messages: not a module, so no moduleGuard and
+        // no entry in `deniedModules` (decision D6); the bell links here.
+        path: 'notifications',
+        title: 'titles.notifications',
+        loadChildren: () =>
+          import('@myapp/notifications/feature-inbox').then(
+            (m) => m.inboxRoutes,
+          ),
+      },
+      {
         // Account settings under the gear (docs/ARCHITECTURE.md § 3.2): every account has them.
         path: 'settings',
         loadChildren: () =>

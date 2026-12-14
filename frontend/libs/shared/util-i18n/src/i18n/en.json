@@ -75,6 +75,7 @@
     "confirmEmail": "E-mail confirmation | FR-TECH",
     "resetPassword": "New password | FR-TECH",
     "preferences": "Preferences | FR-TECH",
+    "notifications": "Notification inbox | FR-TECH",
     "settings": "Account settings | FR-TECH",
     "unsubscribe": "E-mail notifications | FR-TECH",
     "admin": "Admin panel | FR-TECH",
@@ -176,7 +177,8 @@
     "undo": "Undo",
     "guestLogin": "Sign in",
     "guestHint": " to also get messages from the administrator.",
-    "showOlder": "Show older"
+    "showOlder": "Show older",
+    "inboxLink": "View all messages"
   },
   "snackbar": {
     "region": "Action notifications",

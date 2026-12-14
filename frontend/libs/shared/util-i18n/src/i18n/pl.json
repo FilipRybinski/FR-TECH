@@ -75,6 +75,7 @@
     "confirmEmail": "Potwierdzenie adresu e-mail | FR-TECH",
     "resetPassword": "Nowe hasło | FR-TECH",
     "preferences": "Preferencje | FR-TECH",
+    "notifications": "Skrzynka powiadomień | FR-TECH",
     "settings": "Ustawienia konta | FR-TECH",
     "unsubscribe": "Powiadomienia e-mail | FR-TECH",
     "admin": "Panel administratora | FR-TECH",
@@ -176,7 +177,8 @@
     "undo": "Cofnij",
     "guestLogin": "Zaloguj się",
     "guestHint": ", aby otrzymywać też wiadomości od administratora.",
-    "showOlder": "Pokaż starsze"
+    "showOlder": "Pokaż starsze",
+    "inboxLink": "Zobacz wszystkie komunikaty"
   },
   "snackbar": {
     "region": "Powiadomienia o akcjach",

@@ -1,0 +1,20 @@
+{
+  "title": "Skrzynka powiadomień",
+  "filterAll": "Wszystkie",
+  "filterUnread": "Nieprzeczytane",
+  "filterLabel": "Filtr komunikatów",
+  "unreadMark": "Nieprzeczytane",
+  "markRead": "Oznacz jako przeczytane",
+  "markReadFor": "Oznacz jako przeczytane: {{title}}",
+  "markedRead": "Oznaczono jako przeczytane",
+  "emptyAllTitle": "Nie masz jeszcze komunikatów",
+  "emptyAllText": "Gdy administrator wyśle wiadomość, pojawi się tutaj.",
+  "emptyUnreadTitle": "Wszystko przeczytane",
+  "emptyUnreadText": "Nie masz nieprzeczytanych komunikatów.",
+  "showAll": "Pokaż wszystkie",
+  "loadError": "Nie udało się wczytać komunikatów.",
+  "retry": "Spróbuj ponownie",
+  "markError": "Nie udało się oznaczyć komunikatu.",
+  "showOlder": "Pokaż starsze",
+  "loading": "Ładowanie…"
+}

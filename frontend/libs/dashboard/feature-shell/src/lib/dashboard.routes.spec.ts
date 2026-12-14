@@ -29,6 +29,8 @@ describe('dashboardRoutes', () => {
   it.each([
     ['/app', '/app/dashboard'],
     ['/app/preferences', '/app/preferences'],
+    // The inbox is not a module: no guard, it stays where the bell sends the user.
+    ['/app/notifications', '/app/notifications'],
     ['/app/unknown', '/app/dashboard'],
   ])('navigating to %s ends on %s', async (from, to) => {
     const router = TestBed.inject(Router);

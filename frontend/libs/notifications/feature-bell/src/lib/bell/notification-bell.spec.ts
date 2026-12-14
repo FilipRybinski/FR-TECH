@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NotificationStore } from '@myapp/notifications/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
@@ -175,5 +175,38 @@ describe('NotificationBell', () => {
     document.body.click();
     await fixture.whenStable();
     expect(bell()?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  describe('link to the inbox', () => {
+    const link = (el: HTMLElement) =>
+      [...el.querySelectorAll<HTMLAnchorElement>('a')].find(
+        (a) => a.textContent?.trim() === 'Zobacz wszystkie komunikaty',
+      );
+
+    it('leads a signed-in user to /app/notifications, next to "Pokaż starsze"', async () => {
+      const { el, button, openPanel } = await setup(false);
+      await openPanel();
+      expect(link(el)?.getAttribute('href')).toBe('/app/notifications');
+      expect(button('Pokaż starsze')).toBeDefined();
+    });
+
+    it('is not shown to a guest', async () => {
+      const { el, openPanel } = await setup(true);
+      await openPanel();
+      expect(el.querySelector('[role="dialog"]')).not.toBeNull();
+      expect(link(el)).toBeUndefined();
+    });
+
+    it('closes the panel when clicked', async () => {
+      const { el, fixture, bell, openPanel } = await setup(false);
+      await openPanel();
+      const navigate = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true);
+      link(el)?.click();
+      await fixture.whenStable();
+      expect(navigate).toHaveBeenCalled();
+      expect(bell()?.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });
