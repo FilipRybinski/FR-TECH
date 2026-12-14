@@ -32,6 +32,9 @@ internal sealed class PhotoEventConfiguration : IEntityTypeConfiguration<PhotoEv
         builder.HasIndex(e => e.Code).IsUnique();
         builder.HasIndex(e => new { e.OwnerUserId, e.Status, e.CreatedAt });
         builder.HasIndex(e => new { e.Status, e.ClosesAt });
+        // The reminder job reads only the few collections that wait for their reminder.
+        builder.HasIndex(e => e.ClosesAt).HasDatabaseName("IX_Events_ClosesAt_EndReminderDue")
+            .HasFilter("\"EndReminderEnabled\" AND \"EndReminderSentAt\" IS NULL");
 
         builder.HasOne(e => e.Storage)
             .WithOne()

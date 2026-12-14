@@ -1,0 +1,66 @@
+<ng-container *transloco="let t">
+  <div
+    class="flex items-start justify-between gap-4 border-t border-border pt-4"
+    [attr.aria-busy]="pending()"
+  >
+    <div class="flex min-w-0 flex-col gap-1">
+      <label for="pd-end-reminder" class="text-sm font-medium">{{
+        t('photoDrop.detail.endReminder.label')
+      }}</label>
+      <p
+        id="pd-end-reminder-note"
+        class="m-0 text-xs leading-normal text-muted-foreground"
+      >
+        {{ t('photoDrop.detail.endReminder.note') }}
+      </p>
+      <div
+        id="pd-end-reminder-status"
+        role="status"
+        class="flex flex-col gap-0.5 text-xs leading-normal text-muted-foreground"
+      >
+        @for (line of lines(); track line.key) {
+          <span>{{ t(line.key, { date: line.date }) }}</span>
+        }
+      </div>
+      @if (failureKey(); as key) {
+        <div class="flex flex-wrap items-center gap-2">
+          <p
+            id="pd-end-reminder-error"
+            role="alert"
+            class="m-0 text-xs leading-normal font-medium text-destructive"
+          >
+            {{ t(key) }}
+          </p>
+          @if (stale() && !pending()) {
+            <button
+              z-button
+              zType="outline"
+              zSize="sm"
+              type="button"
+              (click)="refresh()"
+            >
+              {{ t('photoDrop.detail.endReminder.retry') }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <button
+      id="pd-end-reminder"
+      type="button"
+      role="switch"
+      [class]="track"
+      [attr.data-state]="enabled() ? 'checked' : 'unchecked'"
+      [attr.aria-checked]="enabled()"
+      [attr.aria-disabled]="inert() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+      (click)="toggle()"
+    >
+      <span
+        aria-hidden="true"
+        [class]="thumb"
+        [attr.data-state]="enabled() ? 'checked' : 'unchecked'"
+      ></span>
+    </button>
+  </div>
+</ng-container>

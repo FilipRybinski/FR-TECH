@@ -136,6 +136,15 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
         await db.Events.Where(e => e.Status == EventStatus.Active && e.ClosesAt != null && e.ClosesAt <= now)
             .OrderBy(e => e.ClosesAt).Take(limit).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<PhotoEvent>> ListEndRemindersDueAsync(DateTime now, int limit, CancellationToken cancellationToken)
+    {
+        // Filtered in the database (partial index on ClosesAt); the entity re-checks IsEndReminderDue before sending.
+        var horizon = now + PhotoEvent.EndReminderLead;
+        return await db.Events.Where(e => e.EndReminderEnabled && e.EndReminderSentAt == null && e.Status == EventStatus.Active
+                                          && e.OwnerSuspendedAt == null && e.ClosesAt != null && e.ClosesAt > now && e.ClosesAt <= horizon)
+            .OrderBy(e => e.ClosesAt).Take(limit).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
         await db.Events.Where(e => e.Storage != null && e.Storage.EncryptedRefreshToken != null && e.Storage.RevokeAfter != null
                                    && e.Storage.RevokeAfter <= now)

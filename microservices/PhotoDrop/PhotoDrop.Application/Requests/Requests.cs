@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PhotoDrop.Application.Requests;
 
 // Bodies of § 5. Server-side values (user id, time) never come from them.
@@ -39,6 +41,9 @@ public sealed record UpdatePhotoEventRequest(string Name, DateOnly? EventDate, s
     EventRulesRequest Rules) : IEventDetailsRequest;
 
 public sealed record CloseEventRequest(bool Archive = false);
+
+/// <param name="Enabled">Required: true turns the reminder before the end on, false turns it off.</param>
+public sealed record EndReminderRequest([property: JsonRequired] bool Enabled);
 
 public sealed record ReopenEventRequest(Guid PendingConnectionId, DateTime? ClosesAt = null);
 

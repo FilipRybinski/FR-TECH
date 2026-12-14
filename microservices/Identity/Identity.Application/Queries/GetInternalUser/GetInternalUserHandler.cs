@@ -9,9 +9,8 @@ public sealed class GetInternalUserHandler(IUserIdentityRepository userIdentityR
 {
     public async Task<InternalUserDto?> HandleAsync(GetInternalUser query, CancellationToken cancellationToken)
     {
-        var user = await userIdentityRepository.GetByIdAsync(query.Id, cancellationToken);
-        return user is null
-            ? null
-            : new InternalUserDto(user.Id, user.Email, user.Name, user.Surname, user.Preferences.EmailNotifications, user.Preferences.Language);
+        // The same projection as the batch (GetUsers), so both calls tell the same about a user, including EmailConfirmed.
+        var users = await userIdentityRepository.GetInternalUsersAsync([query.Id], cancellationToken);
+        return users.SingleOrDefault();
     }
 }

@@ -16,7 +16,7 @@ partial class PhotoDropDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208110002_OwnerSuspended";
+    public override string LastMigrationId => "20261214112618_AddEndReminder";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -392,6 +392,12 @@ partial class PhotoDropDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<bool>("EndReminderEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("EndReminderSentAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<DateOnly?>("EventDate")
                     .HasColumnType("date");
 
@@ -456,6 +462,10 @@ partial class PhotoDropDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ClosesAt")
+                    .HasDatabaseName("IX_Events_ClosesAt_EndReminderDue")
+                    .HasFilter("\"EndReminderEnabled\" AND \"EndReminderSentAt\" IS NULL");
 
                 b.HasIndex("Code")
                     .IsUnique();

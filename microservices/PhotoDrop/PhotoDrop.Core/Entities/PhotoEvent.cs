@@ -19,6 +19,9 @@ public class PhotoEvent
     public const long DefaultMaxPhotoBytes = 25L * 1024 * 1024;
     public const long DefaultMaxVideoBytes = 500L * 1024 * 1024;
 
+    /// <summary>How long before <see cref="ClosesAt"/> the end reminder is sent.</summary>
+    public static readonly TimeSpan EndReminderLead = TimeSpan.FromHours(24);
+
     private PhotoEvent()
     {
     }
@@ -70,6 +73,16 @@ public class PhotoEvent
     /// <summary>Finished uploads not yet reported to the owner in the hourly summary notification.</summary>
     public int UnnotifiedUploads { get; private set; }
 
+    /// <summary>
+    /// The owner asked for one e-mail <see cref="EndReminderLead"/> before <see cref="ClosesAt"/> (off by default).
+    /// Turned off by closing the collection or removing its end date. The moment of sending is not stored: it is computed
+    /// from <see cref="ClosesAt"/>, so moving the date moves the reminder.
+    /// </summary>
+    public bool EndReminderEnabled { get; private set; }
+
+    /// <summary>When the reminder was handed to the mailer. Never cleared: one reminder per collection, ever.</summary>
+    public DateTime? EndReminderSentAt { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -114,6 +127,7 @@ public class PhotoEvent
         }
 
         Status = archive ? EventStatus.Archived : EventStatus.Closed;
+        EndReminderEnabled = false;
         ClosedAt = now;
         ArchivedAt = archive ? now : null;
         Storage?.End(now);
@@ -178,6 +192,68 @@ public class PhotoEvent
         UpdatedAt = now;
     }
 
+    /// <summary>The moment the reminder is due (<see cref="ClosesAt"/> minus 24 h); null without an end date.</summary>
+    public DateTime? EndReminderScheduledFor => ClosesAt - EndReminderLead;
+
+    /// <summary>
+    /// Turns the reminder before the end on or off. Turning it on needs an active collection with an end date in the future
+    /// that has not sent the reminder yet; turning it off is always allowed (and idempotent) except in the archive.
+    /// </summary>
+    public void SetEndReminder(bool enabled, DateTime now)
+    {
+        EnsureNotArchived();
+        if (enabled)
+        {
+            if (!IsActive || ClosesAt is not { } closesAt || closesAt <= now || EndReminderSentAt is not null)
+            {
+                throw new EndReminderUnavailableException();
+            }
+        }
+
+        if (EndReminderEnabled == enabled)
+        {
+            return;
+        }
+
+        EndReminderEnabled = enabled;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// The reminder should go out now: it is on, not sent yet, the collection is open and not suspended, the end is still ahead
+    /// and less than 24 h away. A collection enabled late (less than 24 h before the end) is due at once.
+    /// </summary>
+    public bool IsEndReminderDue(DateTime now) =>
+        EndReminderEnabled
+        && EndReminderSentAt is null
+        && IsActive
+        && OwnerSuspendedAt is null
+        && ClosesAt is { } closesAt
+        && now < closesAt
+        && closesAt - EndReminderLead <= now;
+
+    /// <summary>The reminder was handed to the mailer (in the same transaction as this change).</summary>
+    public void EndReminderSent(DateTime now)
+    {
+        EndReminderSentAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Turns the reminder off without sending it (the owner is gone or has no verified address). A plain switch-off, so the
+    /// job does not try again.
+    /// </summary>
+    public void CancelEndReminder(DateTime now)
+    {
+        if (!EndReminderEnabled)
+        {
+            return;
+        }
+
+        EndReminderEnabled = false;
+        UpdatedAt = now;
+    }
+
     /// <summary>New guest link; the old code stops working at once.</summary>
     public void RotateCode(string code, DateTime now)
     {
@@ -215,6 +291,11 @@ public class PhotoEvent
     private void SetRules(EventRules rules, DateTime now, bool keepPin)
     {
         ClosesAt = rules.ClosesAt;
+        if (ClosesAt is null)
+        {
+            EndReminderEnabled = false;
+        }
+
         GuestNameMode = rules.GuestNameMode;
         PerDeviceLimit = rules.PerDeviceLimit;
         AllowVideos = rules.AllowVideos;

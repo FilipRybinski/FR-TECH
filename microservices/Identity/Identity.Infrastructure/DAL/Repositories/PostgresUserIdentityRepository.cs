@@ -72,7 +72,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
         var users = await dbContext.Identities
             .AsNoTracking()
             .Where(u => ids.Contains(u.Id))
-            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences, Deactivated = u.DeactivatedAt != null })
+            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences, Deactivated = u.DeactivatedAt != null, EmailConfirmed = u.EmailConfirmedAt != null })
             .ToListAsync(cancellationToken);
 
         return users
@@ -81,7 +81,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 var preferences = u.Preferences.ToDto();
                 // A deactivated account gets no notification e-mails (D-U8); its notifications still wait in the app.
                 return new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, preferences.EmailNotifications && !u.Deactivated,
-                    preferences.Language);
+                    preferences.Language, u.EmailConfirmed);
             })
             .ToList();
     }

@@ -64,6 +64,15 @@ public sealed class EventsController : PhotoDropControllerBase
         [FromServices] IQueryHandler<ReopenEvent, PhotoEventDto> handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(new ReopenEvent(UserId, id, request.PendingConnectionId, request.ClosesAt), cancellationToken));
 
+    /// <summary>
+    /// One e-mail to the owner 24 h before the end. 409 <c>END_REMINDER_UNAVAILABLE</c> when it cannot be turned on (not active,
+    /// no end date in the future, already sent); turning it off is always allowed except in the archive (409 <c>EVENT_ARCHIVED</c>).
+    /// </summary>
+    [HttpPut("events/{id:guid}/end-reminder")]
+    public async Task<ActionResult<PhotoEventDto>> SetEndReminder(Guid id, [FromBody] EndReminderRequest request,
+        [FromServices] IQueryHandler<SetEndReminder, PhotoEventDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new SetEndReminder(UserId, id, request.Enabled), cancellationToken));
+
     [HttpPost("events/{id:guid}/archive")]
     public async Task<ActionResult<PhotoEventDto>> Archive(Guid id, [FromServices] IQueryHandler<ArchiveEvent, PhotoEventDto> handler,
         CancellationToken cancellationToken) =>

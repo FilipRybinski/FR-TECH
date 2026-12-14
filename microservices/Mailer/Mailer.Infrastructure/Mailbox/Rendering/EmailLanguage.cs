@@ -22,4 +22,8 @@ internal static class EmailLanguages
     /// <summary>UTC time in Polish time: "5 grudnia 2026, 14:03" / "5 December 2026, 14:03".</summary>
     public static string FormatDate(this EmailLanguage language, DateTime utc) =>
         language == EmailLanguage.En ? PolishDate.Format(utc, CultureInfo.GetCultureInfo("en-GB")) : PolishDate.Format(utc);
+
+    /// <summary>Like <see cref="FormatDate"/> with the zone written out: "15 grudnia 2026, 18:00 (czas polski, CET)" / "15 December 2026, 18:00 (Polish time, CET)".</summary>
+    public static string FormatDateWithZone(this EmailLanguage language, DateTime utc) =>
+        $"{language.FormatDate(utc)} ({(language == EmailLanguage.En ? "Polish time" : "czas polski")}, {PolishDate.ZoneAbbreviation(utc)})";
 }

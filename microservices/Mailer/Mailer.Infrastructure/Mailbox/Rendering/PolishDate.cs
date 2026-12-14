@@ -16,4 +16,11 @@ internal static class PolishDate
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Warsaw);
         return local.ToString("d MMMM yyyy, HH:mm", culture);
     }
+
+    /// <summary>Abbreviation of the Polish time at that instant: <c>CET</c> in winter, <c>CEST</c> in summer.</summary>
+    public static string ZoneAbbreviation(DateTime utc)
+    {
+        var instant = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        return Warsaw.IsDaylightSavingTime(instant) ? "CEST" : "CET";
+    }
 }

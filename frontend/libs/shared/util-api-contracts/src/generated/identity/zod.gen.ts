@@ -194,7 +194,8 @@ export const zInternalUserDto = z.object({
     name: z.string(),
     surname: z.string(),
     emailNotifications: z.boolean(),
-    language: z.string()
+    language: z.string(),
+    emailConfirmed: z.boolean()
 });
 
 export const zInternalUsersDto = z.object({

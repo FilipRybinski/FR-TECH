@@ -94,6 +94,15 @@ namespace PhotoDrop.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The reminder cannot be turned on. Check that the collection is active, has an end date in the future and has not sent the reminder yet..
+        /// </summary>
+        public static string EndReminderUnavailable {
+            get {
+                return ResourceManager.GetString("EndReminderUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An archived collection can only be viewed. Restore it to change it..
         /// </summary>
         public static string EventArchived {

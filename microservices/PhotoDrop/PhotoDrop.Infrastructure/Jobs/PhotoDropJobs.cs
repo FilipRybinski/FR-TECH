@@ -103,6 +103,7 @@ internal static class JobsExtensions
     {
         services.AddScoped<ISingleInstanceLock, PostgresSingleInstanceLock>();
         Add<AutoCloseEvents>(services, j => j.AutoCloseInterval);
+        Add<SendEndReminders>(services, j => j.EndReminderInterval);
         Add<ForgetEndedTokens>(services, j => j.TokenCleanupInterval);
         Add<ExpireStaleUploads>(services, j => j.UploadCleanupInterval);
         Add<PurgePendingConnections>(services, j => j.PendingCleanupInterval);

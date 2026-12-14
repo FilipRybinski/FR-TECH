@@ -205,6 +205,12 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
     public Task<IReadOnlyList<PhotoEvent>> ListDueForAutoCloseAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.IsActive && e.ClosesAt <= now).ToList());
 
+    public Task<IReadOnlyList<PhotoEvent>> ListEndRemindersDueAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items
+            .Where(e => e.EndReminderEnabled && e.EndReminderSentAt is null && e.IsActive && e.OwnerSuspendedAt is null
+                        && e.ClosesAt > now && e.ClosesAt <= now + PhotoEvent.EndReminderLead)
+            .OrderBy(e => e.ClosesAt).Take(limit).ToList());
+
     public Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.Storage is { HasToken: true, RevokeAfter: { } after } && after <= now).ToList());
 
@@ -243,6 +249,29 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
     {
         Saves++;
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Keeps the reminders instead of queueing them; a script decides what the owner lookup answers.</summary>
+internal sealed class RecordingEndReminderSender : IEndReminderSender
+{
+    public List<EndReminderMail> Queued { get; } = [];
+
+    /// <summary>Called for every attempt: return false for "no verified owner", throw for "Identity is down".</summary>
+    public Func<EndReminderMail, bool> Script { get; set; } = _ => true;
+
+    public int Attempts { get; private set; }
+
+    public Task<bool> QueueAsync(EndReminderMail mail, CancellationToken cancellationToken)
+    {
+        Attempts++;
+        var queued = Script(mail);
+        if (queued)
+        {
+            Queued.Add(mail);
+        }
+
+        return Task.FromResult(queued);
     }
 }
 

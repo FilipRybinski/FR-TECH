@@ -1,5 +1,6 @@
 import {
   formatEventDate,
+  formatWarsaw,
   fromLocalInput,
   qrFileName,
   shortUrl,
@@ -10,6 +11,18 @@ describe('format', () => {
   it('formats the event date in Polish', () => {
     expect(formatEventDate('2026-12-12', 'pl')).toBe('sob., 12 grudnia 2026');
     expect(formatEventDate(null, 'pl')).toBeNull();
+  });
+
+  it('formats each instant in Polish time with its own CET/CEST', () => {
+    expect(formatWarsaw('2026-12-15T17:00:00Z', 'pl')).toBe(
+      '15 grudnia 2026, 18:00 (czas polski, CET)',
+    );
+    expect(formatWarsaw('2026-07-15T16:00:00Z', 'en')).toBe(
+      '15 July 2026, 18:00 (Polish time, CEST)',
+    );
+    // the clocks change at 01:00 UTC: each side of it has its own abbreviation
+    expect(formatWarsaw('2027-03-28T00:30:00Z', 'pl')).toContain('CET)');
+    expect(formatWarsaw('2027-03-28T01:30:00Z', 'pl')).toContain('CEST)');
   });
 
   it('round-trips datetime-local through UTC', () => {

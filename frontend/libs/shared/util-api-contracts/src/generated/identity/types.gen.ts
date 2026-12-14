@@ -205,6 +205,7 @@ export type InternalUserDto = {
     surname: string;
     emailNotifications: boolean;
     language: string;
+    emailConfirmed: boolean;
 };
 
 export type InternalUsersDto = {

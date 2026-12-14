@@ -1,3 +1,7 @@
+using Grpc.Core;
+using InternalClient.Grpc;
+using InternalClient.Grpc.Identity;
+using Mailer.Contracts;
 using MassTransit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +25,39 @@ internal sealed class OwnerNotifier(IPublishEndpoint publishEndpoint) : IOwnerNo
 {
     public Task NotifyAsync(Guid ownerUserId, string title, string text, string? link, CancellationToken cancellationToken) =>
         publishEndpoint.Publish(new SendUserNotification(Guid.CreateVersion7(), ownerUserId, title, text, link), cancellationToken);
+}
+
+/// <summary>
+/// The reminder before the end of a collection goes to Mailer through the EF outbox: written with the job's SaveChanges, in the same
+/// transaction as <c>EndReminderSentAt</c>. The owner's address and language are read from Identity when sending and are never stored.
+/// </summary>
+internal sealed class EndReminderSender(IdentityRpc.IdentityRpcClient identity, InternalCallOptions callOptions, IPublishEndpoint publishEndpoint)
+    : IEndReminderSender
+{
+    public async Task<bool> QueueAsync(EndReminderMail mail, CancellationToken cancellationToken)
+    {
+        UserReply owner;
+        try
+        {
+            owner = await callOptions.InvokeAsync(() => identity.GetUserAsync(new UserRequest { Id = mail.OwnerUserId.ToString() },
+                callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
+        {
+            return false;
+        }
+
+        // Only a confirmed address: this e-mail is sent on our initiative, not as an answer to the user's action.
+        if (!owner.EmailConfirmed || string.IsNullOrWhiteSpace(owner.Email))
+        {
+            return false;
+        }
+
+        await publishEndpoint.Publish(new CollectionEndReminderEmail(Guid.CreateVersion7(), owner.Email, owner.Name, mail.CollectionName,
+            DateTime.SpecifyKind(mail.ClosesAtUtc, DateTimeKind.Utc), mail.PanelUrl, owner.Language.Length == 0 ? "pl" : owner.Language),
+            cancellationToken);
+        return true;
+    }
 }
 
 /// <summary>Identity removed an account for good: its cloud tokens (revoked), events and uploads go. Idempotent.</summary>
@@ -53,6 +90,7 @@ internal static class MessagingExtensions
         var rabbitMq = configuration.GetOptions<RabbitMqConfiguration>(nameof(RabbitMqConfiguration));
         var accessEndpoint = AccessRevocation.AccessRevocationEndpointName(EndpointPrefix);
         services.AddScoped<IOwnerNotifier, OwnerNotifier>();
+        services.AddScoped<IEndReminderSender, EndReminderSender>();
 
         services.AddMassTransit(config =>
         {

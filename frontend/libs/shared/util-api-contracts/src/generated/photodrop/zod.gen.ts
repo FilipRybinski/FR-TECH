@@ -49,6 +49,21 @@ export const zDeviceStatusDto = z.object({
     remaining: z.nullable(z.int())
 });
 
+export const zEndReminderDto = z.object({
+    enabled: z.boolean(),
+    status: z.enum([
+        'off',
+        'scheduled',
+        'sent'
+    ]),
+    scheduledFor: z.nullable(z.iso.datetime({ offset: true })),
+    sentAt: z.nullable(z.iso.datetime({ offset: true }))
+});
+
+export const zEndReminderRequest = z.object({
+    enabled: z.boolean()
+});
+
 export const zEventCountsDto = z.object({
     active: z.int(),
     closed: z.int(),
@@ -170,6 +185,7 @@ export const zPhotoEventDto = z.object({
     guestUrl: z.string(),
     storage: z.nullable(zEventStorageDto),
     rules: zEventRulesDto,
+    endReminder: zEndReminderDto,
     stats: zEventStatsDto,
     createdAt: z.iso.datetime({ offset: true })
 });
@@ -523,6 +539,17 @@ export const zPostPhotoDropEventsByIdReopenPath = z.object({
  * OK
  */
 export const zPostPhotoDropEventsByIdReopenResponse = zPhotoEventDto;
+
+export const zPutPhotoDropEventsByIdEndReminderBody = zEndReminderRequest;
+
+export const zPutPhotoDropEventsByIdEndReminderPath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zPutPhotoDropEventsByIdEndReminderResponse = zPhotoEventDto;
 
 export const zPostPhotoDropEventsByIdArchivePath = z.object({
     id: z.uuid()

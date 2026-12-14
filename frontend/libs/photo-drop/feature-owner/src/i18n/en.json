@@ -339,7 +339,22 @@
     "storageToast": "Cloud connected",
     "savedToast": "Changes saved",
     "notFound": "We could not find this event.",
-    "back": "Back to the list"
+    "back": "Back to the list",
+    "endReminder": {
+      "label": "Email me 24 hours before the collection ends",
+      "note": "We’ll send this email to your account address even if email notifications are off.",
+      "unavailable": "Set an end date to enable the reminder",
+      "late": "If you turn on the reminder now, we’ll send it within a few minutes.",
+      "scheduled": "We’ll send it on {{date}}",
+      "soon": "We’ll send it within a few minutes",
+      "sent": "Sent on {{date}}",
+      "once": "This is a one-time reminder. Changing the end date won’t trigger another email.",
+      "saving": "Saving your setting…",
+      "off": "Reminder turned off.",
+      "conflict": "The reminder can’t be enabled. Check the end date and collection status.",
+      "failed": "We couldn’t confirm the change.",
+      "retry": "Refresh setting"
+    }
   },
   "edit": {
     "title": "Edit event",

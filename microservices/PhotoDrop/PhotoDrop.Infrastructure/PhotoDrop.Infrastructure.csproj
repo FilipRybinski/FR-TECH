@@ -10,6 +10,7 @@
       <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
       <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
       <ProjectReference Include="..\..\Notification\Notification.Contracts\Notification.Contracts.csproj" />
+      <ProjectReference Include="..\..\Mailer\Mailer.Contracts\Mailer.Contracts.csproj" />
       <ProjectReference Include="..\PhotoDrop.Application\PhotoDrop.Application.csproj" />
       <ProjectReference Include="..\PhotoDrop.Core\PhotoDrop.Core.csproj" />
     </ItemGroup>

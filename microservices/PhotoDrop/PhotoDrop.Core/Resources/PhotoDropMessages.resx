@@ -16,6 +16,9 @@
   <data name="DeviceLimitReached" xml:space="preserve">
     <value>You have sent the maximum of {0} photos from this phone.</value>
   </data>
+  <data name="EndReminderUnavailable" xml:space="preserve">
+    <value>The reminder cannot be turned on. Check that the collection is active, has an end date in the future and has not sent the reminder yet.</value>
+  </data>
   <data name="EventArchived" xml:space="preserve">
     <value>An archived collection can only be viewed. Restore it to change it.</value>
   </data>

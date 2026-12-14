@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import type {
   DeviceStatusDto,
+  EndReminderDto,
   EventFullStatsDto,
   GuestEventDto,
   PendingConnectionDto,
@@ -65,10 +66,18 @@ const okSteps = [
   durationMs: 120,
 }));
 
+const REMINDER_OFF: EndReminderDto = {
+  enabled: false,
+  status: 'off',
+  scheduledFor: null,
+  sentAt: null,
+};
+
 function newEvent(
   name: string,
   status: PhotoEventDto['status'] = 'active',
   closedAt: string | null = null,
+  closesAt: string | null = null,
 ): PhotoEventDto {
   return {
     id: EVENT_ID,
@@ -78,7 +87,7 @@ function newEvent(
     greeting: null,
     hasCover: false,
     status,
-    closesAt: null,
+    closesAt,
     closedAt,
     archivedAt: null,
     code: GUEST_CODE,
@@ -95,13 +104,14 @@ function newEvent(
       endsAt: null,
     },
     rules: {
-      closesAt: null,
+      closesAt,
       guestNameMode: 'optional',
       perDeviceLimit: null,
       allowVideos: false,
       requiresPin: false,
       notifyOwner: true,
     },
+    endReminder: REMINDER_OFF,
     stats: { photos: 0, guests: 0, bytes: 0, lastUploadAt: null },
     createdAt: NOW,
   };
@@ -133,10 +143,16 @@ export interface PhotoDropMock {
 /** Fakes PhotoDrop for one page; the owner starts with no events, or with one active. */
 export async function mockPhotoDrop(
   page: Page,
-  options: { withEvent?: boolean } = {},
+  options: {
+    withEvent?: boolean;
+    /** End of the collection (UTC ISO); the reminder switch needs one. */
+    closesAt?: string;
+    /** The end-reminder PUT answers 409 `END_REMINDER_UNAVAILABLE`. */
+    reminderConflict?: boolean;
+  } = {},
 ): Promise<PhotoDropMock> {
   let event: PhotoEventDto | null = options.withEvent
-    ? newEvent('Wesele Ani i Tomka')
+    ? newEvent('Wesele Ani i Tomka', 'active', null, options.closesAt ?? null)
     : null;
   let pendingFolder: typeof folder | null = null;
   let received = 0;
@@ -273,8 +289,38 @@ export async function mockPhotoDrop(
           ...event,
           status: 'closed',
           closedAt: NOW,
+          endReminder: REMINDER_OFF,
           storage: event.storage && { ...event.storage, status: 'ended' },
         };
+      return json(route, 200, event);
+    },
+  );
+  await page.route(
+    new RegExp(`/PhotoDrop/events/${EVENT_ID}/end-reminder$`),
+    (route) => {
+      if (!event)
+        return json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' });
+      if (options.reminderConflict)
+        return json(route, 409, {
+          code: 'END_REMINDER_UNAVAILABLE',
+          reason: 'Przypomnienie jest niedostępne.',
+        });
+      const enabled = route.request().postDataJSON().enabled === true;
+      const closesAt = event.closesAt;
+      event = {
+        ...event,
+        endReminder:
+          enabled && closesAt
+            ? {
+                enabled: true,
+                status: 'scheduled',
+                scheduledFor: new Date(
+                  Date.parse(closesAt) - 24 * 60 * 60 * 1000,
+                ).toISOString(),
+                sentAt: null,
+              }
+            : REMINDER_OFF,
+      };
       return json(route, 200, event);
     },
   );

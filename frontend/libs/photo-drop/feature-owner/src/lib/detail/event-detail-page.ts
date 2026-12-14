@@ -31,6 +31,7 @@ import {
   intlLocale,
 } from '../shared/format';
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
+import { EndReminderRow } from '../end-reminder/end-reminder-row';
 import { SharePanel } from '../share-panel/share-panel';
 import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
 
@@ -57,6 +58,7 @@ const THUMBNAILS = 12;
     StatusPill,
     TestSteps,
     SharePanel,
+    EndReminderRow,
   ],
   providers: [ConnectionTestRunner],
   templateUrl: './event-detail-page.html',

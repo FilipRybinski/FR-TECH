@@ -973,6 +973,77 @@
         }
       }
     },
+    "/PhotoDrop/events/{id}/end-reminder": {
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndReminderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndReminderRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/EndReminderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoEventDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoEventDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/PhotoDrop/events/{id}/archive": {
       "post": {
         "tags": [
@@ -2355,6 +2426,51 @@
         },
         "additionalProperties": false
       },
+      "EndReminderDto": {
+        "required": [
+          "enabled",
+          "scheduledFor",
+          "sentAt",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "scheduled",
+              "sent"
+            ],
+            "type": "string"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "EndReminderRequest": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "EventCountsDto": {
         "required": [
           "active",
@@ -2812,6 +2928,7 @@
           "closesAt",
           "code",
           "createdAt",
+          "endReminder",
           "eventDate",
           "greeting",
           "guestUrl",
@@ -2890,6 +3007,13 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/EventRulesDto"
+              }
+            ]
+          },
+          "endReminder": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EndReminderDto"
               }
             ]
           },

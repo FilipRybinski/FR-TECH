@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 import { mockIdentity } from './support/identity-mock';
-import { GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
+import { EVENT_ID, GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
 
 async function audit(
   page: Page,
@@ -83,4 +83,24 @@ test('public photo upload is accessible @a11y', async ({ page }, testInfo) => {
     page.getByRole('heading', { name: 'Dziękujemy, Kasia!' }),
   ).toBeVisible();
   await audit(page, testInfo, undefined, 'guest-summary');
+});
+
+test('end reminder switch on the collection page is accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, {
+    withEvent: true,
+    closesAt: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(),
+  });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+  const reminder = page.getByRole('switch', {
+    name: /Przypomnij mi e-mailem 24 h przed końcem zbiórki/,
+  });
+  await expect(reminder).toBeVisible();
+  await audit(page, testInfo, 'app-end-reminder-row', 'end-reminder-off');
+
+  await reminder.click();
+  await expect(reminder).toHaveAttribute('aria-checked', 'true');
+  await audit(page, testInfo, 'app-end-reminder-row', 'end-reminder-on');
 });

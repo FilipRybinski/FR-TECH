@@ -339,7 +339,22 @@
     "storageToast": "Chmura połączona",
     "savedToast": "Zapisano zmiany",
     "notFound": "Nie znaleźliśmy tego wydarzenia.",
-    "back": "Wróć do listy"
+    "back": "Wróć do listy",
+    "endReminder": {
+      "label": "Przypomnij mi e-mailem 24 h przed końcem zbiórki",
+      "note": "E-mail trafi na adres Twojego konta, także gdy powiadomienia e-mail są wyłączone.",
+      "unavailable": "Ustaw datę zakończenia, aby włączyć przypomnienie",
+      "late": "Jeśli włączysz przypomnienie teraz, wyślemy je w ciągu kilku minut.",
+      "scheduled": "Wyślemy {{date}}",
+      "soon": "Wyślemy w ciągu kilku minut",
+      "sent": "Wysłano {{date}}",
+      "once": "To jednorazowe przypomnienie. Zmiana terminu nie spowoduje kolejnej wysyłki.",
+      "saving": "Zapisujemy ustawienie…",
+      "off": "Przypomnienie wyłączone.",
+      "conflict": "Nie można włączyć przypomnienia. Sprawdź termin i stan zbiórki.",
+      "failed": "Nie udało się potwierdzić zmiany.",
+      "retry": "Odśwież ustawienie"
+    }
   },
   "edit": {
     "title": "Edytuj wydarzenie",

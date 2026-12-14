@@ -46,6 +46,7 @@ public interface IPhotoEventRepository
 
     // ---- background jobs (tracked)
     Task<IReadOnlyList<PhotoEvent>> ListDueForAutoCloseAsync(DateTime now, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PhotoEvent>> ListEndRemindersDueAsync(DateTime now, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(int limit, CancellationToken cancellationToken);

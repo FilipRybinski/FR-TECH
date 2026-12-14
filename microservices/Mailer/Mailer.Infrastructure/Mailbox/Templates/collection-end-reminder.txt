@@ -1,0 +1,13 @@
+Zbiórka wkrótce się kończy
+
+Cześć {{name}},
+
+Zbiórka »{{collection_name}}« kończy się {{closes_at}}.
+
+Otwórz panel zbiórki: {{panel_url}}
+
+Panel wymaga zalogowania. Możesz w nim skopiować link do zbiórki.
+
+--
+Otrzymujesz tę wiadomość, bo włączyłeś przypomnienie dla tej zbiórki. Wyłączysz je w panelu zbiórki.
+© {{year}} FR-TECH · {{app_url}}

@@ -41,6 +41,38 @@ export function formatDateTime(iso: string | null, lang: string): string {
   });
 }
 
+const WARSAW = 'Europe/Warsaw';
+
+/**
+ * UTC ISO → "15 grudnia 2026, 18:00 (czas polski, CET)". The zone is always
+ * Europe/Warsaw and CET/CEST is taken for that very instant (a reminder
+ * moment is not "end minus one calendar day").
+ */
+export function formatWarsaw(iso: string, lang: string): string {
+  const instant = new Date(iso);
+  const day = instant.toLocaleDateString(intlLocale(lang), {
+    timeZone: WARSAW,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const time = instant.toLocaleTimeString('en-GB', {
+    timeZone: WARSAW,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const zone =
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: WARSAW,
+      timeZoneName: 'short',
+    })
+      .formatToParts(instant)
+      .find((part) => part.type === 'timeZoneName')?.value ?? 'CET';
+  const label = lang === 'en' ? 'Polish time' : 'czas polski';
+  return `${day}, ${time} (${label}, ${zone})`;
+}
+
 /** `datetime-local` value (user zone) ↔ UTC ISO. */
 export function toLocalInput(iso: string | null): string {
   if (!iso) return '';

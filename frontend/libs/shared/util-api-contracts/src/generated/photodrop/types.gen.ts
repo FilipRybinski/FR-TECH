@@ -62,6 +62,17 @@ export type DeviceStatusDto = {
     remaining: number | null;
 };
 
+export type EndReminderDto = {
+    enabled: boolean;
+    status: 'off' | 'scheduled' | 'sent';
+    scheduledFor: string | null;
+    sentAt: string | null;
+};
+
+export type EndReminderRequest = {
+    enabled: boolean;
+};
+
 export type EventCountsDto = {
     active: number;
     closed: number;
@@ -183,6 +194,7 @@ export type PhotoEventDto = {
     guestUrl: string;
     storage: EventStorageDto | null;
     rules: EventRulesDto;
+    endReminder: EndReminderDto;
     stats: EventStatsDto;
     createdAt: string;
 };
@@ -651,6 +663,24 @@ export type PostPhotoDropEventsByIdReopenResponses = {
 };
 
 export type PostPhotoDropEventsByIdReopenResponse = PostPhotoDropEventsByIdReopenResponses[keyof PostPhotoDropEventsByIdReopenResponses];
+
+export type PutPhotoDropEventsByIdEndReminderData = {
+    body?: EndReminderRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/PhotoDrop/events/{id}/end-reminder';
+};
+
+export type PutPhotoDropEventsByIdEndReminderResponses = {
+    /**
+     * OK
+     */
+    200: PhotoEventDto;
+};
+
+export type PutPhotoDropEventsByIdEndReminderResponse = PutPhotoDropEventsByIdEndReminderResponses[keyof PutPhotoDropEventsByIdEndReminderResponses];
 
 export type PostPhotoDropEventsByIdArchiveData = {
     body?: never;

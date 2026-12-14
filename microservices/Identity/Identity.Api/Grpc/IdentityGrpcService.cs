@@ -72,6 +72,7 @@ internal sealed class IdentityGrpcService(
         Surname = user.Surname,
         EmailNotifications = user.EmailNotifications,
         Language = user.Language,
+        EmailConfirmed = user.EmailConfirmed,
     };
 
     private static Guid ParseId(string id) =>

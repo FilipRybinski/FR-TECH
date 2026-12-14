@@ -36,6 +36,19 @@ public interface IOwnerNotifier
     Task NotifyAsync(Guid ownerUserId, string title, string text, string? link, CancellationToken cancellationToken);
 }
 
+/// <summary>What the owner gets in the reminder e-mail before the end of a collection.</summary>
+public sealed record EndReminderMail(Guid EventId, Guid OwnerUserId, string CollectionName, DateTime ClosesAtUtc, string PanelUrl);
+
+/// <summary>Sends the e-mail reminder before the end of a collection (Mailer through the outbox; the address comes from Identity).</summary>
+public interface IEndReminderSender
+{
+    /// <summary>
+    /// Queues the e-mail with the next <c>SaveChangesAsync</c> of the repositories, so it goes out exactly when the change is saved.
+    /// False when the owner is gone or has no verified address (nothing is queued). A temporary failure of Identity throws.
+    /// </summary>
+    Task<bool> QueueAsync(EndReminderMail mail, CancellationToken cancellationToken);
+}
+
 /// <summary>Runs a background job on one instance only (Postgres advisory lock).</summary>
 public interface ISingleInstanceLock
 {

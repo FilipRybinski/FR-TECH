@@ -38,9 +38,16 @@ public sealed record EventRulesDto(DateTime? ClosesAt, [property: AllowedValues(
 
 public sealed record EventStatsDto(int Photos, int Guests, long Bytes, DateTime? LastUploadAt);
 
+/// <summary>The reminder e-mail before the end of the collection (off by default).</summary>
+/// <param name="Enabled">The owner asked for the reminder and it is still going to be sent.</param>
+/// <param name="Status"><c>off</c> nothing will be sent; <c>scheduled</c> waits for <paramref name="ScheduledFor"/> (or goes out within minutes when that moment has passed); <c>sent</c> was handed to the mailer once (delivery is not confirmed).</param>
+/// <param name="ScheduledFor">Only when scheduled: 24 h before <c>closesAt</c> (UTC).</param>
+/// <param name="SentAt">When the reminder was handed to the mailer (UTC); it is never sent again.</param>
+public sealed record EndReminderDto(bool Enabled, [property: AllowedValues("off", "scheduled", "sent")] string Status, DateTime? ScheduledFor, DateTime? SentAt);
+
 public sealed record PhotoEventDto(Guid Id, string Name, DateOnly? EventDate, string? OrganizerLabel, string? Greeting,
     bool HasCover, [property: AllowedValues("active", "closed", "archived")] string Status, DateTime? ClosesAt, DateTime? ClosedAt, DateTime? ArchivedAt, string Code, string GuestUrl,
-    EventStorageDto? Storage, EventRulesDto Rules, EventStatsDto Stats, DateTime CreatedAt);
+    EventStorageDto? Storage, EventRulesDto Rules, EndReminderDto EndReminder, EventStatsDto Stats, DateTime CreatedAt);
 
 public sealed record PhotoEventListItemDto(Guid Id, string Name, DateOnly? EventDate, [property: AllowedValues("active", "closed", "archived")] string Status, [property: AllowedValues("active", "error", "ended")] string? StorageStatus,
     [property: AllowedValues("google", "unavailable")] string? Provider, DateTime? ClosesAt, DateTime? ClosedAt, int Photos, int Guests, string Code, string GuestUrl, bool HasCover);

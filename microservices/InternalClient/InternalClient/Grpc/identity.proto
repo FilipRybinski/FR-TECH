@@ -27,6 +27,7 @@ message UserReply {
   string surname = 4;
   bool email_notifications = 5;
   string language = 6;
+  bool email_confirmed = 7;
 }
 
 message UsersReply {

@@ -3066,6 +3066,7 @@
       "InternalUserDto": {
         "required": [
           "email",
+          "emailConfirmed",
           "emailNotifications",
           "id",
           "language",
@@ -3092,6 +3093,9 @@
           },
           "language": {
             "type": "string"
+          },
+          "emailConfirmed": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

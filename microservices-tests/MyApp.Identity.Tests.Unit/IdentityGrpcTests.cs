@@ -80,10 +80,28 @@ public sealed class IdentityGrpcTests
         Assert.Equal(DateTimeKind.Utc, actualChangedAt.Kind);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Tells_whether_the_email_address_is_confirmed(bool confirmed)
+    {
+        var user = new InternalUserDto(Guid.NewGuid(), "anna@example.com", "Anna", "Nowak", true, "pl", confirmed);
+        var service = CreateService(user: user);
+
+        var single = await service.GetUser(new UserRequest { Id = user.Id.ToString() }, _context);
+        var batch = await service.GetUsers(new UsersRequest { Ids = { user.Id.ToString() } }, _context);
+
+        Assert.Equal(confirmed, single.EmailConfirmed);
+        Assert.Equal(confirmed, Assert.Single(batch.Users).EmailConfirmed);
+    }
+
     private static IdentityGrpcService CreateService(
-        IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>? accessChanges = null) =>
-        new(new QueryHandler<GetInternalUser, InternalUserDto?>(_ => null),
-            new QueryHandler<GetInternalUsers, InternalUsersDto>(_ => throw new InvalidOperationException()),
+        IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>? accessChanges = null,
+        InternalUserDto? user = null) =>
+        new(new QueryHandler<GetInternalUser, InternalUserDto?>(_ => user),
+            new QueryHandler<GetInternalUsers, InternalUsersDto>(_ => user is null
+                ? throw new InvalidOperationException()
+                : new InternalUsersDto([user])),
             new QueryHandler<CreateUnsubscribeLink, UnsubscribeLinkDto?>(_ => throw new InvalidOperationException()),
             accessChanges ?? new QueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>(
                 _ => throw new InvalidOperationException()));

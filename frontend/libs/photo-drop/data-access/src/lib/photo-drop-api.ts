@@ -232,6 +232,13 @@ export class PhotoDropApi {
     });
   }
 
+  /** Switches the e-mail reminder 24 h before `closesAt` on or off (409 `END_REMINDER_UNAVAILABLE`). */
+  setEndReminder(id: string, enabled: boolean): Promise<PhotoEventDto> {
+    return this.send('PUT', `events/${id}/end-reminder`, zPhotoEventDto, {
+      enabled,
+    });
+  }
+
   archive(id: string): Promise<PhotoEventDto> {
     return this.send('POST', `events/${id}/archive`, zPhotoEventDto);
   }

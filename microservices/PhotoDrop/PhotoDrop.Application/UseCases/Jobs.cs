@@ -1,7 +1,9 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PhotoDrop.Application.Abstractions;
 using PhotoDrop.Application.Services;
+using PhotoDrop.Core.Configuration;
 using PhotoDrop.Core.Entities;
 using PhotoDrop.Core.Enums;
 using PhotoDrop.Core.Repositories;
@@ -44,6 +46,67 @@ public sealed class AutoCloseEventsHandler(IPhotoEventRepository events, IOwnerN
         foreach (var owner in due.Select(e => e.OwnerUserId).Distinct())
         {
             await cache.RemoveAsync(CacheKeys.Summary(owner), cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// One e-mail to the owner 24 h before the end of a collection that asked for it. The moment is computed from <c>closesAt</c>;
+/// <c>EndReminderSentAt</c> is written in the same transaction as the queued e-mail, so each collection gets it at most once.
+/// </summary>
+public sealed record SendEndReminders : ICommand;
+
+public sealed class SendEndRemindersHandler(IPhotoEventRepository events, IEndReminderSender sender, IOptions<PhotoDropConfiguration> options,
+    TimeProvider timeProvider, ILogger<SendEndRemindersHandler> logger) : ICommandHandler<SendEndReminders>
+{
+    private const int BatchSize = 100;
+
+    public async Task HandleAsync(SendEndReminders command, CancellationToken cancellationToken)
+    {
+        var due = await events.ListEndRemindersDueAsync(timeProvider.GetUtcNow().UtcDateTime, BatchSize, cancellationToken);
+        foreach (var photoEvent in due)
+        {
+            // Checked again with the time of this very moment: the owner may have closed or moved the end meanwhile.
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            if (!photoEvent.IsEndReminderDue(now))
+            {
+                continue;
+            }
+
+            bool queued;
+            try
+            {
+                var panelUrl = $"{options.Value.PublicBaseUrl.TrimEnd('/')}{OwnerTexts.EventLink(photoEvent.Id)}";
+                queued = await sender.QueueAsync(
+                    new EndReminderMail(photoEvent.Id, photoEvent.OwnerUserId, photoEvent.Name, photoEvent.ClosesAt!.Value, panelUrl),
+                    cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Identity is unreachable: nothing was queued or marked, so the next run tries again.
+                logger.LogWarning(exception, "End reminder of event {EventId} (owner {UserId}) not sent, will retry", photoEvent.Id,
+                    photoEvent.OwnerUserId);
+                continue;
+            }
+
+            if (queued)
+            {
+                photoEvent.EndReminderSent(now);
+            }
+            else
+            {
+                // No owner or no verified address: retrying would never help, so the reminder is switched off.
+                photoEvent.CancelEndReminder(now);
+                logger.LogWarning("End reminder of event {EventId} cancelled: owner {UserId} is gone or has no verified e-mail",
+                    photoEvent.Id, photoEvent.OwnerUserId);
+            }
+
+            // Saved one by one (the e-mail goes to the outbox in this save); a failing save ends the run, the next one starts clean.
+            await events.SaveChangesAsync(cancellationToken);
+            if (queued)
+            {
+                logger.LogInformation("End reminder of event {EventId} queued for owner {UserId}", photoEvent.Id, photoEvent.OwnerUserId);
+            }
         }
     }
 }

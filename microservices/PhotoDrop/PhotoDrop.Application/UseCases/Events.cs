@@ -194,6 +194,20 @@ public sealed class CloseEventHandler(EventServices services) : IQueryHandler<Cl
     }
 }
 
+/// <summary>Turns the e-mail reminder before the end on or off (idempotent). Only the owner's own collection; a foreign one is 404.</summary>
+public sealed record SetEndReminder(Guid UserId, Guid EventId, bool Enabled) : IQuery<PhotoEventDto>;
+
+public sealed class SetEndReminderHandler(EventServices services) : IQueryHandler<SetEndReminder, PhotoEventDto>
+{
+    public async Task<PhotoEventDto> HandleAsync(SetEndReminder command, CancellationToken cancellationToken)
+    {
+        var photoEvent = await services.GetAsync(command.UserId, command.EventId, cancellationToken);
+        photoEvent.SetEndReminder(command.Enabled, services.Now);
+        await services.SaveAsync(command.UserId, cancellationToken);
+        return await services.ToDtoAsync(photoEvent, cancellationToken);
+    }
+}
+
 public sealed record ReopenEvent(Guid UserId, Guid EventId, Guid PendingConnectionId, DateTime? ClosesAt) : IQuery<PhotoEventDto>;
 
 public sealed class ReopenEventHandler(EventServices services, PendingConnections pending, IPendingConnectionRepository connections,

@@ -48,11 +48,18 @@ public static class PhotoDropMapping
         new(photoEvent.ClosesAt, photoEvent.GuestNameMode.ToValue(), photoEvent.PerDeviceLimit, photoEvent.AllowVideos,
             photoEvent.PinHash is not null, photoEvent.NotifyOwner);
 
+    public static EndReminderDto EndReminder(this PhotoEvent photoEvent) => photoEvent switch
+    {
+        { EndReminderSentAt: { } sentAt } => new(photoEvent.EndReminderEnabled, "sent", null, sentAt),
+        { EndReminderEnabled: true } => new(true, "scheduled", photoEvent.EndReminderScheduledFor, null),
+        _ => new(false, "off", null, null),
+    };
+
     public static PhotoEventDto ToDto(this PhotoEvent photoEvent, EventStatsDto stats, string publicBaseUrl) =>
         new(photoEvent.Id, photoEvent.Name, photoEvent.EventDate, photoEvent.OrganizerLabel, photoEvent.Greeting,
             photoEvent.CoverFileId is not null, photoEvent.Status.ToValue(), photoEvent.ClosesAt, photoEvent.ClosedAt,
             photoEvent.ArchivedAt, photoEvent.Code, GuestUrl(publicBaseUrl, photoEvent.Code), photoEvent.Storage?.ToDto(photoEvent),
-            photoEvent.Rules(), stats, photoEvent.CreatedAt);
+            photoEvent.Rules(), photoEvent.EndReminder(), stats, photoEvent.CreatedAt);
 
     public static PhotoEventListItemDto ToListItem(this EventListRow row, string publicBaseUrl) =>
         new(row.Event.Id, row.Event.Name, row.Event.EventDate, row.Event.Status.ToValue(), row.Event.Storage?.Status.ToValue(),

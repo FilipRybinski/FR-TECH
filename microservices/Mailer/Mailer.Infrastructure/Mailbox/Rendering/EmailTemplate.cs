@@ -7,6 +7,7 @@ internal enum EmailTemplate
     ConfirmEmail,
     ResetPassword,
     Notification,
+    CollectionEndReminder,
 }
 
 internal static class EmailTemplateNames
@@ -17,6 +18,7 @@ internal static class EmailTemplateNames
         EmailTemplate.ConfirmEmail => "confirm-email",
         EmailTemplate.ResetPassword => "reset-password",
         EmailTemplate.Notification => "notification",
+        EmailTemplate.CollectionEndReminder => "collection-end-reminder",
         _ => throw new ArgumentOutOfRangeException(nameof(template), template, null),
     };
 }

@@ -73,6 +73,13 @@ public sealed class ClosesAtInPastException() : CustomException("The closing tim
     public override string Code => "CLOSES_AT_IN_PAST";
 }
 
+/// <summary>The reminder before the end cannot be turned on (not active, no future end date, or already sent).</summary>
+public sealed class EndReminderUnavailableException() : CustomException("The end reminder is not available for this collection")
+{
+    public override int StatusCode => 409;
+    public override string Code => "END_REMINDER_UNAVAILABLE";
+}
+
 public sealed class EventArchivedException() : CustomException("An archived event is read-only")
 {
     public override int StatusCode => 409;

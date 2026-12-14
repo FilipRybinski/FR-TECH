@@ -88,6 +88,9 @@ public sealed class JobsConfiguration
 {
     public bool Enabled { get; set; } = true;
     public TimeSpan AutoCloseInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How often the job looks for end reminders that are due (sensible range: 30 s to 2 min; the reminder is late by at most one interval).</summary>
+    public TimeSpan EndReminderInterval { get; set; } = TimeSpan.FromMinutes(1);
     public TimeSpan TokenCleanupInterval { get; set; } = TimeSpan.FromMinutes(5);
     public TimeSpan UploadCleanupInterval { get; set; } = TimeSpan.FromMinutes(15);
     public TimeSpan NotificationInterval { get; set; } = TimeSpan.FromMinutes(5);

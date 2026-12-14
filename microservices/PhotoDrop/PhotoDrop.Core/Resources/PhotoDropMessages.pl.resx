@@ -16,6 +16,9 @@
   <data name="DeviceLimitReached" xml:space="preserve">
     <value>Wysłano już maksymalnie {0} zdjęć z tego telefonu.</value>
   </data>
+  <data name="EndReminderUnavailable" xml:space="preserve">
+    <value>Nie można włączyć przypomnienia. Sprawdź, czy zbiórka jest aktywna, ma datę zakończenia w przyszłości i nie wysłała jeszcze przypomnienia.</value>
+  </data>
   <data name="EventArchived" xml:space="preserve">
     <value>Zbiórkę w archiwum można tylko przeglądać. Przywróć ją, aby wprowadzić zmiany.</value>
   </data>

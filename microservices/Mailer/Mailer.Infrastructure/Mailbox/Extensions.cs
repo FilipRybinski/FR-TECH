@@ -35,6 +35,7 @@ internal static class Extensions
         services.AddScoped<IMailboxHandler<ResetPasswordEmail>, ResetPasswordEmailMailboxHandler>();
         services.AddScoped<IMailboxHandler<NotificationEmail>, NotificationEmailMailboxHandler>();
         services.AddScoped<IMailboxHandler<AccountNoticeEmail>, AccountNoticeEmailMailboxHandler>();
+        services.AddScoped<IMailboxHandler<CollectionEndReminderEmail>, CollectionEndReminderEmailMailboxHandler>();
         return services;
     }
 }

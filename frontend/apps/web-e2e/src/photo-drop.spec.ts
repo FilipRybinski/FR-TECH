@@ -74,6 +74,67 @@ test('an organizer can return from collection screens without browser history', 
   await expect(page).toHaveURL(/\/app\/photo-drop$/);
 });
 
+const REMINDER = /Przypomnij mi e-mailem 24 h przed końcem zbiórki/;
+const IN_TEN_DAYS = new Date(
+  Date.now() + 10 * 24 * 60 * 60 * 1000,
+).toISOString();
+
+test('the organizer switches the end reminder on and off, one explicit click each', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { withEvent: true, closesAt: IN_TEN_DAYS });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+
+  const reminder = page.getByRole('switch', { name: REMINDER });
+  await expect(reminder).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('adres Twojego konta')).toBeVisible();
+
+  await reminder.click();
+  await expect(reminder).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/Wyślemy .*czas polski, CES?T/)).toBeVisible();
+  await expect(reminder).toBeFocused();
+
+  await reminder.click();
+  await expect(reminder).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Przypomnienie wyłączone.')).toBeVisible();
+});
+
+test('the end reminder is unavailable without an end date', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { withEvent: true });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+
+  await expect(page.getByRole('switch', { name: REMINDER })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(
+    page.getByText('Ustaw datę zakończenia, aby włączyć przypomnienie'),
+  ).toBeVisible();
+});
+
+test('a conflict on the end reminder is announced and the switch stays off', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, {
+    withEvent: true,
+    closesAt: IN_TEN_DAYS,
+    reminderConflict: true,
+  });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+
+  const reminder = page.getByRole('switch', { name: REMINDER });
+  await reminder.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Nie można włączyć przypomnienia',
+  );
+  await expect(reminder).toHaveAttribute('aria-checked', 'false');
+});
+
 test('a guest sends a photo straight to the fake cloud', async ({ page }) => {
   await mockIdentity(page);
   const cloud = await mockPhotoDrop(page);
