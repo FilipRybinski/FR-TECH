@@ -124,9 +124,20 @@ public class AdminSendsTests
         }
     }
 
-    private sealed class FakeRepository : INotificationRepository
+    /// <summary>Shared with <see cref="InboxTests"/>: the inbox query is recorded and answered from <see cref="InboxRows"/>.</summary>
+    internal sealed class FakeRepository : INotificationRepository
     {
         public List<NotificationItem> Items { get; } = [];
+        public List<NotificationView> InboxRows { get; } = [];
+        public (Guid UserId, bool UnreadOnly, DateTime? CreatedBefore, int Take)? LastInboxQuery { get; private set; }
+
+        public Task<IReadOnlyList<NotificationView>> GetInboxAsync(Guid userId, bool unreadOnly, DateTime? createdBefore,
+            int take, DateTime now, CancellationToken cancellationToken)
+        {
+            LastInboxQuery = (userId, unreadOnly, createdBefore, take);
+            return Task.FromResult<IReadOnlyList<NotificationView>>(InboxRows.Take(take).ToList());
+        }
+
         public List<NotificationBatch> Batches { get; } = [];
         public Dictionary<Guid, int> Emailed { get; } = [];
         private readonly HashSet<Guid> _emailedUsers = [];

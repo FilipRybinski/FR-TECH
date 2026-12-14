@@ -166,6 +166,26 @@ export type GetNotificationResponses = {
 
 export type GetNotificationResponse = GetNotificationResponses[keyof GetNotificationResponses];
 
+export type GetNotificationInboxData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: string;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/Notification/inbox';
+};
+
+export type GetNotificationInboxResponses = {
+    /**
+     * OK
+     */
+    200: NotificationPageDto;
+};
+
+export type GetNotificationInboxResponse = GetNotificationInboxResponses[keyof GetNotificationInboxResponses];
+
 export type GetNotificationUnreadCountData = {
     body?: never;
     path?: never;

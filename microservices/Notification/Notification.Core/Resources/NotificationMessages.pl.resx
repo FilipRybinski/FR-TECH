@@ -40,6 +40,9 @@
   <data name="InvalidFilter" xml:space="preserve">
     <value>Nieznany filtr „{0}”. Użyj all, updates lub messages.</value>
   </data>
+  <data name="InvalidInboxStatus" xml:space="preserve">
+    <value>Nieznany status „{0}”. Użyj all lub unread.</value>
+  </data>
   <data name="InvalidLink" xml:space="preserve">
     <value>Podaj ścieżkę w aplikacji zaczynającą się od „/” albo adres https.</value>
   </data>

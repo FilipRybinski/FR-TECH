@@ -52,6 +52,17 @@ public static class NotificationMapping
         _ => null
     };
 
+    /// <summary>
+    /// Inbox status: "all" (also empty) or "unread", case-insensitive. Returns whether only unread notifications
+    /// are wanted; anything else is null.
+    /// </summary>
+    public static bool? ParseInboxUnreadOnly(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "all" => false,
+        "unread" => true,
+        _ => null
+    };
+
     /// <summary>Postgres returns timestamps without a kind; they are stored in UTC.</summary>
     public static DateTime AsUtc(DateTime value) =>
         value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);

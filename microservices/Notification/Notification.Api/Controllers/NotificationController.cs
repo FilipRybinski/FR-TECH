@@ -30,6 +30,7 @@ namespace Notification.Api.Controllers;
 public sealed class NotificationController(
     IQueryHandler<GetPublicNotifications, IReadOnlyList<NotificationDto>> getPublicHandler,
     IQueryHandler<GetNotifications, NotificationPageDto> getNotificationsHandler,
+    IQueryHandler<GetInbox, NotificationPageDto> getInboxHandler,
     IQueryHandler<GetUnreadCount, UnreadCountDto> getUnreadCountHandler,
     ICommandHandler<MarkAsRead> markAsReadHandler,
     ICommandHandler<MarkAllAsRead> markAllAsReadHandler,
@@ -70,6 +71,23 @@ public sealed class NotificationController(
         CancellationToken cancellationToken) =>
         Ok(await getNotificationsHandler.HandleAsync(
             new GetNotifications(UserId, ParseFilter(filter), cursor, limit), cancellationToken));
+
+    /// <summary>
+    /// The inbox, a view of the bell's notifications: those sent by an administrator (not app updates and not other
+    /// modules' notifications), newest first. Read state is shared with the bell; mark one read with <c>POST {id}/read</c>.
+    /// </summary>
+    /// <param name="status">all (default) | unread</param>
+    /// <param name="cursor"><c>nextCursor</c> of the previous page.</param>
+    /// <param name="limit">Page size (default 20, at most 50).</param>
+    [HttpGet("inbox")]
+    public async Task<ActionResult<NotificationPageDto>> GetInbox(
+        [FromQuery] string? status, [FromQuery] string? cursor, [FromQuery] int? limit,
+        CancellationToken cancellationToken)
+    {
+        var unreadOnly = NotificationMapping.ParseInboxUnreadOnly(status)
+                         ?? throw new Notification.Core.Exceptions.InvalidInboxStatusException(status!);
+        return Ok(await getInboxHandler.HandleAsync(new GetInbox(UserId, unreadOnly, cursor, limit), cancellationToken));
+    }
 
     [HttpGet("unread-count")]
     public async Task<ActionResult<UnreadCountDto>> GetUnreadCount(CancellationToken cancellationToken) =>

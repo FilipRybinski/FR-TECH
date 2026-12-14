@@ -35,6 +35,30 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NotificationView>> GetInboxAsync(Guid userId, bool unreadOnly, DateTime? createdBefore,
+        int take, DateTime now, CancellationToken cancellationToken)
+    {
+        // Inbox content = visible AND sent by an administrator (updates and other services' notifications have no
+        // Admin type or no sender). Read state is the same NotificationStates row the bell uses.
+        var query = Visible(userId, now).Where(n => n.Type == NotificationType.Admin && n.SenderId != null);
+        if (unreadOnly)
+        {
+            query = Unread(query, userId);
+        }
+
+        if (createdBefore is { } before)
+        {
+            query = query.Where(n => n.CreatedAt < before);
+        }
+
+        return await query
+            .OrderByDescending(n => n.CreatedAt)
+            .Take(take)
+            .Select(n => new NotificationView(n.Id, n.Type, n.Audience, n.Title, n.Text, n.Link, n.CreatedAt,
+                n.States.Any(s => s.UserId == userId && s.ReadAt != null)))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<int> CountUnreadAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
         Unread(Visible(userId, now), userId).CountAsync(cancellationToken);
 

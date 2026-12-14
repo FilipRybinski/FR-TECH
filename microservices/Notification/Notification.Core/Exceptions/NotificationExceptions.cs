@@ -28,6 +28,14 @@ public sealed class InvalidFilterException(string value)
     public override string Code => "VALIDATION_FAILED";
 }
 
+/// <summary>Unknown status of the inbox (<c>GET inbox?status=</c>).</summary>
+public sealed class InvalidInboxStatusException(string value)
+    : CustomException($"Unknown status '{value}', use all or unread")
+{
+    public override object[] MessageArgs => [value];
+    public override string Code => "VALIDATION_FAILED";
+}
+
 /// <summary>Unknown tab of "Wysłane" (<c>GET admin/sent?type=</c>).</summary>
 public sealed class InvalidSentTypeException(string value)
     : CustomException($"Unknown type '{value}', use update, admin or direct")

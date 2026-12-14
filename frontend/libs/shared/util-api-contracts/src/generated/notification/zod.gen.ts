@@ -151,6 +151,17 @@ export const zGetNotificationQuery = z.object({
  */
 export const zGetNotificationResponse = zNotificationPageDto;
 
+export const zGetNotificationInboxQuery = z.object({
+    status: z.optional(z.string()),
+    cursor: z.optional(z.string()),
+    limit: z.optional(z.int())
+});
+
+/**
+ * OK
+ */
+export const zGetNotificationInboxResponse = zNotificationPageDto;
+
 /**
  * OK
  */

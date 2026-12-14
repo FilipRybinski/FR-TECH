@@ -186,6 +186,15 @@ namespace Notification.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Unknown status &quot;{0}&quot;. Use all or unread..
+        /// </summary>
+        public static string InvalidInboxStatus {
+            get {
+                return ResourceManager.GetString("InvalidInboxStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter an app path starting with &quot;/&quot; or an https address..
         /// </summary>
         public static string InvalidLink {

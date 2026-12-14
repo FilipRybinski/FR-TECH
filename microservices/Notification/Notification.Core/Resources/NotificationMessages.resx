@@ -44,6 +44,10 @@
     <value>Unknown filter "{0}". Use all, updates or messages.</value>
     <comment>Exception key. {0} = value sent.</comment>
   </data>
+  <data name="InvalidInboxStatus" xml:space="preserve">
+    <value>Unknown status "{0}". Use all or unread.</value>
+    <comment>Exception key. GET inbox, code VALIDATION_FAILED. {0} = value sent.</comment>
+  </data>
   <data name="InvalidLink" xml:space="preserve">
     <value>Enter an app path starting with "/" or an https address.</value>
     <comment>Validation, code INVALID_LINK.</comment>
