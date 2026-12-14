@@ -1,7 +1,9 @@
 using Mailer.Contracts;
 using Mailer.Core.Abstractions;
+using Mailer.Infrastructure.Mailbox.Recipients;
 using Mailer.Infrastructure.Mailbox.Rendering;
 using Mailer.Infrastructure.Mailbox.Sending;
+using Microsoft.Extensions.Logging;
 
 namespace Mailer.Infrastructure.Mailbox.Handlers;
 
@@ -13,10 +15,24 @@ namespace Mailer.Infrastructure.Mailbox.Handlers;
 internal sealed class AccountNoticeEmailMailboxHandler(
     IEmailTemplateRenderer renderer,
     IEmailComposer composer,
-    IEmailSender sender) : IMailboxHandler<AccountNoticeEmail>
+    IEmailSender sender,
+    IRecipientDirectory recipients,
+    ILogger<AccountNoticeEmailMailboxHandler> logger) : IMailboxHandler<AccountNoticeEmail>
 {
-    public Task HandleAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
+    public async Task HandleAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
+        if (message.Kind == AccountNoticeKind.NewSignIn)
+        {
+            // The alert goes only to the address the account has now (an address changed while the message waited, or a
+            // deleted account, gets nothing): the owner's current name and language are used as well.
+            if (await CurrentOwnerAsync(message, cancellationToken) is not { } current)
+            {
+                return;
+            }
+
+            message = message with { Name = current.Name, Language = current.Language };
+        }
+
         var language = EmailLanguages.Parse(message.Language);
         var en = language == EmailLanguage.En;
         var notice = Content(message, en, language);
@@ -75,7 +91,35 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             mime.MessageId = $"new-sign-in.{message.Id:N}@{domain}";
         }
 
-        return sender.SendAsync(mime, cancellationToken);
+        await sender.SendAsync(mime, cancellationToken);
+    }
+
+    /// <summary>
+    /// The account behind a sign-in alert as it is now, or null (the alert is dropped, not an error) when the account is
+    /// gone, has no verified address, or its address is no longer the one the alert was queued for. A temporary failure
+    /// of Identity throws, so the message is retried.
+    /// </summary>
+    private async Task<Recipient?> CurrentOwnerAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
+    {
+        if (message.UserId is not { } userId)
+        {
+            throw new InvalidOperationException($"New sign-in alert {message.Id} lacks its account.");
+        }
+
+        var current = await recipients.FindAsync(userId, cancellationToken);
+        if (current is not { EmailConfirmed: true } || string.IsNullOrWhiteSpace(current.Email))
+        {
+            logger.LogWarning("New sign-in alert {AlertId} dropped: user {UserId} is gone or has no verified e-mail", message.Id, userId);
+            return null;
+        }
+
+        if (!string.Equals(current.Email, message.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogWarning("New sign-in alert {AlertId} dropped: the address of user {UserId} changed", message.Id, userId);
+            return null;
+        }
+
+        return current;
     }
 
     /// <param name="Security">Adds "if it was not you, reset your password".</param>
@@ -228,7 +272,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 var detail = message.Browser is { Length: > 0 } browser && message.Os is { Length: > 0 } os
                     ? en ? $"Browser: {browser}, system: {os}." : $"Przeglądarka: {browser}, system: {os}."
                     : null;
-                var intro = en ? $"Your account was signed in from a new browser: {when}." : $"Zalogowano się na Twoje konto z nowej przeglądarki: {when}.";
+                var intro = en ? $"There was a sign-in to your account from a new browser: {when}." : $"Zalogowano się na Twoje konto z nowej przeglądarki: {when}.";
                 string[] paragraphs = detail is null ? [intro] : [intro, detail];
                 return new(en ? "New sign-in to your account" : "Nowe logowanie na Twoje konto", paragraphs,
                     en ? "If this was you, you don't need to do anything." : "Jeśli to Ty, nic nie musisz robić.",
@@ -238,7 +282,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                         en ? "If this wasn't you, reset your password and end any sessions you don't recognise."
                            : "Jeśli to nie Ty, zresetuj hasło i zakończ nieznane sesje.",
                         en ? "Reset password" : "Zresetuj hasło"),
-                    Preheader: en ? "Your account was signed in from a new browser. Check it was you."
+                    Preheader: en ? "There was a sign-in to your account from a new browser. Check it was you."
                                   : "Zalogowano się z nowej przeglądarki. Sprawdź, czy to Ty.",
                     Footer: en ? "This email is about your account security, so we send it regardless of your notification settings."
                                : "Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.");

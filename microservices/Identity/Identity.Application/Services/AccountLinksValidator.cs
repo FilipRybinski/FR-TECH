@@ -4,35 +4,84 @@ using Microsoft.Extensions.Options;
 namespace Identity.Application.Services;
 
 /// <summary>
-/// Startup check of <see cref="AccountLinksConfiguration.SessionsUrl"/>: the "new sign-in" e-mail must always carry a
-/// working link, so a missing or malformed value stops the service at startup instead of sending alerts without one
-/// (or losing them in the Mailer's retries). The older links keep their lenient behaviour.
+/// Startup check of the two links of the "new sign-in" e-mail, <see cref="AccountLinksConfiguration.SessionsUrl"/> and
+/// <see cref="AccountLinksConfiguration.ForgotPasswordUrl"/>. The e-mail must always carry working links, and a wrong
+/// value in the settings must not turn a security notice into a way to send people elsewhere, so a missing or
+/// unexpected value stops the service at startup instead of sending alerts with it (or losing them in the Mailer's
+/// retries). Both links must:
+/// <list type="bullet">
+/// <item>be absolute, without credentials, a query or a fragment, over https (http only on a loopback host);</item>
+/// <item>live on the address of the app itself, which is the origin of <see cref="AccountLinksConfiguration.ResetPasswordUrl"/>
+/// (the link that already carries the password reset token);</item>
+/// <item>point at the page the frontend serves for them: <see cref="SessionsPath"/> and <see cref="ForgotPasswordPath"/>.</item>
+/// </list>
+/// The older links keep their lenient behaviour.
 /// </summary>
 public sealed class AccountLinksValidator : IValidateOptions<AccountLinksConfiguration>
 {
+    /// <summary>The settings page that lists the sessions (frontend route).</summary>
+    public const string SessionsPath = "/app/settings/security";
+
+    /// <summary>The page that starts a password reset (frontend route).</summary>
+    public const string ForgotPasswordPath = "/forgot-password";
+
     public ValidateOptionsResult Validate(string? name, AccountLinksConfiguration options)
     {
-        var url = options.SessionsUrl;
+        if (Check(nameof(AccountLinksConfiguration.ResetPasswordUrl), options.ResetPasswordUrl, out var app, appOrigin: null, path: null)
+            is { } appError)
+        {
+            return appError;
+        }
+
+        return Check(nameof(AccountLinksConfiguration.SessionsUrl), options.SessionsUrl, out _, app, SessionsPath)
+            ?? Check(nameof(AccountLinksConfiguration.ForgotPasswordUrl), options.ForgotPasswordUrl, out _, app, ForgotPasswordPath)
+            ?? ValidateOptionsResult.Success;
+    }
+
+    /// <summary>The error of a value, or null when it is fine. <paramref name="uri"/> is the parsed value.</summary>
+    private static ValidateOptionsResult? Check(string key, string? url, out Uri? uri, Uri? appOrigin, string? path)
+    {
+        uri = null;
         if (string.IsNullOrWhiteSpace(url))
         {
-            return Fail("is required");
+            return Fail(key, "is required");
         }
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) || string.IsNullOrEmpty(parsed.Host))
         {
-            return Fail("must be an absolute URL");
+            return Fail(key, "must be an absolute URL");
         }
 
-        if (!string.IsNullOrEmpty(uri.UserInfo))
+        if (!string.IsNullOrEmpty(parsed.UserInfo))
         {
-            return Fail("must not contain credentials");
+            return Fail(key, "must not contain credentials");
         }
 
         // Plain http only for a local frontend (ng serve); anywhere else the link would travel unprotected.
-        var allowed = uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
-        return allowed ? ValidateOptionsResult.Success : Fail("must use https (http only on localhost)");
+        if (!(parsed.Scheme == Uri.UriSchemeHttps || (parsed.Scheme == Uri.UriSchemeHttp && parsed.IsLoopback)))
+        {
+            return Fail(key, "must use https (http only on localhost)");
+        }
+
+        uri = parsed;
+        if (path is null)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(parsed.Query) || !string.IsNullOrEmpty(parsed.Fragment))
+        {
+            return Fail(key, "must not have a query or a fragment");
+        }
+
+        if (appOrigin is not null && parsed.GetLeftPart(UriPartial.Authority) != appOrigin.GetLeftPart(UriPartial.Authority))
+        {
+            return Fail(key, $"must be on the address of the app ({appOrigin.GetLeftPart(UriPartial.Authority)}, from ResetPasswordUrl)");
+        }
+
+        return parsed.AbsolutePath == path ? null : Fail(key, $"must point at {path}");
     }
 
-    private static ValidateOptionsResult Fail(string reason) =>
-        ValidateOptionsResult.Fail($"{nameof(AccountLinksConfiguration)}:{nameof(AccountLinksConfiguration.SessionsUrl)} {reason}.");
+    private static ValidateOptionsResult Fail(string key, string reason) =>
+        ValidateOptionsResult.Fail($"{nameof(AccountLinksConfiguration)}:{key} {reason}.");
 }

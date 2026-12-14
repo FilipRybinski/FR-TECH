@@ -6,8 +6,9 @@ namespace Identity.Core.Repositories;
 public interface IUserSessionRepository
 {
     /// <summary>
-    /// Saves the session, refresh token and browser together. If the browser is new for the account,
-    /// <paramref name="onNewBrowser"/> may queue the alert on the same context before saving.
+    /// Saves the session, refresh token and browser together. If the browser is new for the account and the account is
+    /// under its limit of alerts (<see cref="SignInAlertLimit"/>), <paramref name="onNewBrowser"/> queues the alert on the
+    /// same context before saving; over the limit the browser is not remembered, so a later sign-in alerts again.
     /// </summary>
     Task StartAsync(UserSession session, RefreshToken token, string browserHash,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
@@ -23,8 +24,12 @@ public interface IUserSessionRepository
     /// <summary>Ends one session of the user; false when it is not theirs or already ended.</summary>
     Task<bool> RevokeAsync(Guid userId, Guid sessionId, DateTime now, CancellationToken cancellationToken);
 
-    /// <summary>Ends every session of the user except <paramref name="keepSessionId"/> (null = all); returns how many.</summary>
-    Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, DateTime now, CancellationToken cancellationToken);
+    /// <summary>
+    /// Ends every session of the user except <paramref name="keepSessionId"/> (null = all); returns how many. The browsers
+    /// of the account are forgotten as well (D-A2), except <paramref name="keepBrowserHash"/>, the browser of the session
+    /// that stays.
+    /// </summary>
+    Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, string? keepBrowserHash, DateTime now, CancellationToken cancellationToken);
 
     /// <summary>Deletes sessions (and their tokens) that ended before <paramref name="before"/>.</summary>
     Task<int> DeleteEndedAsync(DateTime before, CancellationToken cancellationToken);

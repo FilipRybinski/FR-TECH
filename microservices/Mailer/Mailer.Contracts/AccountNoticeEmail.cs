@@ -59,6 +59,10 @@ public enum AccountNoticeKind
 /// <param name="SecurityUrl">"Not you? Reset your password" link of security notices (the forgot-password page).</param>
 /// <param name="Browser">For <see cref="AccountNoticeKind.NewSignIn"/>: the browser's name ("Chrome"); null when unknown.</param>
 /// <param name="Os">For <see cref="AccountNoticeKind.NewSignIn"/>: the system's name ("Windows"); null when unknown.</param>
+/// <param name="UserId">
+/// For <see cref="AccountNoticeKind.NewSignIn"/>: the account. The Mailer reads the current verified address from Identity
+/// right before sending and sends nothing when the account is gone, unverified or has another address now.
+/// </param>
 public sealed record AccountNoticeEmail(
     Guid Id,
     string Email,
@@ -74,4 +78,5 @@ public sealed record AccountNoticeEmail(
     string? Detail = null,
     string? SecurityUrl = null,
     string? Browser = null,
-    string? Os = null) : ICommand;
+    string? Os = null,
+    Guid? UserId = null) : ICommand;

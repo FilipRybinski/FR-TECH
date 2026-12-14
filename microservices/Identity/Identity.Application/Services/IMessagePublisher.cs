@@ -8,4 +8,10 @@ namespace Identity.Application.Services;
 public interface IMessagePublisher
 {
     Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class;
+
+    /// <summary>
+    /// Same, with the transport message id set to <paramref name="messageId"/>, so a redelivered copy can be recognised
+    /// by the receiving side.
+    /// </summary>
+    Task PublishAsync<T>(T message, Guid messageId, CancellationToken cancellationToken) where T : class;
 }

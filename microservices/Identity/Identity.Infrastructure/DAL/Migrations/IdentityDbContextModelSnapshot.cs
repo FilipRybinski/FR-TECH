@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214134741_AddKnownBrowsers";
+    public override string LastMigrationId => "20261214160616_AddSignInAlertLimits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -174,6 +174,22 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Roles");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.SignInAlertLimit", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SentCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("WindowStartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("UserId");
+
+                b.ToTable("SignInAlertLimits");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.SignInAttempt", b =>
@@ -689,6 +705,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.SignInAlertLimit", b =>
+            {
                 b.HasOne("Identity.Core.Entities._Identity", null)
                     .WithMany()
                     .HasForeignKey("UserId")

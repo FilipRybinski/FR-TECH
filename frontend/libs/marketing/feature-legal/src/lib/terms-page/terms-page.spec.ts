@@ -74,7 +74,7 @@ describe('TermsPage', () => {
     expect(browserRow?.textContent).toContain('do 400 dni');
     expect(legalEn.table.rows.browserId).toEqual({
       purpose:
-        'Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.',
+        'Browser identifier. Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.',
       lifetime: 'up to 400 days',
     });
     const consent = TestBed.inject(CookieConsentStore);

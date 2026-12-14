@@ -69,11 +69,15 @@ public sealed class AccountActions(
 
     public Task<Guid?> CurrentSessionAsync(CancellationToken cancellationToken) => sessionService.CurrentSessionIdAsync(cancellationToken);
 
-    /// <summary>Ends every other session (<paramref name="keepCurrent"/>) or all of them.</summary>
+    /// <summary>
+    /// Ends every other session (<paramref name="keepCurrent"/>) or all of them, and forgets the browsers of the account
+    /// (this request's browser stays known when its session stays), so a sign-in after a reset alerts again (D-A2).
+    /// </summary>
     public async Task<int> EndSessionsAsync(_Identity user, bool keepCurrent, CancellationToken cancellationToken)
     {
         var current = keepCurrent ? await CurrentSessionAsync(cancellationToken) : null;
-        return await sessions.RevokeAllAsync(user.Id, current, Now, cancellationToken);
+        var browser = keepCurrent ? sessionService.CurrentBrowserHash() : null;
+        return await sessions.RevokeAllAsync(user.Id, current, browser, Now, cancellationToken);
     }
 
     /// <summary>

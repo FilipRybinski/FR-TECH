@@ -99,6 +99,10 @@ internal sealed class FakeKnownBrowserRepository : IKnownBrowserRepository
     public void Upsert(Guid userId, string hash, DateTime now) =>
         Rows[(userId, hash)] = Rows.TryGetValue((userId, hash), out var row) ? (row.FirstSeenAt, now) : (now, now);
 
+    /// <summary>Forgets the browsers of the account except <paramref name="keepHash"/>.</summary>
+    public void Forget(Guid userId, string? keepHash) =>
+        Rows.Keys.Where(key => key.UserId == userId && key.Hash != keepHash).ToList().ForEach(key => Rows.Remove(key));
+
     public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken)
     {
         var stale = Rows.Where(r => r.Value.LastSeenAt < before).Select(r => r.Key).ToList();

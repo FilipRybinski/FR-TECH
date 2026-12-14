@@ -157,10 +157,19 @@ internal sealed class FakeMessagePublisher : IMessagePublisher
 
     public List<object> Pending { get; } = [];
 
+    /// <summary>Transport message ids set by callers (<c>PublishAsync</c> with a message id), by message.</summary>
+    public Dictionary<object, Guid> MessageIds { get; } = new(ReferenceEqualityComparer.Instance);
+
     public Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class
     {
         (Transactional ? Pending : Published).Add(message);
         return Task.CompletedTask;
+    }
+
+    public Task PublishAsync<T>(T message, Guid messageId, CancellationToken cancellationToken) where T : class
+    {
+        MessageIds[message] = messageId;
+        return PublishAsync(message, cancellationToken);
     }
 
     public void Commit()

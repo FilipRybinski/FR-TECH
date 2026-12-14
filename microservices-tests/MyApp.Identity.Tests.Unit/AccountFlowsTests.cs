@@ -210,6 +210,23 @@ public class AccountFlowsTests
     }
 
     [Fact]
+    public async Task Reset_password_forgets_every_browser_of_the_account_and_only_of_that_account()
+    {
+        var user = _users.AddUser();
+        var other = _users.AddUser("other@example.com");
+        var now = _time.GetUtcNow().UtcDateTime;
+        Kit.Browsers.Upsert(user.Id, "browser-1", now);
+        Kit.Browsers.Upsert(user.Id, "browser-2", now);
+        Kit.Browsers.Upsert(other.Id, "browser-3", now);
+        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+
+        await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
+
+        // A reset says the old sign-ins may not be trusted: the next sign-in from any browser alerts again.
+        Assert.Equal((other.Id, "browser-3"), Assert.Single(Kit.Browsers.Rows).Key);
+    }
+
+    [Fact]
     public async Task Reset_password_is_rolled_back_when_the_token_was_used_in_the_meantime()
     {
         var user = _users.AddUser();

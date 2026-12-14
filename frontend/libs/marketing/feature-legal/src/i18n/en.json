@@ -138,7 +138,7 @@
         "lifetime": "1 day or 30 days (max. 90)"
       },
       "browserId": {
-        "purpose": "Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.",
+        "purpose": "Browser identifier. Recognises the browser you signed in from, so we can alert you to a sign-in from a new browser.",
         "lifetime": "up to 400 days"
       },
       "googleSignIn": {

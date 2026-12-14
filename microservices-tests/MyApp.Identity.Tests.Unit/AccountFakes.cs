@@ -17,12 +17,27 @@ internal sealed class FakeUserSessionRepository(
     /// <summary>Makes the next saves fail, as a broken database would (nothing is stored, queued messages are lost).</summary>
     public Exception? FailWith { get; set; }
 
+    /// <summary>Alerts counted per account in the current window (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
+    public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
+
     public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
-        if (browsers?.Rows.ContainsKey((session.UserId, browserHash)) != true)
+        var isNew = browsers?.Rows.ContainsKey((session.UserId, browserHash)) != true;
+        var remember = true;
+        (DateTime, int)? slot = null;
+        if (isNew)
         {
-            await onNewBrowser(cancellationToken);
+            slot = TakeAlertSlot(session.UserId, session.CreatedAt);
+            if (slot is null)
+            {
+                // Over the limit: no alert, and the browser is not remembered.
+                remember = false;
+            }
+            else
+            {
+                await onNewBrowser(cancellationToken);
+            }
         }
 
         // One save for the session, the browser and the queued e-mail: all of it or none of it.
@@ -34,8 +49,28 @@ internal sealed class FakeUserSessionRepository(
 
         Sessions.Add(session);
         await refreshTokens.AddAsync(token, cancellationToken);
-        browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
+        if (remember)
+        {
+            browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
+        }
+
+        if (slot is { } taken)
+        {
+            AlertLimits[session.UserId] = taken;
+        }
+
         publisher?.Invoke().Commit();
+    }
+
+    /// <summary>The count after one more alert, or null when the account is at the limit within the window.</summary>
+    private (DateTime, int)? TakeAlertSlot(Guid userId, DateTime now)
+    {
+        if (!AlertLimits.TryGetValue(userId, out var row) || row.WindowStartedAt <= now - SignInAlertLimit.Window)
+        {
+            return (now, 1);
+        }
+
+        return row.SentCount < SignInAlertLimit.MaxAlerts ? (row.WindowStartedAt, row.SentCount + 1) : null;
     }
 
     public Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
@@ -70,8 +105,10 @@ internal sealed class FakeUserSessionRepository(
         return true;
     }
 
-    public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, DateTime now, CancellationToken cancellationToken)
+    public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, string? keepBrowserHash, DateTime now,
+        CancellationToken cancellationToken)
     {
+        browsers?.Forget(userId, keepBrowserHash);
         // Same as the SQL: sessions, then every refresh token of the user outside the kept family.
         var ended = Sessions.Where(s => s.UserId == userId && s.Id != keepSessionId && s.RevokedAt == null).ToList();
         foreach (var session in ended)

@@ -3,6 +3,8 @@ using Mailer.Core.Configuration;
 using Mailer.Infrastructure.Mailbox;
 using Mailer.Infrastructure.Mailbox.Handlers;
 using Mailer.Infrastructure.Mailbox.Rendering;
+using Mailer.Infrastructure.Mailbox.Recipients;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -16,7 +18,9 @@ public class AccountNoticeTests
         new HandlebarsEmailTemplateRenderer(Options.Create(new EmailBrandingConfiguration { AppUrl = "https://fr-tech.pl" }),
             new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero))),
         new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
-        _sender);
+        _sender,
+        new FakeRecipientDirectory(),
+        NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 
     [Fact]
     public async Task Block_notice_shows_the_end_and_an_encoded_reason_in_polish()

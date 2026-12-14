@@ -53,6 +53,10 @@ public sealed class SessionService(
         cookies.SetBrowserId(browserId, now + KnownBrowser.Lifetime);
     }
 
+    /// <summary>The hash of this request's valid <c>browser_id</c> cookie, null when there is none.</summary>
+    public string? CurrentBrowserHash() =>
+        BrowserId.Validate(cookies.ReadBrowserId()) is { } browserId ? BrowserId.Hash(browserId) : null;
+
     /// <summary>
     /// Renews the session from the refresh cookie: a new JWT and, unless another request has just done it, a new
     /// refresh token. Null when there is no usable refresh token (the cookies are removed when one was sent).

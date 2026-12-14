@@ -2,11 +2,16 @@ using Identity.Core.Entities;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Context;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Identity.Infrastructure.DAL.Repositories;
 
-internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext) : IUserSessionRepository
+internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext, ILogger<PostgresUserSessionRepository> logger)
+    : IUserSessionRepository
 {
+    /// <summary>The insert/update pair loses only when a clean-up deletes the row in between; two losses in a row do not happen.</summary>
+    private const int MaxRegisterAttempts = 3;
+
     public async Task StartAsync(UserSession session, RefreshToken token, string browserHash,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
@@ -14,7 +19,20 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext)
         var now = session.CreatedAt;
         if (await RememberBrowserAsync(session.UserId, browserHash, now, cancellationToken))
         {
-            await onNewBrowser(cancellationToken);
+            if (await TakeAlertSlotAsync(session.UserId, now, cancellationToken))
+            {
+                await onNewBrowser(cancellationToken);
+            }
+            else
+            {
+                // Over the limit of alerts per account (D-A3): no e-mail, and the browser stays unknown, so the next
+                // sign-in from it alerts again once the window has passed.
+                await dbContext.Database.ExecuteSqlAsync($"""
+                    DELETE FROM "KnownBrowsers" WHERE "UserId" = {session.UserId} AND "BrowserHash" = {browserHash}
+                    """, cancellationToken);
+                logger.LogWarning("New sign-in alert of user {UserId} skipped: {Max} alerts in {Window} already sent",
+                    session.UserId, SignInAlertLimit.MaxAlerts, SignInAlertLimit.Window);
+            }
         }
 
         dbContext.UserSessions.Add(session);
@@ -25,7 +43,7 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext)
 
     private async Task<bool> RememberBrowserAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken)
     {
-        while (true)
+        for (var attempt = 0; attempt < MaxRegisterAttempts; attempt++)
         {
             // The unique key gives the alert to the one transaction that inserts the browser.
             var inserted = await dbContext.Database.ExecuteSqlAsync($"""
@@ -47,8 +65,32 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext)
                 return false;
             }
 
-            // Cleanup removed the old row between INSERT and UPDATE. Register it as a new browser.
+            // Cleanup removed the old row between INSERT and UPDATE: register it again.
         }
+
+        // Fails the sign-in (nothing is saved) instead of guessing.
+        throw new InvalidOperationException("The browser of the sign-in could not be registered.");
+    }
+
+    /// <summary>
+    /// Counts one more alert for the account in a single statement (the row lock serialises parallel sign-ins): true while
+    /// the account is under <see cref="SignInAlertLimit.MaxAlerts"/> in the current window, false when the limit stopped it.
+    /// </summary>
+    private async Task<bool> TakeAlertSlotAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        var windowStart = now - SignInAlertLimit.Window;
+        var max = SignInAlertLimit.MaxAlerts;
+        var taken = await dbContext.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignInAlertLimits" ("UserId", "WindowStartedAt", "SentCount")
+            VALUES ({userId}, {now}, 1)
+            ON CONFLICT ("UserId") DO UPDATE SET
+                "WindowStartedAt" = CASE WHEN "SignInAlertLimits"."WindowStartedAt" <= {windowStart}
+                    THEN {now} ELSE "SignInAlertLimits"."WindowStartedAt" END,
+                "SentCount" = CASE WHEN "SignInAlertLimits"."WindowStartedAt" <= {windowStart}
+                    THEN 1 ELSE "SignInAlertLimits"."SentCount" + 1 END
+            WHERE "SignInAlertLimits"."WindowStartedAt" <= {windowStart} OR "SignInAlertLimits"."SentCount" < {max}
+            """, cancellationToken);
+        return taken == 1;
     }
 
     public async Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
@@ -79,7 +121,8 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext)
         return revoked == 1;
     }
 
-    public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, DateTime now, CancellationToken cancellationToken)
+    public async Task<int> RevokeAllAsync(Guid userId, Guid? keepSessionId, string? keepBrowserHash, DateTime now,
+        CancellationToken cancellationToken)
     {
         var revoked = await Active(now)
             .Where(s => s.UserId == userId && s.Id != keepSessionId)
@@ -87,6 +130,11 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext)
         await dbContext.RefreshTokens
             .Where(t => t.UserId == userId && t.FamilyId != keepSessionId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+        // Ending sessions also ends the trust in the browsers they came from (D-A2): a browser an intruder signed in from
+        // alerts again. The browser of this request stays known when its session stays.
+        await dbContext.KnownBrowsers
+            .Where(b => b.UserId == userId && b.BrowserHash != keepBrowserHash)
+            .ExecuteDeleteAsync(cancellationToken);
         return revoked;
     }
 

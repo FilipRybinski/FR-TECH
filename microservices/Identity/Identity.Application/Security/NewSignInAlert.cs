@@ -38,6 +38,7 @@ public sealed class NewSignInAlert(
         session.Id.TryWriteBytes(idInput[purpose.Length..]);
         var alertId = new Guid(SHA256.HashData(idInput).AsSpan(0, 16));
 
+        // The Mailer looks the owner up by UserId right before sending and drops the alert when the address changed.
         return publisher.PublishAsync(new AccountNoticeEmail(
             alertId,
             user.Email,
@@ -46,11 +47,11 @@ public sealed class NewSignInAlert(
             Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
             ActionUrl: configuration.SessionsUrl,
             Date: session.CreatedAt,
-            SecurityUrl: string.IsNullOrWhiteSpace(configuration.ForgotPasswordUrl)
-                ? new Uri(new Uri(configuration.SessionsUrl), "/forgot-password").AbsoluteUri
-                : configuration.ForgotPasswordUrl,
+            SecurityUrl: configuration.ForgotPasswordUrl,
             Browser: NullIfEmpty(session.Browser),
-            Os: NullIfEmpty(session.Os)),
+            Os: NullIfEmpty(session.Os),
+            UserId: user.Id),
+            alertId,
             cancellationToken);
     }
 

@@ -138,7 +138,7 @@
         "lifetime": "1 dzień albo 30 dni (maks. 90)"
       },
       "browserId": {
-        "purpose": "Rozpoznaje przeglądarkę, z której logowałeś się do konta, aby wysłać Ci alert o logowaniu z nowej przeglądarki.",
+        "purpose": "Identyfikator przeglądarki. Rozpoznaje przeglądarkę, z której logowałeś się do konta, aby wysłać Ci alert o logowaniu z nowej przeglądarki.",
         "lifetime": "do 400 dni"
       },
       "googleSignIn": {

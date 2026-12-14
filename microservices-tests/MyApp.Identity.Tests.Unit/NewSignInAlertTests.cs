@@ -1,3 +1,4 @@
+using Identity.Application.Account;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Security;
 using Identity.Application.Services;
@@ -44,6 +45,9 @@ public sealed class NewSignInAlertTests
         Assert.Equal(_kit.Links.ForgotPasswordUrl, alert.SecurityUrl);
         Assert.Equal((session.Browser, session.Os), (alert.Browser, alert.Os));
         Assert.NotEqual(session.Id, alert.Id);
+        Assert.Equal(_user.Id, alert.UserId);
+        // The transport message id is the alert id, so a redelivered copy is recognisable (no hard-coded kind in the publisher).
+        Assert.Equal(alert.Id, _kit.Publisher.MessageIds[alert]);
         Assert.Null(alert.Detail);
         Assert.Null(alert.ValidFor);
         Assert.NotNull(_kit.Cookies.BrowserId);
@@ -155,16 +159,177 @@ public sealed class NewSignInAlertTests
         Assert.Single(_kit.Browsers.Rows);
     }
 
+    private static AccountLinksConfiguration Links(string? sessions = null, string? forgot = null, string? reset = null) => new()
+    {
+        ResetPasswordUrl = reset ?? "https://fr-tech.pl/reset-password",
+        SessionsUrl = sessions ?? "https://fr-tech.pl/app/settings/security",
+        ForgotPasswordUrl = forgot ?? "https://fr-tech.pl/forgot-password",
+    };
+
+    private static bool Invalid(AccountLinksConfiguration links) => new AccountLinksValidator().Validate(null, links).Failed;
+
     [Theory]
     [InlineData("", true)]
     [InlineData("/app/settings/security", true)]
     [InlineData("http://example.com/app/settings/security", true)]
-    [InlineData("https://name:password@example.com/app/settings/security", true)]
-    [InlineData("https://example.com/app/settings/security", false)]
-    [InlineData("http://localhost:8080/app/settings/security", false)]
-    [InlineData("http://127.0.0.1:8080/app/settings/security", false)]
-    public void The_sessions_link_requires_an_absolute_secure_url_outside_loopback(string url, bool invalid) =>
-        Assert.Equal(invalid, new AccountLinksValidator().Validate(null, new AccountLinksConfiguration { SessionsUrl = url }).Failed);
+    [InlineData("https://name:password@fr-tech.pl/app/settings/security", true)]
+    [InlineData("https://fr-tech.pl/app/settings/security", false)]
+    [InlineData("https://fr-tech.pl/app/settings/security/", true)]
+    [InlineData("https://fr-tech.pl/app/settings/security?next=https://evil.example", true)]
+    [InlineData("https://fr-tech.pl/app/settings/security#x", true)]
+    [InlineData("https://fr-tech.pl/app/settings", true)]
+    [InlineData("https://fr-tech.pl/login", true)]
+    [InlineData("https://evil.example/app/settings/security", true)]
+    [InlineData("https://fr-tech.pl.evil.example/app/settings/security", true)]
+    [InlineData("https://fr-tech.pl:8443/app/settings/security", true)]
+    public void The_sessions_link_is_the_security_page_on_the_address_of_the_app(string url, bool invalid) =>
+        Assert.Equal(invalid, Invalid(Links(sessions: url)));
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("https://fr-tech.pl/forgot-password", false)]
+    [InlineData("https://fr-tech.pl/reset-password", true)]
+    [InlineData("https://fr-tech.pl/forgot-password?x=1", true)]
+    [InlineData("https://evil.example/forgot-password", true)]
+    [InlineData("http://fr-tech.pl/forgot-password", true)]
+    [InlineData("https://user@fr-tech.pl/forgot-password", true)]
+    public void The_reset_link_is_the_forgot_password_page_on_the_address_of_the_app(string url, bool invalid) =>
+        Assert.Equal(invalid, Invalid(Links(forgot: url)));
+
+    [Fact]
+    public void Plain_http_is_accepted_only_on_a_loopback_app_and_both_links_must_follow_it()
+    {
+        var local = Links("http://localhost:4200/app/settings/security", "http://localhost:4200/forgot-password",
+            "http://localhost:4200/reset-password");
+        Assert.False(Invalid(local));
+        Assert.False(Invalid(Links("http://127.0.0.1:8080/app/settings/security", "http://127.0.0.1:8080/forgot-password",
+            "http://127.0.0.1:8080/reset-password")));
+        // A local reset link does not make a public sessions link acceptable, and the other way round.
+        Assert.True(Invalid(Links("https://fr-tech.pl/app/settings/security", "http://localhost:4200/forgot-password",
+            "http://localhost:4200/reset-password")));
+        Assert.True(Invalid(Links(reset: "http://example.com/reset-password")));
+        Assert.True(Invalid(Links(reset: "")));
+    }
+
+    [Fact]
+    public void The_shipped_settings_pass_the_check()
+    {
+        foreach (var file in new[] { "appsettings.json", "appsettings.Development.json" })
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, file);
+            var section = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path)).RootElement
+                .GetProperty(nameof(AccountLinksConfiguration));
+            var links = new AccountLinksConfiguration
+            {
+                ResetPasswordUrl = section.GetProperty(nameof(AccountLinksConfiguration.ResetPasswordUrl)).GetString()!,
+                SessionsUrl = section.GetProperty(nameof(AccountLinksConfiguration.SessionsUrl)).GetString()!,
+                ForgotPasswordUrl = section.GetProperty(nameof(AccountLinksConfiguration.ForgotPasswordUrl)).GetString()!,
+            };
+            Assert.False(Invalid(links), file);
+        }
+    }
+
+    // ---- limit of alerts per account (D-A3) ----
+
+    private async Task SignInFromFreshBrowserAsync(string? email = null, string? ip = null)
+    {
+        _kit.Cookies.BrowserId = null;
+        _kit.Client.IpAddress = ip ?? "83.24.10.7";
+        await SignInAsync(email ?? _user.Email);
+    }
+
+    [Fact]
+    public async Task The_first_alert_of_an_account_is_always_sent()
+    {
+        await SignInFromFreshBrowserAsync();
+
+        Assert.Single(Alerts);
+        Assert.Equal((Now, 1), _kit.SessionsRepository.AlertLimits[_user.Id]);
+    }
+
+    [Fact]
+    public async Task An_account_gets_at_most_three_alerts_an_hour_whatever_the_browser_cookie_or_address()
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            // Every sign-in comes with a brand-new cookie and another address: neither is what the limit counts.
+            await SignInFromFreshBrowserAsync(ip: $"83.24.10.{i + 1}");
+            _clock.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        Assert.Equal(3, Alerts.Count());
+        Assert.Equal(6, _kit.SessionsRepository.Sessions.Count);
+        Assert.Equal(3, _kit.SessionsRepository.AlertLimits[_user.Id].SentCount);
+    }
+
+    [Fact]
+    public async Task A_sign_in_over_the_limit_succeeds_but_its_browser_stays_unknown_and_alerts_once_the_window_has_passed()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            await SignInFromFreshBrowserAsync();
+        }
+
+        await SignInFromFreshBrowserAsync();
+        var suppressedBrowser = _kit.Cookies.BrowserId!;
+
+        Assert.Equal(3, Alerts.Count());
+        Assert.Equal(4, _kit.SessionsRepository.Sessions.Count);
+        Assert.NotNull(_kit.Cookies.RefreshToken);
+        Assert.DoesNotContain(_kit.Browsers.Rows.Keys, key => key.Hash == BrowserId.Hash(suppressedBrowser));
+
+        // The same browser, after the window: it is still new for the account, so it alerts.
+        _clock.Advance(SignInAlertLimit.Window + TimeSpan.FromSeconds(1));
+        await SignInAsync(_user.Email);
+
+        Assert.Equal(4, Alerts.Count());
+        Assert.Contains(_kit.Browsers.Rows.Keys, key => key.Hash == BrowserId.Hash(suppressedBrowser));
+        Assert.Equal((Now, 1), _kit.SessionsRepository.AlertLimits[_user.Id]);
+    }
+
+    [Fact]
+    public async Task The_limit_is_per_account_and_a_failed_save_does_not_use_a_slot()
+    {
+        var other = AddUser("bartek@example.com");
+        for (var i = 0; i < 3; i++)
+        {
+            await SignInFromFreshBrowserAsync();
+        }
+
+        await SignInFromFreshBrowserAsync(other.Email);
+        Assert.Equal(4, Alerts.Count());
+        Assert.Equal(1, Alerts.Count(alert => alert.Email == other.Email));
+
+        _kit.SessionsRepository.FailWith = new InvalidOperationException("Failed to save the session.");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SignInFromFreshBrowserAsync(other.Email));
+        _kit.SessionsRepository.FailWith = null;
+        Assert.Equal(1, _kit.SessionsRepository.AlertLimits[other.Id].SentCount);
+    }
+
+    // ---- ending sessions forgets the browsers (Opus R2, D-A2) ----
+
+    [Fact]
+    public async Task Ending_the_other_sessions_forgets_every_browser_except_this_one()
+    {
+        await SignInFromFreshBrowserAsync();
+        var intruder = _kit.Cookies.BrowserId!;
+        await SignInFromFreshBrowserAsync();
+        var mine = _kit.Cookies.BrowserId!;
+        Assert.Equal(2, _kit.Browsers.Rows.Count);
+
+        await new RevokeOtherSessionsHandler(_kit.Actions)
+            .HandleAsync(new RevokeOtherSessions(_user.Id), default);
+
+        Assert.Equal(BrowserId.Hash(mine), Assert.Single(_kit.Browsers.Rows).Key.Hash);
+        // The intruder's browser alerts again; this browser does not.
+        _kit.Cookies.BrowserId = intruder;
+        var before = Alerts.Count();
+        await SignInAsync(_user.Email);
+        Assert.Equal(before + 1, Alerts.Count());
+        _kit.Cookies.BrowserId = mine;
+        await SignInAsync(_user.Email);
+        Assert.Equal(before + 1, Alerts.Count());
+    }
 
     private _Identity AddUser(string email, bool confirmed = true)
     {
