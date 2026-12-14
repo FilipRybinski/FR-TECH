@@ -189,6 +189,131 @@ public class PerAccountDeleteTests
         Assert.Equal([(_anna, announcement.Id)], _repository.Read.ToList());
     }
 
+    [Fact]
+    public async Task Two_deletes_at_once_send_one_state_change_decided_by_the_store()
+    {
+        var announcement = Announcement();
+        var firstIsInside = new TaskCompletionSource();
+        var releaseFirst = new TaskCompletionSource();
+        var calls = 0;
+        _repository.BeforeMarkDeleted = async () =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                firstIsInside.SetResult();
+                await releaseFirst.Task;
+            }
+        };
+
+        // The first call is stopped right before it writes; the second call goes through completely; then the first
+        // continues. Both saw the notification as visible, but only one of them changes it.
+        var first = Delete.HandleAsync(new DeleteNotification(_anna, announcement.Id), default);
+        await firstIsInside.Task;
+        await Delete.HandleAsync(new DeleteNotification(_anna, announcement.Id), default);
+        releaseFirst.SetResult();
+        await first;
+
+        var change = Assert.Single(_publisher.Published.OfType<NotificationStateChanged>());
+        Assert.Equal([announcement.Id], change.Change.Ids);
+        Assert.Single(_repository.Deleted);
+    }
+
+    [Fact]
+    public async Task Two_restores_at_once_send_one_state_change()
+    {
+        var announcement = Announcement();
+        await Delete.HandleAsync(new DeleteNotification(_anna, announcement.Id), default);
+        _publisher.Published.Clear();
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            Task.Run(() => Restore.HandleAsync(new RestoreNotification(_anna, announcement.Id), default))));
+
+        var change = Assert.Single(_publisher.Published.OfType<NotificationStateChanged>());
+        Assert.Equal(NotificationStateActions.Restored, change.Change.Action);
+        Assert.Empty(_repository.Deleted);
+    }
+
+    [Fact]
+    public async Task Eight_parallel_deletes_send_one_state_change()
+    {
+        var announcement = Announcement();
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            Task.Run(() => Delete.HandleAsync(new DeleteNotification(_anna, announcement.Id), default))));
+
+        Assert.Single(_publisher.Published.OfType<NotificationStateChanged>());
+    }
+
+    private DeleteAllNotificationsHandler DeleteAll => new(_repository, Notifier, _time);
+    private RestoreNotificationsHandler RestoreMany => new(_repository, Notifier, _time);
+
+    [Fact]
+    public async Task Bulk_restore_leaves_hidden_announcements_that_became_withdrawn_or_expired()
+    {
+        var withdrawn = Announcement();
+        var expired = NotificationItem.CreateAnnouncement(NotificationType.Admin, "Ending", "Text", null,
+            Now.AddMinutes(1), _admin, Now);
+        _repository.Items.Add(expired);
+        var hidden = await DeleteAll.HandleAsync(new DeleteAllNotifications(_anna, NotificationFilter.All), default);
+        withdrawn.Withdraw(Now);
+        _time.Advance(TimeSpan.FromMinutes(2));
+        _publisher.Published.Clear();
+
+        var restored = await RestoreMany.HandleAsync(new RestoreNotifications(_anna, hidden.DeletedIds), default);
+
+        Assert.Empty(restored.RestoredIds);
+        Assert.Equal(2, _repository.Deleted.Count);
+        Assert.Empty(_publisher.Published);
+    }
+
+    [Fact]
+    public async Task Delete_all_hides_at_most_500_newest_per_call_and_the_answer_fits_one_undo()
+    {
+        for (var i = 0; i < Limits.MaxBulkIds + 1; i++)
+        {
+            _repository.Items.Add(NotificationItem.CreateDirect(_anna, $"M{i}", "t", null, _admin, Now.AddSeconds(-i)));
+        }
+
+        var first = await DeleteAll.HandleAsync(new DeleteAllNotifications(_anna, NotificationFilter.All), default);
+
+        Assert.Equal(Limits.MaxBulkIds, first.DeletedIds.Count);
+        Assert.Equal(1, Unread(_anna));
+        var oldest = _repository.Items.OrderBy(n => n.CreatedAt).First();
+        Assert.DoesNotContain(oldest.Id, first.DeletedIds);
+        var change = Assert.Single(_publisher.Published.OfType<NotificationStateChanged>());
+        Assert.Equal(Limits.MaxBulkIds, change.Change.Ids.Count);
+
+        var second = await DeleteAll.HandleAsync(new DeleteAllNotifications(_anna, NotificationFilter.All), default);
+        Assert.Equal([oldest.Id], second.DeletedIds);
+
+        // "Cofnij" accepts exactly what one delete call returns.
+        var restored = await RestoreMany.HandleAsync(new RestoreNotifications(_anna, first.DeletedIds), default);
+        Assert.Equal(Limits.MaxBulkIds, restored.RestoredIds.Count);
+    }
+
+    [Fact]
+    public async Task Delete_all_tells_nobody_when_there_is_nothing_left_to_hide()
+    {
+        Message(_anna);
+        await DeleteAll.HandleAsync(new DeleteAllNotifications(_anna, NotificationFilter.All), default);
+        _publisher.Published.Clear();
+
+        var again = await DeleteAll.HandleAsync(new DeleteAllNotifications(_anna, NotificationFilter.All), default);
+
+        Assert.Empty(again.DeletedIds);
+        Assert.Empty(_publisher.Published);
+    }
+
+    [Fact]
+    public void Undo_request_with_more_than_500_ids_is_rejected_and_500_is_accepted()
+    {
+        var validator = new global::Notification.Application.Validators.RestoreNotificationsRequestValidator();
+        var ids = (int count) => Enumerable.Range(0, count).Select(_ => Guid.NewGuid()).ToList();
+
+        Assert.True(validator.Validate(new global::Notification.Application.Requests.RestoreNotificationsRequest(ids(Limits.MaxBulkIds))).IsValid);
+        Assert.False(validator.Validate(new global::Notification.Application.Requests.RestoreNotificationsRequest(ids(Limits.MaxBulkIds + 1))).IsValid);
+    }
+
     private (int Read, int Deleted, int Items) Snapshot() => (_repository.Read.Count, _repository.Deleted.Count, _repository.Items.Count);
 
     private sealed class RecordingPublisher : IIntegrationEventPublisher
@@ -197,7 +322,11 @@ public class PerAccountDeleteTests
 
         public Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class
         {
-            Published.Add(message);
+            lock (Published)
+            {
+                Published.Add(message);
+            }
+
             return Task.CompletedTask;
         }
     }

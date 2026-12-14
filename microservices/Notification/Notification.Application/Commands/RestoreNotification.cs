@@ -25,7 +25,7 @@ public sealed class RestoreNotificationHandler(
             throw new NotificationNotFoundException(command.NotificationId);
         }
 
-        var restored = await repository.RestoreAsync(command.UserId, [command.NotificationId], cancellationToken);
+        var restored = await repository.RestoreAsync(command.UserId, [command.NotificationId], now, cancellationToken);
         await stateChangeNotifier.NotifyAsync(command.UserId, NotificationStateActions.Restored, restored, cancellationToken);
     }
 }

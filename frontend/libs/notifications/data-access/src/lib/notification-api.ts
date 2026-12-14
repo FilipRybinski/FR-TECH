@@ -19,6 +19,9 @@ import type { InboxStatus, NotificationFilter } from './models';
 /** Size of the list in the dropdown (the backend allows at most 50). */
 const PAGE_SIZE = 50;
 
+/** The bulk restore endpoint takes at most this many ids (same limit as the server). */
+const MAX_BULK_IDS = 500;
+
 /** Size of one page of the inbox view. */
 const INBOX_PAGE_SIZE = 20;
 
@@ -128,26 +131,33 @@ export class NotificationApi {
 
   /**
    * "Cofnij": brings back deleted notifications. One id uses the single
-   * endpoint (404 for an id that is gone), several the bulk one.
+   * endpoint (404 for an id that is gone), several the bulk one, which takes
+   * at most `MAX_BULK_IDS` ids: a longer list goes in several requests.
    */
   async restore(ids: readonly string[], ownError = false): Promise<void> {
     const context = ownError ? BACKGROUND : undefined;
     const [only] = ids;
-    await firstValueFrom(
-      ids.length === 1 && only
-        ? this.http.post<unknown>(
-            this.url(`Notification/${only}/restore`),
-            null,
-            {
-              context,
-            },
-          )
-        : this.http.post<unknown>(
-            this.url('Notification/restore'),
-            { ids },
-            { context },
-          ),
-    );
+    if (ids.length === 1 && only) {
+      await firstValueFrom(
+        this.http.post<unknown>(
+          this.url(`Notification/${only}/restore`),
+          null,
+          {
+            context,
+          },
+        ),
+      );
+      return;
+    }
+    for (let start = 0; start < ids.length; start += MAX_BULK_IDS) {
+      await firstValueFrom(
+        this.http.post<unknown>(
+          this.url('Notification/restore'),
+          { ids: ids.slice(start, start + MAX_BULK_IDS) },
+          { context },
+        ),
+      );
+    }
   }
 
   private url(path: string): string {

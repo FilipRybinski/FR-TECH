@@ -111,6 +111,81 @@ test(
   },
 );
 
+test(
+  'a keyboard user reaches "Cofnij" with Tab right after deleting and undoes it in time',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await mockIdentity(page, { signedIn: true });
+    await page.goto('/app/notifications');
+    const cards = page.locator('[data-inbox-id]');
+    await expect(cards).toHaveCount(2);
+
+    const trash = page.getByRole('button', {
+      name: `Usuń: ${USER_NOTIFICATION.title}`,
+    });
+    await trash.focus();
+    await page.keyboard.press('Enter');
+    await expect(cards).toHaveCount(1);
+    const undo = page
+      .locator('[data-inbox-undo]')
+      .getByRole('button', { name: 'Cofnij' });
+    await expect(undo).toBeVisible();
+
+    // Focus is on the eye of the next card; the bar is two Tab stops away
+    // (the card's trash button, then "Cofnij").
+    await expect(
+      page.getByRole('button', {
+        name: `Oznacz jako przeczytane: ${OLDER_ADMIN_NOTIFICATION.title}`,
+      }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(undo).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText(USER_NOTIFICATION.title);
+    await expect(page.locator('[data-inbox-undo]')).toBeHidden();
+  },
+);
+
+test('the inbox fits a 320 px wide screen and keeps 44 px buttons', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockIdentity(page, { signedIn: true });
+  await page.goto('/app/notifications');
+  const cards = page.locator('[data-inbox-id]');
+  await expect(cards).toHaveCount(2);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  for (const name of [
+    `Oznacz jako przeczytane: ${USER_NOTIFICATION.title}`,
+    `Usuń: ${USER_NOTIFICATION.title}`,
+  ]) {
+    const button = page.getByRole('button', { name });
+    // The label is on screen, not in a tooltip.
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+  }
+
+  await page
+    .getByRole('button', { name: `Usuń: ${USER_NOTIFICATION.title}` })
+    .click();
+  const bar = page.locator('[data-inbox-undo]');
+  await expect(bar).toBeVisible();
+  const barBox = await bar.boundingBox();
+  expect(barBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect((barBox?.x ?? 0) + (barBox?.width ?? 0)).toBeLessThanOrEqual(320);
+});
+
 test('an empty inbox explains itself', async ({ page }) => {
   await mockIdentity(page, { signedIn: true, emptyInbox: true });
   await page.goto('/app/notifications');

@@ -153,7 +153,11 @@
       >
         @if (confirmingRemoveAll()) {
           <span class="text-[0.8125rem] font-semibold">{{
-            t('notifications.confirmRemoveAll')
+            t(
+              store.isGuest()
+                ? 'notifications.confirmRemoveAll'
+                : 'notifications.confirmRemoveBatch'
+            )
           }}</span>
           <span class="flex gap-1.5">
             <button
@@ -178,6 +182,7 @@
           <button
             type="button"
             class="py-1.5 text-[0.8125rem] font-semibold text-brand"
+            [attr.aria-busy]="store.undoing()"
             (click)="undo()"
           >
             {{ t('notifications.undo') }}

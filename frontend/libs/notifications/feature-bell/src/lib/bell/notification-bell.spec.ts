@@ -36,6 +36,7 @@ function fakeStore(guest: boolean) {
   return {
     notifications,
     lastRemoved,
+    undoing: signal(false),
     isGuest: signal(guest),
     isLoading: signal(false),
     hasMore: signal(!guest),
@@ -153,7 +154,9 @@ describe('NotificationBell', () => {
     await openPanel();
     button('Usuń wszystkie')?.click();
     await fixture.whenStable();
-    expect(el.textContent).toContain('Usunąć wszystkie powiadomienia?');
+    expect(el.textContent).toContain(
+      'Usunąć do 500 najnowszych powiadomień z tej zakładki?',
+    );
     expect(store.removeAll).not.toHaveBeenCalled();
     button('Usuń')?.click();
     await fixture.whenStable();

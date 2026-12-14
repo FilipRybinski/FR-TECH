@@ -148,7 +148,7 @@
           >
             {{ item.text }}
           </p>
-          <div class="flex items-center justify-end gap-1">
+          <div class="flex flex-wrap items-center justify-end gap-2">
             @if (item.read) {
               <span
                 class="me-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground"
@@ -160,7 +160,7 @@
             } @else {
               <button
                 type="button"
-                class="group/tip relative inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 [attr.data-inbox-action]="item.id"
                 [attr.aria-label]="
                   t('inbox.markReadFor', { title: item.title })
@@ -168,26 +168,18 @@
                 (click)="markRead(item)"
               >
                 <ng-icon name="lucideEye" size="20" aria-hidden="true" />
-                <span
-                  aria-hidden="true"
-                  class="pointer-events-none absolute end-0 bottom-full z-10 mb-1 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 motion-safe:transition-opacity motion-safe:duration-150"
-                  >{{ t('inbox.markRead') }}</span
-                >
+                <span aria-hidden="true">{{ t('inbox.markRead') }}</span>
               </button>
             }
             <button
               type="button"
-              class="group/tip relative inline-flex size-11 min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-foreground outline-0 hover:bg-accent hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground outline-0 hover:bg-accent hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               [attr.data-inbox-delete]="item.id"
               [attr.aria-label]="t('inbox.removeFor', { title: item.title })"
               (click)="remove(item)"
             >
               <ng-icon name="lucideTrash2" size="20" aria-hidden="true" />
-              <span
-                aria-hidden="true"
-                class="pointer-events-none absolute end-0 bottom-full z-10 mb-1 rounded-md bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background opacity-0 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100 motion-safe:transition-opacity motion-safe:duration-150"
-                >{{ t('inbox.remove') }}</span
-              >
+              <span aria-hidden="true">{{ t('inbox.remove') }}</span>
             </button>
           </div>
         </li>
@@ -227,15 +219,16 @@
       <div
         class="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-lg border border-border bg-card p-2 ps-4 text-sm shadow-lg motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
         data-inbox-undo
-        (mouseenter)="pauseUndoTimer()"
-        (mouseleave)="resumeUndoTimer()"
-        (focusin)="pauseUndoTimer()"
-        (focusout)="resumeUndoTimer()"
+        (mouseenter)="setUndoHovered(true)"
+        (mouseleave)="setUndoHovered(false)"
+        (focusin)="setUndoFocused(true)"
+        (focusout)="setUndoFocused(false)"
       >
         <span>{{ t('inbox.removed') }}</span>
         <button
           type="button"
           class="min-h-11 min-w-11 cursor-pointer rounded-lg border border-border bg-card px-4 text-sm font-semibold text-brand outline-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          [attr.aria-busy]="store.undoing()"
           (click)="undo(removed)"
         >
           {{ t('inbox.undo') }}

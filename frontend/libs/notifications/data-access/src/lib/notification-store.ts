@@ -51,6 +51,8 @@ interface NotificationState {
   hiddenIds: readonly string[];
   /** Ids of the last deletion, for "Cofnij"; null when there is nothing to undo. */
   lastRemoved: readonly string[] | null;
+  /** "Cofnij" was pressed and the server has not answered yet. */
+  undoing: boolean;
 }
 
 const unique = (ids: readonly string[]) => [...new Set(ids)];
@@ -67,6 +69,7 @@ export const NotificationStore = signalStore(
   withState<NotificationState>(() => ({
     ...readGuestState(),
     lastRemoved: null,
+    undoing: false,
   })),
   withProps(() => {
     const api = inject(NotificationApi);
@@ -383,21 +386,30 @@ export const NotificationStore = signalStore(
         patchState(store, { lastRemoved: deleted });
       },
 
-      /** "Cofnij": brings back what the last deletion removed. */
+      /**
+       * "Cofnij": brings back what the last deletion removed. The action stays
+       * (`lastRemoved`) until the server confirms; on a failure it stays for
+       * another try. A second press while a request runs does nothing.
+       */
       async undoRemove(): Promise<void> {
         const ids = store.lastRemoved();
-        if (!ids) return;
-        patchState(store, { lastRemoved: null });
+        if (!ids || store.undoing()) return;
         if (store.isGuest()) {
           const restored = new Set(ids);
           patchState(store, {
+            lastRemoved: null,
             hiddenIds: store.hiddenIds().filter((id) => !restored.has(id)),
           });
           return;
         }
+        patchState(store, { undoing: true });
         try {
           await _api.restore(ids);
+          // Another deletion may have replaced the action meanwhile.
+          if (store.lastRemoved() === ids)
+            patchState(store, { lastRemoved: null });
         } finally {
+          patchState(store, { undoing: false });
           await _queryClient.invalidateQueries({
             queryKey: notificationQueryKeys.all(),
           });

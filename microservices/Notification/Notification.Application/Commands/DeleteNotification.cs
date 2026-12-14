@@ -26,14 +26,9 @@ public sealed class DeleteNotificationHandler(
             throw new NotificationNotFoundException(command.NotificationId);
         }
 
-        // Already deleted by this user: nothing to do (idempotent, no second state change to the other tabs).
-        if (!await repository.IsVisibleAsync(command.UserId, command.NotificationId, now, cancellationToken))
-        {
-            return;
-        }
-
-        await repository.MarkDeletedAsync(command.UserId, [command.NotificationId], now, cancellationToken);
-        await stateChangeNotifier.NotifyAsync(command.UserId, NotificationStateActions.Deleted, [command.NotificationId],
-            cancellationToken);
+        // The database says whether THIS call changed anything (one statement): a repeated or parallel call finds the
+        // notification already deleted, gets nothing back and sends no state change to the other tabs (idempotent 204).
+        var changed = await repository.MarkDeletedAsync(command.UserId, [command.NotificationId], now, cancellationToken);
+        await stateChangeNotifier.NotifyAsync(command.UserId, NotificationStateActions.Deleted, changed, cancellationToken);
     }
 }

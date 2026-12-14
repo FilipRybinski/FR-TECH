@@ -165,7 +165,23 @@ public class AdminSendsTests
         public Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly, DateTime now,
-            CancellationToken cancellationToken) => throw new NotSupportedException();
+            CancellationToken cancellationToken, int? take = null)
+        {
+            var query = InScope(userId, now).Where(n => !Deleted.Contains((userId, n.Id)))
+                .Where(n => filter switch
+                {
+                    NotificationFilter.Updates => n.Type == NotificationType.Update,
+                    NotificationFilter.Messages => n.Type == NotificationType.Admin,
+                    _ => true
+                })
+                .Where(n => !unreadOnly || !Read.Contains((userId, n.Id)))
+                .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Select(n => n.Id);
+            return Task.FromResult<IReadOnlyList<Guid>>((take is { } limit ? query.Take(limit) : query).ToList());
+        }
+
+        /// <summary>Runs at the start of <c>MarkDeletedAsync</c>, before the atomic part: lets a test overlap two calls.</summary>
+        public Func<Task>? BeforeMarkDeleted { get; set; }
+        private readonly object _stateLock = new();
         /// <summary>Per-account state, like <c>NotificationState</c>: (user, notification) pairs that were read / deleted.</summary>
         public HashSet<(Guid UserId, Guid NotificationId)> Read { get; } = [];
         public HashSet<(Guid UserId, Guid NotificationId)> Deleted { get; } = [];
@@ -193,20 +209,30 @@ public class AdminSendsTests
             return Task.CompletedTask;
         }
 
-        public Task MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken)
+        /// <summary>Like the SQL: the change is decided inside one atomic step and only what changed is returned.</summary>
+        public async Task<IReadOnlyList<Guid>> MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at,
+            CancellationToken cancellationToken)
         {
-            foreach (var id in notificationIds)
+            if (BeforeMarkDeleted is { } hook)
             {
-                Deleted.Add((userId, id));
+                await hook();
             }
 
-            return Task.CompletedTask;
+            lock (_stateLock)
+            {
+                return InScope(userId, at).Select(n => n.Id)
+                    .Where(id => notificationIds.Contains(id) && Deleted.Add((userId, id))).ToList();
+            }
         }
 
-        public Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime now,
+            CancellationToken cancellationToken)
         {
-            var restored = notificationIds.Where(id => Deleted.Remove((userId, id))).ToList();
-            return Task.FromResult<IReadOnlyList<Guid>>(restored);
+            lock (_stateLock)
+            {
+                return Task.FromResult<IReadOnlyList<Guid>>(InScope(userId, now).Select(n => n.Id)
+                    .Where(id => notificationIds.Contains(id) && Deleted.Remove((userId, id))).ToList());
+            }
         }
         public Task<int> PurgeAsync(DateTime now, DateTime deletedBefore, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

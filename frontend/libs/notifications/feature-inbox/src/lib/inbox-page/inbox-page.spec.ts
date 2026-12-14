@@ -131,17 +131,22 @@ describe('InboxPage', () => {
     expect(
       first.querySelector('[data-inbox-delete]')?.getAttribute('aria-label'),
     ).toBe('Usuń: Tytuł 2');
-    // Icon buttons: the icon is decoration, the tooltip repeats the name.
-    for (const selector of ['[data-inbox-action]', '[data-inbox-delete]']) {
+    // The action is named by a visible label (no tooltip): the icon is decoration.
+    const expectedLabel = {
+      '[data-inbox-action]': 'Oznacz jako przeczytane',
+      '[data-inbox-delete]': 'Usuń',
+    };
+    for (const [selector, label] of Object.entries(expectedLabel)) {
       const button = first.querySelector(selector);
       expect(
         button?.querySelector('ng-icon')?.getAttribute('aria-hidden'),
       ).toBe('true');
-      expect(
-        button?.querySelector('span[aria-hidden]')?.textContent,
-      ).toBeTruthy();
-      expect(button?.className).toContain('size-11');
+      expect(button?.textContent?.trim()).toBe(label);
+      expect(button?.className).toContain('min-h-11');
+      // The visible text is part of the accessible name (WCAG 2.5.3).
+      expect(button?.getAttribute('aria-label')).toContain(label);
     }
+    expect(first.querySelector('[role="tooltip"]')).toBeNull();
     // A read message has neither the marker nor the eye button, but says it is read.
     expect(second.textContent).not.toContain('Nieprzeczytane');
     expect(second.querySelector('[data-inbox-action]')).toBeNull();
@@ -566,6 +571,128 @@ describe('InboxPage', () => {
       await vi.advanceTimersByTimeAsync(10_500);
       TestBed.inject(ApplicationRef).tick();
       expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps "Cofnij" on screen until the server answers, then removes it', async () => {
+    const { http, inboxRequest, render, el, flushBell } = await setup();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(3)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http.expectOne(`/Notification/${id(3)}`).flush(null, NO_CONTENT);
+    await render();
+
+    const button = el.querySelector<HTMLButtonElement>(
+      '[data-inbox-undo] button',
+    );
+    button?.click();
+    await settle();
+    const restore = http.expectOne(`/Notification/${id(3)}/restore`);
+    // The request is running: the same button is still there, busy.
+    expect(el.querySelector('[data-inbox-undo] button')).toBe(button);
+    expect(button?.getAttribute('aria-busy')).toBe('true');
+    // A second press sends nothing more.
+    button?.click();
+    await settle();
+    http.expectNone(`/Notification/${id(3)}/restore`);
+
+    restore.flush(null, NO_CONTENT);
+    await settle();
+    flushBell();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    // The focus search after an undo ends before the test does.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+
+  it('keeps "Cofnij" and its focus when undoing fails, so it can be tried again', async () => {
+    const { http, inboxRequest, render, el, flushBell } = await setup();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    el.querySelector<HTMLButtonElement>(
+      `[data-inbox-delete="${id(3)}"]`,
+    )?.click();
+    await settle();
+    flushBell();
+    http.expectOne(`/Notification/${id(3)}`).flush(null, NO_CONTENT);
+    await render();
+
+    const button = el.querySelector<HTMLButtonElement>(
+      '[data-inbox-undo] button',
+    );
+    button?.focus();
+    button?.click();
+    await settle();
+    http
+      .expectOne(`/Notification/${id(3)}/restore`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    await settle();
+    flushBell();
+    inboxRequest('all').flush({ items: [item(2)], nextCursor: null });
+    await render();
+    await settle();
+
+    expect(el.querySelector('[data-inbox-undo] button')).toBe(button);
+    expect(button?.getAttribute('aria-busy')).toBe('false');
+    expect(document.activeElement).toBe(button);
+
+    // Second try works.
+    button?.click();
+    await settle();
+    http.expectOne(`/Notification/${id(3)}/restore`).flush(null, NO_CONTENT);
+    await settle();
+    flushBell();
+    inboxRequest('all').flush({ items: [item(3), item(2)], nextCursor: null });
+    await render();
+    expect(el.querySelector('[data-inbox-undo]')).toBeNull();
+    // The focus search after an undo ends before the test does.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+
+  it('counts the time of "Cofnij" down only while neither the pointer nor the focus is on it, and keeps what is left', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { http, inboxRequest, render, el, flushBell } = await setup();
+      inboxRequest('all').flush({ items: [item(2)], nextCursor: null });
+      await render();
+      el.querySelector<HTMLButtonElement>(
+        `[data-inbox-delete="${id(2)}"]`,
+      )?.click();
+      await vi.advanceTimersByTimeAsync(10);
+      flushBell();
+      http.expectOne(`/Notification/${id(2)}`).flush(null, NO_CONTENT);
+      await vi.advanceTimersByTimeAsync(50);
+      const app = TestBed.inject(ApplicationRef);
+      app.tick();
+      const bar = () => el.querySelector<HTMLElement>('[data-inbox-undo]');
+      expect(bar()).not.toBeNull();
+
+      // Hover, then focus. Once hover leaves, focus alone keeps the bar open.
+      await vi.advanceTimersByTimeAsync(8_000);
+      bar()?.dispatchEvent(new MouseEvent('mouseover'));
+      bar()?.dispatchEvent(new Event('mouseenter'));
+      bar()?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(30_000);
+      bar()?.dispatchEvent(new Event('mouseleave'));
+      await vi.advanceTimersByTimeAsync(30_000);
+      app.tick();
+      expect(bar()).not.toBeNull();
+
+      // Focus leaves too: about 2 s were left.
+      bar()?.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(1_000);
+      app.tick();
+      expect(bar()).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(1_500);
+      app.tick();
+      expect(bar()).toBeNull();
     } finally {
       vi.useRealTimers();
     }

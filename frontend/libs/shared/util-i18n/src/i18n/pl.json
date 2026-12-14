@@ -167,6 +167,7 @@
     "markAllRead": "Oznacz wszystkie jako przeczytane",
     "removeAll": "Usuń wszystkie",
     "confirmRemoveAll": "Usunąć wszystkie powiadomienia?",
+    "confirmRemoveBatch": "Usunąć do 500 najnowszych powiadomień z tej zakładki?",
     "cancel": "Anuluj",
     "confirm": "Usuń",
     "removed": {

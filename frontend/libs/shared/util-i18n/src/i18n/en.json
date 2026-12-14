@@ -167,6 +167,7 @@
     "markAllRead": "Mark all as read",
     "removeAll": "Delete all",
     "confirmRemoveAll": "Delete all notifications?",
+    "confirmRemoveBatch": "Delete up to 500 of the latest notifications in this tab?",
     "cancel": "Cancel",
     "confirm": "Delete",
     "removed": {

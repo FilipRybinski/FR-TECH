@@ -1,4 +1,5 @@
 using FluentValidation;
+using Notification.Application.Commands;
 using Notification.Application.Requests;
 using Notification.Contracts;
 using Notification.Core.Resources;
@@ -52,7 +53,7 @@ internal sealed class SendDirectBatchRequestValidator : AbstractValidator<SendDi
 
 internal sealed class RestoreNotificationsRequestValidator : AbstractValidator<RestoreNotificationsRequest>
 {
-    public const int MaxIds = 500;
+    public const int MaxIds = Limits.MaxBulkIds;
 
     public RestoreNotificationsRequestValidator()
     {

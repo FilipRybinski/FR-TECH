@@ -111,6 +111,12 @@ export class InboxPage {
   );
 
   private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Time "Cofnij" still has; it counts down only while the timer runs. */
+  private undoLeftMs = UNDO_VISIBLE_MS;
+  private undoStartedAt = 0;
+  /** The pointer is over the bar / the focus is inside it (tracked apart). */
+  private undoHovered = false;
+  private undoFocused = false;
 
   constructor() {
     // The unread view can run empty while older unread messages exist on the
@@ -129,12 +135,24 @@ export class InboxPage {
     });
     // "Cofnij" disappears by itself.
     effect((onCleanup) => {
-      if (!this.store.lastRemoved()) return;
-      untracked(() => this.resumeUndoTimer());
-      onCleanup(() => this.pauseUndoTimer());
+      if (!this.store.lastRemoved()) {
+        this.undoHovered = false;
+        this.undoFocused = false;
+        return;
+      }
+      untracked(() => {
+        // A new action gets full time. The same bar can stay hovered or focused.
+        this.undoLeftMs = UNDO_VISIBLE_MS;
+        this.syncUndoTimer();
+      });
+      onCleanup(() => this.stopUndoTimer());
+    });
+    effect(() => {
+      this.store.undoing();
+      untracked(() => this.syncUndoTimer());
     });
     inject(DestroyRef).onDestroy(() => {
-      this.pauseUndoTimer();
+      this.stopUndoTimer();
       this.store.clearUndo();
     });
   }
@@ -183,13 +201,19 @@ export class InboxPage {
     }
   }
 
-  /** "Cofnij": the card returns in its place (the lists are fetched again). */
+  /**
+   * "Cofnij": the card returns in its place (the lists are fetched again).
+   * The bar and its button stay until the server confirms; after a failure
+   * (the error snackbar is shown by the request) they stay for another try
+   * and the focus stays on the button.
+   */
   protected async undo(ids: readonly string[]): Promise<void> {
-    this.pauseUndoTimer();
+    if (this.store.undoing()) return;
+    this.stopUndoTimer();
     try {
       await this.store.undoRemove();
     } catch {
-      // The failed request already showed the error snackbar.
+      this.syncUndoTimer();
       return;
     }
     this.announcement.set(this.transloco.translate('inbox.undone'));
@@ -197,15 +221,46 @@ export class InboxPage {
     if (id) await this.focusAfterRender(`[data-inbox-id="${id}"]`);
   }
 
-  protected pauseUndoTimer(): void {
-    clearTimeout(this.undoTimer);
-    this.undoTimer = undefined;
+  protected setUndoHovered(on: boolean): void {
+    this.undoHovered = on;
+    this.syncUndoTimer();
   }
 
-  protected resumeUndoTimer(): void {
-    this.pauseUndoTimer();
-    if (!this.store.lastRemoved()) return;
-    this.undoTimer = setTimeout(() => this.store.clearUndo(), UNDO_VISIBLE_MS);
+  protected setUndoFocused(on: boolean): void {
+    this.undoFocused = on;
+    this.syncUndoTimer();
+  }
+
+  /**
+   * Runs the countdown only while the bar exists, nothing is pending and
+   * neither the pointer nor the focus is on it; stops it (keeping the time
+   * that is left) otherwise.
+   */
+  private syncUndoTimer(): void {
+    const idle =
+      !!this.store.lastRemoved() &&
+      !this.store.undoing() &&
+      !this.undoHovered &&
+      !this.undoFocused;
+    if (!idle) {
+      this.stopUndoTimer();
+      return;
+    }
+    if (this.undoTimer !== undefined) return;
+    this.undoStartedAt = Date.now();
+    this.undoTimer = setTimeout(() => {
+      this.undoTimer = undefined;
+      this.store.clearUndo();
+    }, this.undoLeftMs);
+  }
+
+  /** Stops the countdown and keeps what is left of the time. */
+  private stopUndoTimer(): void {
+    if (this.undoTimer === undefined) return;
+    clearTimeout(this.undoTimer);
+    this.undoTimer = undefined;
+    const left = this.undoLeftMs - (Date.now() - this.undoStartedAt);
+    this.undoLeftMs = Math.max(left, 0);
   }
 
   /**

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using Notification.Core.DTO;
 using Notification.Core.Entities;
 using Notification.Core.Enums;
@@ -58,7 +60,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
         dbContext.Notifications.AnyAsync(n => n.Id == notificationId, cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly,
-        DateTime now, CancellationToken cancellationToken)
+        DateTime now, CancellationToken cancellationToken, int? take = null)
     {
         var query = Filter(Visible(userId, now), filter);
         if (unreadOnly)
@@ -66,7 +68,8 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             query = Unread(query, userId);
         }
 
-        return await query.OrderByDescending(n => n.CreatedAt).Select(n => n.Id).ToListAsync(cancellationToken);
+        var ordered = query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Select(n => n.Id);
+        return await (take is { } limit ? ordered.Take(limit) : ordered).ToListAsync(cancellationToken);
     }
 
     public async Task MarkReadAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at,
@@ -88,43 +91,82 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             """, cancellationToken);
     }
 
-    public async Task MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at,
-        CancellationToken cancellationToken)
-    {
-        if (notificationIds.Count == 0)
-        {
-            return;
-        }
-
-        var ids = notificationIds.ToArray();
-        await dbContext.Database.ExecuteSqlAsync($"""
-            INSERT INTO "NotificationStates" ("UserId", "NotificationId", "ReadAt", "DeletedAt")
-            SELECT {userId}, id, NULL, {at} FROM unnest({ids}) AS id
-            ON CONFLICT ("UserId", "NotificationId")
-            DO UPDATE SET "DeletedAt" = COALESCE("NotificationStates"."DeletedAt", EXCLUDED."DeletedAt")
-            """, cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds,
-        CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds,
+        DateTime at, CancellationToken cancellationToken)
     {
         if (notificationIds.Count == 0)
         {
             return [];
         }
 
-        var deleted = dbContext.NotificationStates
-            .Where(s => s.UserId == userId && notificationIds.Contains(s.NotificationId) && s.DeletedAt != null);
+        // One statement decides what changed: a row that is already deleted is not updated (the WHERE), so it is not
+        // returned, and two calls at once cannot both get the same id back (the second waits for the row lock, then
+        // sees DeletedAt set). The first insert for a public notification has no state row yet.
+        return await QueryIdsAsync("""
+            INSERT INTO "NotificationStates" ("UserId", "NotificationId", "ReadAt", "DeletedAt")
+            SELECT @userId, n."Id", NULL, @at
+            FROM "Notifications" n
+            WHERE n."Id" = ANY(@ids)
+              AND (n."Audience" = @publicAudience OR n."RecipientId" = @userId)
+              AND n."WithdrawnAt" IS NULL AND (n."ExpiresAt" IS NULL OR n."ExpiresAt" > @at)
+            ORDER BY n."Id"
+            ON CONFLICT ("UserId", "NotificationId")
+            DO UPDATE SET "DeletedAt" = EXCLUDED."DeletedAt"
+            WHERE "NotificationStates"."DeletedAt" IS NULL
+            RETURNING "NotificationId"
+            """, userId, notificationIds, at, cancellationToken);
+    }
 
-        var ids = await deleted.Select(s => s.NotificationId).ToListAsync(cancellationToken);
-        if (ids.Count > 0)
+    public async Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds,
+        DateTime now, CancellationToken cancellationToken)
+    {
+        if (notificationIds.Count == 0)
         {
-            await dbContext.NotificationStates
-                .Where(s => s.UserId == userId && ids.Contains(s.NotificationId))
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.DeletedAt, (DateTime?)null), cancellationToken);
+            return [];
         }
 
-        return ids;
+        return await QueryIdsAsync("""
+            UPDATE "NotificationStates" s SET "DeletedAt" = NULL
+            FROM "Notifications" n
+            WHERE n."Id" = s."NotificationId" AND s."NotificationId" = ANY(@ids)
+              AND s."UserId" = @userId AND s."DeletedAt" IS NOT NULL
+              AND (n."Audience" = @publicAudience OR n."RecipientId" = @userId)
+              AND n."WithdrawnAt" IS NULL AND (n."ExpiresAt" IS NULL OR n."ExpiresAt" > @at)
+            RETURNING s."NotificationId"
+            """, userId, notificationIds, now, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs a data-changing statement with <c>RETURNING "NotificationId"</c> and reads the ids. EF's own raw queries wrap
+    /// the SQL in a sub-select, which PostgreSQL does not allow for INSERT/UPDATE, so this uses the command directly.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> QueryIdsAsync(string sql, Guid userId, IReadOnlyCollection<Guid> ids,
+        DateTime at, CancellationToken cancellationToken)
+    {
+        await dbContext.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = (NpgsqlCommand)dbContext.Database.GetDbConnection().CreateCommand();
+            command.CommandText = sql;
+            command.Transaction = (NpgsqlTransaction?)dbContext.Database.CurrentTransaction?.GetDbTransaction();
+            command.Parameters.Add(new NpgsqlParameter<Guid>("userId", userId));
+            command.Parameters.Add(new NpgsqlParameter<Guid[]>("ids", ids.ToArray()));
+            command.Parameters.Add(new NpgsqlParameter<DateTime>("at", at));
+            command.Parameters.Add(new NpgsqlParameter<string>("publicAudience", nameof(NotificationAudience.Public)));
+
+            var result = new List<Guid>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                result.Add(reader.GetGuid(0));
+            }
+
+            return result;
+        }
+        finally
+        {
+            await dbContext.Database.CloseConnectionAsync();
+        }
     }
 
     public async Task<bool> TryClaimEmailSlotAsync(Guid userId, DateTime now, TimeSpan interval,

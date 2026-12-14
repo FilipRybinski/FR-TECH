@@ -133,12 +133,20 @@ public sealed class NotificationController(
         return NoContent();
     }
 
+    /// <summary>
+    /// "Usuń wszystkie" of the bell: hides the newest notifications of the tab for the signed-in user, at most 500 per call
+    /// (call again for more). Returns the ids this call really hid, which "Cofnij" can send back in one request.
+    /// </summary>
     /// <param name="filter">all | updates | messages: the tab the user is on.</param>
     [HttpDelete]
     public async Task<ActionResult<DeletedIdsDto>> DeleteAll([FromQuery] string? filter, CancellationToken cancellationToken) =>
         Ok(await deleteAllHandler.HandleAsync(new DeleteAllNotifications(UserId, ParseFilter(filter)), cancellationToken));
 
-    /// <summary>"Cofnij": brings back notifications returned by the delete calls.</summary>
+    /// <summary>
+    /// "Cofnij" after <c>DELETE</c> of many: brings back up to 500 ids (400 <c>TOO_MANY_ITEMS</c> above that). The answer is the
+    /// list of ids that were hidden and are visible again. Foreign, missing, withdrawn, expired or already visible
+    /// ids are left out without an error.
+    /// </summary>
     [HttpPost("restore")]
     public async Task<ActionResult<RestoredIdsDto>> Restore(RestoreNotificationsRequest request,
         CancellationToken cancellationToken) =>

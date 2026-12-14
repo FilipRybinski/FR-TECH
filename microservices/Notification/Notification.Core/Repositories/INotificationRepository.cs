@@ -34,16 +34,26 @@ public interface INotificationRepository
 
     Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken);
 
+    /// <summary>Ids the user sees in the tab, newest first; <paramref name="take"/> caps how many (null = all).</summary>
     Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly,
-        DateTime now, CancellationToken cancellationToken);
+        DateTime now, CancellationToken cancellationToken, int? take = null);
 
     /// <summary>Idempotent: an earlier read time is kept.</summary>
     Task MarkReadAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken);
 
-    Task MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at, CancellationToken cancellationToken);
+    /// <summary>
+    /// Hides the given notifications for the user. Returns the ids this call actually changed (they were visible a
+    /// moment before): decided by the database in the same statement, so two calls at once cannot both report a change.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> MarkDeletedAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime at,
+        CancellationToken cancellationToken);
 
-    /// <summary>Undeletes the given notifications; returns the ids that were deleted and are visible again.</summary>
-    Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken);
+    /// <summary>
+    /// Undeletes the given notifications. Returns the ids this call actually brought back (they were deleted), decided
+    /// by the database in the same statement.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> RestoreAsync(Guid userId, IReadOnlyCollection<Guid> notificationIds, DateTime now,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Atomically claims the right to e-mail the user: true when no e-mail went out in the last <paramref name="interval"/>.

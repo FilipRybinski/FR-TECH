@@ -7,6 +7,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthStore } from '@myapp/auth/data-access';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
+import * as z from 'zod/mini';
 
 import { NotificationStore } from './notification-store';
 import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
@@ -186,6 +187,93 @@ describe('NotificationStore (signed in)', () => {
     restore.flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     // Refetch after the restore.
+    http
+      .match(() => true)
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('unread-count')
+            ? { count: 7 }
+            : { items: [], nextCursor: null },
+        ),
+      );
+    await undo;
+  });
+
+  it('keeps the undo action until the server confirms, and for another try after an error', async () => {
+    const { store, http } = await loaded();
+    const done = store.removeAll('messages');
+    http
+      .expectOne((r) => r.url === '/Notification' && r.method === 'DELETE')
+      .flush({ deletedIds: [N1] });
+    await done;
+
+    const failed = store.undoRemove();
+    expect(store.undoing()).toBe(true);
+    // The action is still there while the request runs.
+    expect(store.lastRemoved()).toEqual([N1]);
+    // A second call during the request sends nothing.
+    await store.undoRemove();
+    http
+      .expectOne(`/Notification/${N1}/restore`)
+      .flush(null, { status: 500, statusText: 'Error' });
+    await settle();
+    // The lists are fetched again even after a failure.
+    http
+      .match(() => true)
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('unread-count')
+            ? { count: 7 }
+            : { items: [], nextCursor: null },
+        ),
+      );
+    await expect(failed).rejects.toMatchObject({ status: 500 });
+    expect(store.undoing()).toBe(false);
+    expect(store.lastRemoved()).toEqual([N1]);
+
+    const again = store.undoRemove();
+    http
+      .expectOne(`/Notification/${N1}/restore`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    http
+      .match(() => true)
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('unread-count')
+            ? { count: 7 }
+            : { items: [], nextCursor: null },
+        ),
+      );
+    await again;
+    expect(store.lastRemoved()).toBeNull();
+  });
+
+  it('restores more than 500 ids in requests of at most 500', async () => {
+    const { store, http } = await loaded();
+    const ids = Array.from(
+      { length: 1_201 },
+      (_, n) => `0d6a0c1e-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    );
+    const done = store.removeAll('messages');
+    http
+      .expectOne((r) => r.url === '/Notification' && r.method === 'DELETE')
+      .flush({ deletedIds: ids });
+    await done;
+
+    const undo = store.undoRemove();
+    const sizes: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      await settle();
+      const req = http.expectOne('/Notification/restore');
+      sizes.push(
+        z.object({ ids: z.array(z.string()) }).parse(req.request.body).ids
+          .length,
+      );
+      req.flush(null, { status: 204, statusText: 'No Content' });
+    }
+    expect(sizes).toEqual([500, 500, 201]);
+    await settle();
     http
       .match(() => true)
       .forEach((r) =>
