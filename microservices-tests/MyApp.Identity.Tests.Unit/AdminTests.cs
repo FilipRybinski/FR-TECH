@@ -30,6 +30,13 @@ public class AdminTests
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
+    private readonly FakeEmailSignInCodeRepository _codes = new(_ => null);
+    private FakeUserSessionRepository? _sessionRepository;
+    private FakeUserSessionRepository Sessions => _sessionRepository ??= new FakeUserSessionRepository(_refreshTokens);
+
+    private ConfirmUserEmailHandler ConfirmHandler(AdminUserChanges changes) =>
+        new(changes, new FakeUnitOfWork(), new FakePasswordManager(), Sessions, _codes);
+
     private AdminUserChanges Changes => new(_repository, _publisher, _time, Options.Create(new AdministrationConfiguration()));
 
     private T Published<T>() => _publisher.Published.OfType<T>().Single();
@@ -192,13 +199,45 @@ public class AdminTests
     public async Task Confirming_by_hand_is_audited_once()
     {
         var user = _repository.Add("anna@example.com", confirmed: false);
-        var handler = new ConfirmUserEmailHandler(Changes);
+        var handler = ConfirmHandler(Changes);
 
         await handler.HandleAsync(new ConfirmUserEmail(_admin.Id, user.Id), default);
         await handler.HandleAsync(new ConfirmUserEmail(_admin.Id, user.Id), default);
 
         Assert.True(user.IsEmailConfirmed);
         Assert.Single(_repository.Audit, e => e.Action == AuditActions.EmailConfirmedByAdmin);
+    }
+
+    /// <summary>The person who typed the address never proved the mailbox: the password they chose must stop working.</summary>
+    [Fact]
+    public async Task Confirming_by_hand_replaces_the_password_renews_the_stamp_and_ends_sessions_and_codes()
+    {
+        var user = _repository.Add("anna@example.com", confirmed: false);
+        var before = (user.Password, user.AccessStamp);
+        await _refreshTokens.AddAsync(new RefreshToken(user.Id, Guid.NewGuid(), new string('c', 64), false, Now, Now.AddDays(1),
+            Now.AddDays(90)), default);
+
+        await ConfirmHandler(Changes).HandleAsync(new ConfirmUserEmail(_admin.Id, user.Id), default);
+
+        Assert.NotEqual(before.Password, user.Password);
+        Assert.False(user.HasPassword);
+        Assert.NotEqual(before.AccessStamp, user.AccessStamp);
+        Assert.Equal(user.AccessStamp, Published<UserAccessChanged>().AccessStamp);
+        Assert.All(_refreshTokens.Tokens.Where(t => t.UserId == user.Id), t => Assert.NotNull(t.RevokedAt));
+    }
+
+    /// <summary>A confirmed account is not touched by the confirmation action, however often it runs.</summary>
+    [Fact]
+    public async Task Confirming_a_confirmed_account_changes_nothing()
+    {
+        var user = _repository.Add("anna@example.com");
+        var before = (user.Password, user.AccessStamp, user.HasPassword);
+
+        await ConfirmHandler(Changes).HandleAsync(new ConfirmUserEmail(_admin.Id, user.Id), default);
+
+        Assert.Equal(before, (user.Password, user.AccessStamp, user.HasPassword));
+        Assert.Empty(_publisher.Published.OfType<UserAccessChanged>());
+        Assert.DoesNotContain(_repository.Audit, e => e.Action == AuditActions.EmailConfirmedByAdmin);
     }
 
     [Fact]
@@ -225,7 +264,7 @@ public class AdminTests
     public async Task An_unknown_account_is_404()
     {
         await Assert.ThrowsAsync<AdminUserNotFoundException>(() =>
-            new ConfirmUserEmailHandler(Changes).HandleAsync(new ConfirmUserEmail(_admin.Id, Guid.NewGuid()), default));
+            ConfirmHandler(Changes).HandleAsync(new ConfirmUserEmail(_admin.Id, Guid.NewGuid()), default));
     }
 
     // --- bulk ---
@@ -236,7 +275,7 @@ public class AdminTests
         var a = _repository.Add("a@example.com");
         var b = _repository.Add("b@example.com");
         var changes = Changes;
-        var handler = new BulkUserActionHandler(new ConfirmUserEmailHandler(changes), new BlockUserHandler(changes, _refreshTokens, new FakeUnitOfWork()),
+        var handler = new BulkUserActionHandler(ConfirmHandler(changes), new BlockUserHandler(changes, _refreshTokens, new FakeUnitOfWork()),
             new UnblockUserHandler(changes), new DeleteUserHandler(changes, _refreshTokens, new FakeUnitOfWork()), new RestoreUserHandler(changes));
 
         var result = await handler.HandleAsync(new BulkUserAction(_admin.Id, BulkActions.Block, [a.Id, _admin.Id, b.Id, a.Id],

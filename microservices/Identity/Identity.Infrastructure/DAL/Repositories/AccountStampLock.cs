@@ -19,4 +19,36 @@ internal static class AccountStampLock
             """).ToListAsync(cancellationToken);
         return rows.Count == 1;
     }
+
+    /// <summary>
+    /// Locks the row for a write (<c>FOR UPDATE</c>) only while the account still has <paramref name="accessStamp"/>; false
+    /// (nothing locked) when the stamp changed. The lock is held until the end of the transaction, so a change of the account
+    /// that committed first is seen here and one that starts later waits.
+    /// </summary>
+    public static async Task<bool> LockForUpdateAsync(IdentityDbContext dbContext, Guid userId, Guid accessStamp,
+        CancellationToken cancellationToken)
+    {
+        var rows = await dbContext.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp} FOR UPDATE
+            """).ToListAsync(cancellationToken);
+        return rows.Count == 1;
+    }
+
+    /// <summary>Locks the row of an address (<c>FOR UPDATE</c>, deleted accounts too); the id, or null when there is no row.</summary>
+    public static async Task<Guid?> LockByEmailAsync(IdentityDbContext dbContext, string email, CancellationToken cancellationToken)
+    {
+        var rows = await dbContext.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Identities" WHERE "Email" = {email} FOR UPDATE
+            """).ToListAsync(cancellationToken);
+        return rows.Count == 1 ? rows[0] : null;
+    }
+
+    /// <summary>Locks the row by id (<c>FOR UPDATE</c>, deleted accounts too); false when there is no row.</summary>
+    public static async Task<bool> LockByIdAsync(IdentityDbContext dbContext, Guid userId, CancellationToken cancellationToken)
+    {
+        var rows = await dbContext.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = {userId} FOR UPDATE
+            """).ToListAsync(cancellationToken);
+        return rows.Count == 1;
+    }
 }

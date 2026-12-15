@@ -38,6 +38,16 @@ public sealed class AdminUserChanges(
         return user.IsDeleted ? throw new UserDeletedException() : user;
     }
 
+    /// <summary>
+    /// <see cref="LoadActiveAsync"/> with the account row locked until the end of the transaction (call it inside one): the
+    /// state checked afterwards is the state that is changed.
+    /// </summary>
+    public async Task<_Identity> LoadActiveLockedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var user = await repository.GetForUpdateLockedAsync(id, cancellationToken) ?? throw new AdminUserNotFoundException(id);
+        return user.IsDeleted ? throw new UserDeletedException() : user;
+    }
+
     public static void EnsureNotSelf(Guid actorId, Guid targetId)
     {
         if (actorId == targetId)

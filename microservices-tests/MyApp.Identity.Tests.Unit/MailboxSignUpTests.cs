@@ -1,0 +1,478 @@
+using ActionTokens.Contracts;
+using Identity.Application.Admin;
+using Identity.Application.Commands.ResetPassword;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
+using Identity.Core.Entities;
+using Identity.Core.Exceptions;
+using Identity.Infrastructure.DAL;
+using Identity.Infrastructure.DAL.Context;
+using Identity.Infrastructure.DAL.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace MyApp.Identity.Tests.Unit;
+
+/// <summary>
+/// The sign-up from a proven mailbox (plan §1.4, §4.2) on a real PostgreSQL: one account for one ticket however many requests
+/// present it, the takeover of an unconfirmed account, and the order of the row locks against a password reset, an administrator
+/// and a concurrent creation of the same address. Component checks with test data; skipped without the local PostgreSQL.
+/// </summary>
+public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
+{
+    private static string Email() => $"mailbox-{Guid.NewGuid():N}@example.com";
+    private static readonly byte[] Hash = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
+
+    private sealed class Rig : IAsyncDisposable
+    {
+        public Rig(PostgresDatabase database, SignUpLimitsConfiguration? limits = null)
+        {
+            var gate = new CommitGate();
+            Gate = gate;
+            Db = database.NewContext(gate);
+            Publisher = new DbOutboxPublisher(Db);
+            SignUp = new MailboxSignUp(new PostgresSignUpTicketRepository(Db), new PostgresSignUpCounterRepository(Db),
+                new PostgresAccountRepository(Db), new PostgresUserIdentityRepository(Db), new PostgresRoleRepository(Db),
+                new PostgresUserSessionRepository(Db, NullLogger<PostgresUserSessionRepository>.Instance),
+                new PostgresEmailSignInCodeRepository(Db), Publisher, new UnitOfWork(Db), new FakePasswordManager(),
+                TimeProvider.System, Options.Create(limits ?? new SignUpLimitsConfiguration()), Options.Create(new TermsConfiguration()));
+        }
+
+        public IdentityDbContext Db { get; }
+        public CommitGate Gate { get; }
+        public DbOutboxPublisher Publisher { get; }
+        public MailboxSignUp SignUp { get; }
+
+        public ValueTask DisposeAsync() => Db.DisposeAsync();
+    }
+
+    private async Task<Guid> IssueCodeAsync(string email)
+    {
+        await using var db = database.NewContext();
+        var requestId = Guid.NewGuid();
+        await new PostgresSignUpTicketRepository(db).TryIssueAsync(email, requestId, SignUpMethod.Code, "en", Hash, null,
+            DateTime.UtcNow, TimeSpan.FromMinutes(10), TimeSpan.Zero, default);
+        return requestId;
+    }
+
+    private async Task<byte[]> IssueLinkAsync(string email)
+    {
+        await using var db = database.NewContext();
+        var secret = Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray();
+        await new PostgresSignUpTicketRepository(db).TryIssueAsync(email, Guid.NewGuid(), SignUpMethod.Link, "pl", null, secret,
+            DateTime.UtcNow, TimeSpan.FromMinutes(10), TimeSpan.Zero, default);
+        return secret;
+    }
+
+    private static MailboxSignUpRequest Code(string email, Guid requestId) =>
+        new(SignUpMethod.Code, email, requestId, null, null, "203.0.113.7");
+
+    private static MailboxSignUpRequest Link(byte[] secret, string? password = "hashed:chosen-password") =>
+        new(SignUpMethod.Link, null, Guid.Empty, secret, password, "203.0.113.7");
+
+    private async Task<SignUpTicket> TicketAsync(string email)
+    {
+        await using var db = database.NewContext();
+        return await db.SignUpTickets.AsNoTracking().SingleAsync(t => t.Email == email);
+    }
+
+    private async Task<List<_Identity>> AccountsAsync(string email)
+    {
+        await using var db = database.NewContext();
+        return await db.Identities.IgnoreQueryFilters().AsNoTracking().Where(u => u.Email == email).ToListAsync();
+    }
+
+    private async Task<string> AddAccountAsync(Action<_Identity>? configure = null, bool confirmed = false)
+    {
+        await using var db = database.NewContext();
+        var email = Email();
+        var role = await db.Roles.AsNoTracking().SingleAsync(r => r.Name == "User");
+        var user = new _Identity(email, "hashed:typed-by-someone-else", role.Id, "1", DateTime.UtcNow);
+        if (confirmed) user.ConfirmEmail(DateTime.UtcNow);
+        configure?.Invoke(user);
+        db.Identities.Add(user);
+        await db.SaveChangesAsync();
+        return email;
+    }
+
+    // --- one ticket, one account ---
+
+    [PostgresFact]
+    public async Task A_code_creates_a_confirmed_account_with_a_password_nobody_knows_and_works_once()
+    {
+        var email = Email();
+        var requestId = await IssueCodeAsync(email);
+        await using var first = new Rig(database);
+
+        var result = await first.SignUp.ActivateAsync(Code(email, requestId), default);
+
+        Assert.True(result.Created);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.True(account.IsEmailConfirmed);
+        Assert.False(account.HasPassword);
+        Assert.NotNull(account.TermsAcceptedAt);
+        Assert.NotNull((await TicketAsync(email)).ConsumedAt);
+
+        await using var again = new Rig(database);
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() => again.SignUp.ActivateAsync(Code(email, requestId), default));
+        Assert.Single(await AccountsAsync(email));
+    }
+
+    [PostgresFact]
+    public async Task The_same_code_presented_in_parallel_creates_exactly_one_account()
+    {
+        var email = Email();
+        var requestId = await IssueCodeAsync(email);
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var rig = new Rig(database);
+            try
+            {
+                await rig.SignUp.ActivateAsync(Code(email, requestId), default);
+                return true;
+            }
+            catch (InvalidSignInCodeException)
+            {
+                return false;
+            }
+        }));
+
+        Assert.Equal(1, outcomes.Count(o => o));
+        Assert.Single(await AccountsAsync(email));
+    }
+
+    [PostgresFact]
+    public async Task The_same_link_clicked_in_parallel_creates_exactly_one_account_with_the_chosen_password()
+    {
+        var email = Email();
+        var secret = await IssueLinkAsync(email);
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var rig = new Rig(database);
+            try
+            {
+                await rig.SignUp.ActivateAsync(Link(secret), default);
+                return true;
+            }
+            catch (InvalidAccountLinkException)
+            {
+                return false;
+            }
+        }));
+
+        Assert.Equal(1, outcomes.Count(o => o));
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Equal(("hashed:chosen-password", true), (account.Password, account.HasPassword));
+    }
+
+    [PostgresFact]
+    public async Task A_newer_code_replaces_the_older_one()
+    {
+        var email = Email();
+        var older = await IssueCodeAsync(email);
+        var newer = await IssueCodeAsync(email);
+        await using var rig = new Rig(database);
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() => rig.SignUp.ActivateAsync(Code(email, older), default));
+        Assert.Empty(await AccountsAsync(email));
+        await using var second = new Rig(database);
+        Assert.True((await second.SignUp.ActivateAsync(Code(email, newer), default)).Created);
+    }
+
+    // --- the takeover of an unconfirmed account ---
+
+    [PostgresFact]
+    public async Task A_proven_mailbox_takes_over_an_unconfirmed_account_and_ends_everything_its_creator_had()
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        string email;
+        (string Password, Guid Stamp, Guid RoleId) before;
+        await using (var read = database.NewContext())
+        {
+            var user = await read.Identities.AsNoTracking().SingleAsync(u => u.Id == userId);
+            (email, before) = (user.Email, (user.Password, user.AccessStamp, user.RoleId));
+        }
+
+        var secret = await IssueLinkAsync(email);
+        await using var rig = new Rig(database);
+        var result = await rig.SignUp.ActivateAsync(Link(secret), default);
+
+        Assert.False(result.Created);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Equal((userId, before.RoleId), (account.Id, account.RoleId));
+        Assert.NotEqual(before.Password, account.Password);
+        Assert.NotEqual(before.Stamp, account.AccessStamp);
+        Assert.Equal(("hashed:chosen-password", true, true), (account.Password, account.HasPassword, account.IsEmailConfirmed));
+        Assert.True(await database.SessionRevokedAsync(victim.SessionId));
+        Assert.True(await database.SessionRevokedAsync(keeper.SessionId));
+        Assert.Equal(0, await database.ActiveTokensAsync(victim.SessionId) + await database.ActiveTokensAsync(keeper.SessionId));
+    }
+
+    [PostgresFact]
+    public async Task A_reset_link_issued_before_the_takeover_is_refused_afterwards()
+    {
+        var email = await AddAccountAsync();
+        Guid userId;
+        Guid oldStamp;
+        await using (var read = database.NewContext())
+        {
+            var user = await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email);
+            (userId, oldStamp) = (user.Id, user.AccessStamp);
+        }
+
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "old")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "old")] = oldStamp;
+        var secret = await IssueLinkAsync(email);
+        await using (var claim = new Rig(database))
+        {
+            await claim.SignUp.ActivateAsync(Link(secret), default);
+        }
+
+        await using var reset = database.NewRequest();
+        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
+            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => handler.HandleAsync(new ResetPassword("old", "attacker-password"), default));
+
+        Assert.Equal("hashed:chosen-password", Assert.Single(await AccountsAsync(email)).Password);
+    }
+
+    // --- states that are never changed; the ticket stays usable ---
+
+    public static TheoryData<string> RefusedStates => ["confirmed", "blocked", "deleted", "deactivated"];
+
+    [PostgresTheory]
+    [MemberData(nameof(RefusedStates))]
+    public async Task An_account_that_is_not_an_unconfirmed_one_is_left_untouched_and_the_ticket_stays_unused(string state)
+    {
+        var email = await AddAccountAsync(user =>
+        {
+            var now = DateTime.UtcNow;
+            switch (state)
+            {
+                case "confirmed": user.ConfirmEmail(now); break;
+                case "blocked": user.Block(null, null, false, Guid.NewGuid(), now); break;
+                case "deleted": user.MarkDeleted(Guid.NewGuid(), now); break;
+                default: user.Deactivate(now); break;
+            }
+        });
+        var before = Assert.Single(await AccountsAsync(email));
+        var secret = await IssueLinkAsync(email);
+        await using var rig = new Rig(database);
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => rig.SignUp.ActivateAsync(Link(secret), default));
+
+        var after = Assert.Single(await AccountsAsync(email));
+        Assert.Equal((before.Password, before.AccessStamp, before.EmailConfirmedAt), (after.Password, after.AccessStamp, after.EmailConfirmedAt));
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    [PostgresFact]
+    public async Task Exceeding_the_activation_limit_rolls_the_ticket_back_and_creates_nothing()
+    {
+        var limits = new SignUpLimitsConfiguration { ActivationsPerIpPerDay = 1 };
+        var (first, second) = (Email(), Email());
+        var (firstId, secondId) = (await IssueCodeAsync(first), await IssueCodeAsync(second));
+        // The per-client key is the same for both, whatever the global counter holds.
+        var request = (string email, Guid id) => new MailboxSignUpRequest(SignUpMethod.Code, email, id, null, null, $"198.51.100.{Math.Abs(first.GetHashCode()) % 200}");
+
+        await using (var one = new Rig(database, limits))
+        {
+            await one.SignUp.ActivateAsync(request(first, firstId), default);
+        }
+
+        await using var two = new Rig(database, limits);
+        await Assert.ThrowsAsync<TooManySignInAttemptsException>(() => two.SignUp.ActivateAsync(request(second, secondId), default));
+
+        Assert.Empty(await AccountsAsync(second));
+        Assert.Null((await TicketAsync(second)).ConsumedAt);
+    }
+
+    // --- collisions, both orders ---
+
+    /// <summary>The takeover is committing (it holds the row); a reset with the link of the old stamp waits and is refused.</summary>
+    [PostgresFact]
+    public async Task A_reset_that_starts_while_the_takeover_commits_waits_and_is_refused()
+    {
+        var email = await AddAccountAsync();
+        Guid userId, oldStamp;
+        await using (var read = database.NewContext())
+        {
+            var user = await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email);
+            (userId, oldStamp) = (user.Id, user.AccessStamp);
+        }
+
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "old")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "old")] = oldStamp;
+        var secret = await IssueLinkAsync(email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(Link(secret), default);
+        await claim.Gate.Reached;
+
+        await using var reset = database.NewRequest();
+        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
+            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        var resetting = handler.HandleAsync(new ResetPassword("old", "attacker-password"), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(resetting.IsCompleted, "the reset must wait for the takeover that holds the account row");
+        release();
+
+        await claiming;
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => resetting);
+        Assert.Equal("hashed:chosen-password", Assert.Single(await AccountsAsync(email)).Password);
+    }
+
+    /// <summary>A reset of a confirmed account is committing; a takeover started meanwhile waits, then finds a confirmed account.</summary>
+    [PostgresFact]
+    public async Task A_takeover_that_starts_while_a_reset_commits_waits_and_is_refused()
+    {
+        var email = await AddAccountAsync(confirmed: true);
+        Guid userId, stamp;
+        await using (var read = database.NewContext())
+        {
+            var user = await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email);
+            (userId, stamp) = (user.Id, user.AccessStamp);
+        }
+
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = stamp;
+        await using var reset = database.NewRequest();
+        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
+            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        var release = reset.Gate.Hold();
+        var resetting = handler.HandleAsync(new ResetPassword("t", "owner-password"), default);
+        await reset.Gate.Reached;
+
+        var secret = await IssueLinkAsync(email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(Link(secret), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted, "the takeover must wait for the reset that holds the account row");
+        release();
+
+        await resetting;
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => claiming);
+        Assert.Equal("hashed:owner-password", Assert.Single(await AccountsAsync(email)).Password);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    private ConfirmUserEmailHandler AdminConfirm(Rig rig) =>
+        new(new AdminUserChanges(new PostgresAdminUserRepository(rig.Db), rig.Publisher, TimeProvider.System,
+                Options.Create(new AdministrationConfiguration())),
+            new UnitOfWork(rig.Db), new FakePasswordManager(),
+            new PostgresUserSessionRepository(rig.Db, NullLogger<PostgresUserSessionRepository>.Instance),
+            new PostgresEmailSignInCodeRepository(rig.Db));
+
+    /// <summary>The administrator confirms first (holding the row); the takeover waits and finds a confirmed account.</summary>
+    [PostgresFact]
+    public async Task A_takeover_that_starts_while_an_administrator_confirms_is_refused()
+    {
+        var email = await AddAccountAsync();
+        Guid userId;
+        await using (var read = database.NewContext())
+        {
+            userId = (await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email)).Id;
+        }
+
+        await using var admin = new Rig(database);
+        var release = admin.Gate.Hold();
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await admin.Gate.Reached;
+
+        var secret = await IssueLinkAsync(email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(Link(secret), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        release();
+
+        await confirming;
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => claiming);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.False(account.HasPassword);
+        Assert.NotEqual("hashed:typed-by-someone-else", account.Password);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    /// <summary>The takeover commits first; the administrator's confirmation then changes nothing (the account is confirmed).</summary>
+    [PostgresFact]
+    public async Task An_administrator_confirmation_that_starts_while_a_takeover_commits_changes_nothing()
+    {
+        var email = await AddAccountAsync();
+        Guid userId;
+        await using (var read = database.NewContext())
+        {
+            userId = (await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email)).Id;
+        }
+
+        var secret = await IssueLinkAsync(email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(Link(secret), default);
+        await claim.Gate.Reached;
+
+        await using var admin = new Rig(database);
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(confirming.IsCompleted);
+        release();
+
+        await claiming;
+        await confirming;
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Equal(("hashed:chosen-password", true), (account.Password, account.HasPassword));
+    }
+
+    /// <summary>An administrator blocks the account (holding the row); the takeover waits and is refused.</summary>
+    [PostgresFact]
+    public async Task A_takeover_that_starts_while_the_account_is_being_blocked_is_refused()
+    {
+        var email = await AddAccountAsync();
+        await using var blocking = database.NewContext();
+        await using var transaction = await blocking.Database.BeginTransactionAsync();
+        await blocking.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "Identities" SET "BlockedAt" = {DateTime.UtcNow}, "AccessStamp" = {Guid.NewGuid()} WHERE "Email" = {email}""");
+
+        var secret = await IssueLinkAsync(email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(Link(secret), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        await transaction.CommitAsync();
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => claiming);
+        Assert.False(Assert.Single(await AccountsAsync(email)).IsEmailConfirmed);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    /// <summary>The same address is created elsewhere (e.g. with Google) while the sign-up waits on the unique index.</summary>
+    [PostgresFact]
+    public async Task An_account_created_for_the_same_address_at_the_same_time_wins_and_the_ticket_stays_unused()
+    {
+        var email = Email();
+        var requestId = await IssueCodeAsync(email);
+        await using var other = database.NewContext();
+        var role = await other.Roles.AsNoTracking().SingleAsync(r => r.Name == "User");
+        await using var transaction = await other.Database.BeginTransactionAsync();
+        var google = new _Identity(email, "hashed:random", role.Id, "1", DateTime.UtcNow);
+        google.ConfirmEmail(DateTime.UtcNow);
+        other.Identities.Add(google);
+        await other.SaveChangesAsync();
+
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(Code(email, requestId), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        await transaction.CommitAsync();
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() => claiming);
+        Assert.Equal(google.Id, Assert.Single(await AccountsAsync(email)).Id);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+}

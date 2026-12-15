@@ -133,6 +133,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 u.Email,
                 u.EmailConfirmedAt,
                 u.PendingEmail,
+                u.AccessStamp,
                 Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -144,6 +145,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 user.Email,
                 PreferenceValues.ToValue(user.Language ?? UserPreferences.DefaultLanguage),
                 user.EmailConfirmedAt is not null,
-                user.PendingEmail);
+                user.PendingEmail,
+                user.AccessStamp);
     }
 }

@@ -37,7 +37,7 @@ public class AccountFlowsTests
     private FakeRefreshTokenRepository _refreshTokens => Kit.RefreshTokens;
 
     private ResetPasswordHandler ResetHandler =>
-        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, NullLogger<ResetPasswordHandler>.Instance);
+        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork);
 
     // --- background sending (SendAccountEmail consumer) ---
 
@@ -209,18 +209,82 @@ public class AccountFlowsTests
         Assert.Equal("hash", Assert.Single(_users.Users).Password);
     }
 
-    [Fact]
-    public async Task Reset_password_sets_the_new_hash_confirms_the_address_and_revokes_confirmation_links()
+    private void ResetToken(_Identity user, string token = "t", bool withStamp = true)
     {
-        var user = _users.AddUser(confirmed: false);
-        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+        _tokens.Valid[(ActionTokenPurpose.PasswordReset, token)] = user.Id;
+        if (withStamp) _tokens.Stamps[(ActionTokenPurpose.PasswordReset, token)] = user.AccessStamp;
+    }
+
+    [Fact]
+    public async Task Reset_password_sets_the_new_hash_and_renews_the_stamp()
+    {
+        var user = _users.AddUser();
+        var stamp = user.AccessStamp;
+        ResetToken(user);
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
         Assert.Equal("hashed:newpassword1", user.Password);
-        Assert.True(user.IsEmailConfirmed);
-        Assert.Contains((ActionTokenPurpose.EmailConfirmation, user.Id), _tokens.Revoked);
+        Assert.NotEqual(stamp, user.AccessStamp);
         Assert.Equal(1, _unitOfWork.Commits);
+    }
+
+    /// <summary>A token issued before the stamp existed must not work: the stamp is what ties a link to the account's state.</summary>
+    [Fact]
+    public async Task Reset_password_refuses_a_token_without_a_stamp()
+    {
+        var user = _users.AddUser();
+        ResetToken(user, withStamp: false);
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
+
+        Assert.Equal("hash", user.Password);
+        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")));
+        Assert.Equal(0, _unitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Reset_password_refuses_a_link_issued_for_an_earlier_state_of_the_account()
+    {
+        var user = _users.AddUser();
+        ResetToken(user);
+        user.SetPassword("hashed:changed-meanwhile", _time.GetUtcNow().UtcDateTime);
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
+
+        Assert.Equal("hashed:changed-meanwhile", user.Password);
+        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")));
+    }
+
+    /// <summary>An unconfirmed account is claimed through the mailbox sign-up; a reset link never confirms it.</summary>
+    [Fact]
+    public async Task Reset_password_refuses_an_unconfirmed_account_and_does_not_confirm_it()
+    {
+        var user = _users.AddUser(confirmed: false);
+        ResetToken(user);
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
+
+        Assert.Equal("hash", user.Password);
+        Assert.False(user.IsEmailConfirmed);
+        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")));
+    }
+
+    [Fact]
+    public async Task Reset_email_is_bound_to_the_account_stamp_and_not_sent_to_an_unconfirmed_account()
+    {
+        var confirmed = _users.AddUser();
+        var unconfirmed = _users.AddUser("new@example.com", confirmed: false);
+
+        Assert.Equal(AccountEmailOutcome.Sent,
+            await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), confirmed.Id, AccountEmailKind.PasswordReset), default));
+        Assert.Equal(AccountEmailOutcome.NotNeeded,
+            await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), unconfirmed.Id, AccountEmailKind.PasswordReset), default));
+        Assert.Equal(AccountEmailOutcome.NotNeeded,
+            await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), unconfirmed.Id, AccountEmailKind.SetPassword), default));
+
+        Assert.Equal(confirmed.AccessStamp, Assert.Single(_tokens.IssuedStamps));
+        Assert.Single(_publisher.Published);
     }
 
     [Fact]
@@ -231,7 +295,7 @@ public class AccountFlowsTests
         var now = _time.GetUtcNow().UtcDateTime;
         await _refreshTokens.AddAsync(new RefreshToken(user.Id, Guid.NewGuid(), new string('a', 64), true, now, now.AddDays(1), now.AddDays(90)), default);
         await _refreshTokens.AddAsync(new RefreshToken(other.Id, Guid.NewGuid(), new string('b', 64), true, now, now.AddDays(1), now.AddDays(90)), default);
-        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+        ResetToken(user);
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
@@ -248,7 +312,7 @@ public class AccountFlowsTests
         Kit.Browsers.Upsert(user.Id, "browser-1", now);
         Kit.Browsers.Upsert(user.Id, "browser-2", now);
         Kit.Browsers.Upsert(other.Id, "browser-3", now);
-        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+        ResetToken(user);
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
@@ -260,25 +324,12 @@ public class AccountFlowsTests
     public async Task Reset_password_is_rolled_back_when_the_token_was_used_in_the_meantime()
     {
         var user = _users.AddUser();
-        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
+        ResetToken(user);
         _tokens.UsedConcurrently = true;
 
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
 
         Assert.Equal((0, 1), (_unitOfWork.Commits, _unitOfWork.Rollbacks));
-        Assert.Empty(_tokens.Revoked);
-    }
-
-    [Fact]
-    public async Task Reset_password_succeeds_when_revoking_old_confirmation_links_fails()
-    {
-        var user = _users.AddUser();
-        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = user.Id;
-        _tokens.FailRevoke = true;
-
-        await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
-
-        Assert.Equal(1, _unitOfWork.Commits);
     }
 
     [Fact]

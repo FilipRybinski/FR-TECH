@@ -30,6 +30,12 @@ public interface IAdminUserRepository
     /// <summary>Tracked, with role, preferences and denied modules, deleted accounts too; null when it does not exist.</summary>
     Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Like <see cref="GetForUpdateAsync"/>, but locks the database row first (<c>FOR UPDATE</c>, until the end of the
+    /// transaction), so the state read afterwards cannot change under the caller. Call it inside a transaction.
+    /// </summary>
+    Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Tracked role by stored name.</summary>
     Task<Role> GetRoleAsync(string name, CancellationToken cancellationToken);
 

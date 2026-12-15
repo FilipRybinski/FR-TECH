@@ -27,6 +27,28 @@ internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : I
             .AsSplitQuery()
             .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
+    public async Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
+        await AccountStampLock.LockForUpdateAsync(dbContext, id, accessStamp, cancellationToken)
+            ? await GetForUpdateAsync(id, cancellationToken)
+            : null;
+
+    public async Task<_Identity?> GetForClaimAsync(string email, CancellationToken cancellationToken)
+    {
+        if (await AccountStampLock.LockByEmailAsync(dbContext, email, cancellationToken) is not { } id)
+        {
+            return null;
+        }
+
+        return await dbContext.Identities
+            .IgnoreQueryFilters()
+            .Include(u => u.Role)
+            .Include(u => u.Preferences)
+            .Include(u => u.DeniedModules)
+            .Include(u => u.RecoveryCodes)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+    }
+
     public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken) =>
         Users(includeDeletedBySelf: true)
             .AsNoTracking()

@@ -205,6 +205,12 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && (!u.IsDeleted || (includeDeletedBySelf && u.IsDeletedBySelf))));
 
+    public Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted && u.AccessStamp == accessStamp));
+
+    public Task<_Identity?> GetForClaimAsync(string email, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Email == email));
+
     public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken)
     {
         SignInReads++;

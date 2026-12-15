@@ -200,6 +200,50 @@ public class _Identity
     /// <summary>Confirms the address by hand (administrator); keeps the first confirmation time.</summary>
     public void ConfirmEmail(DateTime now) => EmailConfirmedAt ??= now;
 
+    /// <summary>
+    /// The mailbox of an unconfirmed account was proven by a sign-up code or link (plan §4.2): whoever created the row with
+    /// this address no longer has any claim on it. Only the sign-up from the mailbox calls this. Takes the new password (or
+    /// a random one nobody knows: <paramref name="knowsPassword"/> false), confirms the address, records the new consent and
+    /// renews the stamp. Id, role and denied modules stay. The caller ends sessions and forgets sign-in codes.
+    /// </summary>
+    public void ClaimByMailbox(string securedPassword, bool knowsPassword, string termsVersion, DateTime now)
+    {
+        if (IsEmailConfirmed)
+        {
+            throw new InvalidOperationException("A confirmed account is never claimed.");
+        }
+
+        Password = securedPassword;
+        HasPassword = knowsPassword;
+        PasswordChangedAt = knowsPassword ? now : null;
+        EmailConfirmedAt = now;
+        TermsAcceptedAt = now;
+        TermsVersion = termsVersion;
+        PendingEmail = null;
+        PendingEmailRequestedAt = null;
+        RenewAccessStamp(now);
+    }
+
+    /// <summary>
+    /// An administrator confirmed the address by hand: the person who typed it never proved the mailbox, so the password they
+    /// chose is replaced with a random one nobody knows and the stamp is renewed. The caller ends sessions and forgets
+    /// sign-in codes. A confirmed account is not touched.
+    /// </summary>
+    public bool ConfirmByAdmin(string randomSecuredPassword, DateTime now)
+    {
+        if (IsEmailConfirmed)
+        {
+            return false;
+        }
+
+        Password = randomSecuredPassword;
+        HasPassword = false;
+        PasswordChangedAt = null;
+        EmailConfirmedAt = now;
+        RenewAccessStamp(now);
+        return true;
+    }
+
     /// <summary>Connects a Google account (D-U6).</summary>
     public void LinkGoogle(string subject, string? email)
     {

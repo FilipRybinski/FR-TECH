@@ -5,59 +5,61 @@ using Identity.Application.Services;
 using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 using Mailer.Contracts;
-using Microsoft.Extensions.Logging;
 using Shared.Core.Abstractions;
 
 namespace Identity.Application.Commands.ResetPassword;
 
 /// <summary>
 /// A new password from the reset (or "Ustaw hasło", D-U1) link. Every device is signed out at once (D-U4): sessions are
-/// revoked and the stamp change makes the session tokens stale in every service.
+/// revoked and the stamp change makes the session tokens stale in every service. The link is bound to the account stamp it was
+/// issued for (plan §4.2): a token without a stamp, or one whose stamp is no longer the account's, is refused, and the account row
+/// is locked before anything is read, so a takeover or any other change that renews the stamp cannot interleave. Only a confirmed
+/// account can reset: a reset never confirms the address.
 /// </summary>
 public sealed class ResetPasswordHandler(
     IActionTokensClient actionTokens,
     IAccountRepository accounts,
     AccountActions actions,
     IPasswordManager passwordManager,
-    IUnitOfWork unitOfWork,
-    ILogger<ResetPasswordHandler> logger) : ICommandHandler<ResetPassword>
+    IUnitOfWork unitOfWork) : ICommandHandler<ResetPassword>
 {
     public async Task HandleAsync(ResetPassword command, CancellationToken cancellationToken)
     {
         const ActionTokenPurpose purpose = ActionTokenPurpose.PasswordReset;
-        var userId = await actionTokens.CheckAsync(purpose, command.Token, cancellationToken)
-                     ?? throw new InvalidAccountLinkException();
+        var checkedToken = await actionTokens.CheckStampedAsync(purpose, command.Token, cancellationToken)
+                           ?? throw new InvalidAccountLinkException();
+        if (checkedToken.SubjectStamp is not { } stamp)
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var userId = checkedToken.SubjectId;
 
         // Hash outside the transaction: it is slow on purpose and must not hold the row lock.
         var securedPassword = passwordManager.Secure(command.Password);
 
-        // Change first, consume last, in one transaction: two requests with the same link both pass the check,
+        // Lock first, change, consume last, in one transaction: two requests with the same link both pass the check,
         // but the second one's consume fails, rolling its change back.
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            var user = await accounts.GetForUpdateAsync(userId, ct) ?? throw new InvalidAccountLinkException();
-            var now = actions.Now;
-            user.SetPassword(securedPassword, now);
-            // The link reached the mailbox, so it also confirms the address.
-            user.ConfirmEmail(now);
+            var user = await accounts.GetForUpdateByStampAsync(userId, stamp, ct) ?? throw new InvalidAccountLinkException();
+            if (!user.IsEmailConfirmed)
+            {
+                throw new InvalidAccountLinkException();
+            }
+
+            user.SetPassword(securedPassword, actions.Now);
 
             // A new password ends every session: whoever knew the old one is signed out everywhere.
             await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, ct);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
             await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, ct);
 
-            await actionTokens.ConsumeCheckedAsync(purpose, command.Token, userId, ct);
+            var consumed = await actionTokens.ConsumeStampedAsync(purpose, command.Token, ct);
+            if (consumed is null || consumed.SubjectId != userId || consumed.SubjectStamp != stamp)
+            {
+                throw new InvalidAccountLinkException();
+            }
         }, cancellationToken);
-
-        // Clean-up only: the reset confirmed the address, so a pending confirmation link changes nothing any more.
-        // The password is already changed, so a failure here must not fail the request.
-        try
-        {
-            await actionTokens.RevokeAsync(ActionTokenPurpose.EmailConfirmation, userId, cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger.LogWarning(exception, "Confirmation links of user {UserId} were not revoked after a password reset", userId);
-        }
     }
 }

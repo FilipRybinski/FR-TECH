@@ -49,6 +49,8 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
                 u.EmailConfirmedAt, u.LastSignInAt, u.TermsAcceptedAt, u.TermsVersion, new AdminPreferencesDto("pl", true), null));
     }
 
+    public Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken) => GetForUpdateAsync(id, cancellationToken);
+
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id));
 

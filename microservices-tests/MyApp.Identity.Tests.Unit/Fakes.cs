@@ -103,7 +103,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
             ? new AccountEmailRecipient(user.Id, user.Email,
                 PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
-                user.IsEmailConfirmed || Confirmed.ContainsKey(user.Id))
+                user.IsEmailConfirmed || Confirmed.ContainsKey(user.Id), user.PendingEmail, user.AccessStamp)
             : null);
 }
 
@@ -119,10 +119,19 @@ internal sealed class FakeActionTokensClient : IActionTokensClient
     /// <summary>Simulates another request using the token between the check and the consume.</summary>
     public bool UsedConcurrently { get; set; }
 
-    public Task<IssuedActionToken?> IssueAsync(ActionTokenPurpose purpose, Guid userId, Guid requestId, CancellationToken cancellationToken)
+    /// <summary>The account stamp each issued token was bound to (null = none), newest last.</summary>
+    public List<Guid?> IssuedStamps { get; } = [];
+
+    /// <summary>The stamp a valid token carries; a token not listed has none.</summary>
+    public Dictionary<(ActionTokenPurpose, string), Guid> Stamps { get; } = [];
+
+    public Task<IssuedActionToken?> IssueAsync(ActionTokenPurpose purpose, Guid userId, Guid requestId, Guid? subjectStamp,
+        CancellationToken cancellationToken)
     {
         if (Throttle) return Task.FromResult<IssuedActionToken?>(null);
         Issued.Add((purpose, userId, requestId));
+        IssuedStamps.Add(subjectStamp);
+        if (subjectStamp is { } stamp) Stamps[(purpose, NextToken)] = stamp;
         var lifetime = purpose == ActionTokenPurpose.PasswordReset ? TimeSpan.FromHours(1) : TimeSpan.FromHours(24);
         return Task.FromResult<IssuedActionToken?>(new IssuedActionToken(NextToken, DateTime.UtcNow + lifetime, lifetime));
     }
@@ -148,6 +157,17 @@ internal sealed class FakeActionTokensClient : IActionTokensClient
         if (Reusable.Contains(purpose))
             return Task.FromResult(Valid.TryGetValue((purpose, token), out var reusableUserId) ? reusableUserId : (Guid?)null);
         return Task.FromResult(Valid.Remove((purpose, token), out var userId) ? userId : (Guid?)null);
+    }
+
+    public async Task<StampedActionToken?> CheckStampedAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken) =>
+        await CheckAsync(purpose, token, cancellationToken) is { } id
+            ? new StampedActionToken(id, Stamps.TryGetValue((purpose, token), out var stamp) ? stamp : null)
+            : null;
+
+    public async Task<StampedActionToken?> ConsumeStampedAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken)
+    {
+        var stamp = Stamps.TryGetValue((purpose, token), out var found) ? found : (Guid?)null;
+        return await ConsumeAsync(purpose, token, cancellationToken) is { } id ? new StampedActionToken(id, stamp) : null;
     }
 
     public Task RevokeAsync(ActionTokenPurpose purpose, Guid userId, CancellationToken cancellationToken)

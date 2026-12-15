@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using Identity.Application.Messages;
+using Identity.Application.Security;
 using Identity.Application.Services;
 using Identity.Core.Dictionary;
 using Identity.Core.DTO;
@@ -16,19 +18,35 @@ namespace Identity.Application.Admin;
 /// <summary>"Potwierdź konto": confirms the e-mail address by hand. Idempotent.</summary>
 public sealed record ConfirmUserEmail(Guid ActorId, Guid UserId) : ICommand;
 
-public sealed class ConfirmUserEmailHandler(AdminUserChanges changes) : ICommandHandler<ConfirmUserEmail>
+public sealed class ConfirmUserEmailHandler(
+    AdminUserChanges changes,
+    IUnitOfWork unitOfWork,
+    IPasswordManager passwordManager,
+    IUserSessionRepository sessions,
+    IEmailSignInCodeRepository signInCodes) : ICommandHandler<ConfirmUserEmail>
 {
     public async Task HandleAsync(ConfirmUserEmail command, CancellationToken cancellationToken)
     {
-        var user = await changes.LoadActiveAsync(command.UserId, cancellationToken);
-        if (user.IsEmailConfirmed)
-        {
-            return;
-        }
+        // The person who typed the address never proved the mailbox, so the password they chose is replaced with a random one
+        // nobody knows (they set their own with the e-mailed link). Hashed outside the transaction: it is slow on purpose.
+        var randomPassword = passwordManager.Secure(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
 
-        user.ConfirmEmail(changes.Now);
-        await changes.AuditAsync(user.Id, command.ActorId, AuditActions.EmailConfirmedByAdmin, null, cancellationToken);
-        await changes.SaveAsync(cancellationToken);
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            // The row is locked first and the state read under the lock: a sign-up that claims the same address, a block or a
+            // deletion either committed before (and is seen here) or waits until this one is done.
+            var user = await changes.LoadActiveLockedAsync(command.UserId, ct);
+            if (!user.ConfirmByAdmin(randomPassword, changes.Now))
+            {
+                return;
+            }
+
+            await changes.AuditAsync(user.Id, command.ActorId, AuditActions.EmailConfirmedByAdmin, null, ct);
+            await changes.PublishAccessChangedAsync(user, ct);
+            await changes.SaveAsync(ct);
+            await sessions.RevokeAllAsync(user.Id, null, null, changes.Now, ct);
+            await signInCodes.DeleteForUserAsync(user.Id, ct);
+        }, cancellationToken);
     }
 }
 

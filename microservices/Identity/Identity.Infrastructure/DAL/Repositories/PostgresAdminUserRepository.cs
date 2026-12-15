@@ -93,6 +93,9 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             block, row.DeactivatedAt, item.DeletedBySelf, item.TwoFactorEnabled);
     }
 
+    public async Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken) =>
+        await AccountStampLock.LockByIdAsync(dbContext, id, cancellationToken) ? await GetForUpdateAsync(id, cancellationToken) : null;
+
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Identities
             .IgnoreQueryFilters()

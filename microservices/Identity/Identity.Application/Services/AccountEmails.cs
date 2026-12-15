@@ -55,6 +55,11 @@ internal sealed class AccountEmails(
         // Cancelled before the queue got to it.
         if (message.Kind == AccountEmailKind.EmailChange && recipient.PendingEmail is null) return AccountEmailOutcome.NotNeeded;
 
+        // A reset link is bound to the account stamp and only works for a confirmed account: an unconfirmed one is claimed
+        // through the mailbox sign-up, never through a password link.
+        var resetLike = message.Kind is AccountEmailKind.PasswordReset or AccountEmailKind.SetPassword;
+        if (resetLike && !recipient.IsEmailConfirmed) return AccountEmailOutcome.NotNeeded;
+
         var purpose = message.Kind switch
         {
             AccountEmailKind.Confirmation => ActionTokenPurpose.EmailConfirmation,
@@ -66,7 +71,8 @@ internal sealed class AccountEmails(
             _ => throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "Unknown account e-mail kind"),
         };
 
-        var token = await actionTokens.IssueAsync(purpose, recipient.Id, message.Id, cancellationToken);
+        var token = await actionTokens.IssueAsync(purpose, recipient.Id, message.Id,
+            resetLike ? recipient.AccessStamp : null, cancellationToken);
         if (token is null) return AccountEmailOutcome.Throttled;
 
         // Published with its concrete type (MassTransit routes by type). The e-mail id is the request id,

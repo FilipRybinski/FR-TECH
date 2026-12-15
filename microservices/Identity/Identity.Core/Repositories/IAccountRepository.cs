@@ -17,6 +17,20 @@ public interface IAccountRepository
     Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false);
 
     /// <summary>
+    /// Like <see cref="GetForUpdateAsync"/> for a live account, but first locks the database row (<c>FOR UPDATE</c>, until the
+    /// end of the transaction) and only while its access stamp is <paramref name="accessStamp"/>; null when the stamp has
+    /// changed, the account is gone or deleted. Call it inside a transaction.
+    /// </summary>
+    Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks the row of an address (<c>FOR UPDATE</c>, until the end of the transaction) and returns the tracked account,
+    /// deleted and blocked ones too; null when the address has no account. <paramref name="email"/> must be normalized.
+    /// Call it inside a transaction.
+    /// </summary>
+    Task<_Identity?> GetForClaimAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Untracked account for a sign-in by e-mail, including one the user deleted themselves (signing in restores it).
     /// <paramref name="email"/> must be normalized.
     /// </summary>
