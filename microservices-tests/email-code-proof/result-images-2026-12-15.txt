@@ -1,0 +1,6 @@
+Images used by the live proofs of 2026-12-15, built from commit 7a2afd83d13a265b7efeacc2b0806be7567ff9ae with: git archive <sha> | docker build -f microservices/<Svc>/<Svc>.Api/Dockerfile (web: git -c core.autocrlf=false archive <sha>:frontend | docker build)
+fr-tech/identity:local sha256:3c9d75a39d6beb3eb674b88ff4a69064b56c3aa08e05a3f68297f13a49cf92db revision=7a2afd83d13a265b7efeacc2b0806be7567ff9ae
+fr-tech/mailer:local sha256:5572ee882aa7d073bdb67fd0ba78839e5e280c0c6f32ba979d1f4ed163626c74 revision=7a2afd83d13a265b7efeacc2b0806be7567ff9ae
+fr-tech/notification:local sha256:2198f292dd8e42e818a2be22cd16dbab6ba2ae4f9804debf93c5be12b2a3f4b9 revision=7a2afd83d13a265b7efeacc2b0806be7567ff9ae
+fr-tech/gateway:local sha256:519c613b715ee578a87bd1610c0e862ae0543d54b993db406ba1c442b81a2800 revision=7a2afd83d13a265b7efeacc2b0806be7567ff9ae
+fr-tech/web:local sha256:4de07eacd8e0bf69d25382522fd7c209d9941491fc060bd613547fdcd1fe6fd6 revision=7a2afd83d13a265b7efeacc2b0806be7567ff9ae

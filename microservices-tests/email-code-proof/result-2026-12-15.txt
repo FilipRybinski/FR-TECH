@@ -1,6 +1,6 @@
-== run dd08d0 2026-12-15T09:59:24.772Z
+== run ed4524 2026-12-15T12:06:59.363Z
 images: fr-tech-local-gateway-1 fr-tech/gateway:local | fr-tech-local-identity-1 fr-tech/identity:local | fr-tech-local-mailer-1 fr-tech/mailer:local
-migration: 20261215091752_AddEmailSignInCodes
+migration: 20261215102935_BindSignInCodesToAccessStamp
 session method constraint: CHECK ((("Method")::text = ANY ((ARRAY['password'::character varying, 'google'::character varying, 'email-code'::character varying])::text[])))
 PASS  known and unknown address: same status and empty body  [204/204]
 PASS  mail goes to the known account only
@@ -22,7 +22,7 @@ PASS  the newest code works  [200]
 PASS  a sign-in from a new browser sends the new-session alert mail  [Nowe logowanie na Twoje konto – FR-TECH]
 PASS  5 wrong codes lock the code: the right one is refused  [400,400,400,400,400 then 400; row 5|4|-]
 PASS  expired code is refused  [400]
-PASS  account blocked after the mail: right code is refused, no session  [403 ACCOUNT_BLOCKED]
+PASS  account blocked after the mail (stamp renewed): right code is refused as an invalid code, no session  [400 INVALID_SIGN_IN_CODE]
 PASS  blocked account: same answer, no mail
 PASS  unconfirmed account: same answer, no mail
 PASS  no code appears in the Identity, Mailer or Gateway logs (last hour)
@@ -30,3 +30,4 @@ PASS  Gateway answers 429 with Retry-After on a flood of requests  [429 Retry-Af
 
 ALL CHECKS PASSED
 left after cleanup: Identities 5
+exit=0

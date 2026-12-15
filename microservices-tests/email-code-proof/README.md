@@ -27,3 +27,30 @@ the code never appears in the Identity, Mailer or Gateway logs; Gateway 429
 with `Retry-After`.
 
 `result-*.txt` files are raw outputs of past runs.
+
+## Security round (S1-S7)
+
+`security_round_proof.mjs` checks the fixes of the audit round on the same stack
+(`docs/ARCHITECTURE.md` D-U11); `proof-lib.mjs` holds the shared helpers and
+`timing_probe.mjs` is the timing client (it runs inside a `node:22-alpine`
+container on the compose network, so the measurement does not include the host
+network). Run it on a quiet stack (no retrying messages, empty queues) after the
+first script; it takes about 8 minutes because it waits out the Gateway limit:
+
+```bash
+node microservices-tests/email-code-proof/security_round_proof.mjs | tee result.txt
+```
+
+- S1 a code is bound to the account state (access stamp); a change kills the mailed code;
+- S2 mail queued while the address changes or the account is blocked: nothing is sent (the Mailer container is paused to hold the message);
+- S3 no code in any message copied from the exchanges, in the error queues, or in the Identity and Mailer databases;
+- S4 five parallel uses of one code: one 200, four 400, one session;
+- S5 account with two-step verification: no session cookie and no session row before step 2;
+- S6 response time, known vs unknown address, for the code request, forgot password and resend confirmation (150 + 150 requests, medians and a Mann-Whitney test);
+- S7 extra `X-Forwarded-For` entries do not give a new Gateway bucket. This only proves the extra-entry case; the untrusted-peer cases are covered by `ForwardedHeadersTrustTests` because the host peer is a trusted proxy in the local compose network.
+
+The migration Up / Down / Up record is in `microservices-tests/migration-proof/`.
+
+`result-images-2026-12-15.txt` lists the commit and the image identifiers the
+recorded runs used (images built with `git archive <sha> | docker build`, no
+clone or worktree).
