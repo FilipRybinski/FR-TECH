@@ -27,4 +27,13 @@ public sealed class SignInCodeConfiguration
     public int MaxSendsPerDay { get; set; } = 30;
 
     public TimeSpan SendDayWindow { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Registration with a code from the mailbox (plan "code = sign in or sign up"). Off until the proofs and the acceptance:
+    /// while off, an unknown address behaves exactly as before.
+    /// </summary>
+    public bool SignUpEnabled { get; set; }
+
+    /// <summary>The "Dokończ rejestrację" link in the same mail. Off by default; needs <see cref="SignUpEnabled"/>.</summary>
+    public bool SignUpLinkEnabled { get; set; }
 }

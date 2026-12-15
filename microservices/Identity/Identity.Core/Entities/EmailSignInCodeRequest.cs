@@ -9,4 +9,13 @@ public sealed class EmailSignInCodeRequest(Guid id, string email, DateTime expir
     public Guid? UserId { get; private set; }
     public Guid? AccessStamp { get; private set; }
     public DateTime? IssuedAt { get; private set; }
+
+    /// <summary>The language of the page that asked, for a mail to an address without an account (null: an old request).</summary>
+    public string? Language { get; private set; }
+
+    /// <summary>The caller's shared limits were taken and the mail may go out (false: an old request or a refused one).</summary>
+    public bool Admitted { get; private set; }
+
+    /// <summary>The request is for registration, not for signing in to an account.</summary>
+    public bool ForSignUp { get; private set; }
 }

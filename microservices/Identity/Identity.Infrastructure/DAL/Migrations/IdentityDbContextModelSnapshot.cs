@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215155232_ReserveSignInAttempts";
+    public override string LastMigrationId => "20261215185747_AddSignUpTickets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -146,6 +146,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("AccessStamp")
                     .HasColumnType("uuid");
 
+                b.Property<bool>("Admitted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasMaxLength(254)
@@ -154,8 +159,17 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<bool>("ForSignUp")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
                 b.Property<DateTime?>("IssuedAt")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)");
 
                 b.Property<Guid?>("UserId")
                     .HasColumnType("uuid");
@@ -302,6 +316,78 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("SignInAttempts");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.SignUpCounter", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.Property<int>("Count")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("WindowStartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.HasKey("Key");
+
+                b.HasIndex("WindowStartedAt");
+
+                b.ToTable("SignUpCounters");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.SignUpTicket", b =>
+            {
+                b.Property<string>("Email")
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<byte[]>("CodeHash")
+                    .HasColumnType("bytea");
+
+                b.Property<DateTime?>("ConsumedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)");
+
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("SecretHash")
+                    .HasColumnType("bytea");
+
+                b.HasKey("Email");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("RequestId")
+                    .IsUnique();
+
+                b.HasIndex("SecretHash")
+                    .IsUnique();
+
+                b.ToTable("SignUpTickets", t =>
+                    {
+                        t.HasCheckConstraint("CK_SignUpTickets_Method_Material", "(\"Method\" = 'Code' AND \"CodeHash\" IS NOT NULL AND \"SecretHash\" IS NULL) OR (\"Method\" = 'Link' AND \"SecretHash\" IS NOT NULL AND \"CodeHash\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Identity.Core.Entities.TwoFactorRecoveryCode", b =>

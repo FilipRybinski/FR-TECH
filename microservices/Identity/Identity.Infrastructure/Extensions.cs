@@ -34,6 +34,7 @@ public static class Extensions
         services.Configure<TwoFactorConfiguration>(configuration.GetSection(nameof(TwoFactorConfiguration)));
         services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));
         services.Configure<SignInCodeConfiguration>(configuration.GetSection(nameof(SignInCodeConfiguration)));
+        services.Configure<SignUpLimitsConfiguration>(configuration.GetSection(nameof(SignUpLimitsConfiguration)));
         services.AddRuntimeHostedService<SessionCleanupService>();
         // Identity reads recent access changes from its own database (registered before the default HTTP source).
         services.AddScoped<IAccessChangesSource, DatabaseAccessChangesSource>();

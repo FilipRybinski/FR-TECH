@@ -56,11 +56,16 @@ internal sealed class SessionCleanupService(
         var codes = scope.ServiceProvider.GetRequiredService<IEmailSignInCodeRepository>();
         var signInCodes = await codes.DeleteStaleAsync(now - CodeRetention, cancellationToken)
             + await codes.DeleteExpiredRequestsAsync(now, cancellationToken);
-        if (tokens + attempts + browsers + signInCodes > 0)
+        // Registration tickets and counters hold only an address, a hash and counts: gone two days after they stopped working.
+        var signUps = await scope.ServiceProvider.GetRequiredService<ISignUpTicketRepository>()
+            .DeleteStaleAsync(now - CodeRetention, cancellationToken)
+            + await scope.ServiceProvider.GetRequiredService<ISignUpCounterRepository>()
+                .DeleteStaleAsync(now - CodeRetention, cancellationToken);
+        if (tokens + attempts + browsers + signInCodes + signUps > 0)
         {
             logger.LogInformation(
-                "Removed {Tokens} old refresh tokens, {Browsers} forgotten browsers, {Attempts} old sign-in counts and {Codes} old sign-in codes",
-                tokens, browsers, attempts, signInCodes);
+                "Removed {Tokens} old refresh tokens, {Browsers} forgotten browsers, {Attempts} old sign-in counts and {Codes} old sign-in codes and {SignUps} old registration records",
+                tokens, browsers, attempts, signInCodes, signUps);
         }
     }
 }
