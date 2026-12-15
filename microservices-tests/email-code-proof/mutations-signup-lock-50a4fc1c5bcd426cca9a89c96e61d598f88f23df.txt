@@ -1,0 +1,67 @@
+Mutation proofs for the sign-up and reset lock order
+Note: a first variant of M5 (null stamp replaced by an empty Guid) survived because it is equivalent: an empty stamp never matches the lock condition. The variant below skips the stamp lookup instead.
+SHA: 50a4fc1c5bcd426cca9a89c96e61d598f88f23df
+Date: 2026-12-15T19:52:25.989619Z
+Dirty files at start: ?? microservices-tests/email-code-proof/result-unit-tests-full-50a4fc1c5bcd426cca9a89c96e61d598f88f23df.txt(none if empty)
+Each mutation is applied to the production file, the Identity test project is run, the file is reverted with git checkout.
+
+== M1 remove FOR UPDATE from the stamped lock (reset path)
+File: microservices/Identity/Identity.Infrastructure/DAL/Repositories/AccountStampLock.cs
+Removed condition: ['AND "AccessStamp" = {accessStamp} FOR UPDATE']
+Replaced with: ['AND "AccessStamp" = {accessStamp}']
+Summary: ['Niepowodzenie! — niepowodzenie:     3, powodzenie:   450, pominięto:     0, łącznie:   453, czas trwania: 53 s - MyApp.Identity.Tests.Unit.dll (net11.0)']
+Failing tests (3):
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_that_starts_while_the_takeover_commits_waits_and_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "link")
+
+== M2 remove the stamp condition from the stamped lock
+File: microservices/Identity/Identity.Infrastructure/DAL/Repositories/AccountStampLock.cs
+Removed condition: ['WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp} FOR UPDATE']
+Replaced with: ['WHERE "Id" = {userId} FOR UPDATE']
+Summary: ['Niepowodzenie! — niepowodzenie:     4, powodzenie:   449, pominięto:     0, łącznie:   453, czas trwania: 8 s - MyApp.Identity.Tests.Unit.dll (net11.0)']
+Failing tests (4):
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_link_issued_before_the_takeover_is_refused_afterwards
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_that_starts_while_the_takeover_commits_waits_and_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "link")
+
+== M3 remove FOR UPDATE from the address lock (takeover path)
+File: microservices/Identity/Identity.Infrastructure/DAL/Repositories/AccountStampLock.cs
+Removed condition: ['WHERE "Email" = {email} FOR UPDATE']
+Replaced with: ['WHERE "Email" = {email}']
+Summary: ['Niepowodzenie! — niepowodzenie:    11, powodzenie:   442, pominięto:     0, łącznie:   453, czas trwania: 53 s - MyApp.Identity.Tests.Unit.dll (net11.0)']
+Failing tests (11):
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_a_reset_commits_is_refused_by_either_method(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_a_reset_commits_is_refused_by_either_method(method: "link")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_a_reset_commits_waits_and_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_an_administrator_confirms_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_an_administrator_confirms_is_refused_by_either_method(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_an_administrator_confirms_is_refused_by_either_method(method: "link")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_the_account_is_being_blocked_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_the_account_is_being_deleted_is_refused(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_takeover_that_starts_while_the_account_is_being_deleted_is_refused(method: "link")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.Google_sign_in_confirming_the_address_first_refuses_the_takeover(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.Google_sign_in_confirming_the_address_first_refuses_the_takeover(method: "link")
+
+== M4 reset reads the account without the stamp (unstamped lookup)
+File: microservices/Identity/Identity.Application/Commands/ResetPassword/ResetPasswordHandler.cs
+Removed condition: ['accounts.GetForUpdateByStampAsync(userId, stamp, ct)']
+Replaced with: ['accounts.GetForUpdateAsync(userId, ct)']
+Summary: ['Niepowodzenie! — niepowodzenie:     5, powodzenie:   448, pominięto:     0, łącznie:   453, czas trwania: 53 s - MyApp.Identity.Tests.Unit.dll (net11.0)']
+Failing tests (5):
+  MyApp.Identity.Tests.Unit.AccountFlowsTests.Reset_password_refuses_a_link_issued_for_an_earlier_state_of_the_account
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_link_issued_before_the_takeover_is_refused_afterwards
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_that_starts_while_the_takeover_commits_waits_and_is_refused
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "code")
+  MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(method: "link")
+
+== M5 reset tolerates a token without a stamp (unstamped lookup when no stamp)
+File: microservices/Identity/Identity.Application/Commands/ResetPassword/ResetPasswordHandler.cs
+Removed condition: ['if (checkedToken.SubjectStamp is not { } stamp)\n        {\n            throw new InvalidAccountLinkException();\n        }', 'accounts.GetForUpdateByStampAsync(userId, stamp, ct)']
+Replaced with: ['var stamp = checkedToken.SubjectStamp;', '(stamp is { } known ? accounts.GetForUpdateByStampAsync(userId, known, ct) : accounts.GetForUpdateAsync(userId, ct))']
+Summary: ['Niepowodzenie! — niepowodzenie:     1, powodzenie:   452, pominięto:     0, łącznie:   453, czas trwania: 9 s - MyApp.Identity.Tests.Unit.dll (net11.0)']
+Failing tests (1):
+  MyApp.Identity.Tests.Unit.AccountFlowsTests.Reset_password_refuses_a_token_without_a_stamp
+
+After all mutations, git status of production files: ?? microservices-tests/email-code-proof/result-unit-tests-full-50a4fc1c5bcd426cca9a89c96e61d598f88f23df.txt
