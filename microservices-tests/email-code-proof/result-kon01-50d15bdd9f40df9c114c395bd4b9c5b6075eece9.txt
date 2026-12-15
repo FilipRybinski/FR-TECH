@@ -1,0 +1,169 @@
+KON-01 (4d): sign-in counter isolation
+Tested revision: 50d15bdd9f40df9c114c395bd4b9c5b6075eece9 (develop)
+Tree at the start of build, rebuild and live verification: clean.
+Build: 0 errors, 8 pre-existing warnings in MailboxSignUpTests.cs.
+Solution tests: 963 passed, 0 failed, 0 skipped. Identity: 466 passed.
+Local verification through the Gateway: 8 checks passed.
+A reset with two-factor authentication does not register a browser on mailbox proof alone. KON-R02 supplies the second proof.
+
+Full .NET build and test output
+Revision: 50d15bdd9f40df9c114c395bd4b9c5b6075eece9
+Working tree (porcelain):
+Command: dotnet build MyApp.sln
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  FeatureFlags.Core -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Core\bin\Debug\net11.0\FeatureFlags.Core.dll
+  MyApp.FeatureFlags.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll
+  Mailer.Core -> Y:\MyApp\microservices\Mailer\Mailer.Core\bin\Debug\net11.0\Mailer.Core.dll
+  Notification.Contracts -> Y:\MyApp\microservices\Notification\Notification.Contracts\bin\Debug\net11.0\Notification.Contracts.dll
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  PhotoDrop.Core -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Core\bin\Debug\net11.0\PhotoDrop.Core.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  FeatureFlags.Application -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Application\bin\Debug\net11.0\FeatureFlags.Application.dll
+  Notification.Core -> Y:\MyApp\microservices\Notification\Notification.Core\bin\Debug\net11.0\Notification.Core.dll
+  PhotoDrop.Application -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Application\bin\Debug\net11.0\PhotoDrop.Application.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  ActionTokens.Core -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Core\bin\Debug\net11.0\ActionTokens.Core.dll
+  Notification.Application -> Y:\MyApp\microservices\Notification\Notification.Application\bin\Debug\net11.0\Notification.Application.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  ActionTokens.Application -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Application\bin\Debug\net11.0\ActionTokens.Application.dll
+  MyApp.Shared.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll
+  FeatureFlags.Infrastructure -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Infrastructure\bin\Debug\net11.0\FeatureFlags.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  PhotoDrop.Infrastructure -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Infrastructure\bin\Debug\net11.0\PhotoDrop.Infrastructure.dll
+  Mailer.Infrastructure -> Y:\MyApp\microservices\Mailer\Mailer.Infrastructure\bin\Debug\net11.0\Mailer.Infrastructure.dll
+  Notification.Infrastructure -> Y:\MyApp\microservices\Notification\Notification.Infrastructure\bin\Debug\net11.0\Notification.Infrastructure.dll
+  MyApp.PhotoDrop.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  ActionTokens.Infrastructure -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Infrastructure\bin\Debug\net11.0\ActionTokens.Infrastructure.dll
+  FeatureFlags.Api -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Api\bin\Debug\net11.0\FeatureFlags.Api.dll
+  MyApp.Mailer.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll
+  Gateway.Api -> Y:\MyApp\microservices\Gateway\Gateway.Api\bin\Debug\net11.0\Gateway.Api.dll
+  MyApp.ActionTokens.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll
+  MyApp.Notification.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  MyApp.Gateway.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll
+  Mailer.Api -> Y:\MyApp\microservices\Mailer\Mailer.Api\bin\Debug\net11.0\Mailer.Api.dll
+  ActionTokens.Api -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Api\bin\Debug\net11.0\ActionTokens.Api.dll
+  Notification.Api -> Y:\MyApp\microservices\Notification\Notification.Api\bin\Debug\net11.0\Notification.Api.dll
+  PhotoDrop.Api -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Api\bin\Debug\net11.0\PhotoDrop.Api.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(443,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(697,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(729,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(730,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(750,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(778,23): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(805,24): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(824,19): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+
+Build succeeded.
+
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(443,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(697,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(729,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(730,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(750,15): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(778,23): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(805,24): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(824,19): warning CS0618: 'RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)' is obsolete: 'Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.' [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+    8 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:18.17
+Command: dotnet test MyApp.sln --no-build
+Test run for Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+Test run for Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+Test run for Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+Test run for Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+Test run for Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+
+Passed!  - Failed:     0, Passed:    29, Skipped:     0, Total:    29, Duration: 445 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 3 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   196, Skipped:     0, Total:   196, Duration: 511 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 246 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    88, Skipped:     0, Total:    88, Duration: 663 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   114, Skipped:     0, Total:   114, Duration: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 9 s - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   466, Skipped:     0, Total:   466, Duration: 40 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+Exit: 0
+
+Local Docker rebuild and health check (final output)
+Command: bash .claude/skills/local-stack/rebuild.sh identity actiontokens mailer gateway
+ Container fr-tech-local-rabbitmq-1 Running
+ Container fr-tech-local-notification-1 Running
+ Container fr-tech-local-gateway-1 Running
+ Container fr-tech-local-photodrop-1 Running
+ Container fr-tech-local-redis-1 Running
+ Container fr-tech-local-featureflags-1 Running
+ Container fr-tech-local-postgres-1 Running
+ Container fr-tech-local-actiontokens-1 Recreate
+ Container fr-tech-local-identity-1 Recreate
+ Container fr-tech-local-actiontokens-1 Recreated
+ Container fr-tech-local-identity-1 Recreated
+ Container fr-tech-local-redis-1 Waiting
+ Container fr-tech-local-postgres-1 Waiting
+ Container fr-tech-local-rabbitmq-1 Waiting
+ Container fr-tech-local-redis-1 Healthy
+ Container fr-tech-local-rabbitmq-1 Healthy
+ Container fr-tech-local-postgres-1 Healthy
+ Container fr-tech-local-actiontokens-1 Starting
+ Container fr-tech-local-identity-1 Starting
+ Container fr-tech-local-actiontokens-1 Started
+ Container fr-tech-local-identity-1 Started
+Sprawdzam stos...
+SERVICE        STATUS
+actiontokens   Up 2 seconds
+featureflags   Up 2 hours
+gateway        Up 2 hours
+identity       Up 1 second
+mailer         Up 2 hours
+notification   Up 2 hours
+photodrop      Up 2 hours
+postgres       Up 3 hours (healthy)
+rabbitmq       Up 3 hours (healthy)
+redis          Up 3 hours (healthy)
+web            Up 3 hours (healthy)
+OK: aplikacja http://localhost:8080, Gateway http://localhost:5080
+Exit: 0
+
+Full Gateway verification output
+Command: node microservices-tests/email-code-proof/kon01_live.mjs
+Revision: 50d15bdd9f40df9c114c395bd4b9c5b6075eece9
+Working tree: clean
+identity sha256:efa0165409ff5dcad5832ccbc0992c4fd088339a03e0ce71756f0fe3cff8995d
+actiontokens sha256:01b40ce5d4969365eb671fe15069e2f66ca636d54d25f98e3ce2aa0761521f9a
+gateway sha256:d80705c9f726d9ba31ebf960b87f6fa1dacae80bc6cb712acd38d1043310b951
+mailer sha256:2811714faa8ab99c11fef16a1981067dbc4fda06fea0acefbf06d56572ae1972
+PASS  An unknown browser uses the existing password lockout  [HTTP 429]
+PASS  A recognized browser retains password access  [HTTP 200]
+PASS  An e-mail code arrives during the password lockout
+PASS  A password reset request is accepted during the lockout  [HTTP 204]
+PASS  A completed reset issues only a fresh browser identifier  [HTTP 204]
+PASS  Only the reset browser remains known
+PASS  The previous browser is now covered by the address lockout  [HTTP 429]
+PASS  The reset browser can sign in with the new password  [HTTP 200]
+left after cleanup: Identities 5
+Exit: 0
