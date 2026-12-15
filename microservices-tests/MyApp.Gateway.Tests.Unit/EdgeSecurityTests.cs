@@ -1,7 +1,9 @@
 using System.Net;
 using Gateway.Api.ReverseProxy;
 using Gateway.Api.Security;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Cors = Gateway.Api.CORS.Extensions;
 using Edge = Gateway.Api.Security.Extensions;
 
@@ -32,6 +34,72 @@ public class EdgeSecurityTests
     [InlineData("/Notification/internalnews", false)]
     public void Internal_endpoints_are_not_reachable_through_the_gateway(string path, bool blocked) =>
         Assert.Equal(blocked, InternalPathBlocker.IsInternalPath(new PathString(path)));
+
+    private static readonly string[] Rollback =
+    [
+        "/Identity/SignUp", "/Identity/ForgotPassword", "/Identity/ResetPassword", "/Identity/SendSetPasswordLink",
+        "/Identity/admin/users/{id}/confirm-email", "/Identity/admin/users/{id}/resend-confirmation", "/Identity/admin/users/bulk",
+    ];
+
+    [Theory]
+    [InlineData("/Identity/ConfirmEmail", true)]
+    [InlineData("/identity/confirmemail", true)]
+    [InlineData("/Identity/ConfirmEmail/", true)]
+    [InlineData("/Identity/ConfirmEmail/anything", true)]
+    [InlineData("/Identity/%43onfirmEmail", true)]
+    [InlineData("/Identity/ResendConfirmationEmail", true)]
+    [InlineData("/Identity/ConfirmEmailChange", false)]
+    [InlineData("/Identity/SignIn", false)]
+    [InlineData("/Identity/SignUp", false)]
+    [InlineData("/", false)]
+    public void Removed_endpoints_are_closed_in_code_and_nothing_else_is(string path, bool closed) =>
+        Assert.Equal(closed, ClosedPathBlocker.IsClosed(new PathString(path), null));
+
+    [Theory]
+    [InlineData("/Identity/SignUp", true)]
+    [InlineData("/Identity/SignUp/Code", true)]
+    [InlineData("/Identity/ResetPassword", true)]
+    [InlineData("/Identity/admin/users/0193a1b2/confirm-email", true)]
+    [InlineData("/Identity/admin/users/0193a1b2/resend-confirmation", true)]
+    [InlineData("/Identity/admin/users/bulk", true)]
+    [InlineData("/Identity/admin/users/0193a1b2/block", false)]
+    [InlineData("/Identity/admin/users", false)]
+    [InlineData("/Identity/SignIn", false)]
+    [InlineData("/Identity/SignIn/Code/Request", false)]
+    [InlineData("/Identity/ConfirmEmailChange", false)]
+    public void The_configured_list_closes_a_path_and_its_subpaths(string path, bool closed) =>
+        Assert.Equal(closed, ClosedPathBlocker.IsClosed(new PathString(path), Rollback));
+
+    [Fact]
+    public void An_empty_or_missing_list_cannot_reopen_the_removed_endpoints()
+    {
+        Assert.True(ClosedPathBlocker.IsClosed(new PathString("/Identity/ConfirmEmail"), []));
+        Assert.True(ClosedPathBlocker.IsClosed(new PathString("/Identity/ResendConfirmationEmail"), ["/Other"]));
+    }
+
+    [Fact]
+    public async Task The_middleware_answers_404_for_a_closed_path_without_calling_the_next_step()
+    {
+        var reached = new List<string>();
+        var builder = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
+        builder.UseClosedPathBlocker(["/Identity/SignUp"]);
+        builder.Run(context =>
+        {
+            reached.Add(context.Request.Path.Value!);
+            return Task.CompletedTask;
+        });
+        var pipeline = builder.Build();
+
+        foreach (var path in new[] { "/Identity/ConfirmEmail", "/Identity/ResendConfirmationEmail", "/Identity/SignUp", "/Identity/SignIn" })
+        {
+            var context = new DefaultHttpContext();
+            context.Request.Path = path;
+            await pipeline(context);
+            Assert.Equal(path == "/Identity/SignIn" ? 200 : 404, context.Response.StatusCode);
+        }
+
+        Assert.Equal(["/Identity/SignIn"], reached);
+    }
 
     [Fact]
     public void Ipv6_clients_share_a_key_per_64_network()

@@ -21,6 +21,7 @@ internal static class Extensions
     {
         app.UseEdgeSecurity();
         app.UseInternalPathBlocker();
+        app.UseClosedPathBlocker();
         app.UseCORS();
         app.UseGatewayCache();
         app.MapReverseProxy();

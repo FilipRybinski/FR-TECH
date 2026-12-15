@@ -20,7 +20,7 @@ Add product features to this table. Panel modules also have entries in `APP_MODU
 
 | Service | Role | Database |
 |---|---|---|
-| Gateway | YARP, the only entry point from outside: CORS (exact origins), per-IP limits, blocking of `*/internal/*`, cache of public responses (Redis) | – |
+| Gateway | YARP, the only entry point from outside: CORS (exact origins), per-IP limits, blocking of `*/internal/*`, closed paths (`/Identity/ConfirmEmail` and `/Identity/ResendConfirmationEmail` always, in code; more through `Gateway:ClosedPaths`, answer 404 without calling the service), cache of public responses (Redis) | – |
 | Identity | accounts, session (JWT + refresh token), Google sign-in, preferences, account settings, dashboard, user administration, audit | `FrTechIdentity` |
 | ActionTokens | one-time/time-limited action tokens (e-mail confirmation, reset, unsubscribe, e-mail change, account actions); internal only | `FrTechActionTokens` |
 | Mailer | consumes RabbitMQ send commands; Handlebars templates PL/EN, MailKit; dev: `.eml` in a directory; receives signed Mailgun delivery webhooks and serves delivery history to administrators | `FrTechMailer` (outbox/inbox, delivery events) |
