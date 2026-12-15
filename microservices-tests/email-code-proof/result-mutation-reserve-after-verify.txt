@@ -1,28 +1,515 @@
-[xUnit.net 00:00:03.09]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [FAIL]
-[xUnit.net 00:00:03.20]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
-[xUnit.net 00:00:03.22]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [FAIL]
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [129 ms]
+# Mutation proof of SignInReservationTests (plan 6.1 p.10), full unfiltered dotnet test output per mutation
+# HEAD (full SHA): 2d91602bd11150c5a55a2f58890a532de628a0f0
+# Date (UTC): 2026-12-15T18:50:38.913024Z
+# Dirty files before the series: none (tree clean)
+# Each mutation changes ONE production file in the working tree only, runs the whole class, then is reverted with git checkout. Nothing of the mutations is committed.
+# Command: dotnet test microservices-tests/MyApp.Identity.Tests.Unit --filter FullyQualifiedName~SignInReservationTests
+
+
+##### MUTATION: M1 password (SignInHandler.cs): ReserveAsync moved AFTER passwordManager.Verify
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Application/Queries/SignIn/SignInHandler.cs b/microservices/Identity/Identity.Application/Queries/SignIn/SignInHandler.cs
+index e4f82e3..50897d6 100644
+--- a/microservices/Identity/Identity.Application/Queries/SignIn/SignInHandler.cs
++++ b/microservices/Identity/Identity.Application/Queries/SignIn/SignInHandler.cs
+@@ -25,11 +25,10 @@ public sealed class SignInHandler(
+         var email = _Identity.NormalizeEmail(query.Email);
+         var throttleKey = SignInThrottle.KeyFor(email);
+ 
+-        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+-
+         // Includes an account the user deleted themselves: signing in within 30 days restores it (D-U8).
+         var user = await accounts.GetForSignInAsync(email, cancellationToken);
+         var verification = passwordManager.Verify(query.Password, user?.Password);
++        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+         if (user is null || verification is PasswordVerification.Failed)
+         {
+             // Counted for unknown addresses too, so a lockout does not reveal which accounts exist.
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [138 ms]
   Komunikat o błędzie:
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [116 ms]
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["password"] = 50
+     Error: password: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [118 ms]
   Komunikat o błędzie:
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [13 ms]
+   Assert.All() Failure: 1 out of 4 items in the collection did not pass.
+[1]: Item:  ["password"] = 9
+     Error: password: 9 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [12 ms]
   Komunikat o błędzie:
-[xUnit.net 00:00:03.57]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [FAIL]
-[xUnit.net 00:00:04.30]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [FAIL]
-[xUnit.net 00:00:04.36]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [FAIL]
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [9 ms]
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [8 ms]
   Komunikat o błędzie:
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [68 ms]
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [62 ms]
   Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
 Expected: 0
 Actual:   1
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [63 ms]
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [60 ms]
   Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
 Expected: 0
 Actual:   1
-[xUnit.net 00:00:04.75]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [FAIL]
-  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [141 ms]
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [154 ms]
   Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
 Expected: 3
 Actual:   4
-Niepowodzenie! — niepowodzenie:     7, powodzenie:    17, pominięto:     0, łącznie:    24, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 430
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 431
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     7, powodzenie:    18, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:03.38]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [FAIL]
+[xUnit.net 00:00:03.50]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+[xUnit.net 00:00:03.51]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [FAIL]
+[xUnit.net 00:00:03.84]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [FAIL]
+[xUnit.net 00:00:04.50]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [FAIL]
+[xUnit.net 00:00:04.56]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [FAIL]
+[xUnit.net 00:00:04.96]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+
+##### MUTATION: M2 email code (EmailCode.cs): ReserveAsync moved AFTER codes.TryUseAsync
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Application/Queries/SignIn/EmailCode.cs b/microservices/Identity/Identity.Application/Queries/SignIn/EmailCode.cs
+index 63ef221..f1934d8 100644
+--- a/microservices/Identity/Identity.Application/Queries/SignIn/EmailCode.cs
++++ b/microservices/Identity/Identity.Application/Queries/SignIn/EmailCode.cs
+@@ -64,14 +64,13 @@ public sealed class SignInWithEmailCodeHandler(
+         var email = _Identity.NormalizeEmail(query.Email);
+         var throttleKey = SignInThrottle.KeyFor(email);
+ 
+-        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+-
+         var user = await accounts.GetForSignInAsync(email, cancellationToken);
+         var code = EmailSignInCodes.Normalize(query.Code);
+         // The same work for an unknown address, an account without a code and a malformed code.
+         var accepted = await codes.TryUseAsync(user?.Id ?? Guid.Empty, user?.AccessStamp ?? Guid.Empty,
+                                  code ?? new string('0', EmailSignInCodes.Length), cancellationToken)
+                        && code is not null && user is { IsEmailConfirmed: true };
++        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+         if (!accepted)
+         {
+             throttle.ThrowIfLocked(attempt);
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "code") [137 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["code"] = 50
+     Error: code: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [134 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 4 items in the collection did not pass.
+[3]: Item:  ["code"] = 9
+     Error: code: 9 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "code", cancel: False) [9 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "code", cancel: True) [9 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [64 ms]
+  Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   1
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [61 ms]
+  Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   1
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(Boolean hasAccount) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 54
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     6, powodzenie:    19, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:02.82]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "code") [FAIL]
+[xUnit.net 00:00:03.43]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+[xUnit.net 00:00:03.53]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "code", cancel: False) [FAIL]
+[xUnit.net 00:00:03.83]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "code", cancel: True) [FAIL]
+[xUnit.net 00:00:04.43]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [FAIL]
+[xUnit.net 00:00:04.50]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+
+##### MUTATION: M3 authenticator/recovery code (SignInTwoFactor.cs): ReserveAsync moved AFTER codes.TryUse
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Application/Queries/SignIn/SignInTwoFactor.cs b/microservices/Identity/Identity.Application/Queries/SignIn/SignInTwoFactor.cs
+index 0b4f314..dbaaa18 100644
+--- a/microservices/Identity/Identity.Application/Queries/SignIn/SignInTwoFactor.cs
++++ b/microservices/Identity/Identity.Application/Queries/SignIn/SignInTwoFactor.cs
+@@ -32,8 +32,9 @@ public sealed class SignInTwoFactorHandler(
+             throw new TwoFactorChallengeExpiredException();
+         }
+ 
++        var used = codes.TryUse(user, query.Code, query.RecoveryCode);
+         var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+-        if (!codes.TryUse(user, query.Code, query.RecoveryCode))
++        if (!used)
+         {
+             throttle.ThrowIfLocked(attempt);
+             throw new InvalidTwoFactorCodeException();
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "authenticator") [337 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["authenticator"] = 50
+     Error: authenticator: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "recovery") [129 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["recovery"] = 50
+     Error: recovery: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [126 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 2 out of 5 items in the collection did not pass.
+[0]: Item:  ["recovery"] = 8
+     Error: recovery: 8 verifications
+[3]: Item:  ["authenticator"] = 8
+     Error: authenticator: 8 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "authenticator", cancel: True) [9 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "authenticator", cancel: False) [7 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [124 ms]
+  Komunikat o błędzie:
+   Assert.Equal() Failure: Values differ
+Expected: 5
+Actual:   6
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 429
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 431
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     6, powodzenie:    19, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:02.52]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "authenticator") [FAIL]
+[xUnit.net 00:00:03.20]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "recovery") [FAIL]
+[xUnit.net 00:00:03.45]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+[xUnit.net 00:00:03.60]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "authenticator", cancel: True) [FAIL]
+[xUnit.net 00:00:03.67]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "authenticator", cancel: False) [FAIL]
+[xUnit.net 00:00:04.91]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+
+##### MUTATION: M4 settings password (AccountActions.EnsurePasswordAsync): ReserveAsync moved AFTER passwords.Verify
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Application/Account/AccountActions.cs b/microservices/Identity/Identity.Application/Account/AccountActions.cs
+index 2bb496b..5ddba7b 100644
+--- a/microservices/Identity/Identity.Application/Account/AccountActions.cs
++++ b/microservices/Identity/Identity.Application/Account/AccountActions.cs
+@@ -45,8 +45,9 @@ public sealed class AccountActions(
+             throw new PasswordRequiredException();
+         }
+ 
++        var failed = string.IsNullOrEmpty(password) || passwords.Verify(password, user.Password) is PasswordVerification.Failed;
+         var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+-        if (string.IsNullOrEmpty(password) || passwords.Verify(password, user.Password) is PasswordVerification.Failed)
++        if (failed)
+         {
+             throttle.ThrowIfLocked(attempt);
+             throw new InvalidPasswordException();
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "settings") [127 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["settings"] = 50
+     Error: settings: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [121 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 4 items in the collection did not pass.
+[1]: Item:  ["settings"] = 8
+     Error: settings: 8 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "settings", cancel: True) [8 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "settings", cancel: False) [7 ms]
+  Komunikat o błędzie:
+   System.InvalidOperationException : Sequence contains no elements.
+  Ślad stosu:
+     at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at Microsoft.EntityFrameworkCore.Query.ShapedQueryCompilingExpressionVisitor.SingleAsync[TSource](IAsyncEnumerable`1 asyncEnumerable, CancellationToken cancellationToken)
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 369
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(String path, Boolean cancel) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 380
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     4, powodzenie:    21, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:02.87]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "settings") [FAIL]
+[xUnit.net 00:00:03.25]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+[xUnit.net 00:00:03.45]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "settings", cancel: True) [FAIL]
+[xUnit.net 00:00:03.52]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "settings", cancel: False) [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+
+##### MUTATION: M5 settings code (AccountActions.VerifyCodeAsync): ReserveAsync moved AFTER verify()
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Application/Account/AccountActions.cs b/microservices/Identity/Identity.Application/Account/AccountActions.cs
+index 2bb496b..fb34066 100644
+--- a/microservices/Identity/Identity.Application/Account/AccountActions.cs
++++ b/microservices/Identity/Identity.Application/Account/AccountActions.cs
+@@ -57,8 +57,9 @@ public sealed class AccountActions(
+     /// <summary>A code in settings uses the same limit without clearing earlier attempts on success.</summary>
+     public async Task<T> VerifyCodeAsync<T>(_Identity user, Func<T?> verify, CancellationToken cancellationToken) where T : struct
+     {
++        var verified = verify();
+         var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+-        if (verify() is not { } result)
++        if (verified is not { } result)
+         {
+             throttle.ThrowIfLocked(attempt);
+             throw new InvalidTwoFactorCodeException();
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "settings-code") [130 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 1 items in the collection did not pass.
+[0]: Item:  ["settings-code"] = 50
+     Error: settings-code: 50 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [143 ms]
+  Komunikat o błędzie:
+   Assert.All() Failure: 1 out of 4 items in the collection did not pass.
+[1]: Item:  ["settings-code"] = 8
+     Error: settings-code: 8 verifications
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(String entry) in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 133
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     2, powodzenie:    23, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:02.76]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "settings-code") [FAIL]
+[xUnit.net 00:00:03.44]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+
+##### MUTATION: M0 Clear removes the whole state (PostgresSignInAttemptRepository.ReleaseAsync): with clearEarlier the remaining reservations and the lock reservation are dropped
+##### git diff of the mutation:
+diff --git a/microservices/Identity/Identity.Infrastructure/DAL/Repositories/PostgresSignInAttemptRepository.cs b/microservices/Identity/Identity.Infrastructure/DAL/Repositories/PostgresSignInAttemptRepository.cs
+index b6c1cb5..ad543f5 100644
+--- a/microservices/Identity/Identity.Infrastructure/DAL/Repositories/PostgresSignInAttemptRepository.cs
++++ b/microservices/Identity/Identity.Infrastructure/DAL/Repositories/PostgresSignInAttemptRepository.cs
+@@ -75,10 +75,10 @@ internal sealed class PostgresSignInAttemptRepository(IdentityDbContext dbContex
+                             THEN 0 ELSE cardinality(remaining.reservations) END,
+                     CASE WHEN attempts."LockReservation" IS DISTINCT FROM {number} THEN attempts."LockedUntil" END,
+                     remaining.reservations,
+-                    CASE WHEN attempts."LockReservation" IS DISTINCT FROM {number} THEN attempts."LockReservation" END
++                    CASE WHEN {clearEarlier} THEN NULL WHEN attempts."LockReservation" IS DISTINCT FROM {number} THEN attempts."LockReservation" END
+                 FROM LATERAL (
+                     SELECT CASE WHEN {clearEarlier}
+-                        THEN attempts."Reservations"[(array_position(attempts."Reservations", {number}) + 1):]
++                        THEN ARRAY[]::bigint[]
+                         ELSE array_remove(attempts."Reservations", {number}) END AS reservations
+                 ) AS remaining
+             )
+
+##### dotnet test output (unfiltered):
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Clearing_an_earlier_attempt_preserves_newer_attempts_and_their_lock [68 ms]
+  Komunikat o błędzie:
+   Assert.Equal() Failure: Collections differ
+           ↓ (pos 0)
+Expected: [127, 128, 129]
+Actual:   []
+  Ślad stosu:
+     at MyApp.Identity.Tests.Unit.SignInReservationTests.Clearing_an_earlier_attempt_preserves_newer_attempts_and_their_lock() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 187
+   at MyApp.Identity.Tests.Unit.SignInReservationTests.Clearing_an_earlier_attempt_preserves_newer_attempts_and_their_lock() in Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\SignInReservationTests.cs:line 195
+--- End of stack trace from previous location ---
+
+Niepowodzenie! — niepowodzenie:     1, powodzenie:    24, pominięto:     0, łącznie:    25, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+[xUnit.net 00:00:04.97]     MyApp.Identity.Tests.Unit.SignInReservationTests.Clearing_an_earlier_attempt_preserves_newer_attempts_and_their_lock [FAIL]
+
+##### exit code: 1 (non-zero = at least one test failed, as required)
+
+# Dirty files after reverting: M microservices-tests/email-code-proof/result-mutation-reserve-after-verify.txt
