@@ -159,7 +159,7 @@ expect_col "SignUpCounters table exists" 1 SignUpCounters Key
 expect_col "SignInCodeRequests.Admitted exists" 1 SignInCodeRequests Admitted
 expect_col "SignInCodeRequests.ForSignUp exists" 1 SignInCodeRequests ForSignUp
 expect_col "SignInCodeRequests.Language exists" 1 SignInCodeRequests Language
-expect "the pending request made earlier survived and is not admitted" "f f" "SELECT \"Admitted\" || ' ' || \"ForSignUp\" FROM \"SignInCodeRequests\" WHERE \"Email\"='fixture@example.test'"
+expect "the pending request made earlier survived and is not admitted" "false false" "SELECT \"Admitted\" || ' ' || \"ForSignUp\" FROM \"SignInCodeRequests\" WHERE \"Email\"='fixture@example.test'"
 expect "no ticket yet" 0 'SELECT count(*) FROM "SignUpTickets"'
 sql "INSERT INTO \"SignUpTickets\" (\"Email\",\"RequestId\",\"Method\",\"Language\",\"CodeHash\",\"Attempts\",\"CreatedAt\",\"ExpiresAt\")
      VALUES ('ticket@example.test',gen_random_uuid(),'Code','pl','\x01',0,now(),now()+interval '10 minutes')" >/dev/null
@@ -185,7 +185,7 @@ expect_col "SignUpCounters table is gone" 0 SignUpCounters Key
 expect_col "SignInAttempts.Reservations is gone" 0 SignInAttempts Reservations
 expect_col "SignInAttempts.LockReservation is gone" 0 SignInAttempts LockReservation
 expect "the reservation sequence is gone" 0 "SELECT count(*) FROM pg_sequences WHERE sequencename='SignInReservationNumbers'"
-expect "the old attempts row and its lockout survive the Down" "3 t" "SELECT \"FailedCount\" || ' ' || (\"LockedUntil\" > now()) FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test'"
+expect "the old attempts row and its lockout survive the Down" "3 true" "SELECT \"FailedCount\" || ' ' || (\"LockedUntil\" > now()) FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test'"
 expect_col "Identities.Name is back" 1 Identities Name
 expect_col "Identities.Surname is back" 1 Identities Surname
 expect_col "AdminAuditEntries.ActorName is back" 1 AdminAuditEntries ActorName
