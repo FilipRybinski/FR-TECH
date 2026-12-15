@@ -1,13 +1,12 @@
+import { prepareReveal } from './reveal';
 import {
   afterEveryRender,
   DestroyRef,
   ElementRef,
   inject,
 } from '@angular/core';
-import { gsap } from 'gsap';
 
-import { setupGsap } from './gsap-setup';
-import { MOTION, prefersReducedMotion } from './motion-settings';
+import { prefersReducedMotion } from './motion-settings';
 
 /** Attribute that marks the elements animated by injectEnterAnimation. */
 const MOTION_ITEM = '[data-motion]';
@@ -24,30 +23,24 @@ const NOT_ANIMATED = Symbol('not animated');
 export function injectEnterAnimation(trigger: () => unknown): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   let animated: unknown = NOT_ANIMATED;
-  let context: gsap.Context | undefined;
+  let context: ReturnType<typeof prepareReveal> | undefined;
 
   afterEveryRender(() => {
     const key = trigger();
-    const items = host.querySelectorAll(MOTION_ITEM);
+    if (Object.is(key, animated)) return;
+    const items = host.querySelectorAll<HTMLElement>(MOTION_ITEM);
     // Content may come later (e.g. after the translations load).
-    if (Object.is(key, animated) || items.length === 0) {
+    if (items.length === 0) {
       return;
     }
     animated = key;
-    context?.revert();
+    context?.cancel();
     if (prefersReducedMotion()) {
       return;
     }
-    setupGsap();
-    context = gsap.context(() => {
-      gsap.from(items, {
-        autoAlpha: 0,
-        y: MOTION.enterOffset,
-        stagger: MOTION.stagger,
-        clearProps: 'opacity,visibility,transform',
-      });
-    }, host);
+    context = prepareReveal([...items]);
+    context.play();
   });
 
-  inject(DestroyRef).onDestroy(() => context?.revert());
+  inject(DestroyRef).onDestroy(() => context?.cancel());
 }

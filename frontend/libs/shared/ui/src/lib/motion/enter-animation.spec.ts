@@ -1,9 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { gsap } from 'gsap';
 
 import { injectEnterAnimation } from './enter-animation';
-import { provideGsap } from './gsap-config';
+import { provideMotion } from './motion-config';
 import { mockReducedMotion } from './match-media.mock';
 
 @Component({
@@ -27,7 +26,7 @@ class AnimatedHost {
 describe('injectEnterAnimation', () => {
   beforeEach(() => {
     mockReducedMotion(false);
-    TestBed.configureTestingModule({ providers: [provideGsap()] });
+    TestBed.configureTestingModule({ providers: [provideMotion()] });
   });
 
   afterEach(() => {
@@ -44,9 +43,9 @@ describe('injectEnterAnimation', () => {
     items.forEach((item) => expect(item.style.opacity).toBe('0'));
     expect(el.querySelector<HTMLElement>('.static')?.style.opacity).toBe('');
 
-    // Jump to the end: the inline styles are cleared.
-    gsap.globalTimeline.progress(1);
-    items.forEach((item) => expect(item.style.opacity).toBe(''));
+    await vi.waitFor(() =>
+      items.forEach((item) => expect(item.style.opacity).toBe('')),
+    );
   });
 
   it('waits for the content before the first animation', async () => {
@@ -54,7 +53,9 @@ describe('injectEnterAnimation', () => {
     fixture.componentInstance.loaded.set(false);
     // Only the title: animated, and not again when the rest appears.
     await fixture.whenStable();
-    gsap.globalTimeline.progress(1);
+    await vi.waitFor(() =>
+      expect(fixture.nativeElement.querySelector('h1').style.opacity).toBe(''),
+    );
     fixture.componentInstance.loaded.set(true);
     await fixture.whenStable();
     const description: HTMLElement = fixture.nativeElement.querySelector('p');
@@ -64,7 +65,9 @@ describe('injectEnterAnimation', () => {
   it('runs again when the trigger changes', async () => {
     const fixture = TestBed.createComponent(AnimatedHost);
     await fixture.whenStable();
-    gsap.globalTimeline.progress(1);
+    await vi.waitFor(() =>
+      expect(fixture.nativeElement.querySelector('h1').style.opacity).toBe(''),
+    );
     const title: HTMLElement = fixture.nativeElement.querySelector('h1');
     expect(title.style.opacity).toBe('');
 

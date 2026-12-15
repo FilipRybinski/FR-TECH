@@ -3,7 +3,7 @@
 //   npx nx run web:build:production --statsJson=true --skip-nx-cache
 //   node .claude/skills/performance/bundle-report.mjs [package]
 // Without an argument: main-*.js size by npm package / source folder (top 25).
-// With a package name (e.g. gsap): which output chunks hold it, and which
+// With a package name (e.g. motion): which output chunks hold it, and which
 // main-bundle source files import it (the path that pulls it into main).
 import { readFileSync } from 'node:fs';
 

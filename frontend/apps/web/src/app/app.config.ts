@@ -19,7 +19,7 @@ import { NotificationBell } from '@myapp/notifications/feature-bell';
 import { PreferencesStore } from '@myapp/shared/state';
 import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
 import { HEADER_ACTIONS, VISITOR, type Visitor } from '@myapp/shared/ui-layout';
-import { provideGsap, provideZard } from '@myapp/shared/ui';
+import { provideMotion, provideZard } from '@myapp/shared/ui';
 import { createQueryClient } from '@myapp/shared/util-config';
 import {
   acceptLanguageInterceptor,
@@ -61,8 +61,8 @@ export const appConfig: ApplicationConfig = {
     // Request cache for server data; devtools only in development builds.
     provideTanStackQuery(createQueryClient, withDevtools()),
     provideZard(),
-    // Smooth scrolling to in-page anchors (GSAP is loaded on first use).
-    provideGsap(),
+    // Smooth scrolling to in-page anchors (Motion is loaded on first use).
+    provideMotion(),
     provideI18n(),
     // Global preferences (theme, language) applied before the first render.
     provideAppInitializer(() => {

@@ -123,7 +123,7 @@
     "embla-carousel-class-names": "^8.6.0",
     "embla-carousel-reactive-utils": "^8.6.0",
     "embla-carousel-wheel-gestures": "^8.1.0",
-    "gsap": "^3.15.1",
+    "motion": "^15.0.2",
     "ngx-echarts": "^22.0.0",
     "ngx-sonner": "^3.1.0",
     "qrcode": "^1.5.4",

@@ -97,7 +97,7 @@ test('unknown paths go to the landing page', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test.describe('section links (GSAP)', () => {
+test.describe('section links (Motion)', () => {
   test(
     'a nav link scrolls smoothly to the section and reveals it',
     { tag: '@desktop' },
@@ -105,7 +105,10 @@ test.describe('section links (GSAP)', () => {
       await page.goto('/');
       const section = page.locator('#how-it-works');
       // Below the fold: hidden until it scrolls into view.
-      await expect(section.getByRole('listitem').first()).toBeHidden();
+      await expect(section.getByRole('listitem').first()).toHaveCSS(
+        'opacity',
+        '0',
+      );
 
       await page
         .getByRole('navigation', { name: 'Główna nawigacja' })
@@ -113,7 +116,10 @@ test.describe('section links (GSAP)', () => {
         .click();
       await expect(page).toHaveURL(/\/#how-it-works$/);
       await expect(section).toBeInViewport();
-      await expect(section.getByRole('listitem').first()).toBeVisible();
+      await expect(section.getByRole('listitem').first()).toHaveCSS(
+        'opacity',
+        '1',
+      );
     },
   );
 
@@ -125,7 +131,7 @@ test.describe('section links (GSAP)', () => {
       .first()
       .click();
     await expect(page.locator('#contact')).toBeInViewport();
-    await expect(page.locator('#contact')).toBeVisible();
+    await expect(page.locator('#contact')).toHaveCSS('opacity', '1');
   });
 
   test.describe('with reduced motion', () => {
@@ -134,7 +140,7 @@ test.describe('section links (GSAP)', () => {
     test('all sections are visible without scrolling', async ({ page }) => {
       await page.goto('/cv');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.locator('#contact')).toBeVisible();
+      await expect(page.locator('#contact')).toHaveCSS('opacity', '1');
     });
   });
 });

@@ -1,23 +1,21 @@
 import { DOCUMENT, ViewportScroller } from '@angular/common';
 import { inject, Service } from '@angular/core';
-import type { gsap as Gsap } from 'gsap';
 
 import { MOTION, prefersReducedMotion } from './motion-settings';
 
 /**
- * The router's scroller with GSAP: links with a fragment (routerLink +
+ * The router's scroller with Motion: links with a fragment (routerLink +
  * fragment, e.g. /#modules) scroll smoothly to the anchor instead of jumping.
  * The target's CSS scroll-margin-top (Tailwind scroll-mt-*) is kept as the
  * offset. Positions (back/forward, new page) are restored instantly.
- * GSAP is loaded on the first anchor scroll (dynamic import), so it is not
+ * Motion is loaded on the first anchor scroll (dynamic import), so it is not
  * part of the app's initial bundle.
  */
 @Service({ autoProvided: false })
-export class GsapViewportScroller extends ViewportScroller {
+export class MotionViewportScroller extends ViewportScroller {
   private readonly document = inject(DOCUMENT);
   private offset: () => [number, number] = () => [0, 0];
-  /** GSAP, once the first anchor scroll has loaded it. */
-  private gsap: typeof Gsap | null = null;
+  private pending?: AbortController;
 
   setOffset(offset: [number, number] | (() => [number, number])): void {
     this.offset = typeof offset === 'function' ? offset : () => offset;
@@ -29,7 +27,7 @@ export class GsapViewportScroller extends ViewportScroller {
   }
 
   scrollToPosition(position: [number, number], options?: ScrollOptions): void {
-    this.gsap?.killTweensOf(this.document.defaultView);
+    this.pending?.abort();
     this.document.defaultView?.scrollTo({
       ...options,
       left: position[0],
@@ -38,6 +36,7 @@ export class GsapViewportScroller extends ViewportScroller {
   }
 
   scrollToAnchor(anchor: string, options?: ScrollOptions): void {
+    this.pending?.abort();
     const target = this.findAnchor(anchor);
     const view = this.document.defaultView;
     if (!target || !view) {
@@ -54,25 +53,34 @@ export class GsapViewportScroller extends ViewportScroller {
       jump();
       return;
     }
-    this.loadGsap().then((gsap) => {
-      gsap.killTweensOf(view);
-      gsap.to(view, {
-        duration: MOTION.scrollDuration,
-        ease: MOTION.scrollEase,
-        scrollTo: { y: target, offsetY, autoKill: true },
-      });
-    }, jump);
-  }
-
-  /** Loads and configures GSAP on first use; a failed load just jumps. */
-  private async loadGsap(): Promise<typeof Gsap> {
-    if (!this.gsap) {
-      const { setupGsap } = await import('./gsap-setup');
-      this.gsap = setupGsap();
+    const pending = (this.pending = new AbortController());
+    const { signal } = pending;
+    const stop = () => pending.abort();
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      view.addEventListener(event, stop, { signal, passive: true });
     }
-    return this.gsap;
+    import('motion').then(
+      ({ animate }) => {
+        if (signal.aborted || !target.isConnected) return;
+        const end = target.getBoundingClientRect().top + view.scrollY - offsetY;
+        const controls = animate(view.scrollY, end, {
+          duration: MOTION.scrollDuration,
+          ease: MOTION.scrollEase,
+          onUpdate(top) {
+            view.scrollTo({ left: view.scrollX, top, behavior: 'instant' });
+          },
+          onComplete: stop,
+        });
+        signal.addEventListener('abort', () => controls.stop(), { once: true });
+      },
+      () => {
+        if (!signal.aborted) {
+          stop();
+          jump();
+        }
+      },
+    );
   }
-
   setHistoryScrollRestoration(scrollRestoration: 'auto' | 'manual'): void {
     const history = this.document.defaultView?.history;
     if (history) {

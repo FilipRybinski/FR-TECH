@@ -1,13 +1,12 @@
+import { prepareReveal } from './reveal';
+import { inView } from 'motion';
 import {
   afterEveryRender,
   DestroyRef,
   ElementRef,
   inject,
 } from '@angular/core';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-import { setupGsap } from './gsap-setup';
 import { MOTION, prefersReducedMotion } from './motion-settings';
 
 /** Section revealed while scrolling; its `data-reveal-item` children stagger. */
@@ -28,12 +27,12 @@ const REVEAL_ITEM = '[data-reveal-item]';
 export function injectScrollReveal(): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const prepared = new WeakSet<Element>();
-  const context = gsap.context(() => undefined, host);
+  const cleanup = new Set<() => void>();
 
   afterEveryRender(() => {
-    const sections = [...host.querySelectorAll(REVEAL_SECTION)].filter(
-      (section) => !prepared.has(section),
-    );
+    const sections = [
+      ...host.querySelectorAll<HTMLElement>(REVEAL_SECTION),
+    ].filter((section) => !prepared.has(section));
     if (sections.length === 0) {
       return;
     }
@@ -41,26 +40,24 @@ export function injectScrollReveal(): void {
     if (prefersReducedMotion()) {
       return;
     }
-    setupGsap();
-    context.add(() => {
-      for (const section of sections) {
-        const items = section.querySelectorAll(REVEAL_ITEM);
-        gsap.from(items.length > 0 ? items : section, {
-          autoAlpha: 0,
-          y: MOTION.enterOffset,
-          stagger: MOTION.stagger,
-          clearProps: 'opacity,visibility,transform',
-          scrollTrigger: {
-            trigger: section,
-            start: MOTION.revealStart,
-            once: true,
-          },
-        });
-      }
-    });
-    // Trigger positions depend on the final layout.
-    ScrollTrigger.refresh();
+    if (typeof IntersectionObserver === 'undefined') return;
+    for (const section of sections) {
+      const items = [...section.querySelectorAll<HTMLElement>(REVEAL_ITEM)];
+      const reveal = prepareReveal(items.length ? items : [section]);
+      const stop = inView(
+        section,
+        () => {
+          reveal.play();
+        },
+        {
+          margin: `0px 0px ${Math.round(-innerHeight * (1 - MOTION.revealStart))}px 0px`,
+        },
+      );
+      cleanup.add(() => {
+        stop();
+        reveal.cancel();
+      });
+    }
   });
-
-  inject(DestroyRef).onDestroy(() => context.revert());
+  inject(DestroyRef).onDestroy(() => cleanup.forEach((fn) => fn()));
 }

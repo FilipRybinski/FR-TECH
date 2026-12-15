@@ -1,17 +1,18 @@
+import { animate } from 'motion';
+vi.mock('motion', () => ({ animate: vi.fn(() => ({ stop: vi.fn() })) }));
 import { ViewportScroller } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { gsap } from 'gsap';
 
-import { provideGsap } from './gsap-config';
+import { provideMotion } from './motion-config';
 import { mockReducedMotion } from './match-media.mock';
-import { GsapViewportScroller } from './gsap-viewport-scroller';
+import { MotionViewportScroller } from './motion-viewport-scroller';
 
-describe('GsapViewportScroller', () => {
+describe('MotionViewportScroller', () => {
   let section: HTMLElement;
 
   beforeEach(() => {
     mockReducedMotion(false);
-    TestBed.configureTestingModule({ providers: [provideGsap()] });
+    TestBed.configureTestingModule({ providers: [provideMotion()] });
     section = document.createElement('section');
     section.id = 'modules';
     section.style.scrollMarginTop = '16px';
@@ -26,27 +27,26 @@ describe('GsapViewportScroller', () => {
 
   it('replaces the router scroller', () => {
     expect(TestBed.inject(ViewportScroller)).toBeInstanceOf(
-      GsapViewportScroller,
+      MotionViewportScroller,
     );
   });
 
-  it('loads GSAP and scrolls to an anchor with a tween, keeping scroll-margin-top', async () => {
-    const to = vi.spyOn(gsap, 'to');
+  it('loads Motion and scrolls to an anchor with a tween, keeping scroll-margin-top', async () => {
+    const to = vi.mocked(animate).mockClear();
     TestBed.inject(ViewportScroller).scrollToAnchor('modules');
 
     await vi.waitFor(() =>
       expect(to).toHaveBeenCalledWith(
-        window,
-        expect.objectContaining({
-          scrollTo: { y: section, offsetY: 16, autoKill: true },
-        }),
+        0,
+        -16,
+        expect.objectContaining({ onUpdate: expect.any(Function) }),
       ),
     );
   });
 
   it('jumps without animation when the user prefers reduced motion', () => {
     mockReducedMotion(true);
-    const to = vi.spyOn(gsap, 'to');
+    const to = vi.mocked(animate).mockClear();
     const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue(undefined);
     TestBed.inject(ViewportScroller).scrollToAnchor('modules');
 
@@ -55,7 +55,7 @@ describe('GsapViewportScroller', () => {
   });
 
   it('ignores an unknown anchor', () => {
-    const to = vi.spyOn(gsap, 'to');
+    const to = vi.mocked(animate).mockClear();
     TestBed.inject(ViewportScroller).scrollToAnchor('missing');
     expect(to).not.toHaveBeenCalled();
   });

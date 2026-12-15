@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { provideGsap } from './gsap-config';
+import { provideMotion } from './motion-config';
 import { mockReducedMotion } from './match-media.mock';
 import { injectScrollReveal } from './scroll-reveal';
 
@@ -34,7 +34,15 @@ function opacity(root: HTMLElement, selector: string): string | undefined {
 describe('injectScrollReveal', () => {
   beforeEach(() => {
     mockReducedMotion(false);
-    TestBed.configureTestingModule({ providers: [provideGsap()] });
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+      },
+    );
+    TestBed.configureTestingModule({ providers: [provideMotion()] });
   });
 
   afterEach(() => {

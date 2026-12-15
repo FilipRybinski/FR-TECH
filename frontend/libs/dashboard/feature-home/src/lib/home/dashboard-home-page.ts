@@ -153,7 +153,7 @@ export class DashboardHomePage {
 
   constructor() {
     void this.layout.ensureLoaded();
-    // Header and empty state come in once the layout is known (§ 2, GSAP skill).
+    // Header and empty state come in once the layout is known (§ 2, Motion skill).
     injectEnterAnimation(() => this.layout.loaded());
     this.transloco.langChanges$
       .pipe(takeUntilDestroyed())

@@ -66,7 +66,7 @@ Skills are in `.claude/skills/` (Codex gets generated pointers in `../.agents/sk
 | `nx-library`                                                | where code belongs, creating/moving libraries          |
 | `testing`                                                   | writing tests, and the checks before finishing         |
 | `seo`                                                       | public pages/routes, meta tags, prerender, sitemap     |
-| `gsap`                                                      | animations, scroll reveal, links to page sections      |
+| `motion`                                                    | animations, scroll reveal, links to page sections      |
 | `performance`                                               | lag, FPS drops, slow start/navigation, bundle size     |
 | `deprecations`                                              | deprecation audit, "deprecated" warnings, upgrades     |
 | `angular-developer`                                         | Angular API questions (third-party: `angular/skills`)  |
