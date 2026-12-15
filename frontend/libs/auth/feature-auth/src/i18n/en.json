@@ -44,7 +44,7 @@
     "code": {
       "step1": "Step 1 of 2 · Email address",
       "step2": "Step 2 of 2 · Verification",
-      "intro": "We’ll email you a six-digit code. Enter it in the next step.",
+      "intro": "We’ll send a one-time sign-in code to this address.",
       "send": "Send code",
       "sendWait": "Send code · {{time}}",
       "tooMany": "Too many attempts. Try again in",

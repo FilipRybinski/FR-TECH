@@ -62,10 +62,10 @@ describe('EmailCodeLogin', () => {
     return rendered;
   }
 
-  it('starts with the address, the step count and the promise of six digits', async () => {
+  it('starts with the address, the step count and the one-time code promise', async () => {
     const { text, el } = await render('ala@example.pl');
     expect(text()).toContain('Krok 1 z 2 · Adres e-mail');
-    expect(text()).toContain('Wyślemy Ci sześciocyfrowy kod');
+    expect(text()).toContain('Na ten adres wyślemy jednorazowy kod logowania');
     expect(el.querySelector<HTMLInputElement>('#code-email')?.value).toBe(
       'ala@example.pl',
     );

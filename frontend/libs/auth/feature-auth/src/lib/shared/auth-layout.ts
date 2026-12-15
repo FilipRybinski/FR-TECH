@@ -43,4 +43,9 @@ export class AuthLayout {
 
   /** Text of the brand panel: the three ways to sign in, or the account in general. */
   readonly intro = input<'login' | 'account'>('account');
+
+  /** Words of the accent line; each stays whole, so "FR-TECH" never breaks at the hyphen. */
+  protected words(text: string): string[] {
+    return text.split(' ').filter(Boolean);
+  }
 }

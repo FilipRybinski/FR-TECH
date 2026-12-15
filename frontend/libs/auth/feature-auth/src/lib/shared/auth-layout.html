@@ -19,29 +19,21 @@
       <aside
         class="auth-panel hidden flex-col justify-center p-11 text-white min-[761px]:flex"
       >
-        @if (intro() === 'login') {
-          <p
-            class="m-0 font-heading text-[clamp(34px,3.3vw,48px)] leading-[1.1] font-bold tracking-[-0.04em]"
-          >
-            {{ t('auth.page.intro.login.claim') }}
-            {{ t('auth.page.intro.login.accent') }}
-          </p>
-          <app-auth-illustration />
-          <p class="m-0 max-w-[30ch] text-base text-[#e0ebff]">
-            {{ t('auth.page.intro.login.lead') }}
-          </p>
-        } @else {
-          <p
-            class="m-0 font-heading text-[clamp(34px,3.3vw,48px)] leading-[1.1] font-bold tracking-[-0.04em]"
-          >
-            {{ t('auth.page.intro.account.claim') }}
-            {{ t('auth.page.intro.account.accent') }}
-          </p>
-          <app-auth-illustration />
-          <p class="m-0 max-w-[30ch] text-base text-[#e0ebff]">
-            {{ t('auth.page.intro.account.lead') }}
-          </p>
-        }
+        <p
+          class="m-0 font-heading text-[clamp(34px,3.3vw,48px)] leading-[1.1] font-bold tracking-[-0.04em]"
+        >
+          {{ t('auth.page.intro.' + intro() + '.claim') }}
+          @for (
+            word of words(t('auth.page.intro.' + intro() + '.accent'));
+            track $index
+          ) {
+            <span class="whitespace-nowrap">{{ word }}</span>{{ ' ' }}
+          }
+        </p>
+        <app-auth-illustration />
+        <p class="m-0 max-w-[30ch] text-base text-[#e0ebff]">
+          {{ t('auth.page.intro.' + intro() + '.lead') }}
+        </p>
       </aside>
 
       <main

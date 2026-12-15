@@ -44,7 +44,7 @@
     "code": {
       "step1": "Krok 1 z 2 · Adres e-mail",
       "step2": "Krok 2 z 2 · Potwierdzenie",
-      "intro": "Wyślemy Ci sześciocyfrowy kod. Wpisz go w następnym kroku.",
+      "intro": "Na ten adres wyślemy jednorazowy kod logowania.",
       "send": "Wyślij kod",
       "sendWait": "Wyślij kod · {{time}}",
       "tooMany": "Za dużo prób. Spróbuj ponownie za",

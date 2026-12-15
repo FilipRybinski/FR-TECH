@@ -1,8 +1,10 @@
 import { Component, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 
+import { HEADING_CLASS } from '../field-classes';
+
 /**
- * Icon tile + title + lead at the top of the e-mail link screens.
+ * Icon tile + title + lead at the top of the e-mail link screens (title as on the login, design V3).
  * The icon must be provided by the parent (provideIcons).
  */
 @Component({
@@ -19,7 +21,7 @@ import { NgIcon } from '@ng-icons/core';
     >
       <ng-icon [name]="icon()" size="24" aria-hidden="true" />
     </span>
-    <h1 class="m-0 text-[1.625rem] font-bold tracking-[-0.03em]">
+    <h1 [class]="headingClass">
       {{ title() }}
     </h1>
     @if (lead(); as text) {
@@ -31,6 +33,7 @@ import { NgIcon } from '@ng-icons/core';
   host: { class: 'flex flex-col items-start gap-3' },
 })
 export class ScreenHeading {
+  protected readonly headingClass = HEADING_CLASS;
   readonly icon = input.required<string>();
   readonly title = input.required<string>();
   readonly lead = input<string>('');
