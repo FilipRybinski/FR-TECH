@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproducible Up / Down / Up record of the migrations of the "names removed + e-mail code sign-in" change
-# (Identity: RemoveNameUseEmail, AddEmailSignInCodes, BindSignInCodesToAccessStamp; Notification: AuthorEmailInsteadOfName).
+# (Identity: RemoveNameUseEmail through AuthorizeSignInCodeRequests; Notification: AuthorEmailInsteadOfName).
 #
 # For each service it creates a THROW-AWAY database in the local Postgres container, builds the schema of the last
 # migration before the change with `dotnet ef migrations script`, inserts a few rows, applies the Up script, checks the
@@ -12,6 +12,11 @@
 # Needs: the local stack (container fr-tech-local-postgres-1; override with PG=...), dotnet SDK and `dotnet ef`.
 # It never touches the FrTech* databases.
 set -uo pipefail
+
+# These credentials only construct the EF design-time host; no service uses them at runtime.
+export ASPNETCORE_ENVIRONMENT=Development
+export SignInCodeIssuerAuthorizationConfiguration__SigningKey
+SignInCodeIssuerAuthorizationConfiguration__SigningKey="$(node -p "require('node:crypto').randomBytes(32).toString('base64')")" || exit 1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PG="${PG:-fr-tech-local-postgres-1}"
@@ -67,11 +72,13 @@ ID_BASE=20261214160616_AddSignInAlertLimits
 ID_M1=20261215090504_RemoveNameUseEmail
 ID_M2=20261215091752_AddEmailSignInCodes
 ID_M3=20261215102935_BindSignInCodesToAccessStamp
+ID_M4=20261215124508_AuthorizeSignInCodeRequests
 gen Identity IdentityDbContext 0 $ID_BASE id_base.sql &&
 gen Identity IdentityDbContext $ID_BASE $ID_M2 id_up12.sql &&
 gen Identity IdentityDbContext $ID_M2 $ID_M3 id_up3.sql &&
-gen Identity IdentityDbContext $ID_BASE $ID_M3 id_up.sql &&
-gen Identity IdentityDbContext $ID_M3 $ID_BASE id_down.sql || exit 1
+gen Identity IdentityDbContext $ID_M3 $ID_M4 id_up4.sql &&
+gen Identity IdentityDbContext $ID_BASE $ID_M4 id_up.sql &&
+gen Identity IdentityDbContext $ID_M4 $ID_BASE id_down.sql || exit 1
 echo "scripts: base $(wc -l < "$WORK/id_base.sql") lines, up $(wc -l < "$WORK/id_up.sql"), down $(wc -l < "$WORK/id_down.sql")"
 
 new_db identity
@@ -118,10 +125,18 @@ expect_col "SignInCodes.DailyCount exists" 1 SignInCodes DailyCount
 expect_col "SignInCodes.DailyWindowStartedAt exists" 1 SignInCodes DailyWindowStartedAt
 expect "latest migration recorded" "$ID_M3" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
 
-echo "-- Down to $ID_BASE (all three migrations)"
+echo "-- Up (AuthorizeSignInCodeRequests)"
+apply "$WORK/id_up4.sql" "Up to $ID_M4"
+expect "request table exists and is empty" 0 'SELECT count(*) FROM "SignInCodeRequests"'
+expect_col "request claim records IssuedAt" 1 SignInCodeRequests IssuedAt
+sql "INSERT INTO \"SignInCodeRequests\" (\"Id\",\"Email\",\"ExpiresAt\") VALUES (gen_random_uuid(),'fixture@example.test',now()+interval '10 minutes')" >/dev/null
+expect "a pending request can be stored" 1 'SELECT count(*) FROM "SignInCodeRequests" WHERE "IssuedAt" IS NULL'
+
+echo "-- Down to $ID_BASE"
 apply "$WORK/id_down.sql" "Down to $ID_BASE"
 expect "history is back at the baseline" "$ID_BASE" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
 expect_col "SignInCodes table is gone" 0 SignInCodes UserId
+expect_col "SignInCodeRequests table is gone" 0 SignInCodeRequests Id
 expect_col "Identities.Name is back" 1 Identities Name
 expect_col "Identities.Surname is back" 1 Identities Surname
 expect_col "AdminAuditEntries.ActorName is back" 1 AdminAuditEntries ActorName
@@ -133,10 +148,11 @@ expect "the e-mail-code session was turned into a password session" "0 3" "SELEC
 expect "the old session check (password, google) is back" "1" "SELECT count(*) FROM pg_constraint WHERE conname='CK_UserSessions_Method' AND pg_get_constraintdef(oid) NOT LIKE '%email-code%'"
 
 echo "-- Up again"
-apply "$WORK/id_up.sql" "Up to $ID_M3 again"
-expect "latest migration recorded" "$ID_M3" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
+apply "$WORK/id_up.sql" "Up to $ID_M4 again"
+expect "latest migration recorded" "$ID_M4" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
 expect "audit actor e-mail is filled again" "actor@example.test" "SELECT \"ActorEmail\" FROM \"AdminAuditEntries\" WHERE \"Id\"='00000000-0000-0000-0000-0000000000c1'"
 expect "SignInCodes table exists again" 0 'SELECT count(*) FROM "SignInCodes"'
+expect "SignInCodeRequests table exists again" 0 'SELECT count(*) FROM "SignInCodeRequests"'
 drop_db
 
 ########################################################################################################################

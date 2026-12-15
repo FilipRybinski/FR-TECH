@@ -54,3 +54,20 @@ The migration Up / Down / Up record is in `microservices-tests/migration-proof/`
 `result-images-2026-12-15.txt` lists the commit and the image identifiers the
 recorded runs used (images built with `git archive <sha> | docker build`, no
 clone or worktree).
+
+## Second security round
+
+The current evidence and the image identifiers are in [the second-round report](ROUND-2.md).
+
+Run these from the root of the local checkout with Docker running:
+
+```bash
+node microservices-tests/email-code-proof/round2_live.mjs
+node microservices-tests/email-code-proof/round2_timing.mjs
+node microservices-tests/email-code-proof/round2_transport.mjs
+node microservices-tests/email-code-proof/round2_proxy.mjs
+node microservices-tests/email-code-proof/round2_keys.mjs
+bash microservices-tests/migration-proof/migration_proof.sh
+```
+
+The first three use throw-away accounts on the local stack. Run them sequentially on a quiet stack. The proxy proof uses two actual nginx processes and an isolated Docker network. The key proof uses its own database, application containers and key volume with synthetic credentials. The migration proof creates its own databases and rolls the schemas forward, back and forward again.
