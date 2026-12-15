@@ -14,5 +14,5 @@ internal interface ISignInCodeIssuer
     /// request back. The address and the deadline are Identity's own, read from the stored request. A temporary failure of
     /// Identity throws, so the message is retried. Once Identity issued a code, a retry cannot fetch it again.
     /// </summary>
-    Task<IssuedSignInCode?> IssueAsync(Guid userId, Guid requestId, CancellationToken cancellationToken);
+    Task<IssuedSignInCode?> IssueAsync(Guid? userId, Guid requestId, CancellationToken cancellationToken);
 }

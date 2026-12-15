@@ -213,4 +213,40 @@
   <data name="SignInCode_Footer" xml:space="preserve">
     <value>Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.</value>
   </data>
+  <data name="RegistrationCode_Title" xml:space="preserve">
+    <value>Twój kod FR-TECH</value>
+  </data>
+  <data name="RegistrationCode_P1" xml:space="preserve">
+    <value>Wpisz ten kod na ekranie logowania FR-TECH. Jeśli nie masz konta, założymy je po wpisaniu kodu.</value>
+  </data>
+  <data name="RegistrationCode_Note" xml:space="preserve">
+    <value>Kod jest ważny przez {0} i działa tylko raz. Nie udostępniaj go nikomu. Jeśli to nie Ty, zignoruj tę wiadomość: bez kodu nikt się nie zaloguje ani nie założy konta.</value>
+  </data>
+  <data name="RegistrationCode_Footer" xml:space="preserve">
+    <value>Dostajesz tę wiadomość, bo ktoś podał ten adres na ekranie logowania FR-TECH.</value>
+  </data>
+  <data name="AccountExists_Title" xml:space="preserve">
+    <value>Masz już konto FR-TECH</value>
+  </data>
+  <data name="AccountExists_Body" xml:space="preserve">
+    <value>Ktoś próbował założyć konto na ten adres, ale konto już istnieje. Nic się w nim nie zmieniło. Jeśli to Ty, zaloguj się. Gdy nie pamiętasz hasła, możesz ustawić nowe.</value>
+  </data>
+  <data name="AccountExists_Cta" xml:space="preserve">
+    <value>Zaloguj się</value>
+  </data>
+  <data name="AccountExists_SecondaryCta" xml:space="preserve">
+    <value>Ustaw nowe hasło</value>
+  </data>
+  <data name="SignUpLink_Title" xml:space="preserve">
+    <value>Dokończ rejestrację</value>
+  </data>
+  <data name="SignUpLink_Body" xml:space="preserve">
+    <value>Otwórz link, ustaw hasło i zatwierdź utworzenie konta. Samo otwarcie linku nie aktywuje konta.</value>
+  </data>
+  <data name="SignUpLink_Cta" xml:space="preserve">
+    <value>Ustaw hasło</value>
+  </data>
+  <data name="SignUpLink_Validity" xml:space="preserve">
+    <value>Link jest jednorazowy i ważny przez 60 minut.</value>
+  </data>
 </root>

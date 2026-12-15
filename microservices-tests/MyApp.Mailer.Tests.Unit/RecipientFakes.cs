@@ -27,9 +27,9 @@ internal sealed class FakeSignInCodeIssuer(string? code = "042917", string langu
 
     public Exception? Failure { get; set; }
 
-    public List<(Guid UserId, Guid RequestId)> Asked { get; } = [];
+    public List<(Guid? UserId, Guid RequestId)> Asked { get; } = [];
 
-    public Task<IssuedSignInCode?> IssueAsync(Guid userId, Guid requestId, CancellationToken cancellationToken)
+    public Task<IssuedSignInCode?> IssueAsync(Guid? userId, Guid requestId, CancellationToken cancellationToken)
     {
         Asked.Add((userId, requestId));
         if (Failure is not null)

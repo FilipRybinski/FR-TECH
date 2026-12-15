@@ -42,7 +42,7 @@ public class SignInCodeMailTests
         Assert.Contains("7 min", mail.TextBody);
         Assert.DoesNotContain("10 min", mail.TextBody);
         var asked = Assert.Single(_issuer.Asked);
-        Assert.Equal((UserId, request.Id), asked);
+        Assert.Equal(((Guid?)UserId, request.Id), asked);
     }
 
     [Fact]
@@ -92,11 +92,26 @@ public class SignInCodeMailTests
     }
 
     [Fact]
-    public async Task A_request_without_the_account_or_the_expiry_fails_loudly()
+    public async Task A_request_without_the_expiry_fails_loudly()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => Handler.HandleAsync(Request(null), default));
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Handler.HandleAsync(Request(Now.UtcDateTime.AddMinutes(5)) with { UserId = null }, default));
+    }
+
+    [Fact]
+    public async Task A_request_without_an_account_sends_only_when_identity_issues_the_code()
+    {
+        var request = Request(Now.UtcDateTime.AddMinutes(10)) with { UserId = null };
+        _issuer.Code = null;
+        await Handler.HandleAsync(request, default);
+        Assert.Empty(_sender.Sent);
+        Assert.Equal(((Guid?)null, request.Id), Assert.Single(_issuer.Asked));
+
+        _issuer.Code = "042917";
+        await Handler.HandleAsync(request, default);
+        var mail = Assert.Single(_sender.Sent);
+        Assert.Contains("założymy je po wpisaniu kodu.", mail.TextBody);
+        Assert.Contains("042917", mail.TextBody);
+        Assert.DoesNotContain("042917", mail.Subject);
     }
 
     [Fact]

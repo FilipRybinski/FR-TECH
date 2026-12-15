@@ -75,6 +75,11 @@ public class AccountNoticeGoldenTests
             ["NewSignIn-unknown-browser"] = l => Notice(AccountNoticeKind.NewSignIn, l, actionUrl: SessionsUrl,
                 userId: UserId, date: Moment, securityUrl: ForgotUrl),
             ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, userId: UserId, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
+            // A code for an address with no account: the same message without an account id (registration wording).
+            ["SignInCode-registration"] = l => Notice(AccountNoticeKind.SignInCode, l, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
+            // Both links are ordinary pages, never a token.
+            ["AccountExists"] = l => Notice(AccountNoticeKind.AccountExists, l, actionUrl: "https://fr-tech.pl/login",
+                securityUrl: ForgotUrl),
         };
 
     public static TheoryData<string, string> Matrix()

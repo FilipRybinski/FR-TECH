@@ -213,4 +213,40 @@
   <data name="SignInCode_Footer" xml:space="preserve">
     <value>This email is about your account security, so we send it regardless of your notification settings.</value>
   </data>
+  <data name="RegistrationCode_Title" xml:space="preserve">
+    <value>Your FR-TECH code</value>
+  </data>
+  <data name="RegistrationCode_P1" xml:space="preserve">
+    <value>Enter this code on the FR-TECH sign-in screen. If you don’t have an account, we’ll create one once you enter it.</value>
+  </data>
+  <data name="RegistrationCode_Note" xml:space="preserve">
+    <value>The code is valid for {0} and works only once. Do not share it. If this wasn’t you, ignore this email: without the code nobody can sign in or create an account.</value>
+  </data>
+  <data name="RegistrationCode_Footer" xml:space="preserve">
+    <value>You received this email because someone entered this address on the FR-TECH sign-in screen.</value>
+  </data>
+  <data name="AccountExists_Title" xml:space="preserve">
+    <value>You already have an FR-TECH account</value>
+  </data>
+  <data name="AccountExists_Body" xml:space="preserve">
+    <value>Someone tried to create an account with this address, but one already exists. Nothing in it has changed. If this was you, sign in. If you don’t remember your password, you can set a new one.</value>
+  </data>
+  <data name="AccountExists_Cta" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="AccountExists_SecondaryCta" xml:space="preserve">
+    <value>Set a new password</value>
+  </data>
+  <data name="SignUpLink_Title" xml:space="preserve">
+    <value>Finish signing up</value>
+  </data>
+  <data name="SignUpLink_Body" xml:space="preserve">
+    <value>Open the link, choose a password and confirm account creation. Opening the link alone won’t activate the account.</value>
+  </data>
+  <data name="SignUpLink_Cta" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="SignUpLink_Validity" xml:space="preserve">
+    <value>This single-use link is valid for 60 minutes.</value>
+  </data>
 </root>

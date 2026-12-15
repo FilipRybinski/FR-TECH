@@ -7,9 +7,9 @@ namespace Mailer.Infrastructure.Mailbox.Recipients;
 internal sealed class IdentitySignInCodeIssuer(SignInCodeIssuerRpc.SignInCodeIssuerRpcClient client, SignInCodeIssuerCallOptions callOptions)
     : ISignInCodeIssuer
 {
-    public async Task<IssuedSignInCode?> IssueAsync(Guid userId, Guid requestId, CancellationToken cancellationToken)
+    public async Task<IssuedSignInCode?> IssueAsync(Guid? userId, Guid requestId, CancellationToken cancellationToken)
     {
-        var request = new IssueSignInCodeRequest { UserId = userId.ToString(), RequestId = requestId.ToString() };
+        var request = new IssueSignInCodeRequest { UserId = userId?.ToString() ?? "", RequestId = requestId.ToString() };
         var reply = await callOptions.InvokeAsync(() => client.IssueSignInCodeAsync(request, callOptions.CreateHeaders(),
             callOptions.Deadline, cancellationToken).ResponseAsync);
         return reply.Code.Length == 0 || reply.Email.Length == 0 || reply.ExpiresAt is null

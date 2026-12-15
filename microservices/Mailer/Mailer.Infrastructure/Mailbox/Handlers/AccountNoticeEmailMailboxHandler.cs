@@ -26,6 +26,14 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 {
     public async Task HandleAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
+        if (message.Kind == AccountNoticeKind.AccountExists)
+        {
+            var accountExists = RegistrationEmailTemplates.RenderAccountExists(renderer, EmailLanguages.Parse(message.Language),
+                message.ActionUrl, message.SecurityUrl);
+            await sender.SendAsync(composer.Compose(message.Email, accountExists), cancellationToken);
+            return;
+        }
+
         if (message.Kind == AccountNoticeKind.NewSignIn)
         {
             // The alert goes only to the address the account has now (an address changed while the message waited, or a
@@ -46,9 +54,9 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             // makes it only for a request it stored, while the request is alive and unused, and the account still has the
             // address of that request and is eligible; it answers "nothing" otherwise, and then nothing is sent. The deadline
             // is Identity's, not the message's: the validity shown is the time left, not the full ten minutes.
-            if (message.UserId is not { } codeUserId || message.ExpiresAt is not { } expiresAt)
+            if (message.ExpiresAt is not { } expiresAt)
             {
-                throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its account or its expiry.");
+                throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its expiry.");
             }
 
             if (expiresAt <= timeProvider.GetUtcNow().UtcDateTime)
@@ -57,7 +65,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 return;
             }
 
-            if (await signInCodes.IssueAsync(codeUserId, message.Id, cancellationToken) is not { } issued)
+            if (await signInCodes.IssueAsync(message.UserId, message.Id, cancellationToken) is not { } issued)
             {
                 logger.LogInformation("Sign-in code e-mail {EmailId} dropped: Identity made no code for the request", message.Id);
                 return;
@@ -244,6 +252,12 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 
                 var valid = language.FormatDuration(validFor);
                 // The code stays out of the inbox preview and out of the subject.
+                if (message.UserId is null)
+                {
+                    return new(T("RegistrationCode_Title"), [T("RegistrationCode_P1")], T("RegistrationCode_Note", valid),
+                        Preheader: T("RegistrationCode_Title"), Footer: T("RegistrationCode_Footer"), Code: signInCode);
+                }
+
                 return new(T("SignInCode_Title"), [T("SignInCode_P1")], T("SignInCode_Note", valid),
                     Preheader: T("SignInCode_Preheader", valid), Footer: T("SignInCode_Footer"), Code: signInCode);
             }

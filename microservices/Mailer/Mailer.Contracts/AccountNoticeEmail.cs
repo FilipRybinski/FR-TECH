@@ -52,6 +52,9 @@ public enum AccountNoticeKind
     /// never in a queue, an outbox, a dead-letter queue or a backup. A request that expired, or whose account changed, sends nothing.
     /// </summary>
     SignInCode = 22,
+
+    /// <summary>A registration request for an existing address. Both links are ordinary pages and carry no token.</summary>
+    AccountExists = 23,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>

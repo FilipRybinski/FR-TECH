@@ -10,6 +10,8 @@
 
 {{/if}}{{#if cta_url}}{{cta_label}}: {{cta_url}}
 
+{{/if}}{{#if secondary_cta_url}}{{secondary_cta_label}}: {{secondary_cta_url}}
+
 {{/if}}{{#if note}}{{note}}
 
 {{/if}}{{#if warning_text}}{{warning_text}}{{#if warning_url}} {{warning_link_label}}: {{warning_url}}{{/if}}
