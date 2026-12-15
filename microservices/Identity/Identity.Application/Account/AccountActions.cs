@@ -72,8 +72,10 @@ public sealed class AccountActions(
     /// <summary>
     /// Ends every other session (<paramref name="keepCurrent"/>) or all of them, and forgets the browsers of the account
     /// (this request's browser stays known when its session stays), so a sign-in after a reset alerts again (D-A2).
+    /// Only inside <see cref="SaveAndEndSessionsAsync"/> or <see cref="SignOutDevicesAsync"/>: the new account stamp must
+    /// be saved before this runs, in the same transaction.
     /// </summary>
-    public async Task<int> EndSessionsAsync(_Identity user, bool keepCurrent, CancellationToken cancellationToken)
+    private async Task<int> EndSessionsAsync(_Identity user, bool keepCurrent, CancellationToken cancellationToken)
     {
         var current = keepCurrent ? await CurrentSessionAsync(cancellationToken) : null;
         var browser = keepCurrent ? sessionService.CurrentBrowserHash() : null;
@@ -87,6 +89,49 @@ public sealed class AccountActions(
             await unitOfWork.SaveChangesAsync(ct);
             await EndSessionsAsync(user, keepCurrent, ct);
         }, cancellationToken);
+
+    /// <summary>
+    /// Signs devices out from the settings (D-U7): one device (<paramref name="sessionId"/>) or every other one (null).
+    /// The new account stamp is written first and the tokens are revoked after it, in one transaction: the write waits for
+    /// a renewal that is committing its new refresh token (which then is revoked too), and a renewal that starts later is
+    /// refused by the stamp. Revoking first would let that renewal leave a working token of the signed-out device.
+    /// Returns how many sessions ended; 0 changes nothing (no new stamp, no message).
+    /// </summary>
+    public async Task<int> SignOutDevicesAsync(_Identity user, Guid? sessionId, CancellationToken cancellationToken)
+    {
+        var current = await CurrentSessionAsync(cancellationToken);
+        var browser = sessionService.CurrentBrowserHash();
+        var ended = 0;
+        try
+        {
+            await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                user.RenewSessions(Now);
+                await unitOfWork.SaveChangesAsync(ct);
+                ended = sessionId is { } id
+                    ? await sessions.RevokeAsync(user.Id, id, Now, ct) ? 1 : 0
+                    : await sessions.RevokeAllAsync(user.Id, current, browser, Now, ct);
+                if (ended == 0)
+                {
+                    throw new NoSessionEndedException();
+                }
+
+                await PublishAccessChangedAsync(user, reissueCurrent: false, ct);
+                await unitOfWork.SaveChangesAsync(ct);
+            }, cancellationToken);
+        }
+        catch (NoSessionEndedException)
+        {
+            // Rolled back with the transaction: the stamp stays as it was.
+            return 0;
+        }
+
+        // This device gets a token with the new stamp; the signed-out ones renew theirs with the refresh token.
+        sessionService.IssueAccessToken(user, current);
+        return ended;
+    }
+
+    private sealed class NoSessionEndedException : Exception;
 
     /// <summary>
     /// Tells every service that tokens issued before now are stale (the entity's stamp was renewed): other devices are

@@ -1,0 +1,384 @@
+using System.Data.Common;
+using Identity.Application.Account;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
+using Identity.Core.Entities;
+using Identity.Core.Exceptions;
+using Identity.Infrastructure.DAL;
+using Identity.Infrastructure.DAL.Context;
+using Identity.Infrastructure.DAL.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace MyApp.Identity.Tests.Unit;
+
+/// <summary>
+/// A device is signed out from the settings while that device renews its session, on a real PostgreSQL (the order of the
+/// locks is what is tested, so no fakes of the database). Every test creates its own database on the server of
+/// <c>MYAPP_TEST_POSTGRES</c> (default: the local stack, <c>127.0.0.1:5432</c>) and drops it. Without a reachable server
+/// the tests are reported as skipped, never as passed.
+/// </summary>
+public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
+{
+    /// <summary>
+    /// The renewal has written its new refresh token and waits to commit; the sign-out starts in the meantime. It must wait
+    /// for the renewal and then revoke the new token as well: the signed-out device is left with no working token.
+    /// </summary>
+    [PostgresTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_renewal_that_is_committing_when_the_device_is_signed_out_leaves_no_working_token(bool allOthers)
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        await using var renewing = database.NewRequest(victim.RawToken);
+        await using var signingOut = database.NewRequest(keeper.RawToken);
+        var release = renewing.Gate.Hold();
+
+        var renewal = renewing.Sessions.RenewAsync(default);
+        await renewing.Gate.Reached;
+        var signOut = SignOutAsync(signingOut, userId, victim.SessionId, allOthers);
+
+        await database.WaitUntilBlockedAsync();
+        Assert.False(signOut.IsCompleted, "the sign-out must wait for the renewal that holds the account row");
+        release();
+
+        Assert.NotNull(await renewal);
+        await signOut;
+
+        Assert.Equal(0, await database.ActiveTokensAsync(victim.SessionId));
+        Assert.True(await database.SessionRevokedAsync(victim.SessionId));
+        // The refresh cookie the renewal handed to the signed-out device does not work.
+        await using var later = database.NewRequest(renewing.Cookies.RefreshToken);
+        Assert.Null(await later.Sessions.RenewAsync(default));
+        // The device that stays is untouched.
+        Assert.False(await database.SessionRevokedAsync(keeper.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(keeper.SessionId));
+    }
+
+    /// <summary>
+    /// The sign-out has written the new stamp and revoked the tokens but not yet committed; the renewal starts in the
+    /// meantime with the old stamp. It must wait and then be refused: no new token appears.
+    /// </summary>
+    [PostgresTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_renewal_that_starts_while_the_sign_out_is_committing_is_refused(bool allOthers)
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        await using var renewing = database.NewRequest(victim.RawToken);
+        await using var signingOut = database.NewRequest(keeper.RawToken);
+        var release = signingOut.Gate.Hold();
+
+        var signOut = SignOutAsync(signingOut, userId, victim.SessionId, allOthers);
+        await signingOut.Gate.Reached;
+        var renewal = renewing.Sessions.RenewAsync(default);
+
+        await database.WaitUntilBlockedAsync();
+        Assert.False(renewal.IsCompleted, "the renewal must wait for the sign-out that holds the account row");
+        release();
+
+        await signOut;
+        Assert.Null(await renewal);
+
+        Assert.Equal(0, await database.ActiveTokensAsync(victim.SessionId));
+        Assert.Equal(1, await database.TokensAsync(victim.SessionId));
+        Assert.True(await database.SessionRevokedAsync(victim.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(keeper.SessionId));
+    }
+
+    [PostgresFact]
+    public async Task A_renewal_after_the_sign_out_is_refused()
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        await using var signingOut = database.NewRequest(keeper.RawToken);
+        await SignOutAsync(signingOut, userId, victim.SessionId, allOthers: false);
+
+        await using var renewing = database.NewRequest(victim.RawToken);
+        Assert.Null(await renewing.Sessions.RenewAsync(default));
+        Assert.Equal(1, await database.TokensAsync(victim.SessionId));
+    }
+
+    /// <summary>The session row is revoked but a token was left behind (an interrupted older sign-out): no renewal.</summary>
+    [PostgresFact]
+    public async Task A_session_that_is_revoked_is_not_renewed_even_when_a_token_is_left()
+    {
+        var (_, victim, _) = await database.TwoDevicesAsync();
+        await database.RevokeSessionRowOnlyAsync(victim.SessionId);
+        await using var renewing = database.NewRequest(victim.RawToken);
+
+        Assert.Null(await renewing.Sessions.RenewAsync(default));
+
+        Assert.Equal(1, await database.TokensAsync(victim.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(victim.SessionId));
+        Assert.Null(renewing.Cookies.RefreshToken);
+    }
+
+    [PostgresFact]
+    public async Task A_sign_out_that_ends_nothing_changes_neither_the_stamp_nor_the_messages()
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        await using var first = database.NewRequest(keeper.RawToken);
+        await SignOutAsync(first, userId, victim.SessionId, allOthers: true);
+        var stamp = await database.StampAsync(userId);
+        await using var second = database.NewRequest(keeper.RawToken);
+
+        await Assert.ThrowsAsync<SessionNotFoundException>(() =>
+            new RevokeSessionHandler(second.Actions).HandleAsync(new RevokeSession(userId, victim.SessionId), default));
+        var none = await new RevokeOtherSessionsHandler(second.Actions).HandleAsync(new RevokeOtherSessions(userId), default);
+
+        Assert.Equal(0, none.Revoked);
+        Assert.Equal(stamp, await database.StampAsync(userId));
+        Assert.Equal(1, await database.ActiveTokensAsync(keeper.SessionId));
+    }
+
+    private static Task SignOutAsync(PostgresRequest request, Guid userId, Guid sessionId, bool allOthers) =>
+        allOthers
+            ? new RevokeOtherSessionsHandler(request.Actions).HandleAsync(new RevokeOtherSessions(userId), default)
+            : new RevokeSessionHandler(request.Actions).HandleAsync(new RevokeSession(userId, sessionId), default);
+}
+
+/// <summary>A theory that runs on a real PostgreSQL; skipped (and reported so) when there is no server.</summary>
+public sealed class PostgresTheoryAttribute : TheoryAttribute
+{
+    public PostgresTheoryAttribute()
+    {
+        if (PostgresDatabase.Unavailable is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}
+
+/// <summary>A fact that runs on a real PostgreSQL; skipped (and reported so) when there is no server.</summary>
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute()
+    {
+        if (PostgresDatabase.Unavailable is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}
+
+/// <summary>A device of the test: its session and the raw value of its refresh cookie.</summary>
+public sealed record TestDevice(Guid SessionId, string RawToken);
+
+/// <summary>A scratch database with the real migrations, created for one test class and dropped afterwards.</summary>
+public sealed class PostgresDatabase : IAsyncLifetime
+{
+    static PostgresDatabase() =>
+        // Like the service (Shared.Infrastructure RegisterPostgres); before the first Npgsql use of the process.
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
+    private static readonly string Server = Environment.GetEnvironmentVariable("MYAPP_TEST_POSTGRES")
+        ?? "Host=127.0.0.1;Port=5432;Username=postgres;Password=postgres";
+
+    private static readonly Lazy<string?> Probe = new(() =>
+    {
+        try
+        {
+            using var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(Server) { Timeout = 3 }.ConnectionString);
+            connection.Open();
+            return null;
+        }
+        catch (Exception exception)
+        {
+            return $"No PostgreSQL at MYAPP_TEST_POSTGRES / 127.0.0.1:5432 ({exception.GetType().Name}); start the local stack.";
+        }
+    });
+
+    private readonly string _name = $"identity_race_{Guid.NewGuid():N}";
+    private Guid _roleId;
+
+    /// <summary>Why the tests cannot run, or null when a server answers.</summary>
+    public static string? Unavailable => Probe.Value;
+
+    private string ConnectionString => new NpgsqlConnectionStringBuilder(Server) { Database = _name, Pooling = false }.ConnectionString;
+
+    public async Task InitializeAsync()
+    {
+        if (Unavailable is not null)
+        {
+            return;
+        }
+
+        await using (var admin = new NpgsqlConnection(Server))
+        {
+            await admin.OpenAsync();
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{_name}\"", admin);
+            await create.ExecuteNonQueryAsync();
+        }
+
+        await using var db = NewContext();
+        await db.Database.MigrateAsync();
+        var role = new Role("User");
+        db.Roles.Add(role);
+        await db.SaveChangesAsync();
+        _roleId = role.Id;
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (Unavailable is not null)
+        {
+            return;
+        }
+
+        NpgsqlConnection.ClearAllPools();
+        await using var admin = new NpgsqlConnection(Server);
+        await admin.OpenAsync();
+        await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_name}\" WITH (FORCE)", admin);
+        await drop.ExecuteNonQueryAsync();
+    }
+
+    private IdentityDbContext NewContext(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(ConnectionString).AddInterceptors(interceptors).Options);
+
+    /// <summary>One request of the server: its own connection and cookies; <paramref name="refreshCookie"/> is what the browser sends.</summary>
+    public PostgresRequest NewRequest(string? refreshCookie = null)
+    {
+        var gate = new CommitGate();
+        return new PostgresRequest(NewContext(gate), gate, refreshCookie);
+    }
+
+    /// <summary>An account with two signed-in devices: the first is the one that gets signed out, the second stays.</summary>
+    public async Task<(Guid UserId, TestDevice Victim, TestDevice Keeper)> TwoDevicesAsync()
+    {
+        await using var setup = NewContext();
+        var user = new _Identity($"race-{Guid.NewGuid():N}@example.com", "hash", _roleId, "1", DateTime.UtcNow);
+        setup.Identities.Add(user);
+        await setup.SaveChangesAsync();
+
+        var victim = await SignInAsync(user.Id);
+        var keeper = await SignInAsync(user.Id);
+        return (user.Id, victim, keeper);
+    }
+
+    private async Task<TestDevice> SignInAsync(Guid userId)
+    {
+        await using var request = NewRequest();
+        var user = (await new PostgresUserIdentityRepository(request.Db).GetSessionUserAsync(userId, default))!;
+        await request.Sessions.StartAsync(user, rememberMe: false, SessionMethod.Password, firstSignIn: true, default);
+        var raw = request.Cookies.RefreshToken!;
+        var session = await request.Db.RefreshTokens.AsNoTracking()
+            .SingleAsync(t => t.TokenHash == RefreshTokenValue.Hash(raw));
+        return new TestDevice(session.FamilyId, raw);
+    }
+
+    public async Task<int> TokensAsync(Guid sessionId)
+    {
+        await using var db = NewContext();
+        return await db.RefreshTokens.CountAsync(t => t.FamilyId == sessionId);
+    }
+
+    public async Task<int> ActiveTokensAsync(Guid sessionId)
+    {
+        await using var db = NewContext();
+        return await db.RefreshTokens.CountAsync(t => t.FamilyId == sessionId && t.RevokedAt == null && t.ReplacedAt == null);
+    }
+
+    public async Task<bool> SessionRevokedAsync(Guid sessionId)
+    {
+        await using var db = NewContext();
+        return await db.UserSessions.AnyAsync(s => s.Id == sessionId && s.RevokedAt != null);
+    }
+
+    public async Task<Guid> StampAsync(Guid userId)
+    {
+        await using var db = NewContext();
+        return await db.Identities.Where(u => u.Id == userId).Select(u => u.AccessStamp).SingleAsync();
+    }
+
+    public async Task RevokeSessionRowOnlyAsync(Guid sessionId)
+    {
+        await using var db = NewContext();
+        await db.UserSessions.Where(s => s.Id == sessionId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+    }
+
+    /// <summary>Waits until a backend of this database waits for a lock held by another transaction.</summary>
+    public async Task WaitUntilBlockedAsync()
+    {
+        await using var connection = new NpgsqlConnection(Server);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = @name AND wait_event_type = 'Lock'", connection);
+        command.Parameters.AddWithValue("name", _name);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            if ((long)(await command.ExecuteScalarAsync())! > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(25);
+        }
+
+        throw new TimeoutException("No transaction is waiting for a lock.");
+    }
+}
+
+/// <summary>The services of one server request on its own database connection, built like the real ones.</summary>
+public sealed class PostgresRequest : IAsyncDisposable
+{
+    internal PostgresRequest(IdentityDbContext db, CommitGate gate, string? refreshCookie)
+    {
+        Db = db;
+        Gate = gate;
+        Cookies.RefreshToken = refreshCookie;
+        var links = Options.Create(new AccountLinksConfiguration());
+        var time = TimeProvider.System;
+        var refreshTokens = new PostgresRefreshTokenRepository(db);
+        var sessionRepository = new PostgresUserSessionRepository(db, NullLogger<PostgresUserSessionRepository>.Instance);
+        Sessions = new SessionService(refreshTokens, sessionRepository, new NewSignInAlert(Publisher, links), new FakeRequestClient(),
+            new PostgresUserIdentityRepository(db), new FakeAuthenticator(), Cookies, time, Options.Create(new RefreshTokenConfiguration()),
+            NullLogger<SessionService>.Instance);
+        Actions = new AccountActions(new PostgresAccountRepository(db), sessionRepository, Sessions,
+            new SignInThrottle(new FakeSignInAttemptRepository(), time, Options.Create(new SignInThrottlingConfiguration())),
+            new FakePasswordManager(), Publisher, new UnitOfWork(db), time, links);
+    }
+
+    internal IdentityDbContext Db { get; }
+    internal CommitGate Gate { get; }
+    internal FakeHttpContextTokenService Cookies { get; } = new();
+    internal FakeMessagePublisher Publisher { get; } = new();
+    public SessionService Sessions { get; }
+    public AccountActions Actions { get; }
+
+    public ValueTask DisposeAsync() => Db.DisposeAsync();
+}
+
+/// <summary>Holds a commit of its connection until released, so the test controls what runs while it is open.</summary>
+internal sealed class CommitGate : DbTransactionInterceptor
+{
+    private TaskCompletionSource? _hold;
+    private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completes when a commit arrived at the gate.</summary>
+    public Task Reached => _reached.Task;
+
+    /// <summary>The next commits wait; the returned action lets them go.</summary>
+    public Action Hold()
+    {
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _hold = hold;
+        return () => hold.TrySetResult();
+    }
+
+    public override async ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+        TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        if (_hold is { } hold)
+        {
+            _reached.TrySetResult();
+            await hold.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+        }
+
+        return result;
+    }
+}

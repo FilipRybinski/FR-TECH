@@ -69,7 +69,7 @@ public sealed class GetSessionsHandler(IUserSessionRepository sessions, AccountA
     }
 }
 
-public sealed class RevokeSessionHandler(IUserSessionRepository sessions, AccountActions actions) : ICommandHandler<RevokeSession>
+public sealed class RevokeSessionHandler(AccountActions actions) : ICommandHandler<RevokeSession>
 {
     public async Task HandleAsync(RevokeSession command, CancellationToken cancellationToken)
     {
@@ -79,12 +79,11 @@ public sealed class RevokeSessionHandler(IUserSessionRepository sessions, Accoun
         }
 
         var user = await actions.LoadAsync(command.UserId, cancellationToken);
-        if (!await sessions.RevokeAsync(user.Id, command.SessionId, actions.Now, cancellationToken))
+        // The signed-out device still holds a session token for up to 15 minutes; the new stamp makes it stale at once.
+        if (await actions.SignOutDevicesAsync(user, command.SessionId, cancellationToken) == 0)
         {
             throw new SessionNotFoundException();
         }
-
-        await RevokedSessions.ApplyAsync(user, actions, cancellationToken);
     }
 }
 
@@ -93,27 +92,6 @@ public sealed class RevokeOtherSessionsHandler(AccountActions actions) : IQueryH
     public async Task<RevokedSessionsDto> HandleAsync(RevokeOtherSessions query, CancellationToken cancellationToken)
     {
         var user = await actions.LoadAsync(query.UserId, cancellationToken);
-        var revoked = await actions.EndSessionsAsync(user, keepCurrent: true, cancellationToken);
-        if (revoked > 0)
-        {
-            await RevokedSessions.ApplyAsync(user, actions, cancellationToken);
-        }
-
-        return new RevokedSessionsDto(revoked);
-    }
-}
-
-internal static class RevokedSessions
-{
-    /// <summary>
-    /// The signed-out device still holds a session token for up to 15 minutes. A new stamp makes every older token
-    /// stale in every service at once; the devices that stay signed in renew theirs with the refresh token (one extra
-    /// request), this one gets a new token now.
-    /// </summary>
-    public static async Task ApplyAsync(_Identity user, AccountActions actions, CancellationToken cancellationToken)
-    {
-        user.RenewSessions(actions.Now);
-        await actions.PublishAccessChangedAsync(user, reissueCurrent: true, cancellationToken);
-        await actions.SaveAsync(cancellationToken);
+        return new RevokedSessionsDto(await actions.SignOutDevicesAsync(user, sessionId: null, cancellationToken));
     }
 }

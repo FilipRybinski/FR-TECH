@@ -21,6 +21,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="MyApp.Identity.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
       <Folder Include="DAL\Migrations\" />
     </ItemGroup>
 

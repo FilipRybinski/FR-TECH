@@ -423,7 +423,7 @@ public class AccountSettingsTests
         var (other, _) = await TwoSessionsAsync();
         var stamp = _user.AccessStamp;
 
-        await new RevokeSessionHandler(_kit.SessionsRepository, Actions).HandleAsync(new RevokeSession(_user.Id, other), default);
+        await new RevokeSessionHandler(Actions).HandleAsync(new RevokeSession(_user.Id, other), default);
 
         Assert.NotNull(_kit.SessionsRepository.Sessions.Single(s => s.Id == other).RevokedAt);
         Assert.True(_kit.RefreshTokens.Tokens.Where(t => t.FamilyId == other).All(t => t.IsRevoked));
@@ -437,7 +437,7 @@ public class AccountSettingsTests
     public async Task This_device_and_unknown_sessions_cannot_be_revoked()
     {
         var (_, current) = await TwoSessionsAsync();
-        var handler = new RevokeSessionHandler(_kit.SessionsRepository, Actions);
+        var handler = new RevokeSessionHandler(Actions);
 
         await Assert.ThrowsAsync<CannotRevokeCurrentSessionException>(() => handler.HandleAsync(new RevokeSession(_user.Id, current), default));
         await Assert.ThrowsAsync<SessionNotFoundException>(() => handler.HandleAsync(new RevokeSession(_user.Id, Guid.NewGuid()), default));

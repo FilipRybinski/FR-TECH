@@ -29,10 +29,12 @@ internal sealed class PostgresRefreshTokenRepository(IdentityDbContext dbContext
             return RefreshReplacement.AccountChanged;
         }
 
-        // The condition makes the exchange happen once: of two parallel renewals only one updates the row.
+        // The condition makes the exchange happen once: of two parallel renewals only one updates the row. A session that
+        // was signed out (its row is revoked) is not renewed even when one of its tokens was left behind.
         var replaced = await dbContext.RefreshTokens
             .Where(t => t.Id == tokenId && t.UserId == replacement.UserId && t.FamilyId == replacement.FamilyId
-                && t.ReplacedAt == null && t.RevokedAt == null && t.ExpiresAt > now && t.FamilyExpiresAt > now)
+                && t.ReplacedAt == null && t.RevokedAt == null && t.ExpiresAt > now && t.FamilyExpiresAt > now
+                && !dbContext.UserSessions.Any(s => s.Id == t.FamilyId && s.RevokedAt != null))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.ReplacedAt, now)
                 .SetProperty(t => t.ReplacedById, replacement.Id), cancellationToken);
@@ -58,7 +60,8 @@ internal sealed class PostgresRefreshTokenRepository(IdentityDbContext dbContext
 
         var cutoff = now - grace;
         var usable = await dbContext.RefreshTokens.AnyAsync(t => t.Id == tokenId && t.UserId == userId
-            && t.RevokedAt == null && t.ReplacedAt >= cutoff && t.ExpiresAt > now && t.FamilyExpiresAt > now,
+            && t.RevokedAt == null && t.ReplacedAt >= cutoff && t.ExpiresAt > now && t.FamilyExpiresAt > now
+            && !dbContext.UserSessions.Any(s => s.Id == t.FamilyId && s.RevokedAt != null),
             cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return usable;

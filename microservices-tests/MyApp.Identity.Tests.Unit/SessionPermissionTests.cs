@@ -93,7 +93,7 @@ public sealed class SessionPermissionTests
     {
         var annas = await SignInAsync(_anna);
         await SignInAsync(_bartek);
-        var handler = new RevokeSessionHandler(_kit.SessionsRepository, _kit.Actions);
+        var handler = new RevokeSessionHandler(_kit.Actions);
 
         await Assert.ThrowsAsync<SessionNotFoundException>(() => handler.HandleAsync(new RevokeSession(_bartek.Id, annas), default));
 
