@@ -1,10 +1,10 @@
-using MassTransit;
 using Mailer.Contracts;
-using Mailer.Core.Abstractions;
+using MassTransit;
 
 namespace Mailer.Infrastructure.RabbitMQ.Consumers;
 
-internal sealed class ConfirmationEmailConsumer(IMailboxHandler<ConfirmationEmail> handler) : IConsumer<ConfirmationEmail>
+/// <summary>Acknowledges the retired message type so queued confirmation links are discarded at cutover.</summary>
+internal sealed class ConfirmationEmailConsumer : IConsumer<ConfirmationEmail>
 {
-    public Task Consume(ConsumeContext<ConfirmationEmail> context) => handler.HandleAsync(context.Message, context.CancellationToken);
+    public Task Consume(ConsumeContext<ConfirmationEmail> context) => Task.CompletedTask;
 }

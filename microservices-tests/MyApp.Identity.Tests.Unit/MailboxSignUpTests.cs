@@ -1,3 +1,8 @@
+using Identity.Application.Messages;
+using Identity.Application.Queries.SignUp;
+using Identity.Application.Services;
+using Identity.Core.Preferences;
+using Mailer.Contracts;
 using ActionTokens.Contracts;
 using Identity.Application.Admin;
 using Identity.Application.Commands.ResetPassword;
@@ -101,6 +106,195 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         db.Identities.Add(user);
         await db.SaveChangesAsync();
         return email;
+    }
+
+    [PostgresTheory]
+    [InlineData("missing", AccountNoticeKind.SignUpLink)]
+    [InlineData("unconfirmed", AccountNoticeKind.SignUpLink)]
+    [InlineData("confirmed", AccountNoticeKind.AccountExists)]
+    [InlineData("blocked", null)]
+    [InlineData("deleted", null)]
+    public async Task Registration_requests_and_resends_leave_every_account_row_untouched(string state, AccountNoticeKind? kind)
+    {
+        var now = DateTime.UtcNow;
+        var email = state switch
+        {
+            "missing" => Email(),
+            "confirmed" => await AddAccountAsync(confirmed: true),
+            "blocked" => await AddAccountAsync(u => u.Block(now.AddHours(1), null, false, Guid.NewGuid(), now)),
+            "deleted" => await AddAccountAsync(u => u.MarkDeleted(Guid.NewGuid(), now)),
+            _ => await AddAccountAsync(),
+        };
+        var before = await AccountRowAsync(email);
+        await using var rig = new Rig(database);
+        var db = rig.Db;
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(now));
+        var publisher = new FakeMessagePublisher();
+        var counters = new PostgresSignUpCounterRepository(db);
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var accounts = new PostgresAccountRepository(db);
+        var unit = new UnitOfWork(db);
+        var worker = new SignUpEmails(accounts, new PostgresUserIdentityRepository(db), counters, tickets, publisher, unit,
+            RegistrationLinks, Options.Create(Unlimited), LinkEnabled, clock);
+        var handler = new SignUpHandler(counters, publisher, unit, new FakeRequestClient(), new FakeRequestLanguage(UserLanguage.En),
+            clock, LinkEnabled, Options.Create(new SignUpLimitsConfiguration { GlobalPerDay = 1_000_000, PerIpPerDay = 1_000_000 }));
+
+        for (var index = 0; index < 2; index++)
+        {
+            await handler.HandleAsync(new SignUp(email), default);
+            var request = Assert.IsType<SendAccountEmail>(publisher.Published.Last());
+            Assert.Equal((Guid.Empty, AccountEmailKind.SignUp, email, "en"), (request.UserId, request.Kind, request.Email, request.Language));
+            await worker.SendAsync(request, default);
+            clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        Assert.Equal(before, await AccountRowAsync(email));
+        var notices = publisher.Published.OfType<AccountNoticeEmail>().ToList();
+        if (kind is null)
+        {
+            Assert.Empty(notices);
+            Assert.Null(await tickets.GetAsync(email, default));
+            return;
+        }
+
+        Assert.Equal(2, notices.Count);
+        Assert.All(notices, notice =>
+        {
+            Assert.Equal(kind.Value, notice.Kind);
+            Assert.Equal((email, "en"), (notice.Email, notice.Language));
+            if (kind == AccountNoticeKind.SignUpLink) Assert.Null(notice.ActionUrl);
+            else Assert.Equal("https://fr-tech.pl/login", notice.ActionUrl);
+        });
+        var ticket = await tickets.GetAsync(email, default);
+        if (kind == AccountNoticeKind.SignUpLink)
+        {
+            Assert.NotNull(ticket);
+            Assert.Null(ticket.SecretHash);
+            Assert.Equal(notices[^1].Id, ticket.RequestId);
+        }
+        else
+        {
+            Assert.Null(ticket);
+        }
+    }
+
+    [PostgresFact]
+    public async Task A_new_link_replaces_the_previous_secret_and_the_terms_failure_preserves_the_current_link()
+    {
+        var email = Email();
+        var now = DateTime.UtcNow;
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(now));
+        await using var rig = new Rig(database);
+        var db = rig.Db;
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var secrets = new SignUpTicketSecrets(tickets, new FakeSignInCodeKeys(), clock, Options.Create(Unlimited));
+        var accounts = new PostgresAccountRepository(db);
+        var issuer = new IssueSignUpLinkHandler(secrets, accounts, new UnitOfWork(db), RegistrationLinks, LinkEnabled, clock);
+        var requestId = Guid.NewGuid();
+        await tickets.TryIssueAsync(email, requestId, SignUpMethod.Link, "pl", now, TimeSpan.FromMinutes(30), TimeSpan.Zero, default);
+        var first = Assert.IsType<SignUpLinkDelivery>(await issuer.HandleAsync(new IssueSignUpLink(requestId), default));
+        var second = Assert.IsType<SignUpLinkDelivery>(await issuer.HandleAsync(new IssueSignUpLink(requestId), default));
+        var latest = new Uri(second.Url).Fragment["#token=".Length..];
+        Assert.Equal(43, latest.Length);
+        Assert.NotEqual(first.Url, second.Url);
+        Assert.Equal(SignUpTicketSecrets.LinkHash(latest), (await TicketAsync(email)).SecretHash);
+
+        var complete = new CompleteSignUpHandler(rig.SignUp, new FakePasswordManager(), new FakeRequestClient(), LinkEnabled,
+            Options.Create(new TermsConfiguration()));
+        var command = new CompleteSignUp(latest, "chosen-password9", true, "obsolete", "en");
+        await Assert.ThrowsAsync<TermsChangedException>(() => complete.HandleAsync(command, default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+            complete.HandleAsync(command with { TermsVersion = "2026-12-07", Token = new Uri(first.Url).Fragment["#token=".Length..] }, default));
+        Assert.Null(await AccountRowAsync(email));
+
+        await complete.HandleAsync(command with { TermsVersion = "2026-12-07" }, default);
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => complete.HandleAsync(command with { TermsVersion = "2026-12-07" }, default));
+        Assert.Null(await issuer.HandleAsync(new IssueSignUpLink(requestId), default));
+        var stored = await db.Identities.Include(u => u.Preferences).AsNoTracking().SingleAsync(u => u.Email == email);
+        Assert.True(stored.IsEmailConfirmed);
+        Assert.Equal("2026-12-07", stored.TermsVersion);
+        Assert.Equal(UserLanguage.En, stored.Preferences?.Language);
+    }
+
+    [PostgresFact]
+    public async Task Cooldown_or_full_daily_quota_does_not_replace_the_ticket_or_reserve_an_extra_delivery()
+    {
+        var email = Email();
+        var now = DateTime.UtcNow;
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(now));
+        await using var rig = new Rig(database);
+        var db = rig.Db;
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var publisher = new FakeMessagePublisher();
+        var worker = new SignUpEmails(new PostgresAccountRepository(db), new PostgresUserIdentityRepository(db),
+            new PostgresSignUpCounterRepository(db), tickets, publisher, new UnitOfWork(db), RegistrationLinks,
+            Options.Create(new SignUpLimitsConfiguration { PerAddressPerDay = 1 }), LinkEnabled, clock);
+
+        SendAccountEmail Request() => new(Guid.NewGuid(), Guid.Empty, AccountEmailKind.SignUp, email, "pl", clock.GetUtcNow().UtcDateTime);
+        var first = Request();
+        Assert.Equal(AccountEmailOutcome.Sent, await worker.SendAsync(first, default));
+        Assert.Equal(AccountEmailOutcome.Throttled, await worker.SendAsync(Request(), default));
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        Assert.Equal(AccountEmailOutcome.Throttled, await worker.SendAsync(Request(), default));
+        await transaction.CommitAsync();
+        Assert.Equal(first.Id, (await TicketAsync(email)).RequestId);
+        Assert.Single(publisher.Published);
+        var cooldownAt = await db.SignUpCounters.Where(c => c.Key == $"cooldown:{email}")
+            .Select(c => c.WindowStartedAt).SingleAsync();
+        Assert.Equal(now.Ticks / 10, cooldownAt.Ticks / 10);
+    }
+
+    [PostgresFact]
+    public async Task The_default_flag_refuses_registration_issuance_and_activation()
+    {
+        var email = Email();
+        await using var rig = new Rig(database);
+        var db = rig.Db;
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var accounts = new PostgresAccountRepository(db);
+        var unit = new UnitOfWork(db);
+        var counters = new PostgresSignUpCounterRepository(db);
+        var publisher = new FakeMessagePublisher();
+        var feature = Options.Create(new SignInCodeConfiguration());
+        var clock = TimeProvider.System;
+        var req = new SignUpHandler(counters, publisher, unit, new FakeRequestClient(), new FakeRequestLanguage(null),
+            clock, feature, Options.Create(Unlimited));
+        var secrets = new SignUpTicketSecrets(tickets, new FakeSignInCodeKeys(), clock, Options.Create(Unlimited));
+        var issue = new IssueSignUpLinkHandler(secrets, accounts, unit, RegistrationLinks, feature, clock);
+        var complete = new CompleteSignUpHandler(rig.SignUp, new FakePasswordManager(), new FakeRequestClient(), feature,
+            Options.Create(new TermsConfiguration()));
+        var requestId = Guid.NewGuid();
+        await tickets.TryIssueAsync(email, requestId, SignUpMethod.Link, "pl", DateTime.UtcNow, TimeSpan.FromMinutes(30),
+            TimeSpan.Zero, default);
+
+        await Assert.ThrowsAsync<SignUpUnavailableException>(() => req.HandleAsync(new SignUp(email), default));
+        Assert.Null(await issue.HandleAsync(new IssueSignUpLink(requestId), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+            complete.HandleAsync(new CompleteSignUp(new string('a', 43), "chosen-password9", true, "2026-12-07"), default));
+        Assert.Empty(publisher.Published);
+        Assert.Null((await TicketAsync(email)).SecretHash);
+        Assert.Null(await AccountRowAsync(email));
+    }
+
+    private static Microsoft.Extensions.Options.IOptions<SignInCodeConfiguration> LinkEnabled =>
+        Options.Create(new SignInCodeConfiguration { SignUpLinkEnabled = true });
+
+    private static Microsoft.Extensions.Options.IOptions<AccountLinksConfiguration> RegistrationLinks =>
+        Options.Create(new AccountLinksConfiguration
+        {
+            CompleteSignUpUrl = "https://fr-tech.pl/complete-sign-up",
+            SignInUrl = "https://fr-tech.pl/login",
+            ForgotPasswordUrl = "https://fr-tech.pl/forgot-password",
+        });
+
+    private async Task<string?> AccountRowAsync(string email)
+    {
+        await using var db = database.NewContext();
+        return await db.Database.SqlQuery<string>($"""
+            SELECT row_to_json(i)::text AS "Value" FROM "Identities" i WHERE i."Email" = {email}
+            """).SingleOrDefaultAsync();
     }
 
     // --- one ticket, one account ---

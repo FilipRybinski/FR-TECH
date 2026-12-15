@@ -148,29 +148,4 @@ public class PreferencesTests
     [Fact]
     public void Missing_preferences_are_shown_as_the_defaults() =>
         Assert.Equal(new("dark", "pl", true, "md"), ((UserPreferences?)null).ToDto());
-
-    [Theory]
-    [InlineData(null, null, "pl")]
-    [InlineData(null, UserLanguage.En, "en")]
-    [InlineData("en", null, "en")]
-    [InlineData("pl", UserLanguage.En, "pl")]
-    public async Task Sign_up_saves_default_preferences_with_the_users_language(string? chosen, UserLanguage? header, string expected)
-    {
-        var users = new FakeUserRepository();
-        var handler = new SignUpHandler(
-            users,
-            new FakeRoleRepository(),
-            new FakePasswordManager(),
-            new FakeMessagePublisher(),
-            new FakeRequestLanguage(header),
-            _time,
-            Options.Create(new TermsConfiguration()));
-
-        var result = await handler.HandleAsync(new SignUp("anna@example.com", "password1", true, chosen), default);
-
-        Assert.Equal(new("dark", expected, true, "md"), result.Preferences);
-        var saved = Assert.Single(users.Users).Preferences;
-        Assert.NotNull(saved);
-        Assert.Equal(result.Id, saved.UserId);
-    }
 }

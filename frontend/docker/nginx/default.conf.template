@@ -82,6 +82,17 @@ server {
         try_files $uri =404;
     }
 
+    # The registration link is a one-time credential. Keep the shell out of HTTP caches and suppress referrers.
+    location = /complete-sign-up {
+        add_header Cache-Control "no-store" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        try_files /index.html =404;
+    }
+
     # SPA routes.
     location / {
         add_header Cache-Control "no-cache" always;

@@ -1,7 +1,5 @@
 using Shared.Infrastructure.Documentation;
-using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.ForgotPassword;
-using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
 using Identity.Application.Commands.Unsubscribe;
 using Identity.Application.Commands.UpdatePreferences;
@@ -23,30 +21,47 @@ namespace Identity.Api.Controllers;
 // Authentication responses are personal: no browser, proxy or the gateway cache may store them.
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class IdentityController(
-    IQueryHandler<SignUp, IdentityDto> signUpHandler,
+    ICommandHandler<SignUp> signUpHandler,
+    ICommandHandler<CompleteSignUp> completeSignUpHandler,
     IQueryHandler<SignIn, SignInOutcome> signInHandler,
     IQueryHandler<RefreshSession, IdentityDto> refreshSessionHandler,
     IAuthorizedHandler authorizedHandler,
     ILogoutHandler logoutHandler,
-    ICommandHandler<ConfirmEmail> confirmEmailHandler,
-    ICommandHandler<ResendConfirmationEmail> resendConfirmationEmailHandler,
     ICommandHandler<ForgotPassword> forgotPasswordHandler,
     ICommandHandler<ResetPassword> resetPasswordHandler,
     IQueryHandler<UpdatePreferences, PreferencesDto> updatePreferencesHandler,
     IQueryHandler<Unsubscribe, UnsubscribedDto> unsubscribeHandler)
     : ControllerBase
 {
+    /// <summary>Requests a registration e-mail. 204 for every admitted address; 429 for the network limit or 503 while disabled.</summary>
     [HttpPost]
-    public async Task<ActionResult<IdentityDto>> SignUp(SignUp command, CancellationToken cancellationToken)
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult> SignUp(SignUp command, CancellationToken cancellationToken)
     {
-        return Ok(await signUpHandler.HandleAsync(command, cancellationToken));
+        await signUpHandler.HandleAsync(command, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Activates an account from a receipt link. 400 InvalidAccountLink, 409 TERMS_CHANGED or 429 at the activation limit.</summary>
+    [HttpPost("/Identity/SignUp/Complete")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult> CompleteSignUp(CompleteSignUp command, CancellationToken cancellationToken)
+    {
+        await completeSignUpHandler.HandleAsync(command, cancellationToken);
+        return NoContent();
     }
 
     /// <summary>
     /// Sign-in (screen <c>Login</c>). <c>rememberMe</c>: stay signed in for 30 days instead of until the browser closes.
     /// Sets the cookies <c>token</c> (JWT, 15 min) and <c>refresh_token</c> (path <c>/Identity</c>).
     /// 400 <c>InvalidCredentials</c>; 429 <c>TOO_MANY_ATTEMPTS</c> with <c>Retry-After</c> after 5 failures in 15 min (5 min lockout);
-    /// 403 <c>ACCOUNT_BLOCKED</c>; 400 <c>EmailNotConfirmed</c>. Without cookies, 200 <c>{ code: TWO_FACTOR_REQUIRED,
+    /// 403 <c>ACCOUNT_BLOCKED</c>. Without cookies, 200 <c>{ code: TWO_FACTOR_REQUIRED,
     /// challenge }</c> (then <c>SignIn/TwoFactor</c>) or <c>{ code: ACCOUNT_DEACTIVATED | ACCOUNT_PENDING_DELETION,
     /// reactivation, deletionAt }</c> (then <c>ReactivateAccount</c>), docs/ARCHITECTURE.md § 3.2
     /// </summary>
@@ -79,22 +94,6 @@ public sealed class IdentityController(
     public async Task<ActionResult<IdentityDto?>> IsAuthorized(CancellationToken cancellationToken)
     {
         return Ok(await authorizedHandler.HandleAsync(cancellationToken));
-    }
-
-    /// <summary>Confirms the e-mail address. 400 <c>InvalidAccountLink</c> when the link is invalid or expired.</summary>
-    [HttpPost]
-    public async Task<ActionResult> ConfirmEmail(ConfirmEmail command, CancellationToken cancellationToken)
-    {
-        await confirmEmailHandler.HandleAsync(command, cancellationToken);
-        return NoContent();
-    }
-
-    /// <summary>Sends a new confirmation link. 204 for every well-formed address, so it does not reveal whether the account exists; 400 <c>VALIDATION_FAILED</c> for a malformed one.</summary>
-    [HttpPost]
-    public async Task<ActionResult> ResendConfirmationEmail(ResendConfirmationEmail command, CancellationToken cancellationToken)
-    {
-        await resendConfirmationEmailHandler.HandleAsync(command, cancellationToken);
-        return NoContent();
     }
 
     /// <summary>Sends a password reset link. 204 for every well-formed address, so it does not reveal whether the account exists; 400 <c>VALIDATION_FAILED</c> for a malformed one.</summary>

@@ -108,19 +108,12 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
                 .SetProperty(u => u.Password, securedPassword)
                 .SetProperty(u => u.HasPassword, true), cancellationToken);
 
-    public async Task<bool> ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken cancellationToken) =>
-        await dbContext.Identities
-            .Where(u => u.Id == id)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailConfirmedAt, u => u.EmailConfirmedAt ?? confirmedAt), cancellationToken) > 0;
-
     public async Task<bool> ResetPasswordAsync(Guid id, string securedPassword, DateTime now, CancellationToken cancellationToken) =>
         await dbContext.Identities
             .Where(u => u.Id == id)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.Password, securedPassword)
                 .SetProperty(u => u.EmailConfirmedAt, u => u.EmailConfirmedAt ?? now), cancellationToken) > 0;
-
-    public bool IsEmailAlreadyExists(string email) => dbContext.Identities.Any(u => u.Email == email);
 
     public async Task<AccountEmailRecipient?> GetEmailRecipientAsync(Guid id, CancellationToken cancellationToken)
     {

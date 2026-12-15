@@ -15,6 +15,9 @@ public enum AccountEmailKind
     /// <summary>Links that confirm deactivating or deleting an account without a password (D-U8).</summary>
     AccountDeactivation = 5,
     AccountDeletion = 6,
+
+    /// <summary>Proof of the mailbox before creating an account or replacing an unconfirmed one.</summary>
+    SignUp = 7,
 }
 
 /// <summary>
@@ -26,7 +29,8 @@ public enum AccountEmailKind
 /// <param name="Id">Id of the operation; the token is issued with it (retries skip the cooldown) and the e-mail carries it.</param>
 /// <param name="Email">
 /// Set (with <see cref="Guid.Empty"/> as <paramref name="UserId"/>) by the forms that take an address from a stranger
-/// ("forgot password", "resend the confirmation"): the account is looked up in the background, so the request does the
+/// ("forgot password", "sign-up"): the account is looked up in the background, so the request does the
 /// same work, and answers in the same time, for an address that has an account and one that has not.
 /// </param>
-public sealed record SendAccountEmail(Guid Id, Guid UserId, AccountEmailKind Kind, string? Email = null);
+public sealed record SendAccountEmail(Guid Id, Guid UserId, AccountEmailKind Kind, string? Email = null,
+    string? Language = null, DateTime? RequestedAt = null);

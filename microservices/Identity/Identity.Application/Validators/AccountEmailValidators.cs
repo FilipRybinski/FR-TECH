@@ -1,7 +1,5 @@
 using FluentValidation;
-using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.ForgotPassword;
-using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
 using Identity.Application.Commands.Unsubscribe;
 using Identity.Core.Resources;
@@ -30,18 +28,6 @@ internal static class AccountRules
             .Must(value => value.Any(char.IsAsciiDigit))
             .WithErrorCode(ValidationCodes.PasswordNeedsDigit)
             .WithMessage(_ => IdentityMessages.PasswordNeedsDigit);
-}
-
-internal sealed class ConfirmEmailValidator : AbstractValidator<ConfirmEmail>
-{
-    public ConfirmEmailValidator() =>
-        RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
-}
-
-internal sealed class ResendConfirmationEmailValidator : AbstractValidator<ResendConfirmationEmail>
-{
-    public ResendConfirmationEmailValidator() =>
-        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).MustBePlainEmailAddress();
 }
 
 internal sealed class ForgotPasswordValidator : AbstractValidator<ForgotPassword>

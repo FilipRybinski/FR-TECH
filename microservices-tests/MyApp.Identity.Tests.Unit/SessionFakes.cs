@@ -230,7 +230,6 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public AccountLinksConfiguration Links { get; } = new()
     {
-        ConfirmEmailUrl = "https://fr-tech.pl/confirm-email",
         ResetPasswordUrl = "https://fr-tech.pl/reset-password",
         ConfirmEmailChangeUrl = "https://fr-tech.pl/confirm-email-change",
         ConfirmAccountActionUrl = "https://fr-tech.pl/confirm-account-action",

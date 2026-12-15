@@ -245,7 +245,8 @@ public class AdminTests
     {
         var confirmed = _repository.Add("confirmed@example.com");
         var pending = _repository.Add("pending@example.com", confirmed: false);
-        var handler = new ResendUserConfirmationHandler(Changes, _repository, _publisher);
+        var handler = new ResendUserConfirmationHandler(Changes, _repository, _publisher,
+            Options.Create(new SignInCodeConfiguration { SignUpLinkEnabled = true }));
 
         await Assert.ThrowsAsync<EmailAlreadyConfirmedException>(() =>
             handler.HandleAsync(new ResendUserConfirmation(_admin.Id, confirmed.Id), default));
@@ -257,7 +258,9 @@ public class AdminTests
 
         _time.Advance(TimeSpan.FromMinutes(1));
         await handler.HandleAsync(new ResendUserConfirmation(_admin.Id, pending.Id), default);
-        Assert.Equal(2, _publisher.Published.OfType<SendAccountEmail>().Count());
+        Assert.Collection(_publisher.Published.OfType<SendAccountEmail>(),
+            first => Assert.Equal(AccountEmailKind.SignUp, first.Kind),
+            second => Assert.Equal(AccountEmailKind.SignUp, second.Kind));
     }
 
     [Fact]

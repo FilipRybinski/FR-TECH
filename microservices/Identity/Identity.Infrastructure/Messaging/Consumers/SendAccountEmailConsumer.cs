@@ -11,12 +11,15 @@ namespace Identity.Infrastructure.Messaging.Consumers;
 /// </summary>
 internal sealed class SendAccountEmailConsumer(
     IAccountEmails accountEmails,
+    SignUpEmails signUpEmails,
     ILogger<SendAccountEmailConsumer> logger) : IConsumer<SendAccountEmail>
 {
     public async Task Consume(ConsumeContext<SendAccountEmail> context)
     {
         var message = context.Message;
-        var outcome = await accountEmails.SendAsync(message, context.CancellationToken);
+        var outcome = message.Kind == AccountEmailKind.SignUp
+            ? await signUpEmails.SendAsync(message, context.CancellationToken)
+            : await accountEmails.SendAsync(message, context.CancellationToken);
 
         if (outcome == AccountEmailOutcome.Sent)
         {

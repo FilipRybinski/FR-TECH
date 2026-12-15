@@ -3,8 +3,11 @@ namespace Identity.Core.Configuration;
 /// <summary>Frontend pages that e-mail links open; the token is appended as <c>?token=…</c>.</summary>
 public sealed class AccountLinksConfiguration
 {
-    /// <summary>E.g. https://fr-tech.pl/confirm-email.</summary>
-    public string ConfirmEmailUrl { get; set; } = string.Empty;
+    /// <summary>App page for sign-up links, which carry their token in a fragment.</summary>
+    public string CompleteSignUpUrl { get; set; } = string.Empty;
+
+    /// <summary>Ordinary sign-in page for the existing-account notice.</summary>
+    public string SignInUrl { get; set; } = string.Empty;
 
     /// <summary>E.g. https://fr-tech.pl/reset-password.</summary>
     public string ResetPasswordUrl { get; set; } = string.Empty;

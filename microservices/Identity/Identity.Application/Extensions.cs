@@ -27,6 +27,7 @@ public static class Extensions
         services.AddScoped<Security.SignInFlow>();
         services.AddScoped<Security.MailboxSignUp>();
         services.AddScoped<Security.SignUpTicketSecrets>();
+        services.AddScoped<Services.SignUpEmails>();
         services.AddScoped<Security.TwoFactorCodes>();
         services.AddScoped<Account.AccountActions>();
         services.AddScoped<Account.AccountLifecycle>();

@@ -1,3 +1,4 @@
+using Identity.Application.Queries.SignUp;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Identity.Api.Grpc;
@@ -124,13 +125,29 @@ public sealed class IdentityGrpcTests
         {
             UserId = userId.ToString(), RequestId = requestId.ToString(),
         };
-        var reply = await new SignInCodeIssuerGrpcService(given).IssueSignInCode(request, _context);
+        var reply = await new SignInCodeIssuerGrpcService(given, NoSignUpLink).IssueSignInCode(request, _context);
 
         Assert.Equal(("042917", "pl", "anna@example.com", expires), (reply.Code, reply.Language, reply.Email, reply.ExpiresAt.ToDateTime()));
         Assert.Equal((userId, requestId), (asked!.UserId, asked.RequestId));
-        var none = await new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null))
+        var none = await new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null), NoSignUpLink)
             .IssueSignInCode(request, _context);
         Assert.Equal(string.Empty, none.Code);
+    }
+
+    private static QueryHandler<IssueSignUpLink, SignUpLinkDelivery?> NoSignUpLink => new(_ => null);
+
+    [Fact]
+    public async Task Private_registration_reply_contains_the_link_only_for_the_requested_ticket()
+    {
+        var id = Guid.NewGuid();
+        const string url = "https://fr-tech.pl/complete-sign-up#token=fixture-only";
+        var service = new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null),
+            new QueryHandler<IssueSignUpLink, SignUpLinkDelivery?>(q => q.RequestId == id
+                ? new SignUpLinkDelivery(url, "anna@example.com", "en") : null));
+
+        var reply = await service.IssueSignUpLink(new IssueSignUpLinkRequest { RequestId = id.ToString() }, _context);
+        Assert.Equal((url, "anna@example.com", "en"), (reply.Url, reply.Email, reply.Language));
+        Assert.Empty((await service.IssueSignUpLink(new IssueSignUpLinkRequest { RequestId = Guid.NewGuid().ToString() }, _context)).Url);
     }
 
     private sealed class QueryHandler<TQuery, TResult>(Func<TQuery, TResult> handle) : IQueryHandler<TQuery, TResult>

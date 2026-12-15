@@ -98,6 +98,8 @@ public class AccountNoticeGoldenTests
     public void Every_kind_of_notice_has_a_case()
     {
         var covered = Cases.Values.Select(make => make("pl").Kind).ToHashSet();
+        // RegistrationTemplateTests covers the separate registration link renderer and the private reply.
+        covered.Add(AccountNoticeKind.SignUpLink);
         Assert.Equal(Enum.GetValues<AccountNoticeKind>().OrderBy(k => k), covered.OrderBy(k => k));
     }
 

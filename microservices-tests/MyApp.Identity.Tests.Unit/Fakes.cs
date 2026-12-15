@@ -11,8 +11,8 @@ namespace MyApp.Identity.Tests.Unit;
 internal sealed class FakeUserRepository : IUserIdentityRepository
 {
     public List<_Identity> Users { get; } = [];
-    public Dictionary<Guid, DateTime> Confirmed { get; } = [];
     public Dictionary<Guid, string> Passwords { get; } = [];
+    public Dictionary<Guid, DateTime> Confirmed { get; } = [];
 
     /// <summary>
     /// Adds an account. It has signed in before by default (so a new browser alerts, as it does for most accounts);
@@ -82,13 +82,6 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
         return Task.CompletedTask;
     }
 
-    public Task<bool> ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken cancellationToken)
-    {
-        if (Users.All(u => u.Id != id)) return Task.FromResult(false);
-        Confirmed.TryAdd(id, confirmedAt);
-        return Task.FromResult(true);
-    }
-
     public Task<bool> ResetPasswordAsync(Guid id, string securedPassword, DateTime now, CancellationToken cancellationToken)
     {
         if (Users.All(u => u.Id != id)) return Task.FromResult(false);
@@ -96,8 +89,6 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
         Confirmed.TryAdd(id, now);
         return Task.FromResult(true);
     }
-
-    public bool IsEmailAlreadyExists(string email) => Users.Any(u => u.Email == email);
 
     public Task<AccountEmailRecipient?> GetEmailRecipientAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
@@ -240,6 +231,9 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
         Saves++;
         return Task.CompletedTask;
     }
+
+    public Task<bool> TryExecuteInTransactionAsync(Func<CancellationToken, Task<bool>> work, CancellationToken cancellationToken) =>
+        work(cancellationToken);
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {

@@ -43,6 +43,15 @@ Identity scopes the e-mail-code counter to the account's known browser or the ad
 
 Mailer obtains the code through Identity's private `SignInCodeIssuerRpc.IssueSignInCode` endpoint. The call accepts the account and request IDs and requires the dedicated Mailer credential. Identity supplies the current recipient, language and deadline from its own data. An unknown, expired, used or ineligible request returns an empty reply. A request can issue a code once.
 
+## Sign up through the mailbox (Identity)
+
+| Request | Successful response | Other responses |
+| --- | --- | --- |
+| `POST /Identity/SignUp { email, language? }` | 204 with no body. A background worker decides which e-mail to send from the account state. | 400 `VALIDATION_FAILED`, 429 `TOO_MANY_ATTEMPTS` with `Retry-After` at the network limit, or 503 `SIGN_UP_UNAVAILABLE` while disabled. |
+| `POST /Identity/SignUp/Complete { token, password, acceptTerms, termsVersion, language? }` | 204 with no body or session cookies. Login follows separately. | 400 `VALIDATION_FAILED` or `InvalidAccountLink`, 409 `TERMS_CHANGED` without using the ticket, or 429 at the activation limit. |
+
+Mailer calls the private `SignInCodeIssuerRpc.IssueSignUpLink` using its existing dedicated credential and the queued request ID. Identity returns the current recipient, language and complete URL only for an eligible ticket. Each new issue replaces the older secret. The link opens `/complete-sign-up#token=?`. The two retired confirmation endpoints return 404 from Gateway. Administrator resend requests go through the registration worker.
+
 ## Example: end reminder (PhotoDrop)
 
 `PUT /PhotoDrop/events/{id}/end-reminder` takes `EndReminderRequest { enabled }` (required: a missing field is 400) and returns the whole `PhotoEventDto`, whose `endReminder` is `EndReminderDto { enabled, status: 'off' | 'scheduled' | 'sent', scheduledFor, sentAt }` (`scheduledFor` only while `scheduled`, `sentAt` only when `sent`). Errors: 409 `END_REMINDER_UNAVAILABLE` (enabling without a future end date, on a closed collection or after the reminder was sent), 409 `EVENT_ARCHIVED`, 404 for a collection of another user. Switching off after the reminder was sent is accepted and changes nothing (`status` stays `sent`). The reminder is never sent to guests and carries no address in any response.

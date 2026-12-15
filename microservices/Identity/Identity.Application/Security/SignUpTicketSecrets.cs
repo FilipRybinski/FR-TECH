@@ -11,7 +11,12 @@ namespace Identity.Application.Security;
 public sealed record IssuedSignUpCode(string Email, string Language, string Code);
 
 /// <summary>The link secret made for Mailer. Only its SHA-256 is stored.</summary>
-public sealed record IssuedSignUpLink(string Email, string Language, string Token);
+public sealed class IssuedSignUpLink(string email, string language, string token)
+{
+    public string Email { get; } = email;
+    public string Language { get; } = language;
+    public string Token { get; } = token;
+}
 
 /// <summary>
 /// The secrets of the registration tickets (plan §1.2, §1.5). The worker stores a ticket without any secret; the code or the
@@ -71,6 +76,9 @@ public sealed class SignUpTicketSecrets(
         var expected = secret is not null && keyBytes is not null ? secret.CodeHash : new byte[actual.Length];
         return CryptographicOperations.FixedTimeEquals(actual, expected) && secret is not null && keyBytes is not null;
     }
+
+    internal static bool IsLinkToken(string? token) =>
+        token is { Length: 43 } && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     /// <summary>The SHA-256 of the link secret as stored; the secret itself is never stored.</summary>
     public static byte[] LinkHash(string token) => SHA256.HashData(Encoding.UTF8.GetBytes(token));

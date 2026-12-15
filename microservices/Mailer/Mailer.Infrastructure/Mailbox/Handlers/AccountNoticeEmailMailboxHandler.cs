@@ -26,6 +26,12 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 {
     public async Task HandleAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
+        if (message.Kind == AccountNoticeKind.SignUpLink)
+        {
+            await SendRegistrationLinkAsync(message, cancellationToken);
+            return;
+        }
+
         if (message.Kind == AccountNoticeKind.AccountExists)
         {
             var accountExists = RegistrationEmailTemplates.RenderAccountExists(renderer, EmailLanguages.Parse(message.Language),
@@ -123,6 +129,17 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             return;
         }
 
+        await sender.SendAsync(mime, cancellationToken);
+    }
+
+    private async Task SendRegistrationLinkAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
+    {
+        var issued = await signInCodes.IssueSignUpLinkAsync(message.Id, cancellationToken);
+        if (issued is null || !string.Equals(message.Email, issued.Email, StringComparison.OrdinalIgnoreCase)) return;
+
+        var rendered = RegistrationEmailTemplates.RenderSignUpLink(renderer, EmailLanguages.Parse(issued.Language), issued.Url);
+        var mime = composer.Compose(issued.Email, rendered);
+        mime.Headers.Add("X-Mailgun-Track-Clicks", "no");
         await sender.SendAsync(mime, cancellationToken);
     }
 

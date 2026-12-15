@@ -2,7 +2,7 @@ using Shared.Core.Abstractions;
 
 namespace Mailer.Contracts;
 
-/// <summary>Asks Mailer to send the "confirm your e-mail address" message (template confirm-email).</summary>
+/// <summary>Retired: kept so Mailer can acknowledge queued copies without sending them.</summary>
 /// <param name="Id">Id of the message, for idempotency and logs.</param>
 /// <param name="Email">Recipient.</param>
 /// <param name="ConfirmUrl">Link that confirms the address; it carries the action token.</param>

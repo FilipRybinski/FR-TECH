@@ -30,7 +30,7 @@ public sealed class SignInHandler(
         // Includes an account the user deleted themselves: signing in within 30 days restores it (D-U8).
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var verification = passwordManager.Verify(query.Password, user?.Password);
-        if (user is null || verification is PasswordVerification.Failed)
+        if (user is not { IsEmailConfirmed: true } || verification is PasswordVerification.Failed)
         {
             // Counted for unknown addresses too, so a lockout does not reveal which accounts exist.
             throttle.ThrowIfLocked(attempt);
@@ -40,12 +40,6 @@ public sealed class SignInHandler(
         // A correct password returns its own slot. Clear earlier password failures only on the single-factor path.
         // The second factor has its own counter, which a correct password never clears.
         await throttle.ReleaseAsync(attempt, clearEarlier: !user.IsTwoFactorEnabled, cancellationToken);
-
-        // Checked after the password, so only the owner of the account learns it is unconfirmed.
-        if (!user.IsEmailConfirmed)
-        {
-            throw new EmailNotConfirmedException();
-        }
 
         // After the password too: a stranger must not learn that an account exists and is blocked.
         var now = timeProvider.GetUtcNow().UtcDateTime;

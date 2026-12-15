@@ -4,7 +4,6 @@ namespace Mailer.Infrastructure.Mailbox.Rendering;
 internal enum EmailTemplate
 {
     Base,
-    ConfirmEmail,
     ResetPassword,
     Notification,
     CollectionEndReminder,
@@ -15,7 +14,6 @@ internal static class EmailTemplateNames
     public static string FileName(this EmailTemplate template) => template switch
     {
         EmailTemplate.Base => "base",
-        EmailTemplate.ConfirmEmail => "confirm-email",
         EmailTemplate.ResetPassword => "reset-password",
         EmailTemplate.Notification => "notification",
         EmailTemplate.CollectionEndReminder => "collection-end-reminder",

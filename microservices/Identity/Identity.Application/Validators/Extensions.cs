@@ -2,9 +2,7 @@ using Identity.Application.Admin;
 using Identity.Application.Account;
 using Identity.Application.Dashboard;
 using Identity.Application.Commands.ForgotPassword;
-using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
-using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.UpdatePreferences;
 using Identity.Application.Commands.Unsubscribe;
 using Identity.Application.Queries.SignIn;
@@ -23,11 +21,10 @@ internal static class Extensions
         // 400 VALIDATION_FAILED with error codes and messages in the request language.
 
         services.AddScopedValidator<SignUp, SignUpValidator>();
+        services.AddScopedValidator<CompleteSignUp, CompleteSignUpValidator>();
         services.AddScopedValidator<SignIn, SignInValidator>();
         services.AddScopedValidator<RequestEmailCode, RequestEmailCodeValidator>();
         services.AddScopedValidator<SignInWithEmailCode, SignInWithEmailCodeValidator>();
-        services.AddScopedValidator<ConfirmEmail, ConfirmEmailValidator>();
-        services.AddScopedValidator<ResendConfirmationEmail, ResendConfirmationEmailValidator>();
         services.AddScopedValidator<ForgotPassword, ForgotPasswordValidator>();
         services.AddScopedValidator<ResetPassword, ResetPasswordValidator>();
         services.AddScopedValidator<UpdatePreferences, UpdatePreferencesValidator>();

@@ -100,7 +100,7 @@ public sealed class NewSignInAlertTests
 
         await Assert.ThrowsAsync<InvalidCredentialsException>(() => SignInAsync(_user.Email, FakePasswordManager.WrongPassword));
         await Assert.ThrowsAsync<InvalidCredentialsException>(() => SignInAsync("unknown@example.com"));
-        await Assert.ThrowsAsync<EmailNotConfirmedException>(() => SignInAsync(unconfirmed.Email));
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() => SignInAsync(unconfirmed.Email));
         await Assert.ThrowsAsync<AccountBlockedException>(() => SignInAsync(blocked.Email));
         Assert.Empty(Alerts);
         Assert.Empty(_kit.Browsers.Rows);
@@ -159,14 +159,17 @@ public sealed class NewSignInAlertTests
         Assert.Single(_kit.Browsers.Rows);
     }
 
-    private static AccountLinksConfiguration Links(string? sessions = null, string? forgot = null, string? reset = null) => new()
+    private static AccountLinksConfiguration Links(string? sessions = null, string? forgot = null, string? reset = null, string origin = "https://fr-tech.pl") => new()
     {
         ResetPasswordUrl = reset ?? "https://fr-tech.pl/reset-password",
+        CompleteSignUpUrl = $"{origin}/complete-sign-up",
+        SignInUrl = $"{origin}/login",
         SessionsUrl = sessions ?? "https://fr-tech.pl/app/settings/security",
         ForgotPasswordUrl = forgot ?? "https://fr-tech.pl/forgot-password",
     };
 
-    private static bool Invalid(AccountLinksConfiguration links) => new AccountLinksValidator().Validate(null, links).Failed;
+    private static bool Invalid(AccountLinksConfiguration links, string environment = "Development") =>
+        new AccountLinksValidator(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = environment }).Validate(null, links).Failed;
 
     [Theory]
     [InlineData("", true)]
@@ -200,10 +203,11 @@ public sealed class NewSignInAlertTests
     public void Plain_http_is_accepted_only_on_a_loopback_app_and_both_links_must_follow_it()
     {
         var local = Links("http://localhost:4200/app/settings/security", "http://localhost:4200/forgot-password",
-            "http://localhost:4200/reset-password");
+            "http://localhost:4200/reset-password", "http://localhost:4200");
         Assert.False(Invalid(local));
+        Assert.True(Invalid(local, "Production"));
         Assert.False(Invalid(Links("http://127.0.0.1:8080/app/settings/security", "http://127.0.0.1:8080/forgot-password",
-            "http://127.0.0.1:8080/reset-password")));
+            "http://127.0.0.1:8080/reset-password", "http://127.0.0.1:8080")));
         // A local reset link does not make a public sessions link acceptable, and the other way round.
         Assert.True(Invalid(Links("https://fr-tech.pl/app/settings/security", "http://localhost:4200/forgot-password",
             "http://localhost:4200/reset-password")));
@@ -224,6 +228,8 @@ public sealed class NewSignInAlertTests
                 ResetPasswordUrl = section.GetProperty(nameof(AccountLinksConfiguration.ResetPasswordUrl)).GetString()!,
                 SessionsUrl = section.GetProperty(nameof(AccountLinksConfiguration.SessionsUrl)).GetString()!,
                 ForgotPasswordUrl = section.GetProperty(nameof(AccountLinksConfiguration.ForgotPasswordUrl)).GetString()!,
+                CompleteSignUpUrl = section.GetProperty(nameof(AccountLinksConfiguration.CompleteSignUpUrl)).GetString()!,
+                SignInUrl = section.GetProperty(nameof(AccountLinksConfiguration.SignInUrl)).GetString()!,
             };
             Assert.False(Invalid(links), file);
         }

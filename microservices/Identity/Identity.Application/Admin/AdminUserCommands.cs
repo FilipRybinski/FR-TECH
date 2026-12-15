@@ -1,3 +1,5 @@
+using Identity.Core.Configuration;
+using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 using Identity.Application.Messages;
 using Identity.Application.Security;
@@ -50,15 +52,15 @@ public sealed class ConfirmUserEmailHandler(
     }
 }
 
-/// <summary>Sends a new confirmation link. 409 when confirmed; 429 within a minute of the previous one sent from the panel.</summary>
+/// <summary>Sends a new registration link. 409 when confirmed; 429 within a minute of the previous one sent from the panel.</summary>
 public sealed record ResendUserConfirmation(Guid ActorId, Guid UserId) : ICommand;
 
 public sealed class ResendUserConfirmationHandler(
     AdminUserChanges changes,
     IAdminUserRepository repository,
-    IMessagePublisher publisher) : ICommandHandler<ResendUserConfirmation>
+    IMessagePublisher publisher, IOptions<SignInCodeConfiguration> features) : ICommandHandler<ResendUserConfirmation>
 {
-    /// <summary>Same as the cooldown of confirmation tokens in ActionTokens.</summary>
+    /// <summary>How soon the administrator can ask the queue again.</summary>
     public static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(1);
 
     public async Task HandleAsync(ResendUserConfirmation command, CancellationToken cancellationToken)
@@ -75,8 +77,10 @@ public sealed class ResendUserConfirmationHandler(
             throw new ConfirmationThrottledException(Cooldown - (changes.Now - last));
         }
 
-        // The same background path as the user's own "send again": token from ActionTokens, e-mail from Mailer.
-        await publisher.PublishAsync(new SendAccountEmail(Guid.CreateVersion7(), user.Id, AccountEmailKind.Confirmation), cancellationToken);
+        if (!features.Value.SignUpLinkEnabled) throw new SignUpUnavailableException();
+
+        await publisher.PublishAsync(new SendAccountEmail(Guid.CreateVersion7(), user.Id, AccountEmailKind.SignUp,
+            RequestedAt: changes.Now), cancellationToken);
         await changes.AuditAsync(user.Id, command.ActorId, AuditActions.ConfirmationResent, null, cancellationToken);
         await changes.SaveAsync(cancellationToken);
     }

@@ -1,6 +1,6 @@
 using Identity.Application.Account;
 using Identity.Application.Commands.ForgotPassword;
-using Identity.Application.Commands.ResendConfirmationEmail;
+using Identity.Application.Queries.SignUp;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Validators;
 
@@ -34,7 +34,7 @@ public class PlainEmailAddressTests
 
         Assert.False(new RequestEmailCodeValidator().Validate(new RequestEmailCode(tricky)).IsValid);
         Assert.False(new ForgotPasswordValidator().Validate(new ForgotPassword(tricky)).IsValid);
-        Assert.False(new ResendConfirmationEmailValidator().Validate(new ResendConfirmationEmail(tricky)).IsValid);
+        Assert.False(new SignUpValidator().Validate(new SignUp(tricky)).IsValid);
         Assert.False(new RequestEmailChangeRequestValidator().Validate(new RequestEmailChangeRequest(tricky, "password")).IsValid);
     }
 }

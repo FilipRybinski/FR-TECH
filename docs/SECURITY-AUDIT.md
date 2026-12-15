@@ -34,7 +34,7 @@ Legend: ✅ fixed in this audit · 🟢 checked, no issues · 🟡 risk accepted
 - **Why:** limits existed only in specific places (sign-in per account, PhotoDrop per IP, e-mail cooldown). A single client could flood any endpoint, and ForgotPassword/SignUp could be used to flood mailboxes and enumerate accounts.
 - **How:** `Microsoft.AspNetCore.RateLimiting`, chained limiters (`Gateway.Api/Security/Extensions.cs`):
   - general token bucket per IP: 1200 requests/min, burst 300 (hub WebSockets excluded);
-  - fixed window per IP for account `POST`s: `SignIn` 20/min, `SignUp`, `ForgotPassword`, `ResendConfirmationEmail` 5/min, `ResetPassword`, `ConfirmEmail`, `Unsubscribe` 10/min;
+  - fixed window per IP for account `POST`s: `SignIn` 20/min, `SignUp` and `ForgotPassword` 5/min, `SignUp/Complete`, `ResetPassword` and `Unsubscribe` 10/min;
   - response 429 `{ code: "TOO_MANY_ATTEMPTS", reason }` (PL/EN) with `Retry-After`, the same format as the rest of the API.
 - **Client address:** Gateway: `ForwardedHeaders` (XFF, Proto) believes only the proxies listed in `ForwardedHeadersConfiguration:TrustedProxies` (explicit addresses or CIDR ranges, `ForwardLimit` 1 by default); with an empty list the header is ignored and a warning is logged (before the audit round of 2026-12-15 every private network was trusted, so a client could choose its own bucket). PhotoDrop still trusts the private networks, behind the Gateway only. IPv6 grouped by /64. Fixed along the way: YARP passed the nginx container's IP to the services, so the PhotoDrop per-IP limits counted all guests together.
 - **Configuration:** optional `RateLimitingConfiguration` section in the Gateway (`Enabled`, `RequestsPerIpPerMinute`, `BurstPerIp`, `AccountPerIpPerMinute`); without it the default values from code apply.
@@ -59,7 +59,7 @@ Legend: ✅ fixed in this audit · 🟢 checked, no issues · 🟡 risk accepted
 CSV export neutralizes formulas (`=`, `+`, `-`, `@`); e-mails: values in Handlebars are escaped; OAuth: `state` + PKCE, single use, `returnTo` from an allow-list; codes and tokens from `RandomNumberGenerator`; refresh tokens and action tokens stored only as SHA-256; the notification SSE endpoint checks the cookie and the access stamp; password reset revokes sessions; `Logout` is a `POST`; cookies `HttpOnly`/`Secure`/`SameSite=Lax`; nginx logs without URI and query.
 
 ### 2.8 Accepted / pending decision 🟡
-- `SignUp` returns `EMAIL_TAKEN` (account enumeration). Mitigated by the 5/min/IP limit; the full solution = the same response and a "masz już konto" e-mail (UX change, user's decision).
+- `SignUp` returns the same result for every well-formed address at the same limit state. It queues a request without consulting accounts. Only the mailbox receives the resulting notice or registration link.
 - Content of guest photos is not scanned (variant A, the file goes straight to Drive); the signature is checked after upload.
 - `FakeStorage` (`Development` only) does not sanitize `sessionId` in the file path; outside `Development` a service with `useFake` does not start.
 - A full CSP policy for the application (scripts, styles) is not set; only `frame-ancestors`/`object-src`/`base-uri`. A full one requires checking Angular (inline styles), GSAP and Google.
@@ -79,7 +79,7 @@ Not done in this audit (larger changes, worth planning):
 2. **Health checks** (`/health/ready` with Postgres, RabbitMQ, Redis) in every service and `healthcheck` in compose; today health = "the container is alive".
 3. **Commands instead of queries for changes.** Several mutations (e.g. `SaveDashboardLayout`) go through `IQueryHandler` because they return a result. Better: `ICommandHandler<TCommand, TResult>`: a clear CQRS split and the option of a shared transaction/outbox for commands.
 4. **PhotoDrop: split the use-case files.** `UseCases/Events.cs` (~550 lines) and `Guest.cs` (~570) each contain a dozen or so handlers; the other services have one file per use case and constructor injection in the controller instead of `[FromServices]` per action.
-5. **Validators without synchronous I/O.** `SignUpValidator` queries the database synchronously; check e-mail uniqueness in the handler (it is protected by a unique index anyway) or with `MustAsync`.
+5. **Registration validation.** `SignUpValidator` only checks the submitted fields. The unique database index protects account creation after mailbox proof.
 6. **Distributed rate limiter** (Redis) with more than one Gateway instance.
 7. **Remove the dead TrashTracker project** from `microservices/` (it has no route and is not deployed).
 8. **Account enumeration on sign-up** (§ 2.8).

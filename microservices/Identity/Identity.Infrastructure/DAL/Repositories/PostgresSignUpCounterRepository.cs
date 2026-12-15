@@ -27,6 +27,19 @@ internal sealed class PostgresSignUpCounterRepository(IdentityDbContext dbContex
         return reserved.Count == 1;
     }
 
+    public async Task<bool> TryReserveCooldownAsync(string key, TimeSpan cooldown, DateTime now, CancellationToken cancellationToken)
+    {
+        var cutoff = now - cooldown;
+        var reserved = await dbContext.Database.SqlQuery<int>($"""
+            INSERT INTO "SignUpCounters" AS counters ("Key", "WindowStartedAt", "Count")
+            VALUES ({key}, {now}, 1)
+            ON CONFLICT ("Key") DO UPDATE SET "WindowStartedAt" = {now}
+            WHERE counters."WindowStartedAt" <= {cutoff}
+            RETURNING 1 AS "Value"
+            """).ToListAsync(cancellationToken);
+        return reserved.Count == 1;
+    }
+
     public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken) =>
         dbContext.SignUpCounters.Where(c => c.WindowStartedAt < before.Date).ExecuteDeleteAsync(cancellationToken);
 }

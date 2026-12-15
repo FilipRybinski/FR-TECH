@@ -1,52 +1,36 @@
 using Identity.Application.Commands.ResetPassword;
-using Identity.Application.Messages;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Queries.SignUp;
+using Identity.Application.Security;
 using Identity.Application.Validators;
-using Identity.Core.Configuration;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Time.Testing;
 
 namespace MyApp.Identity.Tests.Unit;
 
-public class SignUpTests
+public sealed class SignUpTests
 {
-    private readonly FakeUserRepository _users = new();
-
-    private static SignUp Valid(
-        string email = "anna@example.com",
-        string password = "password1",
-        bool acceptTerms = true) =>
-        new(email, password, acceptTerms);
-
-    private List<(string Field, string Code)> Errors(SignUp request) =>
-        new SignUpValidator(_users).Validate(request).Errors.Select(e => (e.PropertyName, e.ErrorCode)).ToList();
+    [Theory]
+    [InlineData("pl", true)]
+    [InlineData("en", true)]
+    [InlineData(null, true)]
+    [InlineData("de", false)]
+    public void The_request_accepts_only_supported_languages(string? language, bool valid) =>
+        Assert.Equal(valid, new SignUpValidator().Validate(new SignUp("anna@example.com", language)).IsValid);
 
     [Fact]
-    public void Form_from_the_mockup_is_valid() =>
-        Assert.Empty(Errors(Valid()));
-
-    [Fact]
-    public void Terms_must_be_accepted() =>
-        Assert.Equal([("AcceptTerms", ValidationCodes.TermsNotAccepted)], Errors(Valid(acceptTerms: false)));
+    public void Completion_requires_consent_and_the_displayed_version()
+    {
+        var request = new CompleteSignUp("test", "password1", false, "");
+        var errors = new CompleteSignUpValidator().Validate(request).Errors;
+        Assert.Contains(errors, error => error.ErrorCode == ValidationCodes.TermsNotAccepted);
+        Assert.Contains(errors, error => error.PropertyName == nameof(CompleteSignUp.TermsVersion));
+    }
 
     [Theory]
     [InlineData("password")]
     [InlineData("abcdefgh!")]
     public void Password_without_a_digit_is_rejected(string password) =>
-        Assert.Equal([("Password", ValidationCodes.PasswordNeedsDigit)], Errors(Valid(password: password)));
-
-    [Fact]
-    public void Too_short_password_reports_only_the_length() =>
-        Assert.Equal([("Password", "MinimumLengthValidator")], Errors(Valid(password: "abc")));
-
-    [Fact]
-    public void Taken_email_is_reported_case_insensitively()
-    {
-        _users.AddUser("anna@example.com");
-
-        Assert.Equal([("Email", ValidationCodes.EmailTaken)], Errors(Valid(email: " Anna@Example.com ")));
-    }
+        Assert.Equal(ValidationCodes.PasswordNeedsDigit, Assert.Single(new CompleteSignUpValidator()
+            .Validate(new CompleteSignUp("test", password, true, "2026-12-07")).Errors).ErrorCode);
 
     [Theory]
     [InlineData("password", false)]
@@ -70,35 +54,12 @@ public class SignUpTests
         Assert.False(validator.Validate(new SignIn("anna@example.com", new string('a', 1025))).IsValid);
     }
 
-    private SignUpHandler Handler(FakeMessagePublisher publisher, string termsVersion = "2026-12-05") => new(
-        _users,
-        new FakeRoleRepository(),
-        new FakePasswordManager(),
-        publisher,
-        new FakeRequestLanguage(null),
-        new FakeTimeProvider(),
-        Options.Create(new TermsConfiguration { CurrentVersion = termsVersion }));
-
-    [Fact]
-    public async Task Sign_up_saves_the_terms_version_and_creation_time()
-    {
-        var result = await Handler(new FakeMessagePublisher(), "2027-01").HandleAsync(Valid(), default);
-
-        var user = Assert.Single(_users.Users);
-        Assert.Equal("2027-01", user.TermsVersion);
-        Assert.Equal(new FakeTimeProvider().GetUtcNow().UtcDateTime, user.CreatedAt);
-        Assert.Equal(user.CreatedAt, user.TermsAcceptedAt);
-        Assert.Equal(user.Email, result.Email);
-    }
-
-    [Fact]
-    public async Task Sign_up_queues_the_confirmation_email_instead_of_sending_it()
-    {
-        var publisher = new FakeMessagePublisher();
-
-        var result = await Handler(publisher).HandleAsync(Valid(), default);
-
-        var message = Assert.IsType<SendAccountEmail>(Assert.Single(publisher.Published));
-        Assert.Equal((result.Id, AccountEmailKind.Confirmation), (message.UserId, message.Kind));
-    }
+    [Theory]
+    [InlineData("::ffff:203.0.113.7", "203.0.113.7")]
+    [InlineData("2001:db8:0:1::1", "2001:db8:0:1::")]
+    [InlineData("2001:db8:0:1::2", "2001:db8:0:1::")]
+    [InlineData("2001:db8:0:2::1", "2001:db8:0:2::")]
+    [InlineData(null, "unknown")]
+    public void Network_budget_uses_ipv6_prefixes_and_normalizes_mapped_ipv4(string? address, string key) =>
+        Assert.Equal(key, SignUpNetwork.Key(address));
 }

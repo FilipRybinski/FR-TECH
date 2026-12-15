@@ -30,9 +30,8 @@ public sealed class RateLimitingConfiguration
         ["/Identity/SignIn/Code"] = 20,
         ["/Identity/SignUp"] = 5,
         ["/Identity/ForgotPassword"] = 5,
-        ["/Identity/ResendConfirmationEmail"] = 5,
         ["/Identity/ResetPassword"] = 10,
-        ["/Identity/ConfirmEmail"] = 10,
+        ["/Identity/SignUp/Complete"] = 10,
         ["/Identity/Unsubscribe"] = 10,
 
         // Account settings (docs/ARCHITECTURE.md § 3.2); wrong passwords and codes also count toward the sign-in lockout.

@@ -20,17 +20,11 @@ public interface IUserIdentityRepository
     /// <summary>Re-hashes the password of a successful sign-in; it also records that the user knows it (D-U1).</summary>
     Task UpdatePasswordAsync(Guid id, string securedPassword, CancellationToken cancellationToken);
 
-    /// <summary>Marks the e-mail address as confirmed (keeps the first confirmation time). False when the user does not exist.</summary>
-    Task<bool> ConfirmEmailAsync(Guid id, DateTime confirmedAt, CancellationToken cancellationToken);
-
     /// <summary>
     /// Sets a new password after a reset. The reset link reached the mailbox, so it also confirms the address.
     /// False when the user does not exist.
     /// </summary>
     Task<bool> ResetPasswordAsync(Guid id, string securedPassword, DateTime now, CancellationToken cancellationToken);
-
-    /// <summary><paramref name="email"/> must be normalized.</summary>
-    bool IsEmailAlreadyExists(string email);
 
     /// <summary>User with the role, preferences and denied modules (not tracked), for the session check; null when missing or deleted.</summary>
     Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken);

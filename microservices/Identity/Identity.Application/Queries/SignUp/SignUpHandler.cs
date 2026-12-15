@@ -1,10 +1,9 @@
-using Identity.Application.Mapping;
 using Identity.Application.Messages;
 using Identity.Application.Security;
 using Identity.Application.Services;
 using Identity.Core.Configuration;
-using Identity.Core.DTO;
 using Identity.Core.Entities;
+using Identity.Core.Exceptions;
 using Identity.Core.Preferences;
 using Identity.Core.Repositories;
 using Microsoft.Extensions.Options;
@@ -13,39 +12,37 @@ using Shared.Core.Abstractions;
 namespace Identity.Application.Queries.SignUp;
 
 public sealed class SignUpHandler(
-    IUserIdentityRepository userIdentityRepository,
-    IRoleRepository userRoleRepository,
-    IPasswordManager passwordManager,
+    ISignUpCounterRepository counters,
     IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    IRequestClient client,
     IRequestLanguage requestLanguage,
     TimeProvider timeProvider,
-    IOptions<TermsConfiguration> terms)
-    : IQueryHandler<SignUp, IdentityDto>
+    IOptions<SignInCodeConfiguration> features,
+    IOptions<SignUpLimitsConfiguration> limits) : ICommandHandler<SignUp>
 {
-    public async Task<IdentityDto> HandleAsync(SignUp query, CancellationToken cancellationToken)
+    public Task HandleAsync(SignUp command, CancellationToken cancellationToken)
     {
+        if (!features.Value.SignUpLinkEnabled) throw new SignUpUnavailableException();
+
+        var email = _Identity.NormalizeEmail(command.Email);
+        var language = PreferenceValues.TryParseLanguage(command.Language, out var chosen) ? chosen : requestLanguage.Get();
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var defaultUserRole = await userRoleRepository.GetDefaultRoleAsync(cancellationToken);
+        var clientKey = SignUpNetwork.Key(client.IpAddress);
+        return unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            if (!await counters.TryReserveAsync($"ip:{clientKey}", limits.Value.PerIpPerDay, now, ct))
+            {
+                throw new TooManySignInAttemptsException(now.Date.AddDays(1) - now);
+            }
 
-        // AcceptTerms is checked by the validator; the version is the server's, not the client's.
-        var user = new _Identity(
-            query.Email,
-            passwordManager.Secure(query.Password),
-            defaultUserRole.Id,
-            terms.Value.CurrentVersion,
-            now);
-
-        // Saved together with the user (one INSERT transaction), so an account never exists without preferences.
-        UserLanguage? language = PreferenceValues.TryParseLanguage(query.Language, out var chosen) ? chosen : requestLanguage.Get();
-        user.SetPreferences(UserPreferences.CreateDefault(user.Id, language, now));
-
-        // The confirmation e-mail is queued in the same transaction as the account (outbox): either both are saved
-        // or neither, and sign-up does not wait for ActionTokens or Mailer. A duplicate e-mail is rejected by the
-        // unique index before anything is queued.
-        await publisher.PublishAsync(
-            new SendAccountEmail(Guid.CreateVersion7(), user.Id, AccountEmailKind.Confirmation), cancellationToken);
-        await userIdentityRepository.AddAsync(user, cancellationToken);
-
-        return user.ToDto(defaultUserRole.Name);
+            // Do the same work for every address. The shared budget counts requests, whether or not mail will be sent.
+            if (await counters.TryReserveAsync("global", limits.Value.GlobalPerDay, now, ct))
+            {
+                await publisher.PublishAsync(new SendAccountEmail(Guid.CreateVersion7(), Guid.Empty, AccountEmailKind.SignUp, email,
+                    PreferenceValues.ToValue(language ?? UserPreferences.DefaultLanguage), now), ct);
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+        }, cancellationToken);
     }
 }

@@ -1,38 +1,37 @@
-using FluentValidation.Results;
-using Identity.Core.Resources;
 using FluentValidation;
-using Identity.Core.Entities;
+using Identity.Application.Queries.SignUp;
 using Identity.Core.Preferences;
-using Identity.Core.Repositories;
+using Identity.Core.Resources;
 
 namespace Identity.Application.Validators;
 
-internal sealed class SignUpValidator : AbstractValidator<Queries.SignUp.SignUp>
+internal sealed class SignUpValidator : AbstractValidator<SignUp>
 {
-    public SignUpValidator(IUserIdentityRepository userIdentityRepository)
+    public SignUpValidator()
     {
-        RuleFor(p => p.Email)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty()
-            .MaximumLength(AccountRules.EmailMaxLength)
-            .MustBePlainEmailAddress()
-            .Custom((value, context) =>
-            {
-                if (userIdentityRepository.IsEmailAlreadyExists(_Identity.NormalizeEmail(value)))
-                {
-                    context.AddFailure(new ValidationFailure(context.PropertyPath, IdentityMessages.EmailTaken) { ErrorCode = ValidationCodes.EmailTaken });
-                }
-            });
-        // BACKEND-FR-TECH § 2.1: the same rules as the registration form.
+        RuleFor(p => p.Email).Cascade(CascadeMode.Stop).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).MustBePlainEmailAddress();
+        RuleFor(p => p.Language).OptionalLanguage();
+    }
+}
+
+internal sealed class CompleteSignUpValidator : AbstractValidator<CompleteSignUp>
+{
+    public CompleteSignUpValidator()
+    {
+        RuleFor(p => p.Token).MaximumLength(AccountRules.TokenMaxLength);
         RuleFor(p => p.Password).NewPassword();
-        RuleFor(p => p.AcceptTerms)
-            .Equal(true)
+        RuleFor(p => p.AcceptTerms).Equal(true)
             .WithErrorCode(ValidationCodes.TermsNotAccepted)
             .WithMessage(_ => IdentityMessages.TermsNotAccepted);
-        RuleFor(p => p.Language)
-            .Must(value => PreferenceValues.TryParseLanguage(value, out _))
-            .When(p => p.Language is not null)
+        RuleFor(p => p.TermsVersion).NotEmpty().MaximumLength(32);
+        RuleFor(p => p.Language).OptionalLanguage();
+    }
+}
+
+internal static class SignUpLanguageRule
+{
+    public static void OptionalLanguage<T>(this IRuleBuilderInitial<T, string?> rule) =>
+        rule.Must(value => value is null || PreferenceValues.TryParseLanguage(value, out _))
             .WithErrorCode(ValidationCodes.InvalidLanguage)
             .WithMessage(_ => string.Format(IdentityMessages.InvalidLanguage, string.Join(", ", PreferenceValues.Languages)));
-    }
 }

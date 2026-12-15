@@ -4,14 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="EmailNotConfirmed" xml:space="preserve">
-    <value>Confirm your e-mail address before signing in. Check your inbox.</value>
-    <comment>Exception key.</comment>
-  </data>
-  <data name="EmailTaken" xml:space="preserve">
-    <value>This e-mail address is already in use.</value>
-    <comment>Validation, code EMAIL_TAKEN.</comment>
-  </data>
   <data name="Field_AcceptTerms" xml:space="preserve">
     <value>Consent</value>
   </data>
@@ -281,5 +273,11 @@
   </data>
   <data name="Field_Confirmation" xml:space="preserve">
     <value>Confirmation</value>
+  </data>
+  <data name="SignUpUnavailable" xml:space="preserve">
+    <value>Registration is temporarily unavailable. Please try again later.</value>
+  </data>
+  <data name="TermsChanged" xml:space="preserve">
+    <value>The terms have changed. Read the current version and try again.</value>
   </data>
 </root>

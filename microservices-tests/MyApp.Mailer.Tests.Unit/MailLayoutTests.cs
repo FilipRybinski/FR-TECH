@@ -38,7 +38,7 @@ public partial class MailLayoutTests
     public void The_templates_are_found()
     {
         // Guards the theory below: a renamed resource prefix must not make it pass on an empty list.
-        Assert.True(ResourceNames().Count() >= 10);
+        Assert.True(ResourceNames().Count() >= 8);
     }
 
     [Theory]

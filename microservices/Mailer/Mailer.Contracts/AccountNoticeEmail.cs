@@ -55,6 +55,9 @@ public enum AccountNoticeKind
 
     /// <summary>A registration request for an existing address. Both links are ordinary pages and carry no token.</summary>
     AccountExists = 23,
+
+    /// <summary>A registration ticket waiting for delivery. Mailer asks Identity for the URL; <c>ActionUrl</c> stays empty.</summary>
+    SignUpLink = 24,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>

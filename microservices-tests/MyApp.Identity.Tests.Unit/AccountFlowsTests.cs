@@ -1,7 +1,5 @@
 using ActionTokens.Contracts;
-using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.ForgotPassword;
-using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
 using Identity.Application.Security;
 using Identity.Application.Messages;
@@ -27,11 +25,8 @@ public class AccountFlowsTests
 
     private AccountEmails AccountEmails => new(_users, _tokens, _publisher, Options.Create(new AccountLinksConfiguration
     {
-        ConfirmEmailUrl = "https://fr-tech.pl/confirm-email",
         ResetPasswordUrl = "https://fr-tech.pl/reset-password",
     }));
-
-    private ConfirmEmailHandler ConfirmHandler => new(_tokens, _users, _unitOfWork, _time);
 
     private SessionKit? _kit;
     private SessionKit Kit => _kit ??= new SessionKit(_users, _time) { Publisher = _publisher, UnitOfWork = _unitOfWork };
@@ -41,21 +36,6 @@ public class AccountFlowsTests
         new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, Kit.BrowserScope);
 
     // --- background sending (SendAccountEmail consumer) ---
-
-    [Fact]
-    public async Task Confirmation_email_carries_an_escaped_link_the_lifetime_and_the_request_id()
-    {
-        var user = _users.AddUser(confirmed: false);
-        var message = new SendAccountEmail(Guid.NewGuid(), user.Id, AccountEmailKind.Confirmation);
-
-        Assert.Equal(AccountEmailOutcome.Sent, await AccountEmails.SendAsync(message, default));
-
-        var email = Assert.IsType<ConfirmationEmail>(Assert.Single(_publisher.Published));
-        Assert.Equal("https://fr-tech.pl/confirm-email?token=tok%2Fen%2B1", email.ConfirmUrl);
-        Assert.Equal(TimeSpan.FromHours(24), email.ValidFor);
-        Assert.Equal((user.Email, message.Id), (email.Email, email.Id));
-        Assert.Equal((ActionTokenPurpose.EmailConfirmation, user.Id, message.Id), Assert.Single(_tokens.Issued));
-    }
 
     [Fact]
     public async Task Reset_email_uses_a_reset_token_and_link()
@@ -82,13 +62,13 @@ public class AccountFlowsTests
     }
 
     [Fact]
-    public async Task Confirmation_for_an_already_confirmed_or_deleted_user_is_skipped_without_a_token()
+    public async Task Legacy_confirmation_is_always_discarded_without_a_token()
     {
         var confirmed = _users.AddUser(confirmed: true);
 
         Assert.Equal(AccountEmailOutcome.NotNeeded,
             await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), confirmed.Id, AccountEmailKind.Confirmation), default));
-        Assert.Equal(AccountEmailOutcome.UserGone,
+        Assert.Equal(AccountEmailOutcome.NotNeeded,
             await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), Guid.NewGuid(), AccountEmailKind.Confirmation), default));
         Assert.Empty(_tokens.Issued);
         Assert.Empty(_publisher.Published);
@@ -119,24 +99,6 @@ public class AccountFlowsTests
     }
 
     [Fact]
-    public async Task Resend_queues_the_same_request_for_confirmed_unconfirmed_and_unknown_addresses()
-    {
-        _users.AddUser(confirmed: true);
-        _users.AddUser("jan@example.com", confirmed: false);
-        var handler = new ResendConfirmationEmailHandler(_publisher, _unitOfWork);
-
-        foreach (var address in new[] { "anna@example.com", "jan@example.com", "ghost@example.com" })
-        {
-            await handler.HandleAsync(new ResendConfirmationEmail(address), default);
-        }
-
-        var messages = _publisher.Published.Cast<SendAccountEmail>().ToList();
-        Assert.Equal(3, messages.Count);
-        Assert.All(messages, m => Assert.Equal((Guid.Empty, AccountEmailKind.Confirmation), (m.UserId, m.Kind)));
-        Assert.Equal(3, _unitOfWork.Saves);
-    }
-
-    [Fact]
     public async Task The_background_step_sends_a_reset_only_to_an_address_that_has_an_account()
     {
         var user = _users.AddUser();
@@ -151,54 +113,7 @@ public class AccountFlowsTests
         Assert.Equal(user.Email, Assert.IsType<ResetPasswordEmail>(Assert.Single(_publisher.Published)).Email);
     }
 
-    [Fact]
-    public async Task The_background_step_sends_no_confirmation_to_an_address_that_is_already_confirmed()
-    {
-        _users.AddUser(confirmed: true);
-        _users.AddUser("jan@example.com", confirmed: false);
-
-        var confirmed = await AccountEmails.SendAsync(
-            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.Confirmation, "anna@example.com"), default);
-        var pending = await AccountEmails.SendAsync(
-            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.Confirmation, "jan@example.com"), default);
-
-        Assert.Equal((AccountEmailOutcome.NotNeeded, AccountEmailOutcome.Sent), (confirmed, pending));
-        Assert.Equal("jan@example.com", Assert.IsType<ConfirmationEmail>(Assert.Single(_publisher.Published)).Email);
-    }
-
     // --- links: change and consume in one transaction ---
-
-    [Fact]
-    public async Task Confirm_email_marks_the_user_confirmed_and_consumes_the_token()
-    {
-        var user = _users.AddUser(confirmed: false);
-        _tokens.Valid[(ActionTokenPurpose.EmailConfirmation, "t")] = user.Id;
-
-        await ConfirmHandler.HandleAsync(new ConfirmEmail("t"), default);
-
-        Assert.Equal(_time.GetUtcNow().UtcDateTime, _users.Confirmed[user.Id]);
-        Assert.False(_tokens.Valid.ContainsKey((ActionTokenPurpose.EmailConfirmation, "t")));
-        Assert.Equal(1, _unitOfWork.Commits);
-    }
-
-    [Fact]
-    public async Task Confirm_email_with_a_bad_token_fails_before_any_change()
-    {
-        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ConfirmHandler.HandleAsync(new ConfirmEmail("nope"), default));
-
-        Assert.Equal(0, _unitOfWork.Commits + _unitOfWork.Rollbacks);
-    }
-
-    [Fact]
-    public async Task Confirm_email_for_a_deleted_account_keeps_the_token()
-    {
-        _tokens.Valid[(ActionTokenPurpose.EmailConfirmation, "t")] = Guid.NewGuid();
-
-        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ConfirmHandler.HandleAsync(new ConfirmEmail("t"), default));
-
-        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.EmailConfirmation, "t")));
-        Assert.Equal(1, _unitOfWork.Rollbacks);
-    }
 
     [Fact]
     public async Task Reset_token_for_email_confirmation_is_not_accepted()
@@ -362,7 +277,7 @@ public class AccountFlowsTests
         _users.AddUser(confirmed: false);
         var kit = new SessionKit(_users, _time);
 
-        await Assert.ThrowsAsync<EmailNotConfirmedException>(() =>
+        await Assert.ThrowsAsync<InvalidCredentialsException>(() =>
             kit.SignIn.HandleAsync(new SignIn("anna@example.com", "password"), default));
         Assert.Null(kit.Cookies.Cookie);
         Assert.Null(kit.Cookies.RefreshToken);

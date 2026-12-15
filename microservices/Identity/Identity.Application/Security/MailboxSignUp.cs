@@ -17,7 +17,7 @@ namespace Identity.Application.Security;
 /// <param name="SecuredPassword">The password the person chose on the link screen, already hashed; null = none (code).</param>
 /// <param name="ClientKey">Caller address for the activation limit per client; null = no per-client count.</param>
 public sealed record MailboxSignUpRequest(SignUpMethod Method, string? Email, Guid RequestId, byte[]? SecretHash,
-    string? SecuredPassword, string? ClientKey);
+    string? SecuredPassword, string? ClientKey, string? Language = null);
 
 /// <summary>The account the ticket activated; <paramref name="Created"/> is false for a takeover of an unconfirmed one.</summary>
 public sealed record MailboxSignUpResult(_Identity User, bool Created);
@@ -85,7 +85,7 @@ public sealed class MailboxSignUp(
 
             // (3) + (4) The account row of the address.
             var termsVersion = terms.Value.CurrentVersion;
-            var chosenLanguage = PreferenceValues.TryParseLanguage(language, out var parsed) ? parsed : (UserLanguage?)null;
+            var chosenLanguage = PreferenceValues.TryParseLanguage(request.Language ?? language, out var parsed) ? parsed : (UserLanguage?)null;
             var user = await accounts.GetForClaimAsync(email, ct);
             if (user is null)
             {

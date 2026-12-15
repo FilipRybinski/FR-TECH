@@ -22,7 +22,6 @@ public class UnsubscribeTests
 
     private static readonly IOptions<AccountLinksConfiguration> Links = Options.Create(new AccountLinksConfiguration
     {
-        ConfirmEmailUrl = "https://fr-tech.pl/confirm-email",
         ResetPasswordUrl = "https://fr-tech.pl/reset-password",
         UnsubscribeUrl = "https://fr-tech.pl/unsubscribe",
     });
@@ -100,14 +99,14 @@ public class UnsubscribeTests
     public async Task Account_emails_use_the_users_language()
     {
         var publisher = new FakeMessagePublisher();
-        var user = _users.AddUser(confirmed: false);
+        var user = _users.AddUser();
         user.SetPreferences(UserPreferences.CreateDefault(user.Id, UserLanguage.En, DateTime.UtcNow));
         var emails = new AccountEmails(_users, _tokens, publisher, Links);
 
-        await emails.SendAsync(new SendAccountEmail(Guid.NewGuid(), user.Id, AccountEmailKind.Confirmation), default);
+        await emails.SendAsync(new SendAccountEmail(Guid.NewGuid(), user.Id, AccountEmailKind.PasswordReset), default);
         await emails.SendAsync(new SendAccountEmail(Guid.NewGuid(), _users.AddUser("bob@example.com").Id, AccountEmailKind.PasswordReset), default);
 
-        Assert.Equal("en", Assert.IsType<ConfirmationEmail>(publisher.Published[0]).Language);
+        Assert.Equal("en", Assert.IsType<ResetPasswordEmail>(publisher.Published[0]).Language);
         // No preferences row: Polish.
         Assert.Equal("pl", Assert.IsType<ResetPasswordEmail>(publisher.Published[1]).Language);
     }

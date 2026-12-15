@@ -8,6 +8,9 @@ public interface ISignUpCounterRepository
     /// </summary>
     Task<bool> TryReserveAsync(string key, int limit, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>Takes one address slot only if the previous delivery was at least one cooldown ago, even across midnight.</summary>
+    Task<bool> TryReserveCooldownAsync(string key, TimeSpan cooldown, DateTime now, CancellationToken cancellationToken);
+
     /// <summary>Deletes counters of days before the day of <paramref name="before"/>; returns how many.</summary>
     Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken);
 }

@@ -12,4 +12,7 @@ public interface IUnitOfWork
     /// transaction, so a used token rolls the change back and a failed change leaves the token usable.
     /// </summary>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken);
+
+    /// <summary>Commits the writes only if the operation accepts them; preserves the outer transaction when it declines.</summary>
+    Task<bool> TryExecuteInTransactionAsync(Func<CancellationToken, Task<bool>> work, CancellationToken cancellationToken);
 }

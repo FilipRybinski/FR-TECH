@@ -112,24 +112,6 @@ namespace Identity.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Confirm your e-mail address before signing in. Check your inbox..
-        /// </summary>
-        public static string EmailNotConfirmed {
-            get {
-                return ResourceManager.GetString("EmailNotConfirmed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to This e-mail address is already in use..
-        /// </summary>
-        public static string EmailTaken {
-            get {
-                return ResourceManager.GetString("EmailTaken", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Consent.
         /// </summary>
         public static string Field_AcceptTerms {
@@ -731,5 +713,8 @@ namespace Identity.Core.Resources {
             }
         }
         
+        public static string SignUpUnavailable => ResourceManager.GetString("SignUpUnavailable", resourceCulture);
+
+        public static string TermsChanged => ResourceManager.GetString("TermsChanged", resourceCulture);
     }
 }

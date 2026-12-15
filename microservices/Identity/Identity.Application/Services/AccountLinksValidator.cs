@@ -1,5 +1,6 @@
 using Identity.Core.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Hosting;
 
 namespace Identity.Application.Services;
 
@@ -15,15 +16,18 @@ namespace Identity.Application.Services;
 /// (the link that already carries the password reset token);</item>
 /// <item>point at the page the frontend serves for them: <see cref="SessionsPath"/> and <see cref="ForgotPasswordPath"/>.</item>
 /// </list>
-/// The older links keep their lenient behaviour.
+/// Sign-in and registration links follow the same origin and path checks, with HTTPS required in Production.
 /// </summary>
-public sealed class AccountLinksValidator : IValidateOptions<AccountLinksConfiguration>
+public sealed class AccountLinksValidator(IHostEnvironment? environment = null) : IValidateOptions<AccountLinksConfiguration>
 {
     /// <summary>The settings page that lists the sessions (frontend route).</summary>
     public const string SessionsPath = "/app/settings/security";
 
     /// <summary>The page that starts a password reset (frontend route).</summary>
     public const string ForgotPasswordPath = "/forgot-password";
+
+    public const string CompleteSignUpPath = "/complete-sign-up";
+    public const string SignInPath = "/login";
 
     public ValidateOptionsResult Validate(string? name, AccountLinksConfiguration options)
     {
@@ -35,11 +39,15 @@ public sealed class AccountLinksValidator : IValidateOptions<AccountLinksConfigu
 
         return Check(nameof(AccountLinksConfiguration.SessionsUrl), options.SessionsUrl, out _, app, SessionsPath)
             ?? Check(nameof(AccountLinksConfiguration.ForgotPasswordUrl), options.ForgotPasswordUrl, out _, app, ForgotPasswordPath)
+            ?? Check(nameof(AccountLinksConfiguration.CompleteSignUpUrl), options.CompleteSignUpUrl, out _, app, CompleteSignUpPath,
+                allowLocalHttp: environment?.IsProduction() == false)
+            ?? Check(nameof(AccountLinksConfiguration.SignInUrl), options.SignInUrl, out _, app, SignInPath,
+                allowLocalHttp: environment?.IsProduction() == false)
             ?? ValidateOptionsResult.Success;
     }
 
     /// <summary>The error of a value, or null when it is fine. <paramref name="uri"/> is the parsed value.</summary>
-    private static ValidateOptionsResult? Check(string key, string? url, out Uri? uri, Uri? appOrigin, string? path)
+    private static ValidateOptionsResult? Check(string key, string? url, out Uri? uri, Uri? appOrigin, string? path, bool allowLocalHttp = true)
     {
         uri = null;
         if (string.IsNullOrWhiteSpace(url))
@@ -58,9 +66,9 @@ public sealed class AccountLinksValidator : IValidateOptions<AccountLinksConfigu
         }
 
         // Plain http only for a local frontend (ng serve); anywhere else the link would travel unprotected.
-        if (!(parsed.Scheme == Uri.UriSchemeHttps || (parsed.Scheme == Uri.UriSchemeHttp && parsed.IsLoopback)))
+        if (!(parsed.Scheme == Uri.UriSchemeHttps || (allowLocalHttp && parsed.Scheme == Uri.UriSchemeHttp && parsed.IsLoopback)))
         {
-            return Fail(key, "must use https (http only on localhost)");
+            return Fail(key, allowLocalHttp ? "must use https (http only on localhost)" : "must use https");
         }
 
         uri = parsed;

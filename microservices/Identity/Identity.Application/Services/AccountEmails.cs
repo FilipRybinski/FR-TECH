@@ -11,13 +11,13 @@ namespace Identity.Application.Services;
 /// <summary>What happened to a <see cref="SendAccountEmail"/> request.</summary>
 public enum AccountEmailOutcome
 {
-    /// <summary>Token issued and the e-mail handed to Mailer (through the outbox).</summary>
+    /// <summary>The e-mail or the delivery request was handed to Mailer through the outbox.</summary>
     Sent,
 
     /// <summary>The account was deleted in the meantime.</summary>
     UserGone,
 
-    /// <summary>A confirmation e-mail for an address that is already confirmed.</summary>
+    /// <summary>The request is obsolete or the current account cannot receive it.</summary>
     NotNeeded,
 
     /// <summary>Another request got a token too recently (cooldown); its e-mail is the one that counts.</summary>
@@ -42,6 +42,9 @@ internal sealed class AccountEmails(
 {
     public async Task<AccountEmailOutcome> SendAsync(SendAccountEmail message, CancellationToken cancellationToken)
     {
+        // Keep the numeric kind so a legacy request on the queue is acknowledged without issuing the retired token.
+        if (message.Kind == AccountEmailKind.Confirmation) return AccountEmailOutcome.NotNeeded;
+
         var userId = message.UserId;
         if (userId == Guid.Empty && message.Email is { } requestedAddress)
         {
@@ -51,7 +54,6 @@ internal sealed class AccountEmails(
 
         var recipient = userId == Guid.Empty ? null : await users.GetEmailRecipientAsync(userId, cancellationToken);
         if (recipient is null) return AccountEmailOutcome.UserGone;
-        if (message.Kind == AccountEmailKind.Confirmation && recipient.IsEmailConfirmed) return AccountEmailOutcome.NotNeeded;
         // Cancelled before the queue got to it.
         if (message.Kind == AccountEmailKind.EmailChange && recipient.PendingEmail is null) return AccountEmailOutcome.NotNeeded;
 
@@ -62,7 +64,6 @@ internal sealed class AccountEmails(
 
         var purpose = message.Kind switch
         {
-            AccountEmailKind.Confirmation => ActionTokenPurpose.EmailConfirmation,
             // The "set password" link opens the reset page with a reset token (D-U1): only the e-mail differs.
             AccountEmailKind.PasswordReset or AccountEmailKind.SetPassword => ActionTokenPurpose.PasswordReset,
             AccountEmailKind.EmailChange => ActionTokenPurpose.EmailChange,
@@ -92,17 +93,6 @@ internal sealed class AccountEmails(
             await publisher.PublishAsync(
                 new AccountNoticeEmail(message.Id, address, kind, Language: recipient.Language,
                     ActionUrl: BuildLink(page, token.Token), ValidFor: token.Lifetime, Detail: detail),
-                cancellationToken);
-        }
-        else if (message.Kind == AccountEmailKind.Confirmation)
-        {
-            await publisher.PublishAsync(
-                new ConfirmationEmail(
-                    message.Id,
-                    recipient.Email,
-                    BuildLink(links.Value.ConfirmEmailUrl, token.Token),
-                    token.Lifetime,
-                    Language: recipient.Language),
                 cancellationToken);
         }
         else

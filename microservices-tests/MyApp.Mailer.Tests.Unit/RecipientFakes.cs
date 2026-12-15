@@ -21,6 +21,15 @@ internal sealed class FakeRecipientDirectory(Recipient? current = null) : IRecip
 /// <summary>Stands in for Identity's code issuing: answers a fixed code (or nothing) and remembers what it was asked.</summary>
 internal sealed class FakeSignInCodeIssuer(string? code = "042917", string language = "pl") : ISignInCodeIssuer
 {
+    public IssuedRegistrationLink? RegistrationLink { get; set; }
+    public List<Guid> RegistrationRequests { get; } = [];
+
+    public Task<IssuedRegistrationLink?> IssueSignUpLinkAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        RegistrationRequests.Add(requestId);
+        return Task.FromResult(RegistrationLink);
+    }
+
     public string? Code { get; set; } = code;
     public string Email { get; set; } = "anna@example.com";
     public DateTime ExpiresAt { get; set; } = AccountNoticeGoldenTests.Clock.UtcDateTime.AddMinutes(10);

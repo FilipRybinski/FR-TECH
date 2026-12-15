@@ -17,6 +17,8 @@ service IdentityRpc {
 service SignInCodeIssuerRpc {
   // Mailer asks for a sign-in code at the moment it sends the e-mail, so the code is never in a queue or an outbox.
   rpc IssueSignInCode (IssueSignInCodeRequest) returns (IssueSignInCodeReply);
+  // Only for the current unused registration ticket. The link never travels in a queue.
+  rpc IssueSignUpLink (IssueSignUpLinkRequest) returns (IssueSignUpLinkReply);
 }
 
 message UserRequest {
@@ -62,6 +64,17 @@ message IssueSignInCodeReply {
   // When the code stops working: set by Identity from the stored request, never by the caller.
   google.protobuf.Timestamp expires_at = 3;
   string email = 4;
+}
+
+message IssueSignUpLinkRequest {
+  string request_id = 1;
+}
+
+// An empty URL means "send nothing".
+message IssueSignUpLinkReply {
+  string url = 1;
+  string email = 2;
+  string language = 3;
 }
 
 message AccessChangesRequest {

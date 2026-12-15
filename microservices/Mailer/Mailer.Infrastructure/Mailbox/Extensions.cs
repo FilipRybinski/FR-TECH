@@ -41,7 +41,6 @@ internal static class Extensions
             services.AddSingleton<IEmailSender, PickupDirectoryEmailSender>();
         }
 
-        services.AddScoped<IMailboxHandler<ConfirmationEmail>, ConfirmationEmailMailboxHandler>();
         services.AddScoped<IMailboxHandler<ResetPasswordEmail>, ResetPasswordEmailMailboxHandler>();
         services.AddScoped<IMailboxHandler<NotificationEmail>, NotificationEmailMailboxHandler>();
         services.AddScoped<IMailboxHandler<AccountNoticeEmail>, AccountNoticeEmailMailboxHandler>();

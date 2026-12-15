@@ -21,4 +21,22 @@ internal sealed class UnitOfWork(IdentityDbContext dbContext) : IUnitOfWork
         await work(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public async Task<bool> TryExecuteInTransactionAsync(Func<CancellationToken, Task<bool>> work, CancellationToken cancellationToken)
+    {
+        if (dbContext.Database.CurrentTransaction is { } outer)
+        {
+            const string savepoint = "conditional_write";
+            await outer.CreateSavepointAsync(savepoint, cancellationToken);
+            var done = await work(cancellationToken);
+            if (!done) await outer.RollbackToSavepointAsync(savepoint, cancellationToken);
+            await outer.ReleaseSavepointAsync(savepoint, cancellationToken);
+            return done;
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var accepted = await work(cancellationToken);
+        if (accepted) await transaction.CommitAsync(cancellationToken);
+        return accepted;
+    }
 }
