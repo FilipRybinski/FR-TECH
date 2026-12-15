@@ -60,10 +60,11 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
     [InlineData("authenticator")]
     [InlineData("recovery")]
     [InlineData("settings")]
+    [InlineData("settings-code")]
     [InlineData("mixed")]
     public async Task Credential_handlers_share_the_postgres_verification_budget(string entry)
     {
-        string[] paths = ["password", "code", "authenticator", "recovery", "settings"];
+        string[] paths = ["password", "code", "authenticator", "recovery", "settings", "settings-code"];
         var key = Key();
         var time = new FakeTimeProvider(Now);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -104,6 +105,13 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
                 "settings" => new AccountActions(kit.Accounts, kit.SessionsRepository, kit.Sessions, throttle,
                         kit.Passwords, kit.Publisher, kit.UnitOfWork, time, Options.Create(kit.Links))
                     .EnsurePasswordAsync(user, FakePasswordManager.WrongPassword, default),
+                "settings-code" => new AccountActions(kit.Accounts, kit.SessionsRepository, kit.Sessions, throttle,
+                        kit.Passwords, kit.Publisher, kit.UnitOfWork, time, Options.Create(kit.Links))
+                    .VerifyCodeAsync<int>(user, () =>
+                    {
+                        Count();
+                        return null;
+                    }, default),
                 _ => new SignInTwoFactorHandler(kit.Tickets, kit.Accounts, new TwoFactorCodes(kit.Protector, time),
                         throttle, kit.Flow, kit.UnitOfWork, time)
                     .HandleAsync(path == "authenticator"
