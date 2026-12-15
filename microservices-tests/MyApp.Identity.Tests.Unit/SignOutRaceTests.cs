@@ -134,6 +134,91 @@ public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<
         Assert.Equal(1, await database.ActiveTokensAsync(keeper.SessionId));
     }
 
+    /// <summary>
+    /// Two devices sign each other out. The first commit wins; the other request comes from a device that is already signed
+    /// out, so it is refused (401), changes nothing and issues no token. Both orders, both commands.
+    /// </summary>
+    [PostgresTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(bool firstIsVictim, bool allOthers)
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        var (winner, loser) = firstIsVictim ? (b, a) : (a, b);
+        await using var first = database.NewRequest(winner.RawToken);
+        await SignOutAsync(first, userId, loser.SessionId, allOthers);
+        var stamp = await database.StampAsync(userId);
+
+        await using var second = database.NewRequest(loser.RawToken);
+        await Assert.ThrowsAsync<SessionExpiredException>(() => SignOutAsync(second, userId, winner.SessionId, allOthers));
+
+        Assert.Equal(stamp, await database.StampAsync(userId));
+        Assert.False(await database.SessionRevokedAsync(winner.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(winner.SessionId));
+        Assert.True(await database.SessionRevokedAsync(loser.SessionId));
+        Assert.Equal(0, await database.ActiveTokensAsync(loser.SessionId));
+        Assert.Null(second.Cookies.Cookie);
+        // The device that stays signed in still renews and can sign out others.
+        await using var renewing = database.NewRequest(winner.RawToken);
+        Assert.NotNull(await renewing.Sessions.RenewAsync(default));
+    }
+
+    /// <summary>
+    /// The same, with the two sign-outs really concurrent: the first holds its commit, the second starts and must wait for
+    /// the account row, then see its own device revoked and be refused.
+    /// </summary>
+    [PostgresTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Two_devices_signing_each_other_out_at_once_leave_exactly_one_signed_in(bool allOthers)
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        await using var first = database.NewRequest(b.RawToken);
+        await using var second = database.NewRequest(a.RawToken);
+        var release = first.Gate.Hold();
+
+        var firstSignOut = SignOutAsync(first, userId, a.SessionId, allOthers);
+        await first.Gate.Reached;
+        var secondSignOut = SignOutAsync(second, userId, b.SessionId, allOthers);
+
+        await database.WaitUntilBlockedAsync();
+        Assert.False(secondSignOut.IsCompleted, "the second sign-out must wait for the account row");
+        release();
+
+        await firstSignOut;
+        await Assert.ThrowsAsync<SessionExpiredException>(() => secondSignOut);
+
+        Assert.True(await database.SessionRevokedAsync(a.SessionId));
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
+        Assert.Equal(0, await database.ActiveTokensAsync(a.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(b.SessionId));
+        Assert.Null(second.Cookies.Cookie);
+        await using var renewing = database.NewRequest(b.RawToken);
+        Assert.NotNull(await renewing.Sessions.RenewAsync(default));
+    }
+
+    /// <summary>
+    /// The password path: a change that ends the other sessions, from a device that was signed out meanwhile, is refused
+    /// and does not give that device a fresh access token.
+    /// </summary>
+    [PostgresFact]
+    public async Task A_signed_out_device_cannot_end_the_other_sessions_and_gets_no_access_token()
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        await using var signingOut = database.NewRequest(b.RawToken);
+        await SignOutAsync(signingOut, userId, a.SessionId, allOthers: false);
+
+        await using var stale = database.NewRequest(a.RawToken);
+        var user = (await new PostgresUserIdentityRepository(stale.Db).GetSessionUserAsync(userId, default))!;
+        await Assert.ThrowsAsync<SessionExpiredException>(() => stale.Actions.SaveAndEndSessionsAsync(user, keepCurrent: true, default));
+
+        Assert.Null(stale.Cookies.Cookie);
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(b.SessionId));
+    }
+
     private static Task SignOutAsync(PostgresRequest request, Guid userId, Guid sessionId, bool allOthers) =>
         allOthers
             ? new RevokeOtherSessionsHandler(request.Actions).HandleAsync(new RevokeOtherSessions(userId), default)

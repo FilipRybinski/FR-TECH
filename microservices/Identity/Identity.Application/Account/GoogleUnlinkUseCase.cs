@@ -19,7 +19,7 @@ public sealed class UnlinkGoogleHandler(AccountActions actions) : ICommandHandle
         await actions.EnsurePasswordAsync(user, command.Password, cancellationToken);
         user.UnlinkGoogle(actions.Now);
         // The session token says "googleLinked"; the stamp makes the frontend fetch the new state.
-        await actions.PublishAccessChangedAsync(user, reissueCurrent: true, cancellationToken);
-        await actions.SaveAsync(cancellationToken);
+        await actions.PublishAccessChangedAsync(user, reissueCurrent: false, cancellationToken);
+        await actions.SaveAndReissueCurrentAsync(user, cancellationToken);
     }
 }

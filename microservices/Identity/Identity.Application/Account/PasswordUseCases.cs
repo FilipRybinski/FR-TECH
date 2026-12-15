@@ -25,8 +25,10 @@ public sealed class ChangePasswordHandler(AccountActions actions) : ICommandHand
 
         user.SetPassword(actions.Secure(command.NewPassword), actions.Now);
         await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, cancellationToken);
-        await actions.PublishAccessChangedAsync(user, reissueCurrent: true, cancellationToken);
+        await actions.PublishAccessChangedAsync(user, reissueCurrent: false, cancellationToken);
         await actions.SaveAndEndSessionsAsync(user, keepCurrent: true, cancellationToken);
+        // After the commit: a session ended in parallel gets no token (SaveAndEndSessionsAsync refused it).
+        await actions.IssueCurrentTokenAsync(user, cancellationToken);
     }
 }
 

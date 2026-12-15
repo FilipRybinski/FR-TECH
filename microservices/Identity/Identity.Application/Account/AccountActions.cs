@@ -82,13 +82,35 @@ public sealed class AccountActions(
         return await sessions.RevokeAllAsync(user.Id, current, browser, Now, cancellationToken);
     }
 
-    /// <summary>Saves the new account stamp and ends sessions in the same transaction, locking the account first.</summary>
+    /// <summary>
+    /// Saves the new account stamp and ends sessions in the same transaction, locking the account first. When this
+    /// request's session stays (<paramref name="keepCurrent"/>), it is checked after the lock: a sign-out that committed
+    /// first has ended it, and the request must not get a token for it (<see cref="SessionExpiredException"/>, nothing saved).
+    /// </summary>
     public Task SaveAndEndSessionsAsync(_Identity user, bool keepCurrent, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             await unitOfWork.SaveChangesAsync(ct);
+            if (keepCurrent)
+            {
+                await EnsureCallerSessionActiveAsync(await CurrentSessionAsync(ct), ct);
+            }
+
             await EndSessionsAsync(user, keepCurrent, ct);
         }, cancellationToken);
+
+    /// <summary>
+    /// Only after the new account stamp was written in the transaction (the write holds the account row lock): a sign-out
+    /// of this request's own device that committed first is visible now, and one that starts later waits for the lock.
+    /// An access token for an ended session would carry the newest stamp and outlive the sign-out.
+    /// </summary>
+    private async Task EnsureCallerSessionActiveAsync(Guid? current, CancellationToken cancellationToken)
+    {
+        if (current is { } id && !await sessions.IsActiveAsync(id, Now, cancellationToken))
+        {
+            throw new SessionExpiredException();
+        }
+    }
 
     /// <summary>
     /// Signs devices out from the settings (D-U7): one device (<paramref name="sessionId"/>) or every other one (null).
@@ -108,6 +130,7 @@ public sealed class AccountActions(
             {
                 user.RenewSessions(Now);
                 await unitOfWork.SaveChangesAsync(ct);
+                await EnsureCallerSessionActiveAsync(current, ct);
                 ended = sessionId is { } id
                     ? await sessions.RevokeAsync(user.Id, id, Now, ct) ? 1 : 0
                     : await sessions.RevokeAllAsync(user.Id, current, browser, Now, ct);
@@ -145,6 +168,25 @@ public sealed class AccountActions(
             sessionService.IssueAccessToken(user, await CurrentSessionAsync(cancellationToken));
         }
     }
+
+    /// <summary>
+    /// Saves a change of the account stamp that ends no session, and gives this request's device the new token, only if
+    /// its session is still active after the account row was locked by the write (see <see cref="EnsureCallerSessionActiveAsync"/>).
+    /// </summary>
+    public async Task SaveAndReissueCurrentAsync(_Identity user, CancellationToken cancellationToken)
+    {
+        var current = await CurrentSessionAsync(cancellationToken);
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            await EnsureCallerSessionActiveAsync(current, ct);
+        }, cancellationToken);
+        sessionService.IssueAccessToken(user, current);
+    }
+
+    /// <summary>This request's device gets a token with the user's current stamp.</summary>
+    public async Task IssueCurrentTokenAsync(_Identity user, CancellationToken cancellationToken) =>
+        sessionService.IssueAccessToken(user, await CurrentSessionAsync(cancellationToken));
 
     /// <summary>Tells other services to hide or show what the user shares (D-U8: guest pages of photo collections).</summary>
     public Task PublishSuspendedAsync(_Identity user, bool suspended, CancellationToken cancellationToken) =>
