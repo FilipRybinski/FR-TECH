@@ -20,7 +20,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
     /// </summary>
     public _Identity AddUser(string email = "anna@example.com", bool confirmed = true, bool signedInBefore = true)
     {
-        var user = new _Identity(email, "hash", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05");
+        var user = new _Identity(email, "hash", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
         if (confirmed)
         {
             typeof(_Identity).GetProperty(nameof(_Identity.EmailConfirmedAt))!.SetValue(user, DateTime.UtcNow);

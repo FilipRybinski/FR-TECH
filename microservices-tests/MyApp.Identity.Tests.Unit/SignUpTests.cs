@@ -103,6 +103,7 @@ public class SignUpTests
 
         var user = Assert.Single(_users.Users);
         Assert.Equal("2027-01", user.TermsVersion);
+        Assert.Equal(new FakeTimeProvider().GetUtcNow().UtcDateTime, user.CreatedAt);
         Assert.Equal(user.CreatedAt, user.TermsAcceptedAt);
         Assert.Equal(("Anna", "Nowak"), (result.Name, result.Surname));
     }

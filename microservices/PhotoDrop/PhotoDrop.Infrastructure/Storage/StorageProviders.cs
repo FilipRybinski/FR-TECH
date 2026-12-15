@@ -28,7 +28,8 @@ internal sealed class StorageProviders : IStorageProviders
         }
         else if (!string.IsNullOrWhiteSpace(settings.ClientId))
         {
-            _google = new GoogleDriveProvider(httpClientFactory.CreateClient(HttpClientName), settings, configuration.Limits);
+            _google = new GoogleDriveProvider(httpClientFactory.CreateClient(HttpClientName), settings, configuration.Limits,
+                services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System);
         }
 
         Enabled = settings.Enabled && _google is not null ? [_google] : [];

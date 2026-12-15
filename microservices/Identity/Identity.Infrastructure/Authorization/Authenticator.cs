@@ -10,7 +10,8 @@ using Shared.Core.Configuration;
 
 namespace Identity.Infrastructure.Authorization;
 
-internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration> options) : IAuthenticator
+internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration> options, TimeProvider timeProvider)
+    : IAuthenticator
 {
     private readonly string _audience = options.Value.Audience;
     private readonly TimeSpan _expiry = options.Value.TokenLifetime;
@@ -22,7 +23,7 @@ internal sealed class Authenticator(IOptions<ExternalAuthorizationConfiguration>
 
     public JwtDto CreateToken(Guid id, string roleName, Guid accessStamp, IEnumerable<string> deniedModules, Guid? sessionId)
     {
-        var now = DateTime.UtcNow;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         var expires = now.Add(_expiry);
         var claims = new List<Claim>
         {

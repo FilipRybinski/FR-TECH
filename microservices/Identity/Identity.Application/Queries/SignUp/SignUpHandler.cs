@@ -24,6 +24,7 @@ public sealed class SignUpHandler(
 {
     public async Task<IdentityDto> HandleAsync(SignUp query, CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         var defaultUserRole = await userRoleRepository.GetDefaultRoleAsync(cancellationToken);
 
         // AcceptTerms is checked by the validator; the version is the server's, not the client's.
@@ -33,11 +34,12 @@ public sealed class SignUpHandler(
             query.Name,
             query.Surname,
             defaultUserRole.Id,
-            terms.Value.CurrentVersion);
+            terms.Value.CurrentVersion,
+            now);
 
         // Saved together with the user (one INSERT transaction), so an account never exists without preferences.
         UserLanguage? language = PreferenceValues.TryParseLanguage(query.Language, out var chosen) ? chosen : requestLanguage.Get();
-        user.SetPreferences(UserPreferences.CreateDefault(user.Id, language, timeProvider.GetUtcNow().UtcDateTime));
+        user.SetPreferences(UserPreferences.CreateDefault(user.Id, language, now));
 
         // The confirmation e-mail is queued in the same transaction as the account (outbox): either both are saved
         // or neither, and sign-up does not wait for ActionTokens or Mailer. A duplicate e-mail is rejected by the

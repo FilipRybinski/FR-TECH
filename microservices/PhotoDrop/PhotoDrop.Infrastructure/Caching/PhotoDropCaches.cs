@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using PhotoDrop.Application.Abstractions;
 using StackExchange.Redis;
 
@@ -83,8 +84,10 @@ internal sealed class MemoryPhotoDropCache(TimeProvider timeProvider) : IPhotoDr
         var now = Now;
         var entry = _entries.AddOrUpdate(key,
             _ => new Entry("1", now + window),
-            (_, old) => old.ExpiresAt <= now ? new Entry("1", now + window) : old with { Value = (long.Parse(old.Value) + 1).ToString() });
-        return Task.FromResult((long.Parse(entry.Value), entry.ExpiresAt - now));
+            (_, old) => old.ExpiresAt <= now
+                ? new Entry("1", now + window)
+                : old with { Value = (long.Parse(old.Value, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture) });
+        return Task.FromResult((long.Parse(entry.Value, CultureInfo.InvariantCulture), entry.ExpiresAt - now));
     }
 
     public Task<(long Count, TimeSpan TimeLeft)> PeekAsync(string key, CancellationToken cancellationToken) =>

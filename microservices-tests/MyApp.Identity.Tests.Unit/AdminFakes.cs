@@ -21,7 +21,7 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
     public _Identity Add(string email, bool administrator = false, bool confirmed = true)
     {
         var role = administrator ? AdministratorRole : UserRole;
-        var user = new _Identity(email, "hash", "Anna", "Nowak", role.Id, "2026-12-05");
+        var user = new _Identity(email, "hash", "Anna", "Nowak", role.Id, "2026-12-05", DateTime.UtcNow);
         user.ChangeRole(role, DateTime.UtcNow.AddDays(-1));
         if (confirmed)
         {

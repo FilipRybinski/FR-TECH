@@ -1,3 +1,4 @@
+using System.Globalization;
 using Shared.Core.Exceptions;
 
 namespace Identity.Core.Exceptions;
@@ -12,7 +13,7 @@ public sealed class AccountBlockedException(DateTime? blockedUntil, string? bloc
     public override int StatusCode => 403;
     public override string Code => "ACCOUNT_BLOCKED";
     public override string MessageKey => blockedUntil is null ? "AccountBlocked" : "AccountBlockedUntil";
-    public override object[] MessageArgs => blockedUntil is { } until ? [until.ToString("yyyy-MM-dd HH:mm") + " UTC"] : [];
+    public override object[] MessageArgs => blockedUntil is { } until ? [until.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC"] : [];
 
     public override IReadOnlyDictionary<string, object?> Details => new Dictionary<string, object?>
     {

@@ -9,7 +9,8 @@ using Shared.Core.Policies;
 
 namespace InternalClient.Tokens;
 
-internal sealed class InternalTokenFactory(IOptions<InternalAuthorizationConfiguration> options) : IInternalTokenFactory
+internal sealed class InternalTokenFactory(IOptions<InternalAuthorizationConfiguration> options, TimeProvider timeProvider)
+    : IInternalTokenFactory
 {
     // The calling service, e.g. "Identity.Api". Identifies who sent the internal request.
     private static readonly string ServiceName =
@@ -25,7 +26,7 @@ internal sealed class InternalTokenFactory(IOptions<InternalAuthorizationConfigu
 
     public string CreateToken()
     {
-        var now = DateTime.UtcNow;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, ServiceName),

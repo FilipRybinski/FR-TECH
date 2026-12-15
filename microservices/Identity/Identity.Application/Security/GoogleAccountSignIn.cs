@@ -54,7 +54,7 @@ public sealed class GoogleAccountSignIn(
         {
             var role = await roles.GetDefaultRoleAsync(cancellationToken);
             var newUser = new _Identity(email, passwords.Secure(Convert.ToHexString(RandomNumberGenerator.GetBytes(32))),
-                LimitName(profile.FirstName, email.Split('@')[0]), LimitName(profile.LastName, ""), role.Id, terms.Value.CurrentVersion);
+                LimitName(profile.FirstName, email.Split('@')[0]), LimitName(profile.LastName, ""), role.Id, terms.Value.CurrentVersion, now);
             newUser.LinkGoogle(profile.Subject, email);
             // A random password the user does not know (D-U1): "Ustaw hasło" in the settings sends a link.
             newUser.MarkPasswordUnknown();

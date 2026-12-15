@@ -173,7 +173,7 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
 
     public _Identity Add(string email = "anna@example.com")
     {
-        var user = new _Identity(email, "hashed:password1", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05");
+        var user = new _Identity(email, "hashed:password1", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
         Users.Add(user);
         return user;
     }

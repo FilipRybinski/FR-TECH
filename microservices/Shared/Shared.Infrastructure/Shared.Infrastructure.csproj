@@ -25,6 +25,8 @@
 
     <ItemGroup>
       <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+      <!-- Transitive from Microsoft.IdentityModel.Tokens (10.0.2): pinned to the fix for GHSA-jhxf-6qff-p2jg. -->
+      <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
       <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.12" />
       <FrameworkReference Include="Microsoft.AspNetCore.App" />
       <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />

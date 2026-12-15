@@ -14,7 +14,8 @@ namespace PhotoDrop.Infrastructure.Storage;
 /// Google through a resumable session started by the server with the app's <c>Origin</c> (variant A, decision D1).
 /// Revoking a token ends the whole grant of the account, hence the revoke rule (§ 6.1).
 /// </summary>
-internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration settings, LimitsConfiguration limits) : IStorageProvider
+internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration settings, LimitsConfiguration limits, TimeProvider clock)
+    : IStorageProvider
 {
     private const string Name = "Google Drive";
     private const string Api = "https://www.googleapis.com/drive/v3";
@@ -47,7 +48,7 @@ internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration
         return new OAuthGrant(
             token.String("refresh_token") ?? throw new StorageException(StorageErrorKind.TokenInvalid, $"{Name}: no refresh token"),
             token.String("access_token") ?? string.Empty,
-            DateTime.UtcNow.AddSeconds(token.Long("expires_in") ?? 3600),
+            clock.GetUtcNow().UtcDateTime.AddSeconds(token.Long("expires_in") ?? 3600),
             SplitScopes(token.String("scope")),
             claims.String("email") ?? string.Empty,
             claims.String("sub") ?? string.Empty);
@@ -60,7 +61,8 @@ internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration
             new("grant_type", "refresh_token"), new("refresh_token", refreshToken),
             new("client_id", settings.ClientId), new("client_secret", settings.ClientSecret),
         ], Name, cancellationToken);
-        return new AccessGrant(token.String("access_token") ?? string.Empty, DateTime.UtcNow.AddSeconds(token.Long("expires_in") ?? 3600),
+        return new AccessGrant(token.String("access_token") ?? string.Empty,
+            clock.GetUtcNow().UtcDateTime.AddSeconds(token.Long("expires_in") ?? 3600),
             token.String("refresh_token"));
     }
 

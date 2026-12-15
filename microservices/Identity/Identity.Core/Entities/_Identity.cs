@@ -3,7 +3,8 @@ namespace Identity.Core.Entities;
 public class _Identity
 {
     /// <param name="termsVersion">Version of the terms and privacy policy the user accepted when signing up.</param>
-    public _Identity(string email, string password, string name, string surname, Guid roleId, string termsVersion)
+    /// <param name="now">Current UTC time from the caller's clock: creation and terms acceptance.</param>
+    public _Identity(string email, string password, string name, string surname, Guid roleId, string termsVersion, DateTime now)
     {
         // Version 7 GUIDs are time-ordered: new rows land at the end of the primary key index
         // instead of at random pages, and the id is known before the row is saved.
@@ -13,7 +14,7 @@ public class _Identity
         Name = name.Trim();
         Surname = surname.Trim();
         RoleId = roleId;
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = now;
         TermsAcceptedAt = CreatedAt;
         TermsVersion = termsVersion;
         AccessStamp = Guid.NewGuid();
