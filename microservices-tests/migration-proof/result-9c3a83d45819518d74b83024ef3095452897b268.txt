@@ -1,0 +1,123 @@
+# SHA: 9c3a83d45819518d74b83024ef3095452897b268
+# date: 2026-12-15T20:03:59Z
+# dirty files: none
+# command: bash microservices-tests/migration-proof/migration_proof.sh
+== migration proof 2026-12-15T20:04:00Z  commit: 9c3a83d  dirty: 0 files
+building the two API projects (incremental)...
+
+---- Identity: AddSignInAlertLimits (baseline) -> RemoveNameUseEmail -> AddEmailSignInCodes -> BindSignInCodesToAccessStamp -> AuthorizeSignInCodeRequests -> ReserveSignInAttempts -> AddSignUpTickets -> IssueSignUpSecretsOnRequest
+scripts: base 436 lines, up 150, down 90
+PASS  applied: schema at 20261214160616_AddSignInAlertLimits
+PASS  applied: seed: 2 identities with names, 3 audit entries (known actor, vanished actor, no actor), 2 sessions
+PASS  baseline: names present  [Jan Kowalski]
+-- Up (RemoveNameUseEmail, AddEmailSignInCodes)
+PASS  applied: Up to 20261215091752_AddEmailSignInCodes
+PASS  Identities.Name is gone  [0]
+PASS  Identities.Surname is gone  [0]
+PASS  AdminAuditEntries.ActorName is gone  [0]
+PASS  AdminAuditEntries.ActorEmail exists  [1]
+PASS  audit actor e-mail is filled from the account  [actor@example.test]
+PASS  audit entry of a vanished actor has no e-mail  []
+PASS  no audit entry lost  [3]
+PASS  no identity lost  [2]
+PASS  SignInCodes table exists and is empty  [0]
+PASS  a code row exists before the last migration  [1]
+PASS  session method email-code is allowed  [1]
+-- Up (BindSignInCodesToAccessStamp)
+PASS  applied: Up to 20261215102935_BindSignInCodesToAccessStamp
+PASS  old code rows are deleted (they were not bound to an access stamp)  [0]
+PASS  SignInCodes.AccessStamp exists  [1]
+PASS  SignInCodes.DailyCount exists  [1]
+PASS  SignInCodes.DailyWindowStartedAt exists  [1]
+PASS  latest migration recorded  [20261215102935_BindSignInCodesToAccessStamp]
+-- Up (AuthorizeSignInCodeRequests)
+PASS  applied: Up to 20261215124508_AuthorizeSignInCodeRequests
+PASS  request table exists and is empty  [0]
+PASS  request claim records IssuedAt  [1]
+PASS  a pending request can be stored  [1]
+-- Up (ReserveSignInAttempts)
+PASS  applied: Up to 20261215155232_ReserveSignInAttempts
+PASS  SignInAttempts.Reservations exists  [1]
+PASS  SignInAttempts.LockReservation exists  [1]
+PASS  old failures became three unreturnable reservations  [{0,0,0}]
+PASS  a row without failures has no reservations  [{}]
+PASS  the lockout deadline of the old row is kept  [1]
+PASS  the reservation sequence issues numbers  [1]
+-- Up (AddSignUpTickets)
+PASS  applied: Up to 20261215185747_AddSignUpTickets
+PASS  SignUpTickets table exists  [1]
+PASS  SignUpCounters table exists  [1]
+PASS  SignInCodeRequests.Admitted exists  [1]
+PASS  SignInCodeRequests.ForSignUp exists  [1]
+PASS  SignInCodeRequests.Language exists  [1]
+PASS  the pending request made earlier survived and is not admitted  [false false]
+PASS  no ticket yet  [0]
+PASS  a code ticket made with the first version of the constraint is stored  [1]
+-- Up (IssueSignUpSecretsOnRequest)
+PASS  applied: Up to 20261215191508_IssueSignUpSecretsOnRequest
+PASS  SignUpTickets.KeyProtected exists  [1]
+PASS  tickets made before the key column are deleted  [0]
+PASS  the material check exists  [1]
+PASS  a code ticket with hash and key is accepted  [1]
+PASS  a link ticket with a secret hash and no key is accepted  [1]
+PASS  a code ticket without its key is refused by the check  [refused]
+PASS  latest migration recorded  [20261215191508_IssueSignUpSecretsOnRequest]
+-- Down to 20261214160616_AddSignInAlertLimits
+PASS  applied: Down to 20261214160616_AddSignInAlertLimits
+PASS  history is back at the baseline  [20261214160616_AddSignInAlertLimits]
+PASS  SignInCodes table is gone  [0]
+PASS  SignInCodeRequests table is gone  [0]
+PASS  SignUpTickets table is gone  [0]
+PASS  SignUpCounters table is gone  [0]
+PASS  SignInAttempts.Reservations is gone  [0]
+PASS  SignInAttempts.LockReservation is gone  [0]
+PASS  the reservation sequence is gone  [0]
+PASS  the old attempts row and its lockout survive the Down  [3 true]
+PASS  Identities.Name is back  [1]
+PASS  Identities.Surname is back  [1]
+PASS  AdminAuditEntries.ActorName is back  [1]
+PASS  AdminAuditEntries.ActorEmail is gone  [0]
+PASS  names are NOT restored (empty by design)  [|]
+PASS  no identity lost  [2]
+PASS  no audit entry lost  [3]
+PASS  the e-mail-code session was turned into a password session  [0 3]
+PASS  the old session check (password, google) is back  [1]
+-- Up again
+PASS  applied: Up to 20261215191508_IssueSignUpSecretsOnRequest again
+PASS  latest migration recorded  [20261215191508_IssueSignUpSecretsOnRequest]
+PASS  audit actor e-mail is filled again  [actor@example.test]
+PASS  SignInCodes table exists again  [0]
+PASS  SignInCodeRequests table exists again  [0]
+PASS  SignUpTickets and SignUpCounters exist again and are empty  [0 0]
+PASS  SignUpTickets.KeyProtected exists again  [1]
+PASS  the old attempts row has three unreturnable reservations again  [{0,0,0}]
+
+---- Notification: RemoveUserMessages (baseline) -> AuthorEmailInsteadOfName
+scripts: base 171 lines, up 14, down 14
+PASS  applied: schema at 20261206213323_RemoveUserMessages
+PASS  applied: seed: 1 batch and 2 notifications, one with an author name
+-- Up
+PASS  applied: Up to 20261215090416_AuthorEmailInsteadOfName
+PASS  Notifications.AuthorName is gone  [0]
+PASS  NotificationBatches.CreatedByName is gone  [0]
+PASS  Notifications.AuthorEmail exists  [1]
+PASS  NotificationBatches.CreatedByEmail exists  [1]
+PASS  old rows show no author (no e-mails to put in place of names)  [0]
+PASS  no notification lost  [2]
+PASS  no batch lost  [1]
+-- Down
+PASS  applied: Down to 20261206213323_RemoveUserMessages
+PASS  history is back at the baseline  [20261206213323_RemoveUserMessages]
+PASS  Notifications.AuthorName is back  [1]
+PASS  NotificationBatches.CreatedByName is back  [1]
+PASS  Notifications.AuthorEmail is gone  [0]
+PASS  NotificationBatches.CreatedByEmail is gone  [0]
+PASS  names are NOT restored (null by design)  [0]
+PASS  no notification lost  [2]
+-- Up again
+PASS  applied: Up to 20261215090416_AuthorEmailInsteadOfName again
+PASS  latest migration recorded  [20261215090416_AuthorEmailInsteadOfName]
+PASS  no notification lost  [2]
+
+ALL CHECKS PASSED
+# script exit code: 0

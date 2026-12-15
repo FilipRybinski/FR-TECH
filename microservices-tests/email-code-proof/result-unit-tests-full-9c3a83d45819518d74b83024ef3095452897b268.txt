@@ -1,0 +1,78 @@
+# SHA: 9c3a83d45819518d74b83024ef3095452897b268
+# date: 2026-12-15T20:05:06Z
+# dirty files: none (migration-proof/result-9c3a83d45819518d74b83024ef3095452897b268.txt untracked)
+# command: dotnet test MyApp.sln -nologo
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  MyApp.FeatureFlags.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Mailer.Core -> Y:\MyApp\microservices\Mailer\Mailer.Core\bin\Debug\net11.0\Mailer.Core.dll
+  Notification.Contracts -> Y:\MyApp\microservices\Notification\Notification.Contracts\bin\Debug\net11.0\Notification.Contracts.dll
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Notification.Core -> Y:\MyApp\microservices\Notification\Notification.Core\bin\Debug\net11.0\Notification.Core.dll
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:     1, pominięto:     0, łącznie:     1, czas trwania: 11 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+  PhotoDrop.Core -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Core\bin\Debug\net11.0\PhotoDrop.Core.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  Notification.Application -> Y:\MyApp\microservices\Notification\Notification.Application\bin\Debug\net11.0\Notification.Application.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  ActionTokens.Core -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Core\bin\Debug\net11.0\ActionTokens.Core.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  PhotoDrop.Application -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Application\bin\Debug\net11.0\PhotoDrop.Application.dll
+  ActionTokens.Application -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Application\bin\Debug\net11.0\ActionTokens.Application.dll
+  MyApp.Shared.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+  Notification.Infrastructure -> Y:\MyApp\microservices\Notification\Notification.Infrastructure\bin\Debug\net11.0\Notification.Infrastructure.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Gateway.Api -> Y:\MyApp\microservices\Gateway\Gateway.Api\bin\Debug\net11.0\Gateway.Api.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  MyApp.Notification.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+  ActionTokens.Infrastructure -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Infrastructure\bin\Debug\net11.0\ActionTokens.Infrastructure.dll
+  PhotoDrop.Infrastructure -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Infrastructure\bin\Debug\net11.0\PhotoDrop.Infrastructure.dll
+  MyApp.Gateway.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:    29, pominięto:     0, łącznie:    29, czas trwania: 237 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+  Mailer.Infrastructure -> Y:\MyApp\microservices\Mailer\Mailer.Infrastructure\bin\Debug\net11.0\Mailer.Infrastructure.dll
+  MyApp.ActionTokens.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+  MyApp.PhotoDrop.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:    49, pominięto:     0, łącznie:    49, czas trwania: 174 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:    88, pominięto:     0, łącznie:    88, czas trwania: 459 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+  MyApp.Mailer.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:   196, pominięto:     0, łącznie:   196, czas trwania: 270 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:    20, pominięto:     0, łącznie:    20, czas trwania: 2 s - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:   114, pominięto:     0, łącznie:   114, czas trwania: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(446,15): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(699,15): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(731,15): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(732,15): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(752,15): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(780,23): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(807,24): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MailboxSignUpTests.cs(826,19): warning CS0618: 'Element „RelationalDatabaseFacadeExtensions.ExecuteSqlInterpolatedAsync(DatabaseFacade, FormattableString, CancellationToken)” jest przestarzały: „Use ExecuteSqlAsync() instead. This method is obsolete and will be removed in a future release.” [Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\MyApp.Identity.Tests.Unit.csproj]
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:   461, pominięto:     0, łącznie:   461, czas trwania: 9 s - MyApp.Identity.Tests.Unit.dll (net11.0)
