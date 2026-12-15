@@ -36,7 +36,7 @@ ActionTokens 15, FeatureFlags 1; no skipped).
 | Security round proof | `result-security-round-33e4985.txt` | 28 PASS |
 | Round 2 live | `result-round2-live-33e4985.txt` | 9 PASS |
 | Timing | `result-round2-timing-33e4985.txt` | 3 PASS |
-| Transport | `result-round2-transport-33e4985.txt` | 3 PASS (4th attempt) |
+| Transport | `result-round2-transport-33e4985.txt` | 3 PASS (5th run; runs 1-4 failed, see below) |
 | Proxy chain | `result-round2-proxy-33e4985.txt` | 2 PASS |
 | External key ring | `result-round2-keys-33e4985.txt` | 3 PASS |
 | Migrations | `../migration-proof/result-33e4985.txt` | 64 PASS |
@@ -44,8 +44,12 @@ ActionTokens 15, FeatureFlags 1; no skipped).
 ### Incident kept for review
 
 The transport proof failed 4 times with "The fixture mail did not arrive"
-(`result-round2-transport-33e4985-attempt{1..4}-failed.txt`): attempt 1 straight after
-the other proofs, attempt 2 and 3 on a stack that had just been restarted (Mailer still
-reconnecting). A single mail request on the warm stack was delivered, and the 5th run
-passed unchanged. The failure is the local stack (cold consumers, MassTransit inbox
-retries `40001` seen in the Identity log), not the code under test; no proof script was changed.
+(`result-round2-transport-33e4985-attempt{1..4}-failed.txt`) and passed on the 5th run, unchanged.
+**The cause is NOT established.** What the Identity log shows: for the failed runs the
+fixture sign-in request was consumed and logged `NotEligible` (no mail was sent, so this is
+not a Mailer write failure). Runs 1-4 happened straight after the timing proof and right after
+container restarts; MassTransit inbox retries (`40001 could not serialize access`) were logged
+around them. Hypothesis (unproven): the request was consumed late, after the script gave up and
+deleted its fixture account, hence `NotEligible`. It does not explain run 1, where the
+`NotEligible` came 9 s after the request. Treat the transport proof as flaky on a cold stack;
+a run counts only on a warm stack, and the new revision runs it in `ROUND-5.md`.

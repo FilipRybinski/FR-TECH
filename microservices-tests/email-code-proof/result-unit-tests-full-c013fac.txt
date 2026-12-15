@@ -1,0 +1,9 @@
+# commit: c013fac6197fb5f762093b21a8c4f5eaee4cada0  dirty files: 2  date: 2026-12-15T15:22:12Z
+Powodzenie!    — niepowodzenie:     0, powodzenie:     1, pominięto:     0, łącznie:     1, czas trwania: 10 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    29, pominięto:     0, łącznie:    29, czas trwania: 258 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    15, pominięto:     0, łącznie:    15, czas trwania: 101 ms - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    26, pominięto:     0, łącznie:    26, czas trwania: 155 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   183, pominięto:     0, łącznie:   183, czas trwania: 379 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    88, pominięto:     0, łącznie:    88, czas trwania: 429 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   114, pominięto:     0, łącznie:   114, czas trwania: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   350, pominięto:     0, łącznie:   350, czas trwania: 9 s - MyApp.Identity.Tests.Unit.dll (net11.0)

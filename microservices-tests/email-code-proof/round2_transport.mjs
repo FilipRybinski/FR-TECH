@@ -11,6 +11,7 @@ const rabbit = (...args) => execFileSync('docker',
 
 const email = await account('r2-transport');
 const id = userId(email);
+if (!id) throw new Error('The local fixture account was not created.');
 const queues = [];
 try {
   for (const [part, exchange] of bindings) {
@@ -19,8 +20,10 @@ try {
     queues.push(queue);
     rabbit('declare', 'binding', '--source', exchange, '--destination-type', 'queue', '--destination', queue, '--routing-key', '#');
   }
-  const { code } = await issue(email, id);
-  if (!code) throw new Error('The fixture mail did not arrive.');
+  const { r, mail, code } = await issue(email, id);
+  if (r.status !== 204) throw new Error(`The fixture request returned HTTP ${r.status}.`);
+  if (!mail) throw new Error('The fixture mail did not arrive.');
+  if (!code) throw new Error('The fixture mail arrived without a readable code.');
   const messages = queues.map((queue) =>
     rabbit('get', 'messages', '-q', queue, '-c', '5', '-a', 'ack_requeue_true', '--table-style', 'borderless'));
   // Only print the outcome. The temporary queues are read on a quiet local stack.

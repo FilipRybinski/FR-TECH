@@ -1,0 +1,4 @@
+PASS  RabbitMQ request and delivery envelope both captured for the fixture
+PASS  Fixture RabbitMQ messages contain neither a code field nor the delivered code
+PASS  PostgreSQL request and code metadata have no plaintext code
+left after cleanup: Identities 5

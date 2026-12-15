@@ -1,0 +1,40 @@
+# commit: c013fac6197fb5f762093b21a8c4f5eaee4cada0  dirty files: 1  date: 2026-12-15T15:22:04Z
+# server: 127.0.0.1:5432 (local stack Postgres); skipped must be 0
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.0)
+[xUnit.net 00:00:00.38]   Discovering: MyApp.Identity.Tests.Unit
+[xUnit.net 00:00:00.55]   Discovered:  MyApp.Identity.Tests.Unit
+[xUnit.net 00:00:00.59]   Starting:    MyApp.Identity.Tests.Unit
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_list_holds_only_the_sessions_of_the_account_that_asks [82 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "Sessions") [59 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "RevokeOtherSessions") [< 1 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "RevokeSession") [< 1 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Only_the_documented_account_endpoints_are_open_to_guests [74 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Ending_the_other_sessions_never_reaches_another_account [17 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Ending_a_session_of_another_account_is_not_found_and_leaves_it_untouched [4 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_after_the_sign_out_is_refused [894 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_sign_out_that_ends_nothing_changes_neither_the_stamp_nor_the_messages [238 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.Two_devices_signing_each_other_out_at_once_leave_exactly_one_signed_in(allOthers: True) [281 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.Two_devices_signing_each_other_out_at_once_leave_exactly_one_signed_in(allOthers: False) [271 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.ChangePassword_from_a_signed_out_device_rolls_back_and_issues_no_cookie [286 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: False, allOthers: True) [242 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: False, allOthers: False) [233 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: True, allOthers: True) [229 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: True, allOthers: False) [225 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_is_committing_when_the_device_is_signed_out_leaves_no_working_token(allOthers: False) [189 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_is_committing_when_the_device_is_signed_out_leaves_no_working_token(allOthers: True) [187 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.UnlinkGoogle_from_an_active_device_issues_the_cookie_only_after_the_commit [203 ms]
+[xUnit.net 00:00:07.08]   Finished:    MyApp.Identity.Tests.Unit
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_starts_while_the_sign_out_is_committing_is_refused(allOthers: False) [177 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_starts_while_the_sign_out_is_committing_is_refused(allOthers: True) [183 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.UnlinkGoogle_from_a_signed_out_device_rolls_back_and_issues_no_cookie [205 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.ChangePassword_from_an_active_device_issues_the_cookie_only_after_the_commit [221 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.SaveAndEndSessions_refuses_a_signed_out_caller_and_revokes_nothing [163 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_session_that_is_revoked_is_not_renewed_even_when_a_token_is_left [152 ms]
+
+Przebieg testu zakończony powodzeniem.
+Łączna liczba testów: 25
+     Zakończone pomyślnie: 25
+ Łączny czas: 7,4944 Sekundy

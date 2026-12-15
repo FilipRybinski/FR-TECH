@@ -1,0 +1,82 @@
+== migration proof 2026-12-15T15:46:02Z  commit: c013fac  dirty: 0 files
+building the two API projects (incremental)...
+
+---- Identity: AddSignInAlertLimits (baseline) -> RemoveNameUseEmail -> AddEmailSignInCodes -> BindSignInCodesToAccessStamp
+scripts: base 436 lines, up 78, down 48
+PASS  applied: schema at 20261214160616_AddSignInAlertLimits
+PASS  applied: seed: 2 identities with names, 3 audit entries (known actor, vanished actor, no actor), 2 sessions
+PASS  baseline: names present  [Jan Kowalski]
+-- Up (RemoveNameUseEmail, AddEmailSignInCodes)
+PASS  applied: Up to 20261215091752_AddEmailSignInCodes
+PASS  Identities.Name is gone  [0]
+PASS  Identities.Surname is gone  [0]
+PASS  AdminAuditEntries.ActorName is gone  [0]
+PASS  AdminAuditEntries.ActorEmail exists  [1]
+PASS  audit actor e-mail is filled from the account  [actor@example.test]
+PASS  audit entry of a vanished actor has no e-mail  []
+PASS  no audit entry lost  [3]
+PASS  no identity lost  [2]
+PASS  SignInCodes table exists and is empty  [0]
+PASS  a code row exists before the last migration  [1]
+PASS  session method email-code is allowed  [1]
+-- Up (BindSignInCodesToAccessStamp)
+PASS  applied: Up to 20261215102935_BindSignInCodesToAccessStamp
+PASS  old code rows are deleted (they were not bound to an access stamp)  [0]
+PASS  SignInCodes.AccessStamp exists  [1]
+PASS  SignInCodes.DailyCount exists  [1]
+PASS  SignInCodes.DailyWindowStartedAt exists  [1]
+PASS  latest migration recorded  [20261215102935_BindSignInCodesToAccessStamp]
+-- Up (AuthorizeSignInCodeRequests)
+PASS  applied: Up to 20261215124508_AuthorizeSignInCodeRequests
+PASS  request table exists and is empty  [0]
+PASS  request claim records IssuedAt  [1]
+PASS  a pending request can be stored  [1]
+-- Down to 20261214160616_AddSignInAlertLimits
+PASS  applied: Down to 20261214160616_AddSignInAlertLimits
+PASS  history is back at the baseline  [20261214160616_AddSignInAlertLimits]
+PASS  SignInCodes table is gone  [0]
+PASS  SignInCodeRequests table is gone  [0]
+PASS  Identities.Name is back  [1]
+PASS  Identities.Surname is back  [1]
+PASS  AdminAuditEntries.ActorName is back  [1]
+PASS  AdminAuditEntries.ActorEmail is gone  [0]
+PASS  names are NOT restored (empty by design)  [|]
+PASS  no identity lost  [2]
+PASS  no audit entry lost  [3]
+PASS  the e-mail-code session was turned into a password session  [0 3]
+PASS  the old session check (password, google) is back  [1]
+-- Up again
+PASS  applied: Up to 20261215124508_AuthorizeSignInCodeRequests again
+PASS  latest migration recorded  [20261215124508_AuthorizeSignInCodeRequests]
+PASS  audit actor e-mail is filled again  [actor@example.test]
+PASS  SignInCodes table exists again  [0]
+PASS  SignInCodeRequests table exists again  [0]
+
+---- Notification: RemoveUserMessages (baseline) -> AuthorEmailInsteadOfName
+scripts: base 171 lines, up 14, down 14
+PASS  applied: schema at 20261206213323_RemoveUserMessages
+PASS  applied: seed: 1 batch and 2 notifications, one with an author name
+-- Up
+PASS  applied: Up to 20261215090416_AuthorEmailInsteadOfName
+PASS  Notifications.AuthorName is gone  [0]
+PASS  NotificationBatches.CreatedByName is gone  [0]
+PASS  Notifications.AuthorEmail exists  [1]
+PASS  NotificationBatches.CreatedByEmail exists  [1]
+PASS  old rows show no author (no e-mails to put in place of names)  [0]
+PASS  no notification lost  [2]
+PASS  no batch lost  [1]
+-- Down
+PASS  applied: Down to 20261206213323_RemoveUserMessages
+PASS  history is back at the baseline  [20261206213323_RemoveUserMessages]
+PASS  Notifications.AuthorName is back  [1]
+PASS  NotificationBatches.CreatedByName is back  [1]
+PASS  Notifications.AuthorEmail is gone  [0]
+PASS  NotificationBatches.CreatedByEmail is gone  [0]
+PASS  names are NOT restored (null by design)  [0]
+PASS  no notification lost  [2]
+-- Up again
+PASS  applied: Up to 20261215090416_AuthorEmailInsteadOfName again
+PASS  latest migration recorded  [20261215090416_AuthorEmailInsteadOfName]
+PASS  no notification lost  [2]
+
+ALL CHECKS PASSED

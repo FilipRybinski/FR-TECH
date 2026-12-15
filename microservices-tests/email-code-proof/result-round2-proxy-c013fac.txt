@@ -1,0 +1,3 @@
+PASS  Client → edge nginx → app nginx → Gateway → downstream service. Both client addresses survive the chain.
+PASS  Independent rate limits: first client 200/200/200/200/200/429; second client 200.
+Local HTTP only. Production TLS and addresses require the deployment check.
