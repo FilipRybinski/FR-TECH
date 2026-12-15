@@ -1,0 +1,23 @@
+namespace Identity.Core.Configuration;
+
+/// <summary>
+/// Section <c>SignInCodeConfiguration</c>: sign-in with a code sent by e-mail (docs/ARCHITECTURE.md § 3.2 D-U11). All values
+/// have defaults, so the section is optional. Wrong codes also count toward <see cref="SignInThrottlingConfiguration"/>
+/// of the address, so asking for a new code does not give new guesses.
+/// </summary>
+public sealed class SignInCodeConfiguration
+{
+    /// <summary>How long a code works, counted from the request (a late delivery gets a shorter validity).</summary>
+    public TimeSpan CodeLifetime { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>Guesses per code; the code is dead after that, even when it is still inside its lifetime.</summary>
+    public int MaxAttempts { get; set; } = 5;
+
+    /// <summary>A request younger than this after the previous code is dropped silently (the answer stays the same).</summary>
+    public TimeSpan ResendCooldown { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Codes sent to one account within <see cref="SendWindow"/>.</summary>
+    public int MaxSendsPerWindow { get; set; } = 10;
+
+    public TimeSpan SendWindow { get; set; } = TimeSpan.FromHours(1);
+}

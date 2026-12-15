@@ -15,6 +15,9 @@ public sealed class RateLimitingConfiguration
     public Dictionary<string, int> AccountPerIpPerMinute { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Identity/SignIn"] = 20,
+        // Sign-in with a code from the e-mail: asking sends an e-mail, guessing is also limited per code and per address.
+        ["/Identity/SignIn/Code/Request"] = 5,
+        ["/Identity/SignIn/Code"] = 20,
         ["/Identity/SignUp"] = 5,
         ["/Identity/ForgotPassword"] = 5,
         ["/Identity/ResendConfirmationEmail"] = 5,

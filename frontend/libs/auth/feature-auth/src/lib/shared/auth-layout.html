@@ -10,33 +10,31 @@
       <app-logo [size]="32" />
     </a>
     <div class="flex max-w-[480px] flex-col gap-5">
-      <p
-        class="m-0 font-heading text-5xl leading-[1.06] font-bold tracking-[-0.04em]"
-      >
-        {{ t('auth.page.claim') }}<br /><span class="text-brand">{{
-          t('auth.page.claimAccent')
-        }}</span>
-      </p>
-      <p class="m-0 text-[1.0625rem] leading-relaxed text-muted-foreground">
-        {{ t('auth.page.lead') }}
-      </p>
-      <ul class="mt-1 flex list-none flex-col gap-3 p-0">
-        @for (perk of perks; track perk) {
-          <li class="flex items-center gap-3 text-[0.9375rem] font-medium">
-            <span
-              class="flex size-7 flex-none items-center justify-center rounded-lg bg-accent text-brand"
-            >
-              <ng-icon
-                name="lucideCheck"
-                size="16"
-                strokeWidth="2.4"
-                aria-hidden="true"
-              />
-            </span>
-            {{ t(perk) }}
-          </li>
-        }
-      </ul>
+      @if (intro() === 'login') {
+        <p
+          class="m-0 font-heading text-5xl leading-[1.06] font-bold tracking-[-0.04em]"
+        >
+          {{ t('auth.page.intro.login.claim') }}<br /><span
+            class="text-brand"
+            >{{ t('auth.page.intro.login.accent') }}</span
+          >
+        </p>
+        <p class="m-0 text-[1.0625rem] leading-relaxed text-muted-foreground">
+          {{ t('auth.page.intro.login.lead') }}
+        </p>
+      } @else {
+        <p
+          class="m-0 font-heading text-5xl leading-[1.06] font-bold tracking-[-0.04em]"
+        >
+          {{ t('auth.page.intro.account.claim') }}<br /><span
+            class="text-brand"
+            >{{ t('auth.page.intro.account.accent') }}</span
+          >
+        </p>
+        <p class="m-0 text-[1.0625rem] leading-relaxed text-muted-foreground">
+          {{ t('auth.page.intro.account.lead') }}
+        </p>
+      }
     </div>
     <span class="text-[0.8125rem] text-muted-foreground">{{
       t('brand.copyright', { year })

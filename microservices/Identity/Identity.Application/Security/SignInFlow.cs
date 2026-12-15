@@ -23,7 +23,7 @@ public sealed class SignInFlow(
     public async Task<SignInOutcome> ContinueAsync(_Identity user, bool rememberMe, SessionMethod method, bool skipTwoFactor,
         CancellationToken cancellationToken)
     {
-        var ticket = new SignInTicket(user.Id, rememberMe, method == SessionMethod.Google ? "google" : "password");
+        var ticket = new SignInTicket(user.Id, rememberMe, MethodName(method));
         if (!skipTwoFactor && user.IsTwoFactorEnabled)
         {
             return new SignInOutcome(null, new SignInStepDto(SignInStepDto.TwoFactorRequired,
@@ -55,7 +55,20 @@ public sealed class SignInFlow(
         return user.ToDto();
     }
 
-    public static SessionMethod Method(string value) => value == "google" ? SessionMethod.Google : SessionMethod.Password;
+    /// <summary>The ticket's and the API's name of the method; one place, so a new method cannot silently become <c>password</c>.</summary>
+    public static string MethodName(SessionMethod method) => method switch
+    {
+        SessionMethod.Google => "google",
+        SessionMethod.EmailCode => "email-code",
+        _ => "password",
+    };
+
+    public static SessionMethod Method(string value) => value switch
+    {
+        "google" => SessionMethod.Google,
+        "email-code" => SessionMethod.EmailCode,
+        _ => SessionMethod.Password,
+    };
 }
 
 /// <summary>Checks a code of two-step verification: from the app (TOTP) or a recovery code (D-U5).</summary>

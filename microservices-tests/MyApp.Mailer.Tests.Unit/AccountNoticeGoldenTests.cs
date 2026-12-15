@@ -73,6 +73,7 @@ public class AccountNoticeGoldenTests
                 date: new DateTime(2026, 7, 15, 16, 5, 0, DateTimeKind.Utc), securityUrl: ForgotUrl, browser: "Firefox", os: "Linux"),
             ["NewSignIn-unknown-browser"] = l => Notice(AccountNoticeKind.NewSignIn, l, actionUrl: SessionsUrl,
                 userId: UserId, date: Moment, securityUrl: ForgotUrl),
+            ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, validFor: TimeSpan.FromMinutes(10), code: "042917"),
         };
 
     public static TheoryData<string, string> Matrix()

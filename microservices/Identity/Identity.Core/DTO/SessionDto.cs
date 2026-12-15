@@ -14,7 +14,7 @@ public sealed record SessionDto(
     string Browser,
     string Os,
     [property: AllowedValues("desktop", "mobile", "tablet")] string Device,
-    [property: AllowedValues("password", "google")] string Method,
+    [property: AllowedValues("password", "google", "email-code")] string Method,
     string? IpMasked,
     DateTime CreatedAt,
     DateTime LastSeenAt);

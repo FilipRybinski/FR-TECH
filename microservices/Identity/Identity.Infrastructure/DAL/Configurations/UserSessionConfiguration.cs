@@ -10,15 +10,16 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
     {
         builder.ToTable("UserSessions", t =>
         {
-            t.HasCheckConstraint("CK_UserSessions_Method", "\"Method\" IN ('password', 'google')");
+            t.HasCheckConstraint("CK_UserSessions_Method", "\"Method\" IN ('password', 'google', 'email-code')");
             t.HasCheckConstraint("CK_UserSessions_Device", "\"Device\" IN ('desktop', 'mobile', 'tablet')");
         });
         builder.HasKey(s => s.Id);
         // The id is the refresh token family, generated in code.
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Method).HasMaxLength(16)
-            .HasConversion(v => v == SessionMethod.Google ? "google" : "password",
-                v => v == "google" ? SessionMethod.Google : SessionMethod.Password);
+            .HasConversion(
+                v => v == SessionMethod.Google ? "google" : v == SessionMethod.EmailCode ? "email-code" : "password",
+                v => v == "google" ? SessionMethod.Google : v == "email-code" ? SessionMethod.EmailCode : SessionMethod.Password);
         builder.Property(s => s.Device).HasMaxLength(16)
             .HasConversion(v => v == SessionDevice.Mobile ? "mobile" : v == SessionDevice.Tablet ? "tablet" : "desktop",
                 v => v == "mobile" ? SessionDevice.Mobile : v == "tablet" ? SessionDevice.Tablet : SessionDevice.Desktop);

@@ -46,54 +46,60 @@ describe('LoginForm', () => {
     return { fixture, el, fill, submit, loggedIn };
   }
 
-  it('starts Google OAuth and only requests registration after terms are accepted', async () => {
+  async function openGoogle() {
     googleAvailable.mockResolvedValue(true);
-    const { el, fixture } = await render();
-    const link = el.querySelector<HTMLAnchorElement>(
-      'a[href^="/Identity/Google/Start"]',
-    );
-    expect(link?.getAttribute('href')).toBe('/Identity/Google/Start');
-    expect(link?.querySelector('img')?.getAttribute('src')).toBe(
-      '/icons/google.svg',
-    );
+    const rendered = await render();
+    await rendered.fixture.whenStable();
+    rendered.el
+      .querySelector<HTMLButtonElement>('[data-testid="method-google"]')
+      ?.click();
+    await rendered.fixture.whenStable();
+    return rendered;
+  }
 
-    const terms = el.querySelector<HTMLInputElement>('#google-login-terms');
-    if (!terms)
-      throw new Error('Google registration terms checkbox is missing');
-    terms.click();
-    await fixture.whenStable();
-    expect(link?.getAttribute('href')).toBe(
-      '/Identity/Google/Start?acceptTerms=true',
-    );
+  it('offers Google as the third method only when it is configured', async () => {
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="method-password"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="method-code"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="method-google"]')).toBeNull();
   });
 
-  it('does not leave for Google without the consent and says why', async () => {
-    googleAvailable.mockResolvedValue(true);
-    const { el, fixture } = await render();
-    const link = el.querySelector<HTMLAnchorElement>(
-      'a[href^="/Identity/Google/Start"]',
+  it('switches methods with pressed buttons and a labelled group', async () => {
+    const { el, fixture } = await openGoogle();
+    expect(el.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+      'Metoda logowania',
     );
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
-    link?.dispatchEvent(click);
+    const pressed = () =>
+      [...el.querySelectorAll('[role="group"] button')].map((button) =>
+        button.getAttribute('aria-pressed'),
+      );
+    expect(pressed()).toEqual(['false', 'false', 'true']);
+    el.querySelector<HTMLButtonElement>('[data-testid="method-code"]')?.click();
     await fixture.whenStable();
-    expect(click.defaultPrevented).toBe(true);
-    expect(
-      el.querySelector('#google-login-terms-error')?.textContent,
-    ).toContain('Zaznacz zgodę');
+    expect(pressed()).toEqual(['false', 'true', 'false']);
+    expect(el.querySelector('#code-email')).not.toBeNull();
+    expect(el.querySelector('#login-password')).toBeNull();
+  });
+
+  it('keeps Google disabled until the terms are accepted, then starts OAuth with the consent', async () => {
+    const { el, fixture } = await openGoogle();
+    expect(el.querySelector('a[href^="/Identity/Google/Start"]')).toBeNull();
+    const disabled = [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.disabled && b.textContent?.includes('Google'),
+    );
+    expect(disabled?.textContent).toContain('Kontynuuj z Google');
 
     el.querySelector<HTMLInputElement>('#google-login-terms')?.click();
     await fixture.whenStable();
-    expect(el.querySelector('#google-login-terms-error')).toBeNull();
-    const allowed = new MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-    });
-    // jsdom would navigate on a real click; stop it after Angular's handler ran.
-    link?.addEventListener('click', (event) => {
-      expect(event.defaultPrevented).toBe(false);
-      event.preventDefault();
-    });
-    link?.dispatchEvent(allowed);
+    const link = el.querySelector<HTMLAnchorElement>(
+      'a[href^="/Identity/Google/Start"]',
+    );
+    expect(link?.getAttribute('href')).toBe(
+      '/Identity/Google/Start?acceptTerms=true',
+    );
+    expect(link?.querySelector('img')?.getAttribute('src')).toBe(
+      '/icons/google.svg',
+    );
   });
 
   it('remembers only the address after a successful sign-in with the Zard checkbox', async () => {

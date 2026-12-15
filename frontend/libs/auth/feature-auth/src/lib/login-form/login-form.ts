@@ -1,7 +1,5 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
-  computed,
   inject,
   input,
   linkedSignal,
@@ -18,7 +16,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
+import { lucideEye, lucideEyeOff, lucideLogIn } from '@ng-icons/lucide';
 import {
   type AccountBlock,
   AuthApi,
@@ -43,6 +41,8 @@ import {
 import { loginSchema, type LoginModel } from '../form-schemas';
 import { createCooldown } from '../shared/cooldown';
 import { InboxStatus } from '../shared/inbox-status';
+import { EmailCodeLogin } from './email-code-login';
+import { type LoginMethod, LoginMethodSwitch } from './login-method-switch';
 import { SignInStepPanel } from './sign-in-step';
 
 export const REMEMBERED_LOGIN_EMAIL = 'myapp.login.email';
@@ -82,9 +82,11 @@ type LoginField = 'email' | 'password';
     ZardCheckboxComponent,
     ZardInputComponent,
     InboxStatus,
+    EmailCodeLogin,
+    LoginMethodSwitch,
     SignInStepPanel,
   ],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
+  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucideLogIn })],
   templateUrl: './login-form.html',
 })
 export class LoginForm {
@@ -93,11 +95,10 @@ export class LoginForm {
   protected readonly googleAvailable = signal(false);
   protected readonly googleTerms = signal(false);
   protected readonly googleTermsField = form(this.googleTerms);
-  private readonly googleAttempted = signal(false);
-  /** Shown after a click on "Sign in with Google" without the consent; hides once it is checked. */
-  protected readonly googleTermsError = computed(
-    () => this.googleAttempted() && !this.googleTerms(),
-  );
+  /** Password, code from the e-mail or Google (the tab of the switch). */
+  protected readonly method = signal<LoginMethod>('password');
+  /** The code tab asks for the six digits: the heading and the switch give way (design V3). */
+  protected readonly codeConfirming = signal(false);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   protected readonly googleFailed = this.query.get('google') === 'failed';
   /** Back from Google with a deactivated or deleted account (`?reactivate=`, D-U8). */
@@ -125,15 +126,6 @@ export class LoginForm {
       });
   }
   private readonly transloco = inject(TranslocoService);
-  private readonly document = inject(DOCUMENT);
-
-  /** The consent is required for every Google sign-in, so nobody has to guess when it matters. */
-  protected startGoogle(event: Event): void {
-    if (this.googleTerms()) return;
-    event.preventDefault();
-    this.googleAttempted.set(true);
-    this.document.getElementById('google-login-terms')?.focus();
-  }
 
   /** E-mail to prefill (e.g. right after registration). */
   readonly email = input<string>('');
@@ -223,6 +215,31 @@ export class LoginForm {
   protected stepSignedIn(): void {
     if (!this.stepFromGoogle()) updateRememberedEmail(this.rememberedAfterStep);
     this.loggedIn.emit();
+  }
+
+  /** A right e-mail code, but 2FA or a reactivation still follows. */
+  protected codeStep(step: SignInStepDto): void {
+    this.rememberedAfterStep = null;
+    this.stepFromGoogle.set(false);
+    this.codeConfirming.set(false);
+    this.step.set(step);
+  }
+
+  /** The e-mail typed on the code tab goes to the password tab too. */
+  protected shareEmail(email: string): void {
+    this.model.update((model) => ({ ...model, email }));
+  }
+
+  /** Blocked after the code was sent: the password tab has the block panel. */
+  protected codeBlocked(block: AccountBlock): void {
+    this.block.set(block);
+    this.codeConfirming.set(false);
+    this.method.set('password');
+  }
+
+  protected backToPassword(): void {
+    this.codeConfirming.set(false);
+    this.method.set('password');
   }
 
   protected leaveStep(): void {

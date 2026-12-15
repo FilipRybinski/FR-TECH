@@ -198,4 +198,19 @@
   <data name="NewSignIn_Footer" xml:space="preserve">
     <value>Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.</value>
   </data>
+  <data name="SignInCode_Title" xml:space="preserve">
+    <value>Twój kod logowania</value>
+  </data>
+  <data name="SignInCode_P1" xml:space="preserve">
+    <value>Wpisz ten kod na ekranie logowania FR-TECH.</value>
+  </data>
+  <data name="SignInCode_Note" xml:space="preserve">
+    <value>Kod jest ważny przez {0} i działa tylko raz. Nie udostępniaj go nikomu. Jeśli to nie Ty, zignoruj tę wiadomość.</value>
+  </data>
+  <data name="SignInCode_Preheader" xml:space="preserve">
+    <value>Twój kod logowania do FR-TECH. Jest ważny przez {0}.</value>
+  </data>
+  <data name="SignInCode_Footer" xml:space="preserve">
+    <value>Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.</value>
+  </data>
 </root>

@@ -5,9 +5,11 @@ import type {
   AccountActionDto,
   IdentityDto,
   PreferencesDto,
+  RequestEmailCode,
   ResetPassword,
   SignIn,
   SignInTwoFactor,
+  SignInWithEmailCode,
   SignUp,
   UpdatePreferences,
 } from '@myapp/shared/util-api-contracts/identity/types';
@@ -52,6 +54,36 @@ export class AuthApi {
   async signIn(request: SignIn): Promise<SignInResult> {
     const body = await firstValueFrom(
       this.http.post<unknown>(this.url('Identity/SignIn'), request, {
+        context: FORM_ERRORS,
+      }),
+    );
+    return toSignInResult(body);
+  }
+
+  /**
+   * Asks for a six-digit code by e-mail. Always 204: the answer is the same
+   * whether or not the account exists (nothing to learn from it). 429 from the
+   * Gateway means too many requests (Retry-After); the form shows it itself.
+   */
+  async requestSignInCode(request: RequestEmailCode): Promise<void> {
+    await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/SignIn/Code/Request'),
+        request,
+        {
+          context: SILENT,
+        },
+      ),
+    );
+  }
+
+  /**
+   * Signs in with the code from the e-mail (sets the cookies like a password
+   * sign-in). 400 INVALID_SIGN_IN_CODE: wrong, expired or used code.
+   */
+  async signInWithCode(request: SignInWithEmailCode): Promise<SignInResult> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(this.url('Identity/SignIn/Code'), request, {
         context: FORM_ERRORS,
       }),
     );

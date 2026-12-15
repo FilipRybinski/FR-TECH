@@ -161,6 +161,46 @@ describe('AuthStore', () => {
     expect(store.isAuthenticated()).toBe(true);
   });
 
+  it('asks for a sign-in code by e-mail without signing in', async () => {
+    await signedOut();
+    const done = store.requestSignInCode(user.email);
+    const req = http.expectOne('/Identity/SignIn/Code/Request');
+    expect(req.request.body).toEqual({ email: user.email });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await done;
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('signs in with the code from the e-mail and caches the user', async () => {
+    await signedOut();
+    const done = store.loginWithCode({
+      email: user.email,
+      code: '184209',
+      rememberMe: false,
+    });
+    const req = http.expectOne('/Identity/SignIn/Code');
+    expect(req.request.body).toEqual({
+      email: user.email,
+      code: '184209',
+      rememberMe: false,
+    });
+    req.flush(user);
+    await expect(done).resolves.toEqual({ kind: 'signedIn', identity: user });
+    expect(store.isAuthenticated()).toBe(true);
+  });
+
+  it('returns the next step after a right code when 2FA is on', async () => {
+    await signedOut();
+    const done = store.loginWithCode({
+      email: user.email,
+      code: '184209',
+      rememberMe: false,
+    });
+    http.expectOne('/Identity/SignIn/Code').flush(twoFactorStep);
+    await expect(done).resolves.toEqual({ kind: 'step', step: twoFactorStep });
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
   it('reactivates a deactivated account and signs in', async () => {
     await signedOut();
     const done = store.reactivate('r1');

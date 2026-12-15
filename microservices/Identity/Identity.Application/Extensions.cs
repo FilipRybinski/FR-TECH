@@ -17,6 +17,8 @@ public static class Extensions
         services.AddValidators();
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IAccountEmails, AccountEmails>();
+        services.AddScoped<ISignInCodeEmails, SignInCodeEmails>();
+        services.AddScoped<Security.EmailSignInCodes>();
         services.AddScoped<Admin.AdminUserChanges>();
         services.AddScoped<Security.SessionService>();
         services.AddScoped<Security.NewSignInAlert>();

@@ -52,10 +52,14 @@ internal sealed class SessionCleanupService(
             .DeleteStaleAsync(now - KnownBrowser.Lifetime, cancellationToken);
         var attempts = await scope.ServiceProvider.GetRequiredService<ISignInAttemptRepository>()
             .DeleteStaleAsync(now - AttemptRetention, now, cancellationToken);
-        if (tokens + attempts + browsers > 0)
+        // Long after they expired: the row also holds the send counts of the account (limits reset after an hour).
+        var signInCodes = await scope.ServiceProvider.GetRequiredService<IEmailSignInCodeRepository>()
+            .DeleteStaleAsync(now - CodeRetention, cancellationToken);
+        if (tokens + attempts + browsers + signInCodes > 0)
         {
-            logger.LogInformation("Removed {Tokens} old refresh tokens, {Browsers} forgotten browsers and {Attempts} old sign-in counts",
-                tokens, browsers, attempts);
+            logger.LogInformation(
+                "Removed {Tokens} old refresh tokens, {Browsers} forgotten browsers, {Attempts} old sign-in counts and {Codes} old sign-in codes",
+                tokens, browsers, attempts, signInCodes);
         }
     }
 }

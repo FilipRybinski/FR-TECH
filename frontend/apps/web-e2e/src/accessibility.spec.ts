@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-import { mockIdentity } from './support/identity-mock';
+import { mockIdentity, TEST_USER } from './support/identity-mock';
 import { EVENT_ID, GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
 
 async function audit(
@@ -36,6 +36,26 @@ test('login is accessible @a11y', async ({ page }, testInfo) => {
     page.getByRole('button', { name: 'Zaloguj się', exact: true }),
   ).toBeVisible();
   await audit(page, testInfo);
+});
+
+test('login by e-mail code and Google are accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page);
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Kod z e-maila' }).click();
+  await audit(page, testInfo, undefined, 'code-step-1');
+  await page.getByLabel('E-mail').fill(TEST_USER.email);
+  await page.getByRole('button', { name: 'Wyślij kod', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Wpisz kod' })).toBeVisible();
+  await audit(page, testInfo, undefined, 'code-step-2');
+  await page.getByLabel('Kod z e-maila').fill('000000');
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await audit(page, testInfo, undefined, 'code-error');
+  await page.getByRole('button', { name: 'Wróć do logowania' }).click();
+  await page.getByRole('button', { name: 'Google' }).click();
+  await audit(page, testInfo, undefined, 'google-tab');
 });
 
 test('two-factor setup dialog is accessible @a11y', async ({

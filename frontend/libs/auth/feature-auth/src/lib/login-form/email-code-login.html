@@ -1,0 +1,183 @@
+<ng-container *transloco="let t">
+  @if (!confirming()) {
+    <p class="m-0 text-[0.8125rem] font-semibold text-muted-foreground">
+      {{ t('auth.login.code.step1') }}
+    </p>
+
+    <form class="flex flex-col gap-4" [formRoot]="emailForm">
+      <div class="flex flex-col gap-1.5">
+        <label for="code-email" [class]="labelClass">{{
+          t('auth.login.email')
+        }}</label>
+        <input
+          z-input
+          id="code-email"
+          type="email"
+          autocomplete="username"
+          [formField]="emailForm.email"
+          [placeholder]="t('auth.login.emailPlaceholder')"
+          [class]="fieldClass"
+          [attr.aria-invalid]="emailError() ? true : null"
+          [attr.aria-describedby]="
+            emailError() ? 'code-email-error' : 'code-email-hint'
+          "
+        />
+        @if (emailError(); as key) {
+          <span id="code-email-error" [class]="errorClass">{{ t(key) }}</span>
+        } @else {
+          <span
+            id="code-email-hint"
+            class="text-[0.8125rem] text-muted-foreground"
+            >{{ t('auth.login.code.intro') }}</span
+          >
+        }
+      </div>
+
+      @if (lockout.active()) {
+        <p
+          role="alert"
+          class="m-0 flex items-start gap-2 text-sm font-medium text-destructive"
+        >
+          <ng-icon
+            name="lucideCircleAlert"
+            size="18"
+            class="mt-px flex-none"
+            aria-hidden="true"
+          />
+          {{ t('auth.login.code.tooMany', { time: lockout.clock() }) }}
+        </p>
+      }
+
+      @if (serverError(); as key) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t(key) }}
+        </p>
+      }
+
+      <button
+        z-button
+        type="submit"
+        class="gap-2"
+        [zLoading]="emailForm().submitting()"
+        [zDisabled]="lockout.active()"
+        [class]="submitClass"
+      >
+        @if (!emailForm().submitting()) {
+          <ng-icon name="lucideSend" size="18" aria-hidden="true" />
+        }
+        @if (lockout.active()) {
+          {{ t('auth.login.code.sendWait', { time: lockout.clock() }) }}
+        } @else {
+          {{ t('auth.login.code.send') }}
+        }
+      </button>
+    </form>
+  } @else {
+    <p class="m-0 text-[0.8125rem] font-semibold text-brand">
+      {{ t('auth.login.code.step2') }}
+    </p>
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
+        {{ t('auth.login.code.title') }}
+      </h2>
+      <p class="m-0 text-[0.9375rem] break-words text-muted-foreground">
+        {{ t('auth.login.code.sentTo', { email: sentTo() }) }}
+      </p>
+      <button
+        type="button"
+        class="inline-flex min-h-8 items-center gap-1.5 self-start text-sm"
+        [class]="linkClass"
+        (click)="changeAddress()"
+      >
+        <ng-icon name="lucidePencil" size="16" aria-hidden="true" />
+        {{ t('auth.login.code.change') }}
+      </button>
+    </div>
+
+    <form class="flex flex-col gap-4" (submit)="submitCode($event)">
+      <div class="flex flex-col gap-1.5">
+        <label for="login-code" [class]="labelClass">{{
+          t('auth.login.code.label')
+        }}</label>
+        <input
+          #codeInput
+          z-input
+          id="login-code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          autocapitalize="off"
+          spellcheck="false"
+          [value]="code()"
+          [placeholder]="t('auth.login.code.placeholder')"
+          [class]="
+            fieldClass +
+            ' text-center font-mono text-xl tracking-[0.5em] placeholder:tracking-[0.5em]'
+          "
+          [attr.aria-invalid]="serverError() ? true : null"
+          [attr.aria-describedby]="serverError() ? 'login-code-error' : null"
+          (input)="onCodeInput($event)"
+        />
+        @if (serverError(); as key) {
+          <p
+            id="login-code-error"
+            role="alert"
+            class="m-0 flex items-start gap-2 text-[0.8125rem] text-destructive"
+          >
+            <ng-icon
+              name="lucideCircleAlert"
+              size="16"
+              class="mt-px flex-none"
+              aria-hidden="true"
+            />
+            {{ t(key) }}
+          </p>
+        }
+      </div>
+
+      <button
+        z-button
+        type="submit"
+        class="gap-2"
+        [zLoading]="busy()"
+        [class]="submitClass"
+      >
+        @if (!busy()) {
+          <ng-icon name="lucideCheck" size="18" aria-hidden="true" />
+        }
+        {{ t('auth.login.code.submit') }}
+      </button>
+    </form>
+
+    <div class="flex flex-col items-center gap-1">
+      @if (resendWait.active()) {
+        <p
+          class="m-0 inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground"
+        >
+          <ng-icon name="lucideClock" size="16" aria-hidden="true" />
+          {{ t('auth.login.code.resendWait', { time: resendWait.clock() }) }}
+        </p>
+      } @else {
+        <button
+          type="button"
+          class="inline-flex min-h-8 items-center gap-1.5 text-sm"
+          [class]="linkClass"
+          [disabled]="busy()"
+          (click)="resend()"
+        >
+          <ng-icon name="lucideRotateCcw" size="16" aria-hidden="true" />
+          {{ t('auth.login.code.resend') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="inline-flex min-h-8 items-center gap-1.5 text-sm"
+        [class]="linkClass"
+        (click)="back.emit()"
+      >
+        <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
+        {{ t('auth.login.code.back') }}
+      </button>
+    </div>
+  }
+</ng-container>

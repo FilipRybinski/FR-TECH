@@ -55,6 +55,9 @@ public enum SessionMethod
 {
     Password,
     Google,
+
+    /// <summary>"Zaloguj kodem z e-maila" (D-U11).</summary>
+    EmailCode,
 }
 
 public enum SessionDevice

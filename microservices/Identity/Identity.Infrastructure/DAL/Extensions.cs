@@ -27,6 +27,7 @@ internal static class Extensions
         services.AddScoped<IUserSessionRepository, PostgresUserSessionRepository>();
         services.AddScoped<IKnownBrowserRepository, PostgresKnownBrowserRepository>();
         services.AddScoped<ISignInAttemptRepository, PostgresSignInAttemptRepository>();
+        services.AddScoped<IEmailSignInCodeRepository, PostgresEmailSignInCodeRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }

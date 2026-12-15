@@ -228,6 +228,10 @@ export type RequestEmailChangeRequest = {
     password: string;
 };
 
+export type RequestEmailCode = {
+    email: string;
+};
+
 export type ResendConfirmationEmail = {
     email: string;
 };
@@ -253,7 +257,7 @@ export type SessionDto = {
     browser: string;
     os: string;
     device: 'desktop' | 'mobile' | 'tablet';
-    method: 'password' | 'google';
+    method: 'password' | 'google' | 'email-code';
     ipMasked: string | null;
     createdAt: string;
     lastSeenAt: string;
@@ -280,6 +284,12 @@ export type SignInTwoFactor = {
     challenge: string;
     code?: string | null;
     recoveryCode?: string | null;
+};
+
+export type SignInWithEmailCode = {
+    email: string;
+    code: string;
+    rememberMe: boolean;
 };
 
 export type SignUp = {
@@ -510,6 +520,36 @@ export type PostIdentitySignInTwoFactorResponses = {
 };
 
 export type PostIdentitySignInTwoFactorResponse = PostIdentitySignInTwoFactorResponses[keyof PostIdentitySignInTwoFactorResponses];
+
+export type PostIdentitySignInCodeRequestData = {
+    body?: RequestEmailCode;
+    path?: never;
+    query?: never;
+    url: '/Identity/SignIn/Code/Request';
+};
+
+export type PostIdentitySignInCodeRequestResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostIdentitySignInCodeData = {
+    body?: SignInWithEmailCode;
+    path?: never;
+    query?: never;
+    url: '/Identity/SignIn/Code';
+};
+
+export type PostIdentitySignInCodeResponses = {
+    /**
+     * OK
+     */
+    200: IdentityDto;
+};
+
+export type PostIdentitySignInCodeResponse = PostIdentitySignInCodeResponses[keyof PostIdentitySignInCodeResponses];
 
 export type PostIdentityGoogleUnlinkData = {
     body?: PasswordRequest;

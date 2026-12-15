@@ -19,6 +19,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     public DbSet<DashboardLayout> DashboardLayouts { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<SignInAttempt> SignInAttempts { get; set; }
+    public DbSet<EmailSignInCode> SignInCodes { get; set; }
     public DbSet<UserSession> UserSessions { get; set; }
     public DbSet<KnownBrowser> KnownBrowsers { get; set; }
     public DbSet<SignInAlertLimit> SignInAlertLimits { get; set; }

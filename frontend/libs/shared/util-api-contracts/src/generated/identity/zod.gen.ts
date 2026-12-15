@@ -240,6 +240,10 @@ export const zRequestEmailChangeRequest = z.object({
     password: z.string()
 });
 
+export const zRequestEmailCode = z.object({
+    email: z.string()
+});
+
 export const zResendConfirmationEmail = z.object({
     email: z.string()
 });
@@ -263,7 +267,11 @@ export const zSessionDto = z.object({
         'mobile',
         'tablet'
     ]),
-    method: z.enum(['password', 'google']),
+    method: z.enum([
+        'password',
+        'google',
+        'email-code'
+    ]),
     ipMasked: z.nullable(z.string()),
     createdAt: z.iso.datetime({ offset: true }),
     lastSeenAt: z.iso.datetime({ offset: true })
@@ -294,6 +302,12 @@ export const zSignInTwoFactor = z.object({
     challenge: z.string(),
     code: z.nullish(z.string()),
     recoveryCode: z.nullish(z.string())
+});
+
+export const zSignInWithEmailCode = z.object({
+    email: z.string(),
+    code: z.string(),
+    rememberMe: z.boolean()
 });
 
 export const zSignUp = z.object({
@@ -403,6 +417,15 @@ export const zPostIdentitySignInTwoFactorBody = zSignInTwoFactor;
  * OK
  */
 export const zPostIdentitySignInTwoFactorResponse = zIdentityDto;
+
+export const zPostIdentitySignInCodeRequestBody = zRequestEmailCode;
+
+export const zPostIdentitySignInCodeBody = zSignInWithEmailCode;
+
+/**
+ * OK
+ */
+export const zPostIdentitySignInCodeResponse = zIdentityDto;
 
 export const zPostIdentityGoogleUnlinkBody = zPasswordRequest;
 

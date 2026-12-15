@@ -1,0 +1,32 @@
+== run dd08d0 2026-12-15T09:59:24.772Z
+images: fr-tech-local-gateway-1 fr-tech/gateway:local | fr-tech-local-identity-1 fr-tech/identity:local | fr-tech-local-mailer-1 fr-tech/mailer:local
+migration: 20261215091752_AddEmailSignInCodes
+session method constraint: CHECK ((("Method")::text = ANY ((ARRAY['password'::character varying, 'google'::character varying, 'email-code'::character varying])::text[])))
+PASS  known and unknown address: same status and empty body  [204/204]
+PASS  mail goes to the known account only
+PASS  mail carries a 6-digit code
+PASS  mail is impersonal (greeting without a name) and mentions 10 minutes  [Twój kod logowania – FR-TECH]
+PASS  database keeps a 32-byte hash and a 10 minute expiry, not the code
+PASS  request inside the cooldown: same answer, no second mail
+PASS  wrong code: 400 INVALID_SIGN_IN_CODE  [400 INVALID_SIGN_IN_CODE]
+PASS  wrong code is counted  [1|1|-]
+PASS  right code signs in (200, no name in the body)  [200]
+PASS  session cookies are set  [token,refresh_token]
+PASS  session method is "email-code"
+PASS  IsAuthorized accepts the new session
+PASS  the very first sign-in of an account sends no new-browser alert
+PASS  the same code cannot be used twice  [400]
+PASS  two codes were mailed
+PASS  the previous code no longer works  [400]
+PASS  the newest code works  [200]
+PASS  a sign-in from a new browser sends the new-session alert mail  [Nowe logowanie na Twoje konto – FR-TECH]
+PASS  5 wrong codes lock the code: the right one is refused  [400,400,400,400,400 then 400; row 5|4|-]
+PASS  expired code is refused  [400]
+PASS  account blocked after the mail: right code is refused, no session  [403 ACCOUNT_BLOCKED]
+PASS  blocked account: same answer, no mail
+PASS  unconfirmed account: same answer, no mail
+PASS  no code appears in the Identity, Mailer or Gateway logs (last hour)
+PASS  Gateway answers 429 with Retry-After on a flood of requests  [429 Retry-After=54]
+
+ALL CHECKS PASSED
+left after cleanup: Identities 5

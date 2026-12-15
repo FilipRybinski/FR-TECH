@@ -15,6 +15,8 @@ export interface Cooldown {
   active: Signal<boolean>;
   /** "0:57". */
   label: Signal<string>;
+  /** "00:57" (minutes and seconds, always two digits). */
+  clock: Signal<string>;
   /** Starts the countdown; `override` seconds instead of the default (e.g. Retry-After). */
   start(override?: number): void;
 }
@@ -34,6 +36,10 @@ export function createCooldown(seconds = RESEND_COOLDOWN_SECONDS): Cooldown {
     label: computed(() => {
       const left = remaining();
       return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }),
+    clock: computed(() => {
+      const left = remaining();
+      return `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     }),
     start(override?: number) {
       stop();

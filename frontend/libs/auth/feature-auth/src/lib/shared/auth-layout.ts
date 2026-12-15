@@ -1,16 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideCheck } from '@ng-icons/lucide';
+import { lucideArrowLeft } from '@ng-icons/lucide';
 import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
 import { HeaderActions } from '@myapp/shared/ui-layout';
 
-import type { AuthKey } from '../auth-keys';
-
 /**
  * Layout of every auth screen (login, register, e-mail links): the brand
- * panel on the left (hidden below 640 px), a top bar (back link, language,
+ * panel on the left (hidden below 640 px, one line of claim and one of text), a top bar (back link, language,
  * theme, bell) and the content in a centered card.
  */
 @Component({
@@ -24,16 +22,13 @@ import type { AuthKey } from '../auth-keys';
     ThemeToggle,
     HeaderActions,
   ],
-  viewProviders: [provideIcons({ lucideArrowLeft, lucideCheck })],
+  viewProviders: [provideIcons({ lucideArrowLeft })],
   templateUrl: './auth-layout.html',
   host: { class: 'flex min-h-dvh flex-wrap bg-background text-foreground' },
 })
 export class AuthLayout {
   protected readonly year: number = new Date().getFullYear();
 
-  protected readonly perks: readonly AuthKey[] = [
-    'auth.page.perks.free',
-    'auth.page.perks.browser',
-    'auth.page.perks.voice',
-  ];
+  /** Text of the brand panel: the three ways to sign in, or the account in general. */
+  readonly intro = input<'login' | 'account'>('account');
 }

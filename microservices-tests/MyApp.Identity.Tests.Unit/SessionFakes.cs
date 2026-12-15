@@ -162,4 +162,101 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
         Options.Create(Links));
 
     public SignInHandler SignIn => new(Flow, Throttle, new FakePasswordManager(), Accounts, users, time);
+
+    public FakeEmailSignInCodeRepository SignInCodes { get; } = new();
+    public SignInCodeConfiguration CodeConfiguration { get; } = new();
+    public FakeSecretProtector Protector { get; } = new();
+
+    public EmailSignInCodes Codes => new(SignInCodes, Protector, time, Options.Create(CodeConfiguration));
+
+    public RequestEmailCodeHandler RequestCode => new(Accounts, Throttle, Publisher, UnitOfWork, time, Options.Create(CodeConfiguration));
+
+    public SignInWithEmailCodeHandler SignInWithCode => new(Flow, Throttle, Codes, Accounts, time);
+
+    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, Codes, Publisher, time);
+}
+
+/// <summary>Same rules as the SQL statements of <c>PostgresEmailSignInCodeRepository</c>.</summary>
+internal sealed class FakeEmailSignInCodeRepository : IEmailSignInCodeRepository
+{
+    public Dictionary<Guid, EmailSignInCode> Rows { get; } = [];
+
+    public Task<bool> TryIssueAsync(Guid userId, Guid requestId, byte[] codeHash, string keyProtected, DateTime now, DateTime expiresAt,
+        SignInCodeConfiguration limits, CancellationToken cancellationToken)
+    {
+        var count = 1;
+        var windowStart = now;
+        if (Rows.TryGetValue(userId, out var row))
+        {
+            var sameRequest = row.RequestId == requestId;
+            var allowed = sameRequest
+                ? row.ConsumedAt is null
+                : row.CreatedAt <= now - limits.ResendCooldown
+                  && (row.IssueWindowStartedAt <= now - limits.SendWindow || row.IssuedCount < limits.MaxSendsPerWindow);
+            if (!allowed)
+            {
+                return Task.FromResult(false);
+            }
+
+            count = sameRequest ? row.IssuedCount : row.IssueWindowStartedAt <= now - limits.SendWindow ? 1 : row.IssuedCount + 1;
+            windowStart = !sameRequest && row.IssueWindowStartedAt <= now - limits.SendWindow ? now : row.IssueWindowStartedAt;
+        }
+
+        Rows[userId] = Build(userId, requestId, codeHash, keyProtected, now, expiresAt, count, windowStart);
+        return Task.FromResult(true);
+    }
+
+    public Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, DateTime now, int maxAttempts, CancellationToken cancellationToken)
+    {
+        if (!Rows.TryGetValue(userId, out var row) || row.ConsumedAt is not null || row.Attempts >= maxAttempts || row.ExpiresAt <= now)
+        {
+            return Task.FromResult<EmailSignInCodeSecret?>(null);
+        }
+
+        Set(row, nameof(EmailSignInCode.Attempts), row.Attempts + 1);
+        return Task.FromResult<EmailSignInCodeSecret?>(
+            new EmailSignInCodeSecret { RequestId = row.RequestId, CodeHash = row.CodeHash, KeyProtected = row.KeyProtected });
+    }
+
+    public Task<bool> ConsumeAsync(Guid userId, Guid requestId, DateTime now, CancellationToken cancellationToken)
+    {
+        if (!Rows.TryGetValue(userId, out var row) || row.RequestId != requestId || row.ConsumedAt is not null || row.ExpiresAt <= now)
+        {
+            return Task.FromResult(false);
+        }
+
+        Set(row, nameof(EmailSignInCode.ConsumedAt), now);
+        return Task.FromResult(true);
+    }
+
+    public Task DeleteForUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        Rows.Remove(userId);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken)
+    {
+        var stale = Rows.Where(r => r.Value.ExpiresAt < before).Select(r => r.Key).ToList();
+        stale.ForEach(key => Rows.Remove(key));
+        return Task.FromResult(stale.Count);
+    }
+
+    private static EmailSignInCode Build(Guid userId, Guid requestId, byte[] hash, string key, DateTime now, DateTime expiresAt, int count,
+        DateTime windowStart)
+    {
+        var row = (EmailSignInCode)Activator.CreateInstance(typeof(EmailSignInCode), nonPublic: true)!;
+        Set(row, nameof(EmailSignInCode.UserId), userId);
+        Set(row, nameof(EmailSignInCode.RequestId), requestId);
+        Set(row, nameof(EmailSignInCode.CodeHash), hash);
+        Set(row, nameof(EmailSignInCode.KeyProtected), key);
+        Set(row, nameof(EmailSignInCode.CreatedAt), now);
+        Set(row, nameof(EmailSignInCode.ExpiresAt), expiresAt);
+        Set(row, nameof(EmailSignInCode.IssuedCount), count);
+        Set(row, nameof(EmailSignInCode.IssueWindowStartedAt), windowStart);
+        return row;
+    }
+
+    private static void Set(object target, string property, object? value) =>
+        target.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public)!.SetValue(target, value);
 }

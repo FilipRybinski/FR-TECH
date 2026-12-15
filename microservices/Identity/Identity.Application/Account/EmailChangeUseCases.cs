@@ -91,6 +91,7 @@ public sealed class ConfirmEmailChangeHandler(
     IActionTokensClient actionTokens,
     IAccountRepository accounts,
     AccountActions actions,
+    IEmailSignInCodeRepository signInCodes,
     IUnitOfWork unitOfWork) : IQueryHandler<ConfirmEmailChange, EmailChangedDto>
 {
     public async Task<EmailChangedDto> HandleAsync(ConfirmEmailChange query, CancellationToken cancellationToken)
@@ -117,6 +118,8 @@ public sealed class ConfirmEmailChangeHandler(
             user.ConfirmEmailChange(actions.Now);
             email = user.Email;
             await actions.EndSessionsAsync(user, keepCurrent: false, ct);
+            // A sign-in code mailed to the old address must not work any more.
+            await signInCodes.DeleteForUserAsync(user.Id, ct);
             await actions.NoticeAsync(user, AccountNoticeKind.EmailChanged, ct, to: oldEmail, detail: email);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
             // The unique index on Email is the last guard against a race with a sign-up.

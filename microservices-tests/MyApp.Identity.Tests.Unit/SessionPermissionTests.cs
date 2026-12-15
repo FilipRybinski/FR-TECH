@@ -67,7 +67,7 @@ public sealed class SessionPermissionTests
             .Order();
 
         // Each of them is reached through a link or a code the guest holds, none of them lists or ends sessions.
-        Assert.Equal(["ConfirmAccountAction", "ConfirmEmailChange", "ReactivateAccount", "SignInTwoFactor"], open);
+        Assert.Equal(["ConfirmAccountAction", "ConfirmEmailChange", "ReactivateAccount", "RequestEmailCode", "SignInTwoFactor", "SignInWithEmailCode"], open);
     }
 
     // ---- two accounts ----

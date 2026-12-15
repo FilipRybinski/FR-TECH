@@ -71,6 +71,11 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         {
             mime.MessageId = $"new-sign-in.{message.Id:N}@{domain}";
         }
+        else if (message.Kind == AccountNoticeKind.SignInCode && mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } codeDomain)
+        {
+            // Stable per request too: the code is made once per request, a redelivery is the same message.
+            mime.MessageId = $"sign-in-code.{message.Id:N}@{codeDomain}";
+        }
 
         await sender.SendAsync(mime, cancellationToken);
     }
@@ -190,6 +195,19 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                     Warning: new Warning(T("NewSignIn_WarningText"), T("NewSignIn_WarningLink")),
                     Preheader: T("NewSignIn_Preheader"),
                     Footer: T("NewSignIn_Footer"));
+            }
+            case AccountNoticeKind.SignInCode:
+            {
+                // A code mail without its code or validity would be useless: fail loudly (retry, then the error queue).
+                if (message.Code is not { Length: > 0 } || message.ValidFor is not { } validFor)
+                {
+                    throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its code or its validity.");
+                }
+
+                var valid = language.FormatDuration(validFor);
+                // The code stays out of the inbox preview and out of the subject.
+                return new(T("SignInCode_Title"), [T("SignInCode_P1")], T("SignInCode_Note", valid),
+                    Preheader: T("SignInCode_Preheader", valid), Footer: T("SignInCode_Footer"), Code: message.Code);
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "Unknown account notice");

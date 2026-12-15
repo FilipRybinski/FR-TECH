@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214160616_AddSignInAlertLimits";
+    public override string LastMigrationId => "20261215091752_AddEmailSignInCodes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -82,6 +82,49 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId");
 
                 b.ToTable("DashboardLayouts");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.EmailSignInCode", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<byte[]>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("bytea");
+
+                b.Property<DateTime?>("ConsumedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("IssueWindowStartedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("IssuedCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("KeyProtected")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("UserId");
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("SignInCodes");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>
@@ -346,7 +389,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_UserSessions_Device", "\"Device\" IN ('desktop', 'mobile', 'tablet')");
 
-                        t.HasCheckConstraint("CK_UserSessions_Method", "\"Method\" IN ('password', 'google')");
+                        t.HasCheckConstraint("CK_UserSessions_Method", "\"Method\" IN ('password', 'google', 'email-code')");
                     });
             });
 
@@ -678,6 +721,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.EmailSignInCode", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>

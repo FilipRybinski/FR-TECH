@@ -182,7 +182,7 @@ public class AccountSettingsTests
         _user.RequestEmailChange("new@example.com", Now);
         _tokens.Valid[(ActionTokenPurpose.EmailChange, "t")] = _user.Id;
 
-        var result = await new ConfirmEmailChangeHandler(_tokens, _kit.Accounts, Actions, _kit.UnitOfWork)
+        var result = await new ConfirmEmailChangeHandler(_tokens, _kit.Accounts, Actions, _kit.SignInCodes, _kit.UnitOfWork)
             .HandleAsync(new ConfirmEmailChange("t"), default);
 
         Assert.Equal("new@example.com", result.Email);
@@ -200,7 +200,7 @@ public class AccountSettingsTests
         _tokens.Valid[(ActionTokenPurpose.EmailChange, "t")] = _user.Id;
 
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
-            new ConfirmEmailChangeHandler(_tokens, _kit.Accounts, Actions, _kit.UnitOfWork).HandleAsync(new ConfirmEmailChange("t"), default));
+            new ConfirmEmailChangeHandler(_tokens, _kit.Accounts, Actions, _kit.SignInCodes, _kit.UnitOfWork).HandleAsync(new ConfirmEmailChange("t"), default));
     }
 
     [Fact]

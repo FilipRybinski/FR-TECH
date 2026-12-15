@@ -2,44 +2,71 @@
   "page": {
     "heading": "Sign in",
     "headingRegister": "Sign up",
-    "claim": "Free tools.",
-    "claimAccent": "Simple and for everyone.",
-    "lead": "One account gives you access to every FR-TECH module — they run in the browser, with nothing to install and nothing to pay.",
-    "perks": {
-      "free": "All modules for free",
-      "browser": "Runs in the browser, nothing to install",
-      "voice": "Your voice decides on the next tools"
-    },
     "back": "Home page",
     "tabsLabel": "Sign in or sign up",
     "tabLogin": "Sign in",
-    "tabRegister": "Sign up"
+    "tabRegister": "Sign up",
+    "intro": {
+      "login": {
+        "claim": "One account.",
+        "accent": "Three ways in.",
+        "lead": "Choose a password, an email code or Google."
+      },
+      "account": {
+        "claim": "Your account",
+        "accent": "FR-TECH",
+        "lead": "Your email address identifies your account."
+      }
+    }
   },
   "login": {
-    "google": "Sign in with Google",
-    "googleTermsRequired": "Accept the terms to sign in with Google.",
+    "google": "Continue with Google",
     "googleFailed": "Google sign-in failed. Please try again. If your FR-TECH account uses a password, sign in with it and connect Google in Preferences.",
-    "title": "Welcome back",
-    "subtitle": "Sign in to use the modules.",
+    "title": "Sign in",
     "email": "E-mail",
     "emailPlaceholder": "you@example.com",
     "password": "Password",
     "forgot": "Forgot your password?",
     "remember": "Remember me",
     "submit": "Sign in",
-    "noAccount": "No account yet?",
-    "createAccount": "Create a free account",
+    "createAccount": "Create account",
     "emailNotConfirmed": "Confirm your e-mail address to sign in.",
     "resend": "Send the link again",
     "blockedUntil": "Your account is blocked until {{date}}.",
     "blockedForever": "Your account is blocked indefinitely.",
     "blockedReason": "Reason: {{reason}}",
     "blockedHelp": "If this is a mistake, contact the administrator.",
-    "tooManyAttempts": "Too many failed sign-in attempts. Try again in {{time}}."
+    "tooManyAttempts": "Too many failed sign-in attempts. Try again in {{time}}.",
+    "googleNote": "Choose your Google account in the next window.",
+    "methods": {
+      "label": "Sign-in method",
+      "password": "Password",
+      "code": "Email code",
+      "google": "Google"
+    },
+    "code": {
+      "step1": "Step 1 of 2 · Email address",
+      "step2": "Step 2 of 2 · Verification",
+      "intro": "We’ll email you a six-digit code. Enter it in the next step.",
+      "send": "Send code",
+      "sendWait": "Send code · {{time}}",
+      "tooMany": "Too many attempts. Try again in {{time}}.",
+      "title": "Enter code",
+      "sentTo": "If an account exists, we’ll send a code to {{email}}.",
+      "change": "Change email",
+      "label": "Email code",
+      "placeholder": "······",
+      "submit": "Sign in",
+      "resendWait": "Resend in {{time}}",
+      "resend": "Resend code",
+      "back": "Back to sign-in",
+      "invalid": "Invalid or expired code. Check your latest email or request a new code.",
+      "required": "Enter the code from the email.",
+      "incomplete": "The code has 6 digits."
+    }
   },
   "register": {
-    "title": "Create a free account",
-    "subtitle": "It takes less than a minute.",
+    "title": "Create account",
     "email": "E-mail",
     "emailPlaceholder": "you@example.com",
     "password": "Password",

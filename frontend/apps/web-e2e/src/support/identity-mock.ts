@@ -24,6 +24,14 @@ const signInBodySchema = z.object({
   rememberMe: z.optional(z.boolean()),
 });
 
+/** Bodies of POST /Identity/SignIn/Code/Request and /Identity/SignIn/Code. */
+const codeRequestSchema = z.object({ email: z.string() });
+const codeSignInSchema = z.object({
+  email: z.string(),
+  code: z.string(),
+  rememberMe: z.optional(z.boolean()),
+});
+
 /** Body of PUT /Identity/Dashboard. */
 const tileSchema = z.object({
   module: z.string(),
@@ -354,6 +362,39 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
       reason: 'Invalid Credentials',
     });
   });
+  // Sign-in with a code from e-mail: the request is always 204 (the backend
+  // never says whether the account exists); the one valid code is CODE.
+  await page.route('**/Identity/SignIn/Code/Request', (route) => {
+    const body = codeRequestSchema.parse(route.request().postDataJSON());
+    if (body.email === LOCKED_EMAIL) {
+      return route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        headers: { 'Retry-After': '60' },
+        body: JSON.stringify({
+          code: 'TOO_MANY_ATTEMPTS',
+          reason: 'Za dużo prób.',
+          retryAfterSeconds: 60,
+        }),
+      });
+    }
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/SignIn/Code', (route) => {
+    const body = codeSignInSchema.parse(route.request().postDataJSON());
+    if (body.email !== identity.email || body.code !== SIGN_IN_CODE)
+      return json(route, 400, { code: 'INVALID_SIGN_IN_CODE' });
+    if (identity.twoFactorEnabled) {
+      return json(route, 200, {
+        code: 'TWO_FACTOR_REQUIRED',
+        challenge: VALID_TOKEN,
+        reactivation: null,
+        deletionAt: null,
+      } satisfies SignInStepDto);
+    }
+    signedIn = true;
+    return json(route, 200, identity);
+  });
   await page.route('**/Identity/SignUp', (route) => {
     // Like the backend: no consent → TERMS_NOT_ACCEPTED.
     const body = signUpBodySchema.parse(route.request().postDataJSON());
@@ -416,6 +457,8 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
 }
 
 /** E-mail of an account that has not been confirmed yet (SignIn → 403). */
+/** The one e-mail code the mock accepts. */
+export const SIGN_IN_CODE = '123456';
 export const UNCONFIRMED_EMAIL = 'nowa@example.pl';
 
 /** E-mail locked after too many failed sign-ins (SignIn → 429 TOO_MANY_ATTEMPTS). */

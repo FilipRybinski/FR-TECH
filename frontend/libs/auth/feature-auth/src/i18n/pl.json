@@ -2,44 +2,71 @@
   "page": {
     "heading": "Logowanie",
     "headingRegister": "Rejestracja",
-    "claim": "Darmowe narzędzia.",
-    "claimAccent": "Proste i dla każdego.",
-    "lead": "Jedno konto daje dostęp do wszystkich modułów FR-TECH — działają w przeglądarce, bez instalacji i bez opłat.",
-    "perks": {
-      "free": "Wszystkie moduły za darmo",
-      "browser": "Działa w przeglądarce, bez instalacji",
-      "voice": "Twój głos decyduje o kolejnych narzędziach"
-    },
     "back": "Strona główna",
     "tabsLabel": "Logowanie lub rejestracja",
     "tabLogin": "Logowanie",
-    "tabRegister": "Rejestracja"
+    "tabRegister": "Rejestracja",
+    "intro": {
+      "login": {
+        "claim": "Jedno konto.",
+        "accent": "Trzy drogi.",
+        "lead": "Wybierz hasło, kod z wiadomości lub Google."
+      },
+      "account": {
+        "claim": "Twoje konto",
+        "accent": "FR-TECH",
+        "lead": "Adres e-mail wystarczy do rozpoznania konta."
+      }
+    }
   },
   "login": {
-    "google": "Zaloguj się przez Google",
-    "googleTermsRequired": "Zaznacz zgodę, aby zalogować się przez Google.",
+    "google": "Kontynuuj z Google",
     "googleFailed": "Logowanie Google się nie powiodło. Spróbuj ponownie. Jeśli masz konto FR-TECH założone hasłem, zaloguj się hasłem i połącz Google w Preferencjach.",
-    "title": "Witaj ponownie",
-    "subtitle": "Zaloguj się, aby korzystać z modułów.",
+    "title": "Zaloguj się",
     "email": "E-mail",
     "emailPlaceholder": "ty@przyklad.pl",
     "password": "Hasło",
     "forgot": "Nie pamiętasz hasła?",
     "remember": "Zapamiętaj mnie",
     "submit": "Zaloguj się",
-    "noAccount": "Nie masz konta?",
-    "createAccount": "Załóż darmowe konto",
+    "createAccount": "Utwórz konto",
     "emailNotConfirmed": "Potwierdź adres e-mail, aby się zalogować.",
     "resend": "Wyślij link ponownie",
     "blockedUntil": "Twoje konto jest zablokowane do {{date}}.",
     "blockedForever": "Twoje konto jest zablokowane bezterminowo.",
     "blockedReason": "Powód: {{reason}}",
     "blockedHelp": "Jeśli to pomyłka, skontaktuj się z administratorem.",
-    "tooManyAttempts": "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {{time}}."
+    "tooManyAttempts": "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za {{time}}.",
+    "googleNote": "W kolejnym oknie wybierzesz konto Google.",
+    "methods": {
+      "label": "Metoda logowania",
+      "password": "Hasło",
+      "code": "Kod z e-maila",
+      "google": "Google"
+    },
+    "code": {
+      "step1": "Krok 1 z 2 · Adres e-mail",
+      "step2": "Krok 2 z 2 · Potwierdzenie",
+      "intro": "Wyślemy Ci sześciocyfrowy kod. Wpisz go w następnym kroku.",
+      "send": "Wyślij kod",
+      "sendWait": "Wyślij kod · {{time}}",
+      "tooMany": "Za dużo prób. Spróbuj ponownie za {{time}}.",
+      "title": "Wpisz kod",
+      "sentTo": "Jeśli konto istnieje, kod trafi na adres {{email}}.",
+      "change": "Zmień adres",
+      "label": "Kod z e-maila",
+      "placeholder": "······",
+      "submit": "Zaloguj się",
+      "resendWait": "Ponowna wysyłka za {{time}}",
+      "resend": "Wyślij kod ponownie",
+      "back": "Wróć do logowania",
+      "invalid": "Kod jest błędny lub wygasł. Sprawdź najnowszy e-mail albo poproś o nowy kod.",
+      "required": "Wpisz kod z e-maila.",
+      "incomplete": "Kod ma 6 cyfr."
+    }
   },
   "register": {
-    "title": "Załóż darmowe konto",
-    "subtitle": "Zajmie Ci to mniej niż minutę.",
+    "title": "Utwórz konto",
     "email": "E-mail",
     "emailPlaceholder": "ty@przyklad.pl",
     "password": "Hasło",
@@ -49,7 +76,7 @@
     "terms": "regulamin",
     "termsBetween": "i",
     "privacy": "politykę prywatności",
-    "submit": "Załóż konto",
+    "submit": "Utwórz konto",
     "haveAccount": "Masz już konto?",
     "signIn": "Zaloguj się"
   },

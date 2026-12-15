@@ -24,6 +24,8 @@ internal static class Extensions
 
         services.AddScopedValidator<SignUp, SignUpValidator>();
         services.AddScopedValidator<SignIn, SignInValidator>();
+        services.AddScopedValidator<RequestEmailCode, RequestEmailCodeValidator>();
+        services.AddScopedValidator<SignInWithEmailCode, SignInWithEmailCodeValidator>();
         services.AddScopedValidator<ConfirmEmail, ConfirmEmailValidator>();
         services.AddScopedValidator<ResendConfirmationEmail, ResendConfirmationEmailValidator>();
         services.AddScopedValidator<ForgotPassword, ForgotPasswordValidator>();

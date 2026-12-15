@@ -16,6 +16,7 @@ import type {
   ResetPassword,
   SignIn,
   SignInTwoFactor,
+  SignInWithEmailCode,
   SignUp,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
@@ -115,6 +116,16 @@ export const AuthStore = signalStore(
       /** Signs in, or returns the next step (2FA, reactivation) without a session. */
       async login(request: SignIn): Promise<SignInResult> {
         return signedIn(await _api.signIn(request));
+      },
+
+      /** Asks for the sign-in code by e-mail (always succeeds, whatever the address). */
+      requestSignInCode(email: string): Promise<void> {
+        return _api.requestSignInCode({ email });
+      },
+
+      /** Signs in with the code from the e-mail, or returns the next step (2FA, reactivation). */
+      async loginWithCode(request: SignInWithEmailCode): Promise<SignInResult> {
+        return signedIn(await _api.signInWithCode(request));
       },
 
       /** Second step of a sign-in with 2FA (D-U5). */

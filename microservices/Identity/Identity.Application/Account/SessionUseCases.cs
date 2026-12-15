@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Identity.Application.Security;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
 using Identity.Core.Exceptions;
@@ -40,7 +41,7 @@ public sealed class GetSessionsHandler(IUserSessionRepository sessions, AccountA
         _ => "desktop",
     };
 
-    private static string Method(SessionMethod method) => method == SessionMethod.Google ? "google" : "password";
+    private static string Method(SessionMethod method) => SignInFlow.MethodName(method);
 
     /// <summary>
     /// Enough to tell home from work, not enough to locate anyone: <c>83.24.•.•</c>, IPv6 <c>2a02:a311:•</c>.

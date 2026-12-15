@@ -19,7 +19,7 @@ public enum SignInTicketPurpose
     Reactivation,
 }
 
-/// <param name="Method"><c>password</c> or <c>google</c>: how the session will be shown.</param>
+/// <param name="Method"><c>password</c>, <c>google</c> or <c>email-code</c>: how the session will be shown.</param>
 public sealed record SignInTicket(Guid UserId, bool RememberMe, string Method);
 
 /// <summary>Encrypted, time-limited tickets between the steps of a sign-in; nothing is stored on the server.</summary>

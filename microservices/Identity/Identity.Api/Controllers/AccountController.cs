@@ -128,6 +128,34 @@ public sealed class AccountController : ControllerBase
         [FromServices] IQueryHandler<SignInTwoFactor, SignInOutcome> handler, CancellationToken cancellationToken) =>
         SignInResponse.From(await handler.HandleAsync(request, cancellationToken));
 
+    /// <summary>
+    /// "Zaloguj kodem z e-maila", step 1: asks for a six-digit code. Always 204, so it does not reveal whether the account
+    /// exists, is confirmed or blocked, or whether the e-mail was sent or held back by the cooldown. 429
+    /// <c>TOO_MANY_ATTEMPTS</c> while the address is locked.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("SignIn/Code/Request")]
+    public async Task<IActionResult> RequestEmailCode(RequestEmailCode request,
+        [FromServices] ICommandHandler<RequestEmailCode> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// "Zaloguj kodem z e-maila", step 2: address and code. 200 <c>IdentityDto</c> (cookies set), or <c>{ code:
+    /// TWO_FACTOR_REQUIRED, challenge }</c> (then <c>SignIn/TwoFactor</c>), or <c>{ code: ACCOUNT_DEACTIVATED |
+    /// ACCOUNT_PENDING_DELETION, reactivation, deletionAt }</c>. 400 <c>INVALID_SIGN_IN_CODE</c> (wrong, used, expired, or no
+    /// account: one answer); 403 <c>ACCOUNT_BLOCKED</c>; 429 <c>TOO_MANY_ATTEMPTS</c>.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("SignIn/Code")]
+    [ProducesResponseType<IdentityDto>(StatusCodes.Status200OK)]
+    [OpenApiSchema(typeof(SignInStepDto))]
+    public async Task<IActionResult> SignInWithEmailCode(SignInWithEmailCode request,
+        [FromServices] IQueryHandler<SignInWithEmailCode, SignInOutcome> handler, CancellationToken cancellationToken) =>
+        SignInResponse.From(await handler.HandleAsync(request, cancellationToken));
+
     // ---- Google (D-U6) ----
 
     /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>GOOGLE_NOT_LINKED</c>.</summary>
