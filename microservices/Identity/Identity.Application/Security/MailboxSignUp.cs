@@ -70,7 +70,8 @@ public sealed class MailboxSignUp(
             else
             {
                 if (request.Email is null
-                    || !await tickets.TryConsumeAsync(request.Email, request.RequestId, SignUpMethod.Code, now, ct))
+                    || !await tickets.TryConsumeAsync(request.Email, request.RequestId, SignUpMethod.Code,
+                        limits.Value.MaxCodeAttempts, now, ct))
                 {
                     throw Refused(request.Method);
                 }

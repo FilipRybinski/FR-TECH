@@ -9,7 +9,7 @@ namespace Identity.Infrastructure.DAL.Repositories;
 internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext) : ISignUpTicketRepository
 {
     public async Task<SignUpTicketIssue> TryIssueAsync(string email, Guid requestId, SignUpMethod method, string language,
-        byte[]? codeHash, byte[]? secretHash, DateTime now, TimeSpan lifetime, TimeSpan cooldown, CancellationToken cancellationToken)
+        DateTime now, TimeSpan lifetime, TimeSpan cooldown, CancellationToken cancellationToken)
     {
         var methodName = method.ToString();
         var expiresAt = now + lifetime;
@@ -18,11 +18,11 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
         // A new request replaces the earlier generation only after the cooldown and only when it is a different request.
         var written = await dbContext.Database.SqlQuery<int>($"""
             INSERT INTO "SignUpTickets" AS tickets
-                ("Email", "RequestId", "Method", "Language", "CodeHash", "SecretHash", "Attempts", "CreatedAt", "ExpiresAt", "ConsumedAt")
-            VALUES ({email}, {requestId}, {methodName}, {language}, {codeHash}, {secretHash}, 0, {now}, {expiresAt}, NULL)
+                ("Email", "RequestId", "Method", "Language", "CodeHash", "KeyProtected", "SecretHash", "Attempts", "CreatedAt", "ExpiresAt", "ConsumedAt")
+            VALUES ({email}, {requestId}, {methodName}, {language}, NULL, NULL, NULL, 0, {now}, {expiresAt}, NULL)
             ON CONFLICT ("Email") DO UPDATE SET
                 "RequestId" = EXCLUDED."RequestId", "Method" = EXCLUDED."Method", "Language" = EXCLUDED."Language",
-                "CodeHash" = EXCLUDED."CodeHash", "SecretHash" = EXCLUDED."SecretHash", "Attempts" = 0,
+                "CodeHash" = NULL, "KeyProtected" = NULL, "SecretHash" = NULL, "Attempts" = 0,
                 "CreatedAt" = EXCLUDED."CreatedAt", "ExpiresAt" = EXCLUDED."ExpiresAt", "ConsumedAt" = NULL
             WHERE tickets."RequestId" <> EXCLUDED."RequestId" AND tickets."CreatedAt" <= {cooldownStart}
             RETURNING 1 AS "Value"
@@ -37,19 +37,44 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
         return current == requestId ? SignUpTicketIssue.Repeated : SignUpTicketIssue.TooSoon;
     }
 
-    public async Task<byte[]?> TryReserveCodeAttemptAsync(string email, Guid requestId, DateTime now, int maxAttempts,
+    public async Task<SignUpIssued?> TryIssueCodeAsync(Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
         CancellationToken cancellationToken)
     {
-        var hashes = await dbContext.Database.SqlQuery<byte[]>($"""
-            UPDATE "SignUpTickets" SET "Attempts" = "Attempts" + 1
-            WHERE "Email" = {email} AND "RequestId" = {requestId} AND "Method" = 'Code' AND "ConsumedAt" IS NULL
-              AND "ExpiresAt" > {now} AND "Attempts" < {maxAttempts}
-            RETURNING "CodeHash" AS "Value"
+        var issued = await dbContext.Database.SqlQuery<IssuedRow>($"""
+            UPDATE "SignUpTickets" SET "CodeHash" = {codeHash}, "KeyProtected" = {keyProtected}
+            WHERE "RequestId" = {requestId} AND "Method" = 'Code' AND "ConsumedAt" IS NULL AND "ExpiresAt" > {now}
+            RETURNING "Email", "Language"
             """).ToListAsync(cancellationToken);
-        return hashes.SingleOrDefault();
+        return issued.SingleOrDefault() is { } row ? new SignUpIssued(row.Email, row.Language) : null;
     }
 
-    public async Task<bool> TryConsumeAsync(string email, Guid requestId, SignUpMethod method, DateTime now,
+    public async Task<SignUpIssued?> TryIssueLinkAsync(Guid requestId, byte[] secretHash, DateTime now, TimeSpan maxAge,
+        TimeSpan linkLifetime, CancellationToken cancellationToken)
+    {
+        var oldest = now - maxAge;
+        var expiresAt = now + linkLifetime;
+        var issued = await dbContext.Database.SqlQuery<IssuedRow>($"""
+            UPDATE "SignUpTickets" SET "SecretHash" = {secretHash}, "ExpiresAt" = {expiresAt}
+            WHERE "RequestId" = {requestId} AND "Method" = 'Link' AND "ConsumedAt" IS NULL AND "ExpiresAt" > {now}
+              AND "CreatedAt" >= {oldest}
+            RETURNING "Email", "Language"
+            """).ToListAsync(cancellationToken);
+        return issued.SingleOrDefault() is { } row ? new SignUpIssued(row.Email, row.Language) : null;
+    }
+
+    public async Task<SignUpCodeSecret?> TryReserveCodeAttemptAsync(string email, Guid requestId, DateTime now, int maxAttempts,
+        CancellationToken cancellationToken)
+    {
+        var secrets = await dbContext.Database.SqlQuery<CodeRow>($"""
+            UPDATE "SignUpTickets" SET "Attempts" = "Attempts" + 1
+            WHERE "Email" = {email} AND "RequestId" = {requestId} AND "Method" = 'Code' AND "ConsumedAt" IS NULL
+              AND "CodeHash" IS NOT NULL AND "ExpiresAt" > {now} AND "Attempts" < {maxAttempts}
+            RETURNING "CodeHash", "KeyProtected"
+            """).ToListAsync(cancellationToken);
+        return secrets.SingleOrDefault() is { } row ? new SignUpCodeSecret(row.CodeHash, row.KeyProtected) : null;
+    }
+
+    public async Task<bool> TryConsumeAsync(string email, Guid requestId, SignUpMethod method, int maxAttempts, DateTime now,
         CancellationToken cancellationToken)
     {
         var methodName = method.ToString();
@@ -57,6 +82,8 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
             UPDATE "SignUpTickets" SET "ConsumedAt" = {now}
             WHERE "Email" = {email} AND "RequestId" = {requestId} AND "Method" = {methodName}
               AND "ConsumedAt" IS NULL AND "ExpiresAt" > {now}
+              AND ("CodeHash" IS NOT NULL OR "SecretHash" IS NOT NULL)
+              AND ("Method" <> 'Code' OR "Attempts" <= {maxAttempts})
             """, cancellationToken);
         return updated == 1;
     }
@@ -78,4 +105,8 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
         dbContext.SignUpTickets.Where(t => t.ExpiresAt < before).ExecuteDeleteAsync(cancellationToken);
 
     private sealed record LinkRow(string Email, string Language, Guid RequestId);
+
+    private sealed record IssuedRow(string Email, string Language);
+
+    private sealed record CodeRow(byte[] CodeHash, string KeyProtected);
 }

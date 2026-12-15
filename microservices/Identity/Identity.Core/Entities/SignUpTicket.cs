@@ -15,6 +15,7 @@ public sealed class SignUpTicket
 {
     public const int LanguageMaxLength = 8;
     public const int HashLength = 32;
+    public const int KeyProtectedMaxLength = 512;
 
     private SignUpTicket()
     {
@@ -30,10 +31,16 @@ public sealed class SignUpTicket
 
     public string Language { get; private set; } = string.Empty;
 
-    /// <summary>HMAC of the six-digit code (method <see cref="SignUpMethod.Code"/>), purpose-prefixed; never the code.</summary>
+    /// <summary>
+    /// HMAC of the six-digit code (method <see cref="SignUpMethod.Code"/>), purpose-prefixed; never the code. Null until
+    /// Mailer asks for the code: the ticket is made by the worker, the secret only when the mail is sent.
+    /// </summary>
     public byte[]? CodeHash { get; private set; }
 
-    /// <summary>Hash of the link secret (method <see cref="SignUpMethod.Link"/>); unique.</summary>
+    /// <summary>The random HMAC key of <see cref="CodeHash"/>, encrypted with data protection; set together with it.</summary>
+    public string? KeyProtected { get; private set; }
+
+    /// <summary>Hash of the link secret (method <see cref="SignUpMethod.Link"/>); unique. Null until Mailer asks for the link.</summary>
     public byte[]? SecretHash { get; private set; }
 
     /// <summary>Guesses of the code that were reserved; the code is dead after the limit.</summary>

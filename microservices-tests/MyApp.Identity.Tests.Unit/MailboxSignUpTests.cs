@@ -51,8 +51,9 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
     {
         await using var db = database.NewContext();
         var requestId = Guid.NewGuid();
-        await new PostgresSignUpTicketRepository(db).TryIssueAsync(email, requestId, SignUpMethod.Code, "en", Hash, null,
-            DateTime.UtcNow, TimeSpan.FromMinutes(10), TimeSpan.Zero, default);
+        var tickets = new PostgresSignUpTicketRepository(db);
+        await tickets.TryIssueAsync(email, requestId, SignUpMethod.Code, "en", DateTime.UtcNow, TimeSpan.FromMinutes(10), TimeSpan.Zero, default);
+        await tickets.TryIssueCodeAsync(requestId, Hash, "protected-key", DateTime.UtcNow, default);
         return requestId;
     }
 
@@ -60,8 +61,10 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
     {
         await using var db = database.NewContext();
         var secret = Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray();
-        await new PostgresSignUpTicketRepository(db).TryIssueAsync(email, Guid.NewGuid(), SignUpMethod.Link, "pl", null, secret,
-            DateTime.UtcNow, TimeSpan.FromMinutes(10), TimeSpan.Zero, default);
+        var requestId = Guid.NewGuid();
+        var tickets = new PostgresSignUpTicketRepository(db);
+        await tickets.TryIssueAsync(email, requestId, SignUpMethod.Link, "pl", DateTime.UtcNow, TimeSpan.FromMinutes(30), TimeSpan.Zero, default);
+        await tickets.TryIssueLinkAsync(requestId, secret, DateTime.UtcNow, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(60), default);
         return secret;
     }
 

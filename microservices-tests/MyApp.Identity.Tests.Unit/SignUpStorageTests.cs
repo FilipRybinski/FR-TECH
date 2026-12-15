@@ -23,8 +23,40 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
     private static string CounterKey() => $"test:{Guid.NewGuid():N}";
     private static byte[] NewSecret() => Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray();
 
-    private static Task<SignUpTicketIssue> IssueCode(ISignUpTicketRepository repository, string email, Guid request, DateTime now) =>
-        repository.TryIssueAsync(email, request, SignUpMethod.Code, "pl", Hash, null, now, Lifetime, Cooldown, default);
+    private static readonly string Key = "protected-key";
+
+    private static void AssertSecret(byte[] hash, string key, SignUpCodeSecret? actual)
+    {
+        Assert.NotNull(actual);
+        Assert.Equal(hash, actual.CodeHash);
+        Assert.Equal(key, actual.KeyProtected);
+    }
+
+    /// <summary>The worker's step (a ticket without a code) and, when it was stored, Mailer's request for the code.</summary>
+    private static async Task<SignUpTicketIssue> IssueCode(ISignUpTicketRepository repository, string email, Guid request, DateTime now)
+    {
+        var issue = await repository.TryIssueAsync(email, request, SignUpMethod.Code, "pl", now, Lifetime, Cooldown, default);
+        if (issue == SignUpTicketIssue.Issued)
+        {
+            Assert.NotNull(await repository.TryIssueCodeAsync(request, Hash, Key, now, default));
+        }
+
+        return issue;
+    }
+
+    /// <summary>The worker's step and Mailer's request for the link, 5 seconds later.</summary>
+    private static async Task<SignUpTicketIssue> IssueLink(ISignUpTicketRepository repository, string email, Guid request,
+        byte[] secret, DateTime now, string language = "en")
+    {
+        var issue = await repository.TryIssueAsync(email, request, SignUpMethod.Link, language, now, Lifetime, Cooldown, default);
+        if (issue == SignUpTicketIssue.Issued)
+        {
+            Assert.NotNull(await repository.TryIssueLinkAsync(request, secret, now.AddSeconds(5), TimeSpan.FromMinutes(30),
+                TimeSpan.FromMinutes(60), default));
+        }
+
+        return issue;
+    }
 
     // D12: N pass, N+1 fails; a new UTC day starts again.
     [PostgresFact]
@@ -154,16 +186,16 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         Assert.Equal(SignUpTicketIssue.Issued, await IssueCode(tickets, email, second, Now.AddSeconds(61)));
         var later = Now.AddSeconds(62);
         Assert.Null(await tickets.TryReserveCodeAttemptAsync(email, first, later, 5, default));
-        Assert.False(await tickets.TryConsumeAsync(email, first, SignUpMethod.Code, later, default));
+        Assert.False(await tickets.TryConsumeAsync(email, first, SignUpMethod.Code, 5, later, default));
 
         // Wrong purpose: a code ticket cannot be used as a link, and a link ticket cannot be guessed as a code.
-        Assert.False(await tickets.TryConsumeAsync(email, second, SignUpMethod.Link, later, default));
+        Assert.False(await tickets.TryConsumeAsync(email, second, SignUpMethod.Link, 5, later, default));
         Assert.Null(await tickets.TryConsumeLinkAsync(Hash, later, default));
 
         // Five guesses, never a sixth, whatever their result.
         for (var i = 0; i < 5; i++)
         {
-            Assert.Equal(Hash, await tickets.TryReserveCodeAttemptAsync(email, second, later, 5, default));
+            AssertSecret(Hash, Key, await tickets.TryReserveCodeAttemptAsync(email, second, later, 5, default));
         }
 
         Assert.Null(await tickets.TryReserveCodeAttemptAsync(email, second, later, 5, default));
@@ -175,14 +207,14 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         await IssueCode(tickets, expiring, request, Now);
         var after = Now + Lifetime + TimeSpan.FromSeconds(1);
         Assert.Null(await tickets.TryReserveCodeAttemptAsync(expiring, request, after, 5, default));
-        Assert.False(await tickets.TryConsumeAsync(expiring, request, SignUpMethod.Code, after, default));
+        Assert.False(await tickets.TryConsumeAsync(expiring, request, SignUpMethod.Code, 5, after, default));
 
         // Used once only.
         var once = Email();
         var onceRequest = Guid.NewGuid();
         await IssueCode(tickets, once, onceRequest, Now);
-        Assert.True(await tickets.TryConsumeAsync(once, onceRequest, SignUpMethod.Code, Now.AddSeconds(5), default));
-        Assert.False(await tickets.TryConsumeAsync(once, onceRequest, SignUpMethod.Code, Now.AddSeconds(6), default));
+        Assert.True(await tickets.TryConsumeAsync(once, onceRequest, SignUpMethod.Code, 5, Now.AddSeconds(5), default));
+        Assert.False(await tickets.TryConsumeAsync(once, onceRequest, SignUpMethod.Code, 5, Now.AddSeconds(6), default));
         Assert.Null(await tickets.TryReserveCodeAttemptAsync(once, onceRequest, Now.AddSeconds(6), 5, default));
     }
 
@@ -194,8 +226,7 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         var email = Email();
         var request = Guid.NewGuid();
         var secret = NewSecret();
-        Assert.Equal(SignUpTicketIssue.Issued,
-            await tickets.TryIssueAsync(email, request, SignUpMethod.Link, "en", null, secret, Now, Lifetime, Cooldown, default));
+        Assert.Equal(SignUpTicketIssue.Issued, await IssueLink(tickets, email, request, secret, Now));
 
         Assert.Null(await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(1), 5, default));
         Assert.Null(await tickets.TryConsumeLinkAsync(NewSecret(), Now.AddSeconds(1), default));
@@ -205,8 +236,8 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
 
         var expired = Email();
         var expiredSecret = NewSecret();
-        await tickets.TryIssueAsync(expired, Guid.NewGuid(), SignUpMethod.Link, "pl", null, expiredSecret, Now, Lifetime, Cooldown, default);
-        Assert.Null(await tickets.TryConsumeLinkAsync(expiredSecret, Now + Lifetime + TimeSpan.FromSeconds(1), default));
+        await IssueLink(tickets, expired, Guid.NewGuid(), expiredSecret, Now, "pl");
+        Assert.Null(await tickets.TryConsumeLinkAsync(expiredSecret, Now.AddSeconds(5) + TimeSpan.FromMinutes(60) + TimeSpan.FromSeconds(1), default));
     }
 
     [PostgresFact]
@@ -216,8 +247,7 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         var secret = NewSecret();
         await using (var setup = database.NewContext())
         {
-            await new PostgresSignUpTicketRepository(setup)
-                .TryIssueAsync(email, Guid.NewGuid(), SignUpMethod.Link, "pl", null, secret, Now, Lifetime, Cooldown, default);
+            await IssueLink(new PostgresSignUpTicketRepository(setup), email, Guid.NewGuid(), secret, Now, "pl");
         }
 
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -230,6 +260,158 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         ready.SetResult();
 
         Assert.Single(await Task.WhenAll(calls), claim => claim is not null);
+    }
+
+    // Plan 1.2, 1.5: the worker stores a ticket without any secret; the code or link is made when Mailer asks.
+    [PostgresFact]
+    public async Task A_ticket_without_a_secret_cannot_be_used_until_it_is_issued_and_a_repeat_replaces_the_code()
+    {
+        await using var db = database.NewContext();
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var email = Email();
+        var request = Guid.NewGuid();
+        Assert.Equal(SignUpTicketIssue.Issued, await tickets.TryIssueAsync(email, request, SignUpMethod.Code, "pl", Now, Lifetime, Cooldown, default));
+
+        var stored = (await tickets.GetAsync(email, default))!;
+        Assert.Null(stored.CodeHash);
+        Assert.Null(stored.KeyProtected);
+        Assert.Null(stored.SecretHash);
+        Assert.Null(await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(1), 5, default));
+        Assert.False(await tickets.TryConsumeAsync(email, request, SignUpMethod.Code, 5, Now.AddSeconds(1), default));
+        Assert.Equal(0, (await tickets.GetAsync(email, default))!.Attempts);
+
+        // Another generation, a link ticket and a request that does not exist get no code.
+        Assert.Null(await tickets.TryIssueCodeAsync(Guid.NewGuid(), Hash, Key, Now.AddSeconds(2), default));
+        Assert.Null(await tickets.TryIssueLinkAsync(request, Hash, Now.AddSeconds(2), TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(60), default));
+
+        Assert.Equal(new SignUpIssued(email, "pl"), await tickets.TryIssueCodeAsync(request, Hash, Key, Now.AddSeconds(3), default));
+        stored = (await tickets.GetAsync(email, default))!;
+        Assert.Equal(Hash, stored.CodeHash);
+        Assert.Equal(Key, stored.KeyProtected);
+        AssertSecret(Hash, Key, await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(4), 5, default));
+
+        // A retry of Mailer replaces the code and keeps the guesses already counted.
+        var other = Enumerable.Range(40, 32).Select(i => (byte)i).ToArray();
+        Assert.NotNull(await tickets.TryIssueCodeAsync(request, other, "protected-two", Now.AddSeconds(5), default));
+        AssertSecret(other, "protected-two", await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(6), 5, default));
+        Assert.Equal(2, (await tickets.GetAsync(email, default))!.Attempts);
+
+        // Used, expired: no more codes.
+        Assert.True(await tickets.TryConsumeAsync(email, request, SignUpMethod.Code, 5, Now.AddSeconds(7), default));
+        Assert.Null(await tickets.TryIssueCodeAsync(request, Hash, Key, Now.AddSeconds(8), default));
+        var late = Email();
+        var lateRequest = Guid.NewGuid();
+        await tickets.TryIssueAsync(late, lateRequest, SignUpMethod.Code, "en", Now, Lifetime, Cooldown, default);
+        Assert.Null(await tickets.TryIssueCodeAsync(lateRequest, Hash, Key, Now + Lifetime + TimeSpan.FromSeconds(1), default));
+    }
+
+    [PostgresFact]
+    public async Task The_database_refuses_a_code_without_its_key_and_a_link_with_a_code()
+    {
+        await using var db = database.NewContext();
+        var email = Email();
+        var violation = await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "CodeHash", "Attempts", "CreatedAt", "ExpiresAt")
+            VALUES ({email}, {Guid.NewGuid()}, 'Code', 'pl', {Hash}, 0, now(), now())
+            """));
+        Assert.Contains("CK_SignUpTickets_Method_Material", violation.ToString());
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "CodeHash", "KeyProtected", "Attempts", "CreatedAt", "ExpiresAt")
+            VALUES ({Email()}, {Guid.NewGuid()}, 'Link', 'pl', {Hash}, 'k', 0, now(), now())
+            """));
+    }
+
+    [PostgresFact]
+    public async Task A_link_is_issued_on_request_for_thirty_minutes_and_only_the_last_issue_works()
+    {
+        await using var db = database.NewContext();
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var email = Email();
+        var request = Guid.NewGuid();
+        var maxAge = TimeSpan.FromMinutes(30);
+        var linkLifetime = TimeSpan.FromMinutes(60);
+        Assert.Equal(SignUpTicketIssue.Issued,
+            await tickets.TryIssueAsync(email, request, SignUpMethod.Link, "en", Now, maxAge, Cooldown, default));
+
+        // Before Mailer asked there is no secret, so no link works.
+        Assert.Null(await tickets.TryConsumeLinkAsync(NewSecret(), Now.AddSeconds(1), default));
+        Assert.False(await tickets.TryConsumeAsync(email, request, SignUpMethod.Link, 5, Now.AddSeconds(1), default));
+
+        var first = NewSecret();
+        var second = NewSecret();
+        var issuedAt = Now.AddMinutes(1);
+        Assert.Equal(new SignUpIssued(email, "en"), await tickets.TryIssueLinkAsync(request, first, issuedAt, maxAge, linkLifetime, default));
+        Assert.Equal(issuedAt + linkLifetime, (await tickets.GetAsync(email, default))!.ExpiresAt);
+
+        // A retry of Mailer or a lost answer: the new secret replaces the old one.
+        Assert.NotNull(await tickets.TryIssueLinkAsync(request, second, issuedAt.AddMinutes(1), maxAge, linkLifetime, default));
+        Assert.Null(await tickets.TryConsumeLinkAsync(first, issuedAt.AddMinutes(2), default));
+        Assert.Equal(request, (await tickets.TryConsumeLinkAsync(second, issuedAt.AddMinutes(2), default))!.RequestId);
+
+        // A code ticket takes no link, a used link no new secret.
+        Assert.Null(await tickets.TryIssueLinkAsync(request, NewSecret(), issuedAt.AddMinutes(3), maxAge, linkLifetime, default));
+        var codeEmail = Email();
+        var codeRequest = Guid.NewGuid();
+        await tickets.TryIssueAsync(codeEmail, codeRequest, SignUpMethod.Code, "pl", Now, Lifetime, Cooldown, default);
+        Assert.Null(await tickets.TryIssueLinkAsync(codeRequest, NewSecret(), Now.AddSeconds(2), maxAge, linkLifetime, default));
+
+        // Older than 30 minutes (the ticket itself ended), the link is no longer made.
+        var old = Email();
+        var oldRequest = Guid.NewGuid();
+        await tickets.TryIssueAsync(old, oldRequest, SignUpMethod.Link, "pl", Now, TimeSpan.FromHours(2), Cooldown, default);
+        Assert.Null(await tickets.TryIssueLinkAsync(oldRequest, NewSecret(), Now + maxAge + TimeSpan.FromSeconds(1), maxAge, linkLifetime, default));
+        Assert.NotNull(await tickets.TryIssueLinkAsync(oldRequest, NewSecret(), Now + maxAge - TimeSpan.FromSeconds(1), maxAge, linkLifetime, default));
+    }
+
+    // The fifth guess may be the right one: the guesses reserved can equal the limit when the ticket is used.
+    [PostgresFact]
+    public async Task The_fifth_guess_can_use_the_ticket_but_a_sixth_reservation_cannot_exist()
+    {
+        await using var db = database.NewContext();
+        var tickets = new PostgresSignUpTicketRepository(db);
+        var email = Email();
+        var request = Guid.NewGuid();
+        await IssueCode(tickets, email, request, Now);
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.NotNull(await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(1), 5, default));
+        }
+
+        Assert.Null(await tickets.TryReserveCodeAttemptAsync(email, request, Now.AddSeconds(1), 5, default));
+        Assert.True(await tickets.TryConsumeAsync(email, request, SignUpMethod.Code, 5, Now.AddSeconds(2), default));
+
+        // More guesses than the limit (a lower limit than when they were counted) refuse the use.
+        var email2 = Email();
+        var request2 = Guid.NewGuid();
+        await IssueCode(tickets, email2, request2, Now);
+        for (var i = 0; i < 3; i++)
+        {
+            await tickets.TryReserveCodeAttemptAsync(email2, request2, Now.AddSeconds(1), 5, default);
+        }
+
+        Assert.False(await tickets.TryConsumeAsync(email2, request2, SignUpMethod.Code, 2, Now.AddSeconds(2), default));
+        Assert.True(await tickets.TryConsumeAsync(email2, request2, SignUpMethod.Code, 3, Now.AddSeconds(2), default));
+    }
+
+    // Two instances with different clocks around midnight: the day of the counter never goes back.
+    [PostgresFact]
+    public async Task A_slow_clock_around_midnight_does_not_move_the_counter_back_a_day()
+    {
+        await using var db = database.NewContext();
+        var counters = new PostgresSignUpCounterRepository(db);
+        var key = CounterKey();
+        var midnight = Now.Date.AddDays(1);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(await counters.TryReserveAsync(key, 3, midnight.AddSeconds(1), default));
+        }
+
+        // The other instance still thinks it is the previous day: it adds to the same day, it neither resets nor reopens it.
+        Assert.False(await counters.TryReserveAsync(key, 3, midnight.AddSeconds(-1), default));
+        var row = await db.SignUpCounters.AsNoTracking().SingleAsync(c => c.Key == key);
+        Assert.Equal(midnight, row.WindowStartedAt);
+        Assert.Equal(3, row.Count);
+        Assert.False(await counters.TryReserveAsync(key, 3, midnight.AddSeconds(2), default));
     }
 
     [PostgresFact]
@@ -261,7 +443,8 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
 public sealed class SignUpMigrationTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
 {
     private const string Before = "20261215155232_ReserveSignInAttempts";
-    private const string After = "20261215185747_AddSignUpTickets";
+    private const string TicketsMigration = "20261215185747_AddSignUpTickets";
+    private const string After = "20261215191508_IssueSignUpSecretsOnRequest";
 
     private static Task MigrateAsync(DbContext db, string target) =>
         db.GetInfrastructure().GetRequiredService<IMigrator>().MigrateAsync(target);
@@ -291,10 +474,29 @@ public sealed class SignUpMigrationTests(PostgresDatabase database) : IClassFixt
         Assert.Equal(0, await TableCountAsync(db, "SignUpCounters"));
         Assert.Equal(before, await AccountsAsync(db));
 
-        await MigrateAsync(db, After);
+        await MigrateAsync(db, TicketsMigration);
         Assert.Equal(1, await TableCountAsync(db, "SignUpTickets"));
         Assert.Equal(1, await TableCountAsync(db, "SignUpCounters"));
         Assert.Equal(before, await AccountsAsync(db));
+
+        // A ticket of the old shape (made with its hash, no key) cannot be used by the new code: the migration drops it.
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "CodeHash", "Attempts", "CreatedAt", "ExpiresAt")
+            VALUES ('old-shape@example.com', {Guid.NewGuid()}, 'Code', 'pl', {Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()}, 0, now(), now() + interval '10 minutes')
+            """);
+        await MigrateAsync(db, After);
+        Assert.Equal(0, await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "SignUpTickets" """).SingleAsync());
+        Assert.Equal(before, await AccountsAsync(db));
+        // A ticket without its secret (the new shape) is dropped when going back, where the old constraint cannot hold it.
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "Attempts", "CreatedAt", "ExpiresAt")
+            VALUES ('no-secret@example.com', {Guid.NewGuid()}, 'Link', 'pl', 0, now(), now() + interval '10 minutes')
+            """);
+        await MigrateAsync(db, TicketsMigration);
+        Assert.Equal(before, await AccountsAsync(db));
+        await MigrateAsync(db, After);
+        Assert.Equal(before, await AccountsAsync(db));
+        Assert.Equal(1, await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM information_schema.columns WHERE table_name = 'SignUpTickets' AND column_name = 'KeyProtected'""").SingleAsync());
 
         // The new columns have defaults, so an older version of the service can still write a request.
         await db.Database.ExecuteSqlAsync(

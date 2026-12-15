@@ -19,7 +19,7 @@ internal sealed class PostgresSignUpCounterRepository(IdentityDbContext dbContex
             INSERT INTO "SignUpCounters" AS counters ("Key", "WindowStartedAt", "Count")
             VALUES ({key}, {day}, 1)
             ON CONFLICT ("Key") DO UPDATE SET
-                "WindowStartedAt" = {day},
+                "WindowStartedAt" = GREATEST(counters."WindowStartedAt", {day}),
                 "Count" = CASE WHEN counters."WindowStartedAt" < {day} THEN 1 ELSE counters."Count" + 1 END
             WHERE counters."WindowStartedAt" < {day} OR counters."Count" < {limit}
             RETURNING 1 AS "Value"

@@ -34,6 +34,6 @@ public sealed class SignInCodeConfiguration
     /// </summary>
     public bool SignUpEnabled { get; set; }
 
-    /// <summary>The "Dokończ rejestrację" link in the same mail. Off by default; needs <see cref="SignUpEnabled"/>.</summary>
+    /// <summary>Registration with a link from the mailbox: a separate switch from <see cref="SignUpEnabled"/>, off by default.</summary>
     public bool SignUpLinkEnabled { get; set; }
 }

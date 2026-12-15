@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215185747_AddSignUpTickets";
+    public override string LastMigrationId => "20261215191508_IssueSignUpSecretsOnRequest";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -358,6 +358,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("ExpiresAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<string>("KeyProtected")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
                 b.Property<string>("Language")
                     .IsRequired()
                     .HasMaxLength(8)
@@ -386,7 +390,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("SignUpTickets", t =>
                     {
-                        t.HasCheckConstraint("CK_SignUpTickets_Method_Material", "(\"Method\" = 'Code' AND \"CodeHash\" IS NOT NULL AND \"SecretHash\" IS NULL) OR (\"Method\" = 'Link' AND \"SecretHash\" IS NOT NULL AND \"CodeHash\" IS NULL)");
+                        t.HasCheckConstraint("CK_SignUpTickets_Method_Material", "(\"Method\" = 'Code' AND \"SecretHash\" IS NULL AND (\"CodeHash\" IS NULL) = (\"KeyProtected\" IS NULL)) OR (\"Method\" = 'Link' AND \"CodeHash\" IS NULL AND \"KeyProtected\" IS NULL)");
                     });
             });
 
