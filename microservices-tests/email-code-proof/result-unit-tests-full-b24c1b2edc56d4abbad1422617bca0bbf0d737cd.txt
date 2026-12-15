@@ -1,0 +1,25 @@
+# Full unit + Postgres tests: dotnet test MyApp.sln -nologo ; also SignUp storage detail below
+# HEAD (full SHA): b24c1b2edc56d4abbad1422617bca0bbf0d737cd
+# date: 2026-12-15T18:59:38Z
+# dirty files: 
+Powodzenie!    — niepowodzenie:     0, powodzenie:     1, pominięto:     0, łącznie:     1, czas trwania: 12 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    29, pominięto:     0, łącznie:    29, czas trwania: 265 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   196, pominięto:     0, łącznie:   196, czas trwania: 334 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    88, pominięto:     0, łącznie:    88, czas trwania: 434 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    49, pominięto:     0, łącznie:    49, czas trwania: 162 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    20, pominięto:     0, łącznie:    20, czas trwania: 2 s - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   114, pominięto:     0, łącznie:   114, czas trwania: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   387, pominięto:     0, łącznie:   387, czas trwania: 6 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+
+## SignUp storage and migration tests (detailed)
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.A_repeated_request_changes_nothing_and_a_rollback_returns_only_its_own_writes [351 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpMigrationTests.Up_down_up_keeps_accounts_and_their_stamps_unchanged [491 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.A_counter_passes_exactly_its_limit_and_starts_again_the_next_day [138 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.Clean_up_removes_old_tickets_and_counters_only [126 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.The_global_counter_at_the_edge_grants_only_what_is_left(already: 298, expectedGranted: 2) [41 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.The_global_counter_at_the_edge_grants_only_what_is_left(already: 299, expectedGranted: 1) [37 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.The_global_counter_at_the_edge_grants_only_what_is_left(already: 300, expectedGranted: 0) [40 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.A_link_ticket_is_used_once_by_its_secret_and_never_as_a_code [74 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.Parallel_clicks_of_one_link_use_it_once [71 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.Parallel_requests_for_the_last_slots_get_exactly_the_free_slots [838 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignUpStorageTests.A_code_works_only_for_its_own_current_unexpired_ticket_and_five_guesses [170 ms]
