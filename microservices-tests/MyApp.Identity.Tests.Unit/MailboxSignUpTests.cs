@@ -2,6 +2,7 @@ using ActionTokens.Contracts;
 using Identity.Application.Admin;
 using Identity.Application.Commands.ResetPassword;
 using Identity.Application.Security;
+using Identity.Core.Repositories;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Exceptions;
@@ -838,6 +839,167 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         Assert.True(account.IsEmailConfirmed);
         Assert.NotEqual(oldStamp, account.AccessStamp);
         Assert.NotEqual("hashed:typed-by-someone-else", account.Password);
+    }
+
+    // --- the administrator's confirmation after a successful check of the reset link, and the real Google sign-in (D7) ---
+
+    /// <summary>The reset link passed its check for the account's current stamp; the administrator confirms the address meanwhile.</summary>
+    [PostgresFact]
+    public async Task A_reset_that_passed_its_check_and_starts_while_an_administrator_confirms_is_refused()
+    {
+        var email = await AddAccountAsync();
+        var (userId, stamp) = await RowAsync(email);
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = stamp;
+        await using var admin = new Rig(database);
+        var release = admin.Gate.Hold();
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await admin.Gate.Reached;
+
+        await using var reset = database.NewRequest();
+        var resetting = ResetFor(reset, tokens).HandleAsync(new ResetPassword("t", "attacker-password"), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(resetting.IsCompleted, "the reset waits for the confirmation that holds the account row");
+        release();
+
+        await confirming;
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => resetting);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.True(account.IsEmailConfirmed);
+        Assert.False(account.HasPassword);
+        Assert.NotEqual("hashed:attacker-password", account.Password);
+        Assert.True(tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")), "the refused reset does not spend the link");
+    }
+
+    /// <summary>The reset of a confirmed account is committing; the administrator's confirmation that starts meanwhile changes nothing.</summary>
+    [PostgresFact]
+    public async Task An_administrator_confirmation_that_starts_while_a_reset_commits_changes_nothing()
+    {
+        var email = await AddAccountAsync(confirmed: true);
+        var (userId, stamp) = await RowAsync(email);
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = stamp;
+        await using var reset = database.NewRequest();
+        var release = reset.Gate.Hold();
+        var resetting = ResetFor(reset, tokens).HandleAsync(new ResetPassword("t", "owner-password"), default);
+        await reset.Gate.Reached;
+
+        await using var admin = new Rig(database);
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(confirming.IsCompleted);
+        release();
+
+        await resetting;
+        await confirming;
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Equal(("hashed:owner-password", true), (account.Password, account.HasPassword));
+    }
+
+    private (GoogleAccountSignIn SignIn, SessionKit Kit) RealGoogle(IdentityDbContext db)
+    {
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        time.SetUtcNow(DateTimeOffset.UtcNow);
+        var kit = new SessionKit(new FakeUserRepository(), time);
+        var signIn = new GoogleAccountSignIn(new PostgresGoogleAccountRepository(db), new PostgresUserIdentityRepository(db),
+            new PostgresRoleRepository(db), new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
+            kit.Flow, TimeProvider.System);
+        return (signIn, kit);
+    }
+
+    /// <summary>
+    /// Waits for the real Google flow after it created the account. The session fake does not know accounts created in the database,
+    /// so it may refuse the session start that follows the commit; the committed account is what the tests check.
+    /// </summary>
+    private static async Task CreatedAccountAsync(Task<GoogleSignInResult> signingIn)
+    {
+        try
+        {
+            Assert.True((await signingIn).Success);
+        }
+        catch (AccountChangedException)
+        {
+        }
+    }
+
+    private static GoogleProfile GoogleOf(string email) => new($"google-{Guid.NewGuid():N}", email);
+
+    /// <summary>The real Google sign-in creates the account for a new address and commits first; the sign-up from the mailbox then finds it.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_real_google_sign_in_that_creates_the_address_first_refuses_the_sign_up_from_the_mailbox(string method)
+    {
+        var email = Email();
+        var request = await ClaimAsync(method, email);
+        var gate = new CommitGate();
+        await using var googleDb = database.NewContext(gate);
+        var (google, _) = RealGoogle(googleDb);
+        var release = gate.Hold();
+        var signingIn = google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default);
+        await gate.Reached;
+
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted, "the sign-up waits on the unique index of the address Google is creating");
+        release();
+
+        await CreatedAccountAsync(signingIn);
+        await Assert.ThrowsAsync(method == "code" ? typeof(InvalidSignInCodeException) : typeof(InvalidAccountLinkException), () => claiming);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.NotNull(account.GoogleSubject);
+        Assert.True(account.IsEmailConfirmed);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    /// <summary>The sign-up from the mailbox is creating the address; the real Google sign-in for it waits, finds the address taken and fails.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_real_google_sign_in_that_starts_while_the_sign_up_from_the_mailbox_commits_is_refused(string method)
+    {
+        var email = Email();
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var googleDb = database.NewContext();
+        var (google, kit) = RealGoogle(googleDb);
+        var signingIn = google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(signingIn.IsCompleted);
+        release();
+
+        await claiming;
+        Assert.False((await signingIn).Success);
+        Assert.Null(kit.Cookies.RefreshToken);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Null(account.GoogleSubject);
+        Assert.True(account.IsEmailConfirmed);
+    }
+
+    /// <summary>Google never confirms or takes an unconfirmed account (it needs an explicit link from a signed-in, confirmed user).</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_real_google_sign_in_does_not_touch_an_unconfirmed_account_and_the_sign_up_still_works(string method)
+    {
+        var email = await AddAccountAsync();
+        var before = Assert.Single(await AccountsAsync(email));
+        await using var googleDb = database.NewContext();
+        var (google, kit) = RealGoogle(googleDb);
+
+        Assert.False((await google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default)).Success);
+
+        Assert.Null(kit.Cookies.RefreshToken);
+        var after = Assert.Single(await AccountsAsync(email));
+        Assert.Equal((before.GoogleSubject, before.EmailConfirmedAt, before.Password, before.AccessStamp),
+            (after.GoogleSubject, after.EmailConfirmedAt, after.Password, after.AccessStamp));
+        await using var claim = new Rig(database);
+        Assert.False((await claim.SignUp.ActivateAsync(await ClaimAsync(method, email), default)).Created);
+        Assert.True(Assert.Single(await AccountsAsync(email)).IsEmailConfirmed);
     }
 }
 

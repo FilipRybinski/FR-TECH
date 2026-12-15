@@ -50,7 +50,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
     {
         LastSignIn[id] = now;
         // The database column is the durable "has signed in before" marker the next sign-in reads.
-        SetLastSignIn(Users.Single(u => u.Id == id), now);
+        if (Users.SingleOrDefault(u => u.Id == id) is { } known) SetLastSignIn(known, now); // accounts created in the database by a real flow are not in this list
         return Task.CompletedTask;
     }
 

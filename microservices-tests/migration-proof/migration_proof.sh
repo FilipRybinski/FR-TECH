@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproducible Up / Down / Up record of the migrations of the "names removed + e-mail code sign-in" change
-# (Identity: RemoveNameUseEmail through AuthorizeSignInCodeRequests; Notification: AuthorEmailInsteadOfName).
+# (Identity: RemoveNameUseEmail through IssueSignUpSecretsOnRequest; Notification: AuthorEmailInsteadOfName).
 #
 # For each service it creates a THROW-AWAY database in the local Postgres container, builds the schema of the last
 # migration before the change with `dotnet ef migrations script`, inserts a few rows, applies the Up script, checks the
@@ -67,18 +67,24 @@ echo "building the two API projects (incremental)..."
 
 ########################################################################################################################
 echo
-echo "---- Identity: AddSignInAlertLimits (baseline) -> RemoveNameUseEmail -> AddEmailSignInCodes -> BindSignInCodesToAccessStamp"
+echo "---- Identity: AddSignInAlertLimits (baseline) -> RemoveNameUseEmail -> AddEmailSignInCodes -> BindSignInCodesToAccessStamp -> AuthorizeSignInCodeRequests -> ReserveSignInAttempts -> AddSignUpTickets -> IssueSignUpSecretsOnRequest"
 ID_BASE=20261214160616_AddSignInAlertLimits
 ID_M1=20261215090504_RemoveNameUseEmail
 ID_M2=20261215091752_AddEmailSignInCodes
 ID_M3=20261215102935_BindSignInCodesToAccessStamp
 ID_M4=20261215124508_AuthorizeSignInCodeRequests
+ID_M5=20261215155232_ReserveSignInAttempts
+ID_M6=20261215185747_AddSignUpTickets
+ID_M7=20261215191508_IssueSignUpSecretsOnRequest
 gen Identity IdentityDbContext 0 $ID_BASE id_base.sql &&
 gen Identity IdentityDbContext $ID_BASE $ID_M2 id_up12.sql &&
 gen Identity IdentityDbContext $ID_M2 $ID_M3 id_up3.sql &&
 gen Identity IdentityDbContext $ID_M3 $ID_M4 id_up4.sql &&
-gen Identity IdentityDbContext $ID_BASE $ID_M4 id_up.sql &&
-gen Identity IdentityDbContext $ID_M4 $ID_BASE id_down.sql || exit 1
+gen Identity IdentityDbContext $ID_M4 $ID_M5 id_up5.sql &&
+gen Identity IdentityDbContext $ID_M5 $ID_M6 id_up6.sql &&
+gen Identity IdentityDbContext $ID_M6 $ID_M7 id_up7.sql &&
+gen Identity IdentityDbContext $ID_BASE $ID_M7 id_up.sql &&
+gen Identity IdentityDbContext $ID_M7 $ID_BASE id_down.sql || exit 1
 echo "scripts: base $(wc -l < "$WORK/id_base.sql") lines, up $(wc -l < "$WORK/id_up.sql"), down $(wc -l < "$WORK/id_down.sql")"
 
 new_db identity
@@ -132,11 +138,54 @@ expect_col "request claim records IssuedAt" 1 SignInCodeRequests IssuedAt
 sql "INSERT INTO \"SignInCodeRequests\" (\"Id\",\"Email\",\"ExpiresAt\") VALUES (gen_random_uuid(),'fixture@example.test',now()+interval '10 minutes')" >/dev/null
 expect "a pending request can be stored" 1 'SELECT count(*) FROM "SignInCodeRequests" WHERE "IssuedAt" IS NULL'
 
+# an attempts row written before the reservation migration: three failures and a lockout deadline
+sql "INSERT INTO \"SignInAttempts\" (\"Key\",\"FailedCount\",\"WindowStartedAt\",\"LockedUntil\")
+     VALUES ('pw|old@example.test',3,now(),now()+interval '10 minutes'),('pw|clean@example.test',0,now(),NULL)" >/dev/null
+sql "UPDATE \"SignInCodeRequests\" SET \"IssuedAt\"=now() WHERE \"Email\"='fixture@example.test'" >/dev/null
+
+echo "-- Up (ReserveSignInAttempts)"
+apply "$WORK/id_up5.sql" "Up to $ID_M5"
+expect_col "SignInAttempts.Reservations exists" 1 SignInAttempts Reservations
+expect_col "SignInAttempts.LockReservation exists" 1 SignInAttempts LockReservation
+expect "old failures became three unreturnable reservations" "{0,0,0}" "SELECT \"Reservations\" FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test'"
+expect "a row without failures has no reservations" "{}" "SELECT \"Reservations\" FROM \"SignInAttempts\" WHERE \"Key\"='pw|clean@example.test'"
+expect "the lockout deadline of the old row is kept" 1 "SELECT count(*) FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test' AND \"LockedUntil\" > now()"
+expect "the reservation sequence issues numbers" 1 "SELECT nextval('\"SignInReservationNumbers\"')"
+
+echo "-- Up (AddSignUpTickets)"
+apply "$WORK/id_up6.sql" "Up to $ID_M6"
+expect_col "SignUpTickets table exists" 1 SignUpTickets Email
+expect_col "SignUpCounters table exists" 1 SignUpCounters Key
+expect_col "SignInCodeRequests.Admitted exists" 1 SignInCodeRequests Admitted
+expect_col "SignInCodeRequests.ForSignUp exists" 1 SignInCodeRequests ForSignUp
+expect_col "SignInCodeRequests.Language exists" 1 SignInCodeRequests Language
+expect "the pending request made earlier survived and is not admitted" "f f" "SELECT \"Admitted\" || ' ' || \"ForSignUp\" FROM \"SignInCodeRequests\" WHERE \"Email\"='fixture@example.test'"
+expect "no ticket yet" 0 'SELECT count(*) FROM "SignUpTickets"'
+sql "INSERT INTO \"SignUpTickets\" (\"Email\",\"RequestId\",\"Method\",\"Language\",\"CodeHash\",\"Attempts\",\"CreatedAt\",\"ExpiresAt\")
+     VALUES ('ticket@example.test',gen_random_uuid(),'Code','pl','\x01',0,now(),now()+interval '10 minutes')" >/dev/null
+expect "a code ticket made with the first version of the constraint is stored" 1 'SELECT count(*) FROM "SignUpTickets"'
+
+echo "-- Up (IssueSignUpSecretsOnRequest)"
+apply "$WORK/id_up7.sql" "Up to $ID_M7"
+expect_col "SignUpTickets.KeyProtected exists" 1 SignUpTickets KeyProtected
+expect "tickets made before the key column are deleted" 0 'SELECT count(*) FROM "SignUpTickets"'
+expect "the material check exists" 1 "SELECT count(*) FROM pg_constraint WHERE conname='CK_SignUpTickets_Method_Material' AND pg_get_constraintdef(oid) LIKE '%KeyProtected%'"
+expect "a code ticket with hash and key is accepted" 1 "WITH i AS (INSERT INTO \"SignUpTickets\" (\"Email\",\"RequestId\",\"Method\",\"Language\",\"CodeHash\",\"KeyProtected\",\"Attempts\",\"CreatedAt\",\"ExpiresAt\") VALUES ('a@example.test',gen_random_uuid(),'Code','pl','\x01','k',0,now(),now()+interval '10 minutes') RETURNING 1) SELECT count(*) FROM i"
+expect "a link ticket with a secret hash and no key is accepted" 1 "WITH i AS (INSERT INTO \"SignUpTickets\" (\"Email\",\"RequestId\",\"Method\",\"Language\",\"SecretHash\",\"Attempts\",\"CreatedAt\",\"ExpiresAt\") VALUES ('b@example.test',gen_random_uuid(),'Link','pl','\x02',0,now(),now()+interval '10 minutes') RETURNING 1) SELECT count(*) FROM i"
+expect "a code ticket without its key is refused by the check" "refused" "SET client_min_messages=warning; DO \$\$ BEGIN INSERT INTO \"SignUpTickets\" (\"Email\",\"RequestId\",\"Method\",\"Language\",\"CodeHash\",\"Attempts\",\"CreatedAt\",\"ExpiresAt\") VALUES ('c@example.test',gen_random_uuid(),'Code','pl','\x01',0,now(),now()+interval '10 minutes'); EXCEPTION WHEN check_violation THEN RAISE NOTICE 'x'; END \$\$; SELECT 'refused' WHERE NOT EXISTS (SELECT 1 FROM \"SignUpTickets\" WHERE \"Email\"='c@example.test')"
+expect "latest migration recorded" "$ID_M7" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
+
 echo "-- Down to $ID_BASE"
 apply "$WORK/id_down.sql" "Down to $ID_BASE"
 expect "history is back at the baseline" "$ID_BASE" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
 expect_col "SignInCodes table is gone" 0 SignInCodes UserId
 expect_col "SignInCodeRequests table is gone" 0 SignInCodeRequests Id
+expect_col "SignUpTickets table is gone" 0 SignUpTickets Email
+expect_col "SignUpCounters table is gone" 0 SignUpCounters Key
+expect_col "SignInAttempts.Reservations is gone" 0 SignInAttempts Reservations
+expect_col "SignInAttempts.LockReservation is gone" 0 SignInAttempts LockReservation
+expect "the reservation sequence is gone" 0 "SELECT count(*) FROM pg_sequences WHERE sequencename='SignInReservationNumbers'"
+expect "the old attempts row and its lockout survive the Down" "3 t" "SELECT \"FailedCount\" || ' ' || (\"LockedUntil\" > now()) FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test'"
 expect_col "Identities.Name is back" 1 Identities Name
 expect_col "Identities.Surname is back" 1 Identities Surname
 expect_col "AdminAuditEntries.ActorName is back" 1 AdminAuditEntries ActorName
@@ -148,11 +197,14 @@ expect "the e-mail-code session was turned into a password session" "0 3" "SELEC
 expect "the old session check (password, google) is back" "1" "SELECT count(*) FROM pg_constraint WHERE conname='CK_UserSessions_Method' AND pg_get_constraintdef(oid) NOT LIKE '%email-code%'"
 
 echo "-- Up again"
-apply "$WORK/id_up.sql" "Up to $ID_M4 again"
-expect "latest migration recorded" "$ID_M4" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
+apply "$WORK/id_up.sql" "Up to $ID_M7 again"
+expect "latest migration recorded" "$ID_M7" 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1'
 expect "audit actor e-mail is filled again" "actor@example.test" "SELECT \"ActorEmail\" FROM \"AdminAuditEntries\" WHERE \"Id\"='00000000-0000-0000-0000-0000000000c1'"
 expect "SignInCodes table exists again" 0 'SELECT count(*) FROM "SignInCodes"'
 expect "SignInCodeRequests table exists again" 0 'SELECT count(*) FROM "SignInCodeRequests"'
+expect "SignUpTickets and SignUpCounters exist again and are empty" "0 0" 'SELECT (SELECT count(*) FROM "SignUpTickets") || '"' '"' || (SELECT count(*) FROM "SignUpCounters")'
+expect_col "SignUpTickets.KeyProtected exists again" 1 SignUpTickets KeyProtected
+expect "the old attempts row has three unreturnable reservations again" "{0,0,0}" "SELECT \"Reservations\" FROM \"SignInAttempts\" WHERE \"Key\"='pw|old@example.test'"
 drop_db
 
 ########################################################################################################################
