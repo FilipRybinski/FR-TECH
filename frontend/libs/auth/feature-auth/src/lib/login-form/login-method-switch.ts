@@ -65,7 +65,7 @@ export class LoginMethodSwitch {
     const base =
       'flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[10px] border px-1 text-[0.8125rem] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
     return this.method() === method
-      ? `${base} border-transparent bg-accent text-brand ring-2 ring-brand ring-inset`
+      ? `${base} border-transparent bg-accent text-accent-foreground ring-2 ring-brand ring-inset`
       : `${base} border-border bg-background text-foreground hover:bg-accent`;
   }
 }

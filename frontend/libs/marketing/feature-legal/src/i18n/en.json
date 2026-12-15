@@ -77,7 +77,7 @@
       "p1": "The controller of personal data is the Provider ({{ operator }}, {{ email }}).",
       "p2": "We process: e-mail, a password hash (not the password itself), preferences, dashboard layout, session and sign-in attempt history, notifications and Collection data (including Guests' names and device identifiers).",
       "p3": "We do this to provide the services under these Terms (Art. 6(1)(b) GDPR) and to protect the Service and accounts against abuse (Art. 6(1)(f) GDPR, legitimate interest).",
-      "p4": "Account data is kept while you have an account and for 30 days after it is deleted (so it can be restored). Collection data is kept until the Organizer deletes it.",
+      "p4": "Account data is kept while you have an account and for 30 days after it is deleted (so it can be restored). Collection data is kept until the Organizer deletes it. Entries in the administrators' action log and announcements or messages from an administrator keep their author's e-mail address even after that account is deleted, because they serve to account for actions in the Service.",
       "p5": "Server and e-mail providers process data on our behalf. When you sign in with Google or connect a Cloud, data also goes to that service, under its own terms.",
       "p6": "You have the right to access, rectify and erase your data, to restrict processing, to data portability and to object. Write to {{ email }}. You can also lodge a complaint with the President of the Personal Data Protection Office (UODO).",
       "p7": "Giving data is voluntary, but an account cannot be created without an e-mail address."

@@ -50,19 +50,25 @@
       "intro": "Wyślemy Ci sześciocyfrowy kod. Wpisz go w następnym kroku.",
       "send": "Wyślij kod",
       "sendWait": "Wyślij kod · {{time}}",
-      "tooMany": "Za dużo prób. Spróbuj ponownie za {{time}}.",
+      "tooMany": "Za dużo prób. Spróbuj ponownie za",
+      "resendLimit": "Za dużo próśb o nowy kod. Spróbuj ponownie za",
       "title": "Wpisz kod",
       "sentTo": "Jeśli konto istnieje, kod trafi na adres {{email}}.",
       "change": "Zmień adres",
       "label": "Kod z e-maila",
       "placeholder": "······",
       "submit": "Zaloguj się",
-      "resendWait": "Ponowna wysyłka za {{time}}",
+      "resendWait": "Ponowna wysyłka za",
       "resend": "Wyślij kod ponownie",
       "back": "Wróć do logowania",
       "invalid": "Kod jest błędny lub wygasł. Sprawdź najnowszy e-mail albo poproś o nowy kod.",
       "required": "Wpisz kod z e-maila.",
-      "incomplete": "Kod ma 6 cyfr."
+      "incomplete": "Kod ma 6 cyfr.",
+      "announce": {
+        "limit": "Limit osiągnięty. Spróbuj ponownie za chwilę.",
+        "ready": "Limit minął. Możesz spróbować ponownie.",
+        "resendReady": "Możesz już wysłać kod ponownie."
+      }
     }
   },
   "register": {

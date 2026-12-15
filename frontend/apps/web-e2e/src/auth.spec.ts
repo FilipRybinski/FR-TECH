@@ -62,7 +62,14 @@ test('too many code requests show a countdown on the first step', async ({
   await page.getByRole('button', { name: 'Kod z e-maila' }).click();
   await page.getByLabel('E-mail').fill(LOCKED_EMAIL);
   await page.getByRole('button', { name: 'Wyślij kod', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Za dużo prób');
+  // The limit is announced once through the polite status region; the counter text itself is not a live region.
+  await expect(page.getByRole('status').first()).toContainText(
+    'Limit osiągnięty',
+  );
+  await expect(
+    page.getByText(/Za dużo prób\. Spróbuj ponownie za/),
+  ).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toBeFocused();
   await expect(
     page.getByRole('button', { name: /Wyślij kod · / }),
   ).toBeDisabled();

@@ -237,11 +237,6 @@ export class LoginForm {
     this.method.set('password');
   }
 
-  protected backToPassword(): void {
-    this.codeConfirming.set(false);
-    this.method.set('password');
-  }
-
   protected leaveStep(): void {
     this.step.set(null);
     this.stepFromGoogle.set(false);

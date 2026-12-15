@@ -3,6 +3,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -10,6 +11,7 @@ import {
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -18,7 +20,7 @@ import {
   FormRoot,
   validateStandardSchema,
 } from '@angular/forms/signals';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowLeft,
@@ -49,7 +51,7 @@ import {
   SUBMIT_CLASS,
 } from '../field-classes';
 import { emailSchema } from '../form-schemas';
-import { createCooldown } from '../shared/cooldown';
+import { type Cooldown, createCooldown } from '../shared/cooldown';
 
 /** The code is 6 digits; pasted text may carry spaces or dashes ("123 456"). */
 const CODE = /^\d{6}$/;
@@ -61,6 +63,13 @@ const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, 6);
  * "send the code" is the same for every address, so the screen only says
  * "if the account exists". A right code with 2FA or a deactivated account
  * hands over to the usual next step (`step`).
+ *
+ * Three limits are kept apart, because each blocks one action only: sending
+ * from step 1 (`lockout`, also the attempt limit of the address), sending
+ * again from step 2 (`resendLimit`: a code that already arrived can still be
+ * entered) and the verification request itself (`verifyLimit`). The counters
+ * are quiet (`role="timer"`); one polite live region says "limit reached" and
+ * "you can try again" once each.
  */
 @Component({
   selector: 'app-email-code-login',
@@ -89,6 +98,7 @@ export class EmailCodeLogin {
   private readonly store = inject(AuthStore);
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
+  private readonly transloco = inject(TranslocoService);
 
   /** E-mail typed on the other tab, if any. */
   readonly email = model('');
@@ -97,8 +107,6 @@ export class EmailCodeLogin {
   readonly step = output<SignInStepDto>();
   /** The account was blocked after the code went out: the password tab shows the details. */
   readonly blocked = output<AccountBlock>();
-  /** "Wróć do logowania": back to the password tab. */
-  readonly back = output<void>();
 
   /** Step 2 (the six digits) is on screen; the host hides its own heading and switch then. */
   readonly confirming = model(false);
@@ -110,8 +118,15 @@ export class EmailCodeLogin {
   protected readonly invalidCode = signal(false);
   /** "Ponowna wysyłka za 00:28". */
   protected readonly resendWait = createCooldown();
-  /** Too many requests or attempts: sending is blocked until it ends. */
+  /** Step 1: too many requests, or the address is locked after wrong codes. */
   protected readonly lockout = createCooldown();
+  /** Step 2: the Gateway refused "send again"; the code on its way can still be entered. */
+  protected readonly resendLimit = createCooldown();
+  /** Step 2: the Gateway refused the verification request; only "Zaloguj się" waits. */
+  protected readonly verifyLimit = createCooldown();
+  /** Text of the polite live region: said once per event, never once per second. */
+  protected readonly announcement = signal('');
+  private announcements = 0;
 
   private readonly codeInput = viewChild('codeInput', {
     read: ElementRef<HTMLInputElement>,
@@ -133,6 +148,16 @@ export class EmailCodeLogin {
   );
 
   protected readonly code = signal('');
+
+  constructor() {
+    this.announceReady(this.lockout, 'auth.login.code.announce.ready');
+    this.announceReady(this.verifyLimit, 'auth.login.code.announce.ready');
+    this.announceReady(
+      this.resendLimit,
+      'auth.login.code.announce.resendReady',
+    );
+    this.announceReady(this.resendWait, 'auth.login.code.announce.resendReady');
+  }
 
   protected readonly fieldClass = FIELD_CLASS;
   protected readonly labelClass = LABEL_CLASS;
@@ -168,16 +193,55 @@ export class EmailCodeLogin {
     void this.verify();
   }
 
+  /** "Zmień adres" and "Wróć": back to step 1 (design V3), focus on the address. */
   protected changeAddress(): void {
     this.confirming.set(false);
     this.resetCode();
+    this.focusAddress();
+  }
+
+  protected resend(): Promise<void> {
+    return this.sendCode(true);
+  }
+
+  private focusCode(): void {
+    afterNextRender(() => this.codeInput()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private focusAddress(): void {
     afterNextRender(() => this.document.getElementById('code-email')?.focus(), {
       injector: this.injector,
     });
   }
 
-  protected resend(): Promise<void> {
-    return this.sendCode(true);
+  /** Says the text once; the invisible suffix makes the same text count as a change. */
+  private say(key: AuthKey): void {
+    this.announcements++;
+    this.announcement.set(
+      this.transloco.translate(key) + (this.announcements % 2 ? '\u200B' : ''),
+    );
+  }
+
+  /** "You can try again" when a countdown that was running reaches zero. */
+  private announceReady(cooldown: Cooldown, key: AuthKey): void {
+    let wasActive = false;
+    effect(() => {
+      const active = cooldown.active();
+      if (wasActive && !active) untracked(() => this.say(key));
+      wasActive = active;
+    });
+  }
+
+  /** The address is locked (wrong codes): back to step 1 with the countdown; focus stays useful. */
+  private lockToStepOne(seconds: number | undefined): void {
+    this.confirming.set(false);
+    this.resetCode();
+    this.lockout.start(seconds);
+    this.say('auth.login.code.announce.limit');
+    // From step 2 the pressed button is gone, from step 1 it is now disabled: either way the focus would be lost.
+    this.focusAddress();
   }
 
   private resetCode(): void {
@@ -199,11 +263,9 @@ export class EmailCodeLogin {
       this.resetCode();
       this.resendWait.start();
       this.confirming.set(true);
-      afterNextRender(() => this.codeInput()?.nativeElement.focus(), {
-        injector: this.injector,
-      });
+      this.focusCode();
     } catch (error) {
-      this.showRequestError(error);
+      this.showRequestError(error, again);
     } finally {
       this.busy.set(false);
     }
@@ -212,7 +274,7 @@ export class EmailCodeLogin {
   /** Step 2: signs in with the six digits. */
   private async verify(): Promise<void> {
     this.serverError.set(null);
-    if (this.busy() || this.lockout.active()) return;
+    if (this.busy() || this.verifyLimit.active()) return;
     if (!this.codeComplete()) {
       this.invalidCode.set(false);
       this.serverError.set(
@@ -239,14 +301,22 @@ export class EmailCodeLogin {
     }
   }
 
-  private showRequestError(error: unknown): void {
+  private showRequestError(error: unknown, again: boolean): void {
     const { code, retryAfter } = toAuthError(error);
     if (code === 'tooManyAttempts') {
-      this.lockout.start(retryAfter);
+      this.lockToStepOne(retryAfter);
       return;
     }
-    if (toApiError(error).kind === 'tooManyRequests') {
-      this.lockout.start(toApiError(error).retryAfter ?? undefined);
+    const api = toApiError(error);
+    if (api.kind === 'tooManyRequests') {
+      // On step 2 only "send again" is limited: the code that already went out still works.
+      (again ? this.resendLimit : this.lockout).start(
+        api.retryAfter ?? undefined,
+      );
+      this.say('auth.login.code.announce.limit');
+      // The button that was pressed is replaced by the countdown: keep the focus in the form.
+      if (again) this.focusCode();
+      else this.focusAddress();
       return;
     }
     this.serverError.set('auth.errors.generic');
@@ -256,9 +326,14 @@ export class EmailCodeLogin {
     const { code, retryAfter, block } = toAuthError(error);
     if (code === 'tooManyAttempts') {
       // Five wrong codes lock the address: back to step 1 with the countdown.
-      this.confirming.set(false);
-      this.resetCode();
-      this.lockout.start(retryAfter);
+      this.lockToStepOne(retryAfter);
+      return;
+    }
+    const api = toApiError(error);
+    if (api.kind === 'tooManyRequests') {
+      // The Gateway limit of this network: keep the digits, wait, try again.
+      this.verifyLimit.start(api.retryAfter ?? undefined);
+      this.say('auth.login.code.announce.limit');
       return;
     }
     if (code === 'unexpected') return;

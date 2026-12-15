@@ -50,19 +50,25 @@
       "intro": "We’ll email you a six-digit code. Enter it in the next step.",
       "send": "Send code",
       "sendWait": "Send code · {{time}}",
-      "tooMany": "Too many attempts. Try again in {{time}}.",
+      "tooMany": "Too many attempts. Try again in",
+      "resendLimit": "Too many requests for a new code. Try again in",
       "title": "Enter code",
       "sentTo": "If an account exists, we’ll send a code to {{email}}.",
       "change": "Change email",
       "label": "Email code",
       "placeholder": "······",
       "submit": "Sign in",
-      "resendWait": "Resend in {{time}}",
+      "resendWait": "Resend in",
       "resend": "Resend code",
       "back": "Back to sign-in",
       "invalid": "Invalid or expired code. Check your latest email or request a new code.",
       "required": "Enter the code from the email.",
-      "incomplete": "The code has 6 digits."
+      "incomplete": "The code has 6 digits.",
+      "announce": {
+        "limit": "Limit reached. Try again in a moment.",
+        "ready": "The limit has passed. You can try again.",
+        "resendReady": "You can send the code again now."
+      }
     }
   },
   "register": {

@@ -77,7 +77,7 @@
       "p1": "Administratorem danych osobowych jest Usługodawca ({{ operator }}, {{ email }}).",
       "p2": "Przetwarzamy: e-mail, skrót hasła (nie samo hasło), preferencje, układ pulpitu, historię sesji i prób logowania, powiadomienia oraz dane Zbiórek (w tym imiona Gości i identyfikatory ich urządzeń).",
       "p3": "Robimy to, żeby świadczyć usługi z Regulaminu (art. 6 ust. 1 lit. b RODO) oraz żeby chronić Serwis i konta przed nadużyciami (art. 6 ust. 1 lit. f RODO, prawnie uzasadniony interes).",
-      "p4": "Dane konta przechowujemy, dopóki masz konto, a po jego usunięciu jeszcze 30 dni (możliwość przywrócenia). Dane Zbiórki przechowujemy, dopóki Organizator jej nie usunie.",
+      "p4": "Dane konta przechowujemy, dopóki masz konto, a po jego usunięciu jeszcze 30 dni (możliwość przywrócenia). Dane Zbiórki przechowujemy, dopóki Organizator jej nie usunie. Wpisy w dzienniku czynności administratorów i ogłoszenia lub wiadomości od administratora zachowują adres e-mail ich autora także po usunięciu jego konta, bo służą do rozliczania działań w Serwisie.",
       "p5": "Dane przetwarzają w naszym imieniu dostawcy serwerów i poczty e-mail. Gdy logujesz się przez Google albo łączysz Chmurę, dane trafiają też do tej usługi, na jej zasadach.",
       "p6": "Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przeniesienia oraz do sprzeciwu. Napisz na {{ email }}. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
       "p7": "Podanie danych jest dobrowolne, ale bez adresu e-mail nie da się założyć konta."

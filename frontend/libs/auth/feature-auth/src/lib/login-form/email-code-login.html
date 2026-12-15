@@ -1,4 +1,8 @@
 <ng-container *transloco="let t">
+  <!-- One polite message per event ("limit reached", "you can try again"); the counters below stay quiet. -->
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+    {{ announcement() }}
+  </p>
   @if (!confirming()) {
     <p class="m-0 text-[0.8125rem] font-semibold text-muted-foreground">
       {{ t('auth.login.code.step1') }}
@@ -19,7 +23,11 @@
           [class]="fieldClass"
           [attr.aria-invalid]="emailError() ? true : null"
           [attr.aria-describedby]="
-            emailError() ? 'code-email-error' : 'code-email-hint'
+            emailError()
+              ? 'code-email-error'
+              : lockout.active()
+                ? 'code-email-hint code-limit'
+                : 'code-email-hint'
           "
         />
         @if (emailError(); as key) {
@@ -35,7 +43,7 @@
 
       @if (lockout.active()) {
         <p
-          role="alert"
+          id="code-limit"
           class="m-0 flex items-start gap-2 text-sm font-medium text-destructive"
         >
           <ng-icon
@@ -44,7 +52,12 @@
             class="mt-px flex-none"
             aria-hidden="true"
           />
-          {{ t('auth.login.code.tooMany', { time: lockout.clock() }) }}
+          <span
+            >{{ t('auth.login.code.tooMany') }}
+            <span role="timer" aria-live="off" class="tabular-nums">{{
+              lockout.clock()
+            }}</span>.</span
+          >
         </p>
       }
 
@@ -135,11 +148,32 @@
         }
       </div>
 
+      @if (verifyLimit.active()) {
+        <p
+          id="login-code-limit"
+          class="m-0 flex items-start gap-2 text-sm font-medium text-destructive"
+        >
+          <ng-icon
+            name="lucideCircleAlert"
+            size="18"
+            class="mt-px flex-none"
+            aria-hidden="true"
+          />
+          <span
+            >{{ t('auth.login.code.tooMany') }}
+            <span role="timer" aria-live="off" class="tabular-nums">{{
+              verifyLimit.clock()
+            }}</span>.</span
+          >
+        </p>
+      }
+
       <button
         z-button
         type="submit"
         class="gap-2"
         [zLoading]="busy()"
+        [zDisabled]="verifyLimit.active()"
         [class]="submitClass"
       >
         @if (!busy()) {
@@ -150,12 +184,35 @@
     </form>
 
     <div class="flex flex-col items-center gap-1">
-      @if (resendWait.active()) {
+      @if (resendLimit.active()) {
+        <p
+          id="code-resend-limit"
+          class="m-0 flex items-start gap-2 text-sm font-medium text-destructive"
+        >
+          <ng-icon
+            name="lucideCircleAlert"
+            size="16"
+            class="mt-px flex-none"
+            aria-hidden="true"
+          />
+          <span
+            >{{ t('auth.login.code.resendLimit') }}
+            <span role="timer" aria-live="off" class="tabular-nums">{{
+              resendLimit.clock()
+            }}</span>.</span
+          >
+        </p>
+      } @else if (resendWait.active()) {
         <p
           class="m-0 inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground"
         >
           <ng-icon name="lucideClock" size="16" aria-hidden="true" />
-          {{ t('auth.login.code.resendWait', { time: resendWait.clock() }) }}
+          <span
+            >{{ t('auth.login.code.resendWait') }}
+            <span role="timer" aria-live="off" class="tabular-nums">{{
+              resendWait.clock()
+            }}</span></span
+          >
         </p>
       } @else {
         <button
@@ -173,7 +230,7 @@
         type="button"
         class="inline-flex min-h-8 items-center gap-1.5 text-sm"
         [class]="linkClass"
-        (click)="back.emit()"
+        (click)="changeAddress()"
       >
         <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
         {{ t('auth.login.code.back') }}
