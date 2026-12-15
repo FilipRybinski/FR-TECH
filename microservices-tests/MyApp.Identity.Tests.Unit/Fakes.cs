@@ -241,8 +241,14 @@ internal sealed class FakePasswordManager : IPasswordManager
 
     public const string WrongPassword = "wrong-password";
 
-    public PasswordVerification Verify(string password, string? securedPassword) =>
-        securedPassword is not null && password != WrongPassword ? PasswordVerification.Success : PasswordVerification.Failed;
+    /// <summary>Called for every real password verification (the proof counts them).</summary>
+    public Action? OnVerify { get; set; }
+
+    public PasswordVerification Verify(string password, string? securedPassword)
+    {
+        OnVerify?.Invoke();
+        return securedPassword is not null && password != WrongPassword ? PasswordVerification.Success : PasswordVerification.Failed;
+    }
 }
 
 internal sealed class FakeAuthenticator : IAuthenticator

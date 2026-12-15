@@ -172,7 +172,14 @@ internal sealed class FakeSecretProtector : ISecretProtector
 {
     public string Protect(string value) => "protected:" + value;
 
-    public string? Unprotect(string value) => value.StartsWith("protected:", StringComparison.Ordinal) ? value["protected:".Length..] : null;
+    /// <summary>Called for every unprotect (a real authenticator-code check does one).</summary>
+    public Action? OnUnprotect { get; set; }
+
+    public string? Unprotect(string value)
+    {
+        OnUnprotect?.Invoke();
+        return value.StartsWith("protected:", StringComparison.Ordinal) ? value["protected:".Length..] : null;
+    }
 }
 
 /// <summary>Account reads over a shared list of users (the same list as <see cref="FakeUserRepository"/>).</summary>

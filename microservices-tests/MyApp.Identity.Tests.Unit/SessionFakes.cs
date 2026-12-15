@@ -317,9 +317,13 @@ internal sealed class FakeEmailSignInCodeRepository(Func<Guid, Guid?> stampOf) :
         return Task.FromResult(expired.Count);
     }
 
+    /// <summary>Called for every real e-mail code verification (the proof counts them).</summary>
+    public Action? OnVerification { get; set; }
+
     public Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, Guid accessStamp, DateTime now, int maxAttempts,
         CancellationToken cancellationToken)
     {
+        OnVerification?.Invoke();
         if (stampOf(userId) != accessStamp || !Rows.TryGetValue(userId, out var row) || row.AccessStamp != accessStamp
             || row.ConsumedAt is not null || row.Attempts >= maxAttempts || row.ExpiresAt <= now)
         {
