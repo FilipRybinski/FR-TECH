@@ -7,5 +7,5 @@ public sealed class TermsConfiguration
     /// Version saved with each new account (<c>TermsVersion</c>). Change it when the terms change,
     /// so it is known which version each user accepted.
     /// </summary>
-    public string CurrentVersion { get; set; } = "2026-12-05";
+    public string CurrentVersion { get; set; } = "2026-12-07";
 }
