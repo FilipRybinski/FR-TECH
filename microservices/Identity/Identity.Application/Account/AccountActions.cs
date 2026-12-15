@@ -33,7 +33,7 @@ public sealed class AccountActions(
         await accounts.GetForUpdateAsync(userId, cancellationToken) ?? throw new UserNotFoundException();
 
     /// <summary>
-    /// The current password of a confirming dialog (§ 3a). A wrong one counts toward the sign-in limit of the address
+    /// The current password of a confirming dialog (§ 3a). A wrong one counts toward the settings counter
     /// (5 in 15 min, then <c>TOO_MANY_ATTEMPTS</c>), so the dialogs cannot be used to guess it.
     /// </summary>
     /// <exception cref="PasswordRequiredException">The account has no password (created with Google).</exception>
@@ -45,7 +45,7 @@ public sealed class AccountActions(
             throw new PasswordRequiredException();
         }
 
-        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInCounter.Settings, user.Email, cancellationToken);
         if (string.IsNullOrEmpty(password) || passwords.Verify(password, user.Password) is PasswordVerification.Failed)
         {
             throttle.ThrowIfLocked(attempt);
@@ -57,7 +57,7 @@ public sealed class AccountActions(
     /// <summary>A code in settings uses the same limit without clearing earlier attempts on success.</summary>
     public async Task<T> VerifyCodeAsync<T>(_Identity user, Func<T?> verify, CancellationToken cancellationToken) where T : struct
     {
-        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInCounter.Settings, user.Email, cancellationToken);
         if (verify() is not { } result)
         {
             throttle.ThrowIfLocked(attempt);
@@ -73,7 +73,7 @@ public sealed class AccountActions(
 
     /// <summary>
     /// Ends every other session (<paramref name="keepCurrent"/>) or all of them, and forgets the browsers of the account
-    /// (this request's browser stays known when its session stays), so a sign-in after a reset alerts again (D-A2).
+    /// (this request's browser stays known when its session stays), so later sign-ins from forgotten browsers alert (D-A2).
     /// Only inside <see cref="SaveAndEndSessionsAsync"/> or <see cref="SignOutDevicesAsync"/>: the new account stamp must
     /// be saved before this runs, in the same transaction.
     /// </summary>

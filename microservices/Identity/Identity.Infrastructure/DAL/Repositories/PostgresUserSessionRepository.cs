@@ -7,12 +7,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Identity.Infrastructure.DAL.Repositories;
 
-internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext, ILogger<PostgresUserSessionRepository> logger)
+internal sealed class PostgresUserSessionRepository(
+    IdentityDbContext dbContext,
+    IKnownBrowserRepository browsers,
+    ILogger<PostgresUserSessionRepository> logger)
     : IUserSessionRepository
 {
-    /// <summary>The insert/update pair loses only when a clean-up deletes the row in between; two losses in a row do not happen.</summary>
-    private const int MaxRegisterAttempts = 3;
-
     public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
@@ -28,8 +28,8 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext,
 
         var now = session.CreatedAt;
         // The first sign-in an account ever had (D-A2) only remembers the browser: no alert and no slot of the limit.
-        // An account whose browsers were forgotten (password reset, "sign out everywhere") is not "first": it alerts.
-        if (await RememberBrowserAsync(session.UserId, browserHash, now, cancellationToken) && !firstSignIn)
+        // A forgotten browser alerts when it signs in again.
+        if (await browsers.RememberAsync(session.UserId, browserHash, now, cancellationToken) && !firstSignIn)
         {
             if (await TakeAlertSlotAsync(session.UserId, now, cancellationToken))
             {
@@ -51,37 +51,6 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext,
         dbContext.RefreshTokens.Add(token);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-    }
-
-    private async Task<bool> RememberBrowserAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken)
-    {
-        for (var attempt = 0; attempt < MaxRegisterAttempts; attempt++)
-        {
-            // The unique key gives the alert to the one transaction that inserts the browser.
-            var inserted = await dbContext.Database.ExecuteSqlAsync($"""
-                INSERT INTO "KnownBrowsers" ("UserId", "BrowserHash", "FirstSeenAt", "LastSeenAt")
-                VALUES ({userId}, {browserHash}, {now}, {now})
-                ON CONFLICT ("UserId", "BrowserHash") DO NOTHING
-                """, cancellationToken);
-            if (inserted == 1)
-            {
-                return true;
-            }
-
-            var updated = await dbContext.Database.ExecuteSqlAsync($"""
-                UPDATE "KnownBrowsers" SET "LastSeenAt" = GREATEST("LastSeenAt", {now})
-                WHERE "UserId" = {userId} AND "BrowserHash" = {browserHash}
-                """, cancellationToken);
-            if (updated == 1)
-            {
-                return false;
-            }
-
-            // Cleanup removed the old row between INSERT and UPDATE: register it again.
-        }
-
-        // Fails the sign-in (nothing is saved) instead of guessing.
-        throw new InvalidOperationException("The browser of the sign-in could not be registered.");
     }
 
     /// <summary>

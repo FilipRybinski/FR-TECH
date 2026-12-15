@@ -9,7 +9,7 @@ namespace Identity.Application.Queries.SignIn;
 
 /// <summary>
 /// Second step of any sign-in of an account with two-step verification (password, Google or e-mail code; docs/ARCHITECTURE.md
-/// § 3.2 D-U5): the ticket from the first step and a code from the app or a recovery code. Wrong codes count toward the sign-in limit of the address.
+/// § 3.2 D-U5): the ticket from the first step and a code from the app or a recovery code. Both use the two-factor counter.
 /// </summary>
 public sealed record SignInTwoFactor(string Challenge, string? Code, string? RecoveryCode) : IQuery<SignInOutcome>;
 
@@ -32,7 +32,7 @@ public sealed class SignInTwoFactorHandler(
             throw new TwoFactorChallengeExpiredException();
         }
 
-        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInCounter.TwoFactor, user.Email, cancellationToken);
         if (!codes.TryUse(user, query.Code, query.RecoveryCode))
         {
             throttle.ThrowIfLocked(attempt);

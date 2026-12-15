@@ -156,12 +156,26 @@ internal sealed class FakeSignInAttemptRepository : ISignInAttemptRepository
 }
 
 /// <summary>The browsers each account has signed in from (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
-internal sealed class FakeKnownBrowserRepository : IKnownBrowserRepository
+internal sealed class FakeKnownBrowserRepository(Func<string, Guid?>? userByEmail = null) : IKnownBrowserRepository
 {
+    public Task<Guid?> FindUserIdAsync(string email, string browserHash, DateTime validSince, CancellationToken cancellationToken)
+    {
+        var userId = userByEmail?.Invoke(email);
+        return Task.FromResult(userId is { } id && Rows.TryGetValue((id, browserHash), out var row)
+            && row.LastSeenAt > validSince ? userId : null);
+    }
+
     public Dictionary<(Guid UserId, string Hash), (DateTime FirstSeenAt, DateTime LastSeenAt)> Rows { get; } = [];
 
     public void Upsert(Guid userId, string hash, DateTime now) =>
         Rows[(userId, hash)] = Rows.TryGetValue((userId, hash), out var row) ? (row.FirstSeenAt, now) : (now, now);
+
+    public Task<bool> RememberAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken)
+    {
+        var added = !Rows.ContainsKey((userId, browserHash));
+        Upsert(userId, browserHash, now);
+        return Task.FromResult(added);
+    }
 
     /// <summary>Forgets the browsers of the account except <paramref name="keepHash"/>.</summary>
     public void Forget(Guid userId, string? keepHash) =>
@@ -196,7 +210,7 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public NewSignInAlert SignInAlert => new(Publisher, Options.Create(Links));
 
-    public FakeKnownBrowserRepository Browsers { get; } = new();
+    public FakeKnownBrowserRepository Browsers { get; } = new(email => users.Users.FirstOrDefault(u => u.Email == email)?.Id);
 
     public FakeUserSessionRepository SessionsRepository =>
         _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher,
@@ -206,7 +220,9 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
     public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),
         Options.Create(AdministrationConfiguration));
 
-    public SignInThrottle Throttle => new(Attempts, time, Options.Create(ThrottlingConfiguration));
+    public KnownBrowserScope BrowserScope => new(Cookies, Browsers, time);
+
+    public SignInThrottle Throttle => new(Attempts, time, Options.Create(ThrottlingConfiguration), BrowserScope);
 
     public FakeMessagePublisher Publisher { get; set; } = new();
     public FakeUnitOfWork UnitOfWork { get; set; } = new();

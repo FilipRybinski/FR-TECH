@@ -36,8 +36,10 @@ A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensi
 
 | Request | Successful response | Other responses |
 | --- | --- | --- |
-| `POST /Identity/SignIn/Code/Request { email }` | 204 with no body. The account and delivery decision are checked in the background. | 400 `VALIDATION_FAILED` for invalid input. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` during the address lockout or at the Gateway's send limit. |
-| `POST /Identity/SignIn/Code { email, code, rememberMe? }` | The same session or next step as password sign-in. Two-step verification still requires completing the challenge. | 400 `VALIDATION_FAILED` for invalid input or `INVALID_SIGN_IN_CODE` for a rejected code. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` during the address lockout or at the Gateway's verification limit. |
+| `POST /Identity/SignIn/Code/Request { email }` | 204 with no body. The account and delivery decision are checked in the background. | 400 `VALIDATION_FAILED` for invalid input. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` while the e-mail-code counter is locked or at the Gateway's send limit. |
+| `POST /Identity/SignIn/Code { email, code, rememberMe? }` | The same session or next step as password sign-in. Two-step verification still requires completing the challenge. | 400 `VALIDATION_FAILED` for invalid input or `INVALID_SIGN_IN_CODE` for a rejected code. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` while the e-mail-code counter is locked or at the Gateway's verification limit. |
+
+Identity scopes the e-mail-code counter to the account's known browser or the address shared by other browsers. A password lockout leaves e-mail-code and password-reset requests available. A successful `POST /Identity/ResetPassword` for an account without 2FA replaces the `browser_id` cookie after committing the change. It returns 204 and creates no session.
 
 Mailer obtains the code through Identity's private `SignInCodeIssuerRpc.IssueSignInCode` endpoint. The call accepts the account and request IDs and requires the dedicated Mailer credential. Identity supplies the current recipient, language and deadline from its own data. An unknown, expired, used or ineligible request returns an empty reply. A request can issue a code once.
 

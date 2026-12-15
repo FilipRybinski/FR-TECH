@@ -38,7 +38,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
             Publisher = new DbOutboxPublisher(Db);
             SignUp = new MailboxSignUp(new PostgresSignUpTicketRepository(Db), new PostgresSignUpCounterRepository(Db),
                 new PostgresAccountRepository(Db), new PostgresUserIdentityRepository(Db), new PostgresRoleRepository(Db),
-                new PostgresUserSessionRepository(Db, NullLogger<PostgresUserSessionRepository>.Instance),
+                new PostgresUserSessionRepository(Db, new PostgresKnownBrowserRepository(Db), NullLogger<PostgresUserSessionRepository>.Instance),
                 new PostgresEmailSignInCodeRepository(Db), Publisher, new UnitOfWork(Db), new FakePasswordManager(),
                 TimeProvider.System, Options.Create(limits ?? Unlimited), Options.Create(new TermsConfiguration()));
         }
@@ -240,8 +240,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         }
 
         await using var reset = database.NewRequest();
-        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
-            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        var handler = ResetFor(reset, tokens);
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() => handler.HandleAsync(new ResetPassword("old", "attacker-password"), default));
 
         Assert.Equal("hashed:chosen-password", Assert.Single(await AccountsAsync(email)).Password);
@@ -322,8 +321,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         await claim.Gate.Reached;
 
         await using var reset = database.NewRequest();
-        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
-            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        var handler = ResetFor(reset, tokens);
         var resetting = handler.HandleAsync(new ResetPassword("old", "attacker-password"), default);
         await database.WaitUntilBlockedAsync();
         Assert.False(resetting.IsCompleted, "the reset must wait for the takeover that holds the account row");
@@ -350,8 +348,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = userId;
         tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = stamp;
         await using var reset = database.NewRequest();
-        var handler = new ResetPasswordHandler(tokens, new PostgresAccountRepository(reset.Db), reset.Actions,
-            new FakePasswordManager(), new UnitOfWork(reset.Db));
+        var handler = ResetFor(reset, tokens);
         var release = reset.Gate.Hold();
         var resetting = handler.HandleAsync(new ResetPassword("t", "owner-password"), default);
         await reset.Gate.Reached;
@@ -373,7 +370,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         new(new AdminUserChanges(new PostgresAdminUserRepository(rig.Db), rig.Publisher, TimeProvider.System,
                 Options.Create(new AdministrationConfiguration())),
             new UnitOfWork(rig.Db), new FakePasswordManager(),
-            new PostgresUserSessionRepository(rig.Db, NullLogger<PostgresUserSessionRepository>.Instance),
+            new PostgresUserSessionRepository(rig.Db, new PostgresKnownBrowserRepository(rig.Db), NullLogger<PostgresUserSessionRepository>.Instance),
             new PostgresEmailSignInCodeRepository(rig.Db));
 
     /// <summary>The administrator confirms first (holding the row); the takeover waits and finds a confirmed account.</summary>
@@ -557,7 +554,8 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
     }
 
     private ResetPasswordHandler ResetFor(PostgresRequest reset, FakeActionTokensClient tokens) =>
-        new(tokens, new PostgresAccountRepository(reset.Db), reset.Actions, new FakePasswordManager(), new UnitOfWork(reset.Db));
+        new(tokens, new PostgresAccountRepository(reset.Db), reset.Actions, new FakePasswordManager(),
+            new UnitOfWork(reset.Db), reset.BrowserScope);
 
     [PostgresTheory]
     [MemberData(nameof(Methods))]

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using Identity.Application.Account;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
@@ -9,6 +10,7 @@ using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Options;
@@ -23,6 +25,80 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
     private static readonly TimeSpan Lockout = TimeSpan.FromMinutes(5);
     private const int Limit = 5;
 
+    [PostgresFact]
+    public async Task Known_browsers_have_separate_counters_and_other_cookies_use_the_address_counter()
+    {
+        var (ownerId, _, _) = await database.TwoDevicesAsync();
+        var (otherId, _, _) = await database.TwoDevicesAsync();
+        var lookup = new BrowserLookupCommands();
+        await using var db = database.NewContext(lookup);
+        var email = await db.Identities.Where(user => user.Id == ownerId).Select(user => user.Email).SingleAsync();
+        var browsers = new PostgresKnownBrowserRepository(db);
+        var attempts = new PostgresSignInAttemptRepository(db);
+        var cookies = new FakeHttpContextTokenService();
+        var time = new FakeTimeProvider(Now);
+        var throttle = new SignInThrottle(attempts, time, Options.Create(new SignInThrottlingConfiguration()),
+            new KnownBrowserScope(cookies, browsers, time));
+        var first = BrowserId.Create();
+        var second = BrowserId.Create();
+        var other = BrowserId.Create();
+        var expired = BrowserId.Create();
+        await browsers.RememberAsync(ownerId, BrowserId.Hash(first), Now, default);
+        await browsers.RememberAsync(ownerId, BrowserId.Hash(second), Now, default);
+        await browsers.RememberAsync(otherId, BrowserId.Hash(other), Now, default);
+        await browsers.RememberAsync(ownerId, BrowserId.Hash(expired), Now - KnownBrowser.Lifetime, default);
+
+        cookies.BrowserId = first;
+        var firstKey = await throttle.KeyAsync(SignInCounter.Password, email.ToUpperInvariant(), default);
+        var missing = Key();
+        Assert.Equal(missing, await throttle.KeyAsync(SignInCounter.Password, missing, default));
+        Assert.Equal(2, lookup.Reads.Count);
+        Assert.Equal(lookup.Reads[0], lookup.Reads[1]);
+
+        cookies.BrowserId = second;
+        var secondKey = await throttle.KeyAsync(SignInCounter.Password, email, default);
+        Assert.NotEqual(firstKey, secondKey);
+        Assert.NotEqual(email, firstKey);
+        Assert.NotEqual(email, secondKey);
+
+        // A stored lockout from before 4d still applies to the shared password counter.
+        for (var slot = 0; slot < Limit; slot++)
+        {
+            await ReserveAsync(attempts, email, Now);
+        }
+
+        foreach (var unrecognized in new[] { null, "malformed", BrowserId.Create(), other, expired })
+        {
+            cookies.BrowserId = unrecognized;
+            await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
+                throttle.ReserveAsync(SignInCounter.Password, email, default));
+        }
+        var knownPrefix = $"pw|b|{ownerId:N}|";
+        Assert.Equal(email, await db.SignInAttempts.AsNoTracking()
+            .Where(row => row.Key == email || row.Key.StartsWith(knownPrefix))
+            .Select(row => row.Key).SingleAsync());
+
+        cookies.BrowserId = first;
+        Assert.Equal(firstKey, (await throttle.ReserveAsync(SignInCounter.Password, email, default)).Key);
+        cookies.BrowserId = second;
+        Assert.Equal(secondKey, (await throttle.ReserveAsync(SignInCounter.Password, email, default)).Key);
+    }
+
+    [Fact]
+    public void Full_length_addresses_keep_separate_counters()
+    {
+        const string suffix = "@example.test";
+        var sharedPrefix = new string('a', _Identity.EmailMaxLength - suffix.Length - 1);
+        var first = sharedPrefix + "b" + suffix;
+        var second = sharedPrefix + "c" + suffix;
+
+        foreach (var kind in Enum.GetValues<SignInCounter>())
+        {
+            Assert.NotEqual(SignInThrottle.KeyFor(kind, first), SignInThrottle.KeyFor(kind, second));
+            Assert.True(SignInThrottle.KeyFor(kind, first).Length <= SignInAttempt.KeyMaxLength);
+        }
+    }
+
     [PostgresTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -31,9 +107,12 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         var key = Key();
         await using var db = database.NewContext();
         var repository = new PostgresSignInAttemptRepository(db);
-        for (var slot = 0; slot < Limit; slot++)
+        foreach (var kind in new[] { SignInCounter.Password, SignInCounter.EmailCode })
         {
-            await ReserveAsync(repository, key, Now);
+            for (var slot = 0; slot < Limit; slot++)
+            {
+                await ReserveAsync(repository, SignInThrottle.KeyFor(kind, key), Now);
+            }
         }
 
         var time = new FakeTimeProvider(Now);
@@ -43,7 +122,7 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
             users.AddUser(key);
         }
         var kit = new SessionKit(users, time);
-        var throttle = new SignInThrottle(repository, time, Options.Create(new SignInThrottlingConfiguration()));
+        var throttle = new SignInThrottle(repository, time, Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
         var password = new SignInHandler(kit.Flow, throttle, kit.Passwords, kit.Accounts, users, time);
         var code = new SignInWithEmailCodeHandler(kit.Flow, throttle, kit.Codes, kit.Accounts, time);
 
@@ -62,7 +141,7 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
     [InlineData("settings")]
     [InlineData("settings-code")]
     [InlineData("mixed")]
-    public async Task Credential_handlers_share_the_postgres_verification_budget(string entry)
+    public async Task Credential_handlers_share_the_postgres_verification_budget_of_their_kind(string entry)
     {
         string[] paths = ["password", "code", "authenticator", "recovery", "settings", "settings-code"];
         var key = Key();
@@ -73,9 +152,9 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         {
             await using var db = database.NewContext();
             var repository = new PostgresSignInAttemptRepository(db);
-            var throttle = new SignInThrottle(repository, time, Options.Create(new SignInThrottlingConfiguration()));
             var users = new FakeUserRepository();
             var kit = new SessionKit(users, time);
+            var throttle = new SignInThrottle(repository, time, Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
             var user = users.AddUser(key);
             var secret = Totp.NewSecret();
             user.StartTwoFactorSetup(kit.Protector.Protect(secret), Now);
@@ -127,19 +206,24 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         ready.SetResult();
 
         var outcomes = await Task.WhenAll(calls);
-        Assert.Equal(46, outcomes.Count(locked => locked));
-        // 50 calls reached the handlers, but only the 5 that got a reservation verified anything: at most 5 per path and
-        // 5 in total in the mixed case. A verification moved before the reservation would show 50 here.
-        Assert.All(verified, pair => Assert.True(pair.Value <= Limit, $"{pair.Key}: {pair.Value} verifications"));
-        Assert.Equal(Limit, verified.Values.Sum());
+        // 50 calls reached the handlers, but only the ones that got a reservation verified anything: 5 per counter (password,
+        // e-mail code, two-factor, settings; paths of one kind share it), so 5 for one path and 20 in the mixed case.
+        // A verification moved before the reservation would show 50 here.
+        var kinds = entry == "mixed" ? paths.Select(KindOf).Distinct().ToArray() : [KindOf(entry)];
+        // The fifth reservation of a counter is the one that locks it, and is refused too.
+        Assert.Equal(50 - (Limit - 1) * kinds.Length, outcomes.Count(locked => locked));
+        Assert.Equal(Limit * kinds.Length, verified.Values.Sum());
         if (entry != "mixed")
         {
             Assert.Equal(Limit, verified[entry]);
         }
         await using var read = database.NewContext();
-        var row = await read.SignInAttempts.AsNoTracking().SingleAsync(attempt => attempt.Key == key);
-        Assert.Equal(Limit, row.Reservations.Length);
-        Assert.Equal(Now + Lockout, row.LockedUntil);
+        foreach (var kind in kinds)
+        {
+            var row = await read.SignInAttempts.AsNoTracking().SingleAsync(attempt => attempt.Key == SignInThrottle.KeyFor(kind, key));
+            Assert.Equal(Limit, row.Reservations.Length);
+            Assert.Equal(Now + Lockout, row.LockedUntil);
+        }
     }
 
     [PostgresFact]
@@ -327,10 +411,10 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         var key = Key();
         var time = new FakeTimeProvider(Now);
         await using var db = database.NewContext();
-        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
-            Options.Create(new SignInThrottlingConfiguration()));
         var users = new FakeUserRepository();
         var kit = new SessionKit(users, time);
+        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
+            Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
         var user = users.AddUser(key);
         var secret = Totp.NewSecret();
         user.StartTwoFactorSetup(kit.Protector.Protect(secret), Now);
@@ -366,7 +450,8 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         Assert.Null(kit.Cookies.Cookie);
 
         db.ChangeTracker.Clear();
-        var row = await db.SignInAttempts.AsNoTracking().SingleAsync(attempt => attempt.Key == key);
+        var counterKey = SignInThrottle.KeyFor(KindOf(path), key);
+        var row = await db.SignInAttempts.AsNoTracking().SingleAsync(attempt => attempt.Key == counterKey);
         Assert.Single(row.Reservations);
         Assert.Equal(1, row.FailedCount);
 
@@ -377,19 +462,19 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
             await Record.ExceptionAsync(Run);
         }
         db.ChangeTracker.Clear();
-        Assert.NotNull(await new PostgresSignInAttemptRepository(db).GetLockedUntilAsync(key, Now, default));
+        Assert.NotNull(await new PostgresSignInAttemptRepository(db).GetLockedUntilAsync(counterKey, Now, default));
     }
 
     [PostgresFact]
-    public async Task A_good_password_between_wrong_two_factor_codes_does_not_clear_them()
+    public async Task A_good_password_between_wrong_two_factor_codes_does_not_clear_them_and_is_not_blocked_by_them()
     {
         var key = Key();
         var time = new FakeTimeProvider(Now);
         await using var db = database.NewContext();
-        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
-            Options.Create(new SignInThrottlingConfiguration()));
         var users = new FakeUserRepository();
         var kit = new SessionKit(users, time);
+        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
+            Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
         var user = users.AddUser(key);
         var secret = Totp.NewSecret();
         user.StartTwoFactorSetup(kit.Protector.Protect(secret), Now);
@@ -418,29 +503,35 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         Assert.NotNull(await GoodPassword());
         await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(WrongCode);
         db.ChangeTracker.Clear();
-        Assert.Equal(3, (await db.SignInAttempts.AsNoTracking().SingleAsync(row => row.Key == key)).Reservations.Length);
+        var twoFactorKey = SignInThrottle.KeyFor(SignInCounter.TwoFactor, key);
+        Assert.Equal(3, (await db.SignInAttempts.AsNoTracking().SingleAsync(row => row.Key == twoFactorKey)).Reservations.Length);
+        var passwordKey = SignInThrottle.KeyFor(SignInCounter.Password, key);
+        var passwordReservations = await db.SignInAttempts.AsNoTracking().Where(row => row.Key == passwordKey)
+            .Select(row => row.Reservations).SingleOrDefaultAsync();
+        Assert.Empty(passwordReservations ?? []);
 
-        // The wrong codes were never cleared by the good passwords: two more reach the limit and lock the address.
+        // The wrong codes were never cleared by the good passwords: two more reach the limit and lock the two-factor counter.
         await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(WrongCode);
         await Assert.ThrowsAsync<TooManySignInAttemptsException>(WrongCode);
         var verifiedCodes = codes;
-        await Assert.ThrowsAsync<TooManySignInAttemptsException>(GoodPassword);
+        // The password counter is separate: a locked second factor does not stop the owner's password.
+        Assert.NotNull(await GoodPassword());
         await Assert.ThrowsAsync<TooManySignInAttemptsException>(WrongCode);
         Assert.Equal(verifiedCodes, codes);
-        Assert.Equal(3, passwords); // the fourth, locked one was refused without a check
+        Assert.Equal(4, passwords);
         Assert.Null(kit.Cookies.Cookie);
     }
 
     [PostgresFact]
-    public async Task A_good_password_in_settings_does_not_clear_wrong_codes_of_other_paths()
+    public async Task A_good_password_in_settings_does_not_clear_wrong_passwords_of_the_sign_in()
     {
         var key = Key();
         var time = new FakeTimeProvider(Now);
         await using var db = database.NewContext();
-        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
-            Options.Create(new SignInThrottlingConfiguration()));
         var users = new FakeUserRepository();
         var kit = new SessionKit(users, time);
+        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(db), time,
+            Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
         var user = users.AddUser(key);
         var settings = new AccountActions(kit.Accounts, kit.SessionsRepository, kit.Sessions, throttle,
             kit.Passwords, kit.Publisher, kit.UnitOfWork, time, Options.Create(kit.Links));
@@ -454,7 +545,8 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         }
 
         db.ChangeTracker.Clear();
-        Assert.Equal(Limit - 1, (await db.SignInAttempts.AsNoTracking().SingleAsync(row => row.Key == key)).Reservations.Length);
+        var passwordKey = SignInThrottle.KeyFor(SignInCounter.Password, key);
+        Assert.Equal(Limit - 1, (await db.SignInAttempts.AsNoTracking().SingleAsync(row => row.Key == passwordKey)).Reservations.Length);
         await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
             password.HandleAsync(new SignIn(key, FakePasswordManager.WrongPassword, false), default));
     }
@@ -477,6 +569,31 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
 
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
+
+    private sealed class BrowserLookupCommands : DbCommandInterceptor
+    {
+        public List<string> Reads { get; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.StartsWith("SELECT", StringComparison.Ordinal) &&
+                command.CommandText.Contains("\"KnownBrowsers\"", StringComparison.Ordinal))
+            {
+                Reads.Add(command.CommandText);
+            }
+
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
+    private static SignInCounter KindOf(string path) => path switch
+    {
+        "password" => SignInCounter.Password,
+        "code" => SignInCounter.EmailCode,
+        "authenticator" or "recovery" => SignInCounter.TwoFactor,
+        _ => SignInCounter.Settings,
+    };
 
     private static Task<SignInReservation> ReserveAsync(ISignInAttemptRepository repository, string key, DateTime at) =>
         repository.ReserveAsync(key, at, Window, Limit, Lockout, default);

@@ -21,7 +21,8 @@ public sealed class ResetPasswordHandler(
     IAccountRepository accounts,
     AccountActions actions,
     IPasswordManager passwordManager,
-    IUnitOfWork unitOfWork) : ICommandHandler<ResetPassword>
+    IUnitOfWork unitOfWork,
+    KnownBrowserScope browsers) : ICommandHandler<ResetPassword>
 {
     public async Task HandleAsync(ResetPassword command, CancellationToken cancellationToken)
     {
@@ -37,6 +38,7 @@ public sealed class ResetPasswordHandler(
 
         // Hash outside the transaction: it is slow on purpose and must not hold the row lock.
         var securedPassword = passwordManager.Secure(command.Password);
+        (string Id, DateTime RememberedAt)? browser = null;
 
         // Lock first, change, consume last, in one transaction: two requests with the same link both pass the check,
         // but the second one's consume fails, rolling its change back.
@@ -48,12 +50,19 @@ public sealed class ResetPasswordHandler(
                 throw new InvalidAccountLinkException();
             }
 
-            user.SetPassword(securedPassword, actions.Now);
+            var now = actions.Now;
+            user.SetPassword(securedPassword, now);
 
             // A new password ends every session: whoever knew the old one is signed out everywhere.
             await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, ct);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
             await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, ct);
+
+            // Until the reset verifies a second factor (KON-R02), mailbox proof is enough to remember only a non-2FA account.
+            if (!user.IsTwoFactorEnabled)
+            {
+                browser = (await browsers.RememberAfterResetAsync(userId, now, ct), now);
+            }
 
             var consumed = await actionTokens.ConsumeStampedAsync(purpose, command.Token, ct);
             if (consumed is null || consumed.SubjectId != userId || consumed.SubjectStamp != stamp)
@@ -61,5 +70,10 @@ public sealed class ResetPasswordHandler(
                 throw new InvalidAccountLinkException();
             }
         }, cancellationToken);
+
+        if (browser is { } remembered)
+        {
+            browsers.SetCookie(remembered.Id, remembered.RememberedAt);
+        }
     }
 }

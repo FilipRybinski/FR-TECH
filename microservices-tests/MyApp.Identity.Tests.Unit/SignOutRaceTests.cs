@@ -555,18 +555,21 @@ public sealed class PostgresRequest : IAsyncDisposable
         var links = Options.Create(new AccountLinksConfiguration());
         var time = TimeProvider.System;
         var refreshTokens = new PostgresRefreshTokenRepository(db);
-        var sessionRepository = new PostgresUserSessionRepository(db, NullLogger<PostgresUserSessionRepository>.Instance);
+        var browsers = new PostgresKnownBrowserRepository(db);
+        BrowserScope = new KnownBrowserScope(Cookies, browsers, time);
+        var sessionRepository = new PostgresUserSessionRepository(db, browsers, NullLogger<PostgresUserSessionRepository>.Instance);
         Sessions = new SessionService(refreshTokens, sessionRepository, new NewSignInAlert(publisher, links), new FakeRequestClient(),
             new PostgresUserIdentityRepository(db), new FakeAuthenticator(), Cookies, time, Options.Create(new RefreshTokenConfiguration()),
             NullLogger<SessionService>.Instance);
         Actions = new AccountActions(new PostgresAccountRepository(db), sessionRepository, Sessions,
-            new SignInThrottle(new FakeSignInAttemptRepository(), time, Options.Create(new SignInThrottlingConfiguration())),
+            new SignInThrottle(new FakeSignInAttemptRepository(), time, Options.Create(new SignInThrottlingConfiguration()), BrowserScope),
             new FakePasswordManager(), publisher, new UnitOfWork(db), time, links);
     }
 
     internal IdentityDbContext Db { get; }
     internal CommitGate Gate { get; }
     internal FakeHttpContextTokenService Cookies { get; } = new();
+    internal KnownBrowserScope BrowserScope { get; }
     internal FakeMessagePublisher Publisher { get; } = new();
     public SessionService Sessions { get; }
     public AccountActions Actions { get; }

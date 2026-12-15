@@ -22,6 +22,7 @@ public static class Extensions
         services.AddScoped<Admin.AdminUserChanges>();
         services.AddScoped<Security.SessionService>();
         services.AddScoped<Security.NewSignInAlert>();
+        services.AddScoped<Security.KnownBrowserScope>();
         services.AddScoped<Security.SignInThrottle>();
         services.AddScoped<Security.SignInFlow>();
         services.AddScoped<Security.MailboxSignUp>();

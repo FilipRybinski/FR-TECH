@@ -8,7 +8,8 @@ using Shared.Core.Abstractions;
 namespace Identity.Application.Queries.SignIn;
 
 /// <summary>
-/// Sign-in with e-mail and password. Failed attempts are limited per address (<see cref="SignInThrottle"/>, D-S3);
+/// Sign-in with e-mail and password. The password counter is scoped to the address or known browser
+/// (<see cref="SignInThrottle"/>, D-S3);
 /// a success goes on with <see cref="SignInFlow"/>: a session, the second step (2FA) or "Aktywuj konto".
 /// </summary>
 public sealed class SignInHandler(
@@ -23,9 +24,8 @@ public sealed class SignInHandler(
     public async Task<SignInOutcome> HandleAsync(SignIn query, CancellationToken cancellationToken)
     {
         var email = _Identity.NormalizeEmail(query.Email);
-        var throttleKey = SignInThrottle.KeyFor(email);
 
-        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInCounter.Password, email, cancellationToken);
 
         // Includes an account the user deleted themselves: signing in within 30 days restores it (D-U8).
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
@@ -37,9 +37,8 @@ public sealed class SignInHandler(
             throw new InvalidCredentialsException();
         }
 
-        // The password was right: what follows (unconfirmed, blocked) is not a guessing attempt. With two-step verification on
-        // the failures stay until the last step is done (its handler forgets them): otherwise someone who knows the password
-        // could interleave logins with a few code guesses and never reach the limit.
+        // A correct password returns its own slot. Clear earlier password failures only on the single-factor path.
+        // The second factor has its own counter, which a correct password never clears.
         await throttle.ReleaseAsync(attempt, clearEarlier: !user.IsTwoFactorEnabled, cancellationToken);
 
         // Checked after the password, so only the owner of the account learns it is unconfirmed.

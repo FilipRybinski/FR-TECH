@@ -1,10 +1,13 @@
 using ActionTokens.Contracts;
 using Identity.Application.Commands.ResetPassword;
+using Identity.Application.Security;
+using Identity.Core.Configuration;
 using Identity.Core.Exceptions;
 using Identity.Infrastructure.DAL;
 using Identity.Infrastructure.DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace MyApp.Identity.Tests.Unit;
 
@@ -39,7 +42,8 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
     }
 
     private static ResetPasswordHandler Handler(PostgresRequest request, FakeActionTokensClient tokens) =>
-        new(tokens, new PostgresAccountRepository(request.Db), request.Actions, new FakePasswordManager(), new UnitOfWork(request.Db));
+        new(tokens, new PostgresAccountRepository(request.Db), request.Actions, new FakePasswordManager(),
+            new UnitOfWork(request.Db), request.BrowserScope);
 
     private async Task AssertUntouchedAsync(Guid userId, Guid stamp, TestDevice a, TestDevice b, string password, int outbox)
     {
@@ -50,6 +54,8 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
         Assert.Equal(1, await database.ActiveTokensAsync(a.SessionId));
         Assert.Equal(1, await database.ActiveTokensAsync(b.SessionId));
         Assert.Equal(outbox, await database.OutboxCountAsync());
+        await using var db = database.NewContext();
+        Assert.Equal(2, await db.KnownBrowsers.CountAsync(row => row.UserId == userId));
     }
 
     [PostgresTheory]
@@ -66,6 +72,7 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
         await using (var failing = Request())
         {
             await Assert.ThrowsAsync<HttpRequestException>(() => Handler(failing, tokens).HandleAsync(new ResetPassword("reset-token", "new-password-1"), default));
+            Assert.Equal(0, failing.Cookies.BrowserIdSets);
         }
 
         await AssertUntouchedAsync(userId, stamp, a, b, password, outbox);
@@ -77,6 +84,28 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
         Assert.Equal("hashed:new-password-1", await database.PasswordAsync(userId));
         Assert.NotEqual(stamp, await database.StampAsync(userId));
         Assert.True(await database.SessionRevokedAsync(a.SessionId));
+        var browserId = Assert.IsType<string>(retry.Cookies.BrowserId);
+        await using var read = database.NewContext();
+        var known = await read.KnownBrowsers.SingleAsync(row => row.UserId == userId);
+        Assert.Equal(BrowserId.Hash(browserId), known.BrowserHash);
+        var email = await read.Identities.Where(user => user.Id == userId).Select(user => user.Email).SingleAsync();
+        var options = Options.Create(new SignInThrottlingConfiguration());
+        var time = TimeProvider.System;
+        var attempts = new PostgresSignInAttemptRepository(read);
+        for (var slot = 0; slot < options.Value.MaxFailedAttempts; slot++)
+        {
+            await attempts.ReserveAsync(email, time.GetUtcNow().UtcDateTime, options.Value.FailureWindow,
+                options.Value.MaxFailedAttempts, options.Value.LockoutDuration, default);
+        }
+
+        var cookies = new FakeHttpContextTokenService();
+        var throttle = new SignInThrottle(attempts, time, options,
+            new KnownBrowserScope(cookies, new PostgresKnownBrowserRepository(read), time));
+        await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
+            throttle.ReserveAsync(SignInCounter.Password, email, default));
+        cookies.BrowserId = browserId;
+        var attempt = await throttle.ReserveAsync(SignInCounter.Password, email, default);
+        Assert.NotEqual(email, attempt.Key);
     }
 
     /// <summary>
@@ -97,6 +126,7 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
         {
             await Assert.ThrowsAsync(failure == "commit-error" ? typeof(InvalidOperationException) : typeof(HttpRequestException),
                 () => Handler(failing, tokens).HandleAsync(new ResetPassword("reset-token", "new-password-1"), default));
+            Assert.Equal(0, failing.Cookies.BrowserIdSets);
         }
 
         await AssertUntouchedAsync(userId, stamp, a, b, password, outbox);

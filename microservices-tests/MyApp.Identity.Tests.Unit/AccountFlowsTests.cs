@@ -3,6 +3,7 @@ using Identity.Application.Commands.ConfirmEmail;
 using Identity.Application.Commands.ForgotPassword;
 using Identity.Application.Commands.ResendConfirmationEmail;
 using Identity.Application.Commands.ResetPassword;
+using Identity.Application.Security;
 using Identity.Application.Messages;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Services;
@@ -37,7 +38,7 @@ public class AccountFlowsTests
     private FakeRefreshTokenRepository _refreshTokens => Kit.RefreshTokens;
 
     private ResetPasswordHandler ResetHandler =>
-        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork);
+        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, Kit.BrowserScope);
 
     // --- background sending (SendAccountEmail consumer) ---
 
@@ -304,20 +305,42 @@ public class AccountFlowsTests
     }
 
     [Fact]
-    public async Task Reset_password_forgets_every_browser_of_the_account_and_only_of_that_account()
+    public async Task Reset_password_forgets_the_old_browsers_and_remembers_the_reset_browser()
     {
         var user = _users.AddUser();
         var other = _users.AddUser("other@example.com");
         var now = _time.GetUtcNow().UtcDateTime;
-        Kit.Browsers.Upsert(user.Id, "browser-1", now);
+        var oldBrowser = BrowserId.Create();
+        Kit.Cookies.BrowserId = oldBrowser;
+        Kit.Browsers.Upsert(user.Id, BrowserId.Hash(oldBrowser), now);
         Kit.Browsers.Upsert(user.Id, "browser-2", now);
         Kit.Browsers.Upsert(other.Id, "browser-3", now);
         ResetToken(user);
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
-        // A reset says the old sign-ins may not be trusted: the next sign-in from any browser alerts again.
-        Assert.Equal((other.Id, "browser-3"), Assert.Single(Kit.Browsers.Rows).Key);
+        var browser = Assert.IsType<string>(Kit.Cookies.BrowserId);
+        Assert.NotEqual(oldBrowser, browser);
+        Assert.Equal(now + KnownBrowser.Lifetime, Kit.Cookies.BrowserIdExpiresAt);
+        Assert.Equal((user.Id, BrowserId.Hash(browser)), Assert.Single(Kit.Browsers.Rows.Keys, key => key.UserId == user.Id));
+        Assert.Contains((other.Id, "browser-3"), Kit.Browsers.Rows.Keys);
+        Assert.Null(Kit.Cookies.Cookie);
+        Assert.Null(Kit.Cookies.RefreshToken);
+    }
+
+    [Fact]
+    public async Task A_reset_with_only_mailbox_proof_does_not_remember_a_browser_on_a_two_factor_account()
+    {
+        var user = _users.AddUser();
+        var now = _time.GetUtcNow().UtcDateTime;
+        user.StartTwoFactorSetup("fixture", now);
+        user.EnableTwoFactor(0, [], now);
+        ResetToken(user);
+
+        await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
+
+        Assert.Equal(0, Kit.Cookies.BrowserIdSets);
+        Assert.Empty(Kit.Browsers.Rows);
     }
 
     [Fact]
@@ -330,6 +353,7 @@ public class AccountFlowsTests
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
 
         Assert.Equal((0, 1), (_unitOfWork.Commits, _unitOfWork.Rollbacks));
+        Assert.Equal(0, Kit.Cookies.BrowserIdSets);
     }
 
     [Fact]

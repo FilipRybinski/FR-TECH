@@ -1,8 +1,8 @@
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// Failed sign-ins for one e-mail address (also for addresses without an account, so a lockout does not reveal
-/// which accounts exist). Written only with single SQL statements by the repository; see
+/// Failed checks for one credential category and one sign-in scope. Unknown browsers use an address-scoped counter,
+/// including addresses without accounts. Written only with single SQL statements by the repository; see
 /// <see cref="Configuration.SignInThrottlingConfiguration"/>.
 /// </summary>
 public sealed class SignInAttempt
@@ -13,7 +13,7 @@ public sealed class SignInAttempt
     {
     }
 
-    /// <summary>The normalized e-mail address.</summary>
+    /// <summary>Identifies the credential category and address or known browser.</summary>
     public string Key { get; private set; } = string.Empty;
 
     /// <summary>Failures since <see cref="WindowStartedAt"/>.</summary>
@@ -21,7 +21,7 @@ public sealed class SignInAttempt
 
     public DateTime WindowStartedAt { get; private set; }
 
-    /// <summary>Sign-in for this address is refused until then.</summary>
+    /// <summary>Checks using this counter are refused until then.</summary>
     public DateTime? LockedUntil { get; private set; }
 
     /// <summary>Reservations in the order they were granted. Zero represents a legacy failure.</summary>

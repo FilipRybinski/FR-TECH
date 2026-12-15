@@ -113,7 +113,7 @@ public class AccountSettingsTests
         await Assert.ThrowsAsync<InvalidPasswordException>(() =>
             new ChangePasswordHandler(Actions).HandleAsync(new ChangePassword(_user.Id, FakePasswordManager.WrongPassword, "newpassword1"), default));
 
-        Assert.Equal(1, _kit.Attempts.Rows[SignInThrottle.KeyFor(_user.Email)].Count);
+        Assert.Equal(1, _kit.Attempts.Rows[SignInThrottle.KeyFor(SignInCounter.Settings, _user.Email)].Count);
         Assert.Equal("hash", _user.Password);
     }
 

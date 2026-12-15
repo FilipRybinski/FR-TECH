@@ -30,11 +30,11 @@ public sealed class RequestEmailCodeHandler(
     {
         var email = _Identity.NormalizeEmail(command.Email);
 
-        // A locked address (too many failures) is refused for every address alike, existing or not.
-        await throttle.EnsureAllowedAsync(SignInThrottle.KeyFor(email), cancellationToken);
+        // Only the counter of codes counts here: a locked password does not block a request for a code. A locked counter is
+        // refused for every address alike, existing or not.
+        await throttle.EnsureAllowedAsync(SignInCounter.EmailCode, email, cancellationToken);
 
-        // The same work for every address, known or not, confirmed or not: no account is looked up here. Whether the address
-        // gets a code, and whether the cooldown or a limit holds it back, is decided in the background.
+        // The queueing work is the same for every address. Delivery eligibility, cooldown and quota are decided in the background.
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var lifetime = options.Value.CodeLifetime <= SignInCodeConfiguration.MaximumCodeLifetime
             ? options.Value.CodeLifetime : SignInCodeConfiguration.MaximumCodeLifetime;
@@ -48,7 +48,7 @@ public sealed class RequestEmailCodeHandler(
 /// <summary>
 /// "Zaloguj kodem z e-maila", step 2: the address and the code. A right code goes on like a right password
 /// (<see cref="SignInFlow"/>: two-step verification when it is on, "Aktywuj konto" for a deactivated account, else a
-/// session). Wrong codes count toward the sign-in limit of the address, so new codes do not give new guesses.
+/// session). Wrong codes count toward the e-mail-code counter, independent of how often a new code is issued.
 /// </summary>
 public sealed record SignInWithEmailCode(string Email, string Code, bool RememberMe = false) : IQuery<SignInOutcome>;
 
@@ -62,9 +62,8 @@ public sealed class SignInWithEmailCodeHandler(
     public async Task<SignInOutcome> HandleAsync(SignInWithEmailCode query, CancellationToken cancellationToken)
     {
         var email = _Identity.NormalizeEmail(query.Email);
-        var throttleKey = SignInThrottle.KeyFor(email);
 
-        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInCounter.EmailCode, email, cancellationToken);
 
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var code = EmailSignInCodes.Normalize(query.Code);
@@ -78,8 +77,7 @@ public sealed class SignInWithEmailCodeHandler(
             throw new InvalidSignInCodeException();
         }
 
-        // Like a password sign-in, the failures are forgotten only when nothing else is missing: with two-step verification
-        // on, its own handler forgets them after the last step, so interleaved logins cannot keep resetting the count.
+        // With two-step verification still pending, return just the slot for this correct code.
         await throttle.ReleaseAsync(attempt, clearEarlier: !user!.IsTwoFactorEnabled, cancellationToken);
 
         // Checked after the code, so only the owner of the mailbox learns the account is blocked.

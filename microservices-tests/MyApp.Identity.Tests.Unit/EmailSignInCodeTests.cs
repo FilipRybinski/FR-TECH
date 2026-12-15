@@ -1,4 +1,5 @@
 using Identity.Application.Account;
+using Identity.Application.Commands.ForgotPassword;
 using Identity.Application.Messages;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Security;
@@ -208,7 +209,7 @@ public class EmailSignInCodeTests
         Assert.Equal(real.Code, unknown.Code);
         Assert.Equal(real.Code, malformed.Code);
         Assert.Equal("INVALID_SIGN_IN_CODE", real.Code);
-        Assert.Contains(SignInThrottle.KeyFor("nobody@example.com"), _kit.Attempts.Rows.Keys);
+        Assert.Contains(SignInThrottle.KeyFor(SignInCounter.EmailCode, "nobody@example.com"), _kit.Attempts.Rows.Keys);
     }
 
     [Fact]
@@ -257,6 +258,44 @@ public class EmailSignInCodeTests
     }
 
     [Fact]
+    public async Task The_same_code_has_five_attempts_across_known_and_unknown_browsers()
+    {
+        var first = BrowserId.Create();
+        var second = BrowserId.Create();
+        _kit.Browsers.Upsert(_user.Id, BrowserId.Hash(first), Now);
+        _kit.Browsers.Upsert(_user.Id, BrowserId.Hash(second), Now);
+        var code = await RequestAsync();
+        Assert.NotNull(code);
+        var wrong = code == "000000" ? "111111" : "000000";
+
+        foreach (var browser in new[] { first, second, null, first, second })
+        {
+            _kit.Cookies.BrowserId = browser;
+            await Assert.ThrowsAsync<InvalidSignInCodeException>(() => SignInWithAsync(wrong));
+        }
+
+        _kit.Cookies.BrowserId = null;
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() => SignInWithAsync(code));
+        Assert.Equal(5, _kit.SignInCodes.Rows[_user.Id].Attempts);
+        Assert.Empty(_kit.SessionsRepository.Sessions);
+    }
+
+    [Fact]
+    public async Task A_password_lockout_leaves_email_code_and_password_reset_requests_available()
+    {
+        _kit.Attempts.Rows[_user.Email] = (5, Now, Now.AddMinutes(5));
+
+        await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
+            _kit.SignIn.HandleAsync(new SignIn(_user.Email, "password"), default));
+
+        Assert.NotNull(await RequestAsync());
+        var forgot = new ForgotPasswordHandler(_kit.Publisher, _kit.UnitOfWork);
+        await forgot.HandleAsync(new ForgotPassword(_user.Email), default);
+        var reset = Assert.Single(Published<SendAccountEmail>());
+        Assert.Equal(AccountEmailKind.PasswordReset, reset.Kind);
+    }
+
+    [Fact]
     public async Task New_codes_do_not_give_new_guesses_five_wrong_codes_lock_the_address()
     {
         var max = _kit.ThrottlingConfiguration.MaxFailedAttempts;
@@ -283,8 +322,8 @@ public class EmailSignInCodeTests
     [Fact]
     public async Task A_request_during_a_lockout_is_refused_for_every_address_alike()
     {
-        _kit.Attempts.Rows[SignInThrottle.KeyFor(_user.Email)] = (0, Now, Now.AddMinutes(5));
-        _kit.Attempts.Rows[SignInThrottle.KeyFor("nobody@example.com")] = (0, Now, Now.AddMinutes(5));
+        _kit.Attempts.Rows[SignInThrottle.KeyFor(SignInCounter.EmailCode, _user.Email)] = (0, Now, Now.AddMinutes(5));
+        _kit.Attempts.Rows[SignInThrottle.KeyFor(SignInCounter.EmailCode, "nobody@example.com")] = (0, Now, Now.AddMinutes(5));
 
         var real = await Assert.ThrowsAnyAsync<CustomException>(() => RequestAsync());
         var unknown = await Assert.ThrowsAnyAsync<CustomException>(() => RequestAsync("nobody@example.com"));
@@ -665,7 +704,7 @@ public class EmailSignInCodeTests
     public async Task With_two_step_verification_the_failure_count_survives_a_right_code_and_a_right_password()
     {
         await EnableTwoFactorAsync();
-        var key = SignInThrottle.KeyFor(_user.Email);
+        var key = SignInThrottle.KeyFor(SignInCounter.Password, _user.Email);
         await Assert.ThrowsAsync<InvalidCredentialsException>(() => _kit.SignIn.HandleAsync(new SignIn(_user.Email, FakePasswordManager.WrongPassword), default));
         var before = _kit.Attempts.Rows[key];
 
@@ -680,11 +719,11 @@ public class EmailSignInCodeTests
     {
         var code = await RequestAsync();
         await Assert.ThrowsAsync<InvalidSignInCodeException>(() => SignInWithAsync("000000" == code ? "111111" : "000000"));
-        Assert.True(_kit.Attempts.Rows.ContainsKey(SignInThrottle.KeyFor(_user.Email)));
+        Assert.True(_kit.Attempts.Rows.ContainsKey(SignInThrottle.KeyFor(SignInCounter.EmailCode, _user.Email)));
 
         await SignInWithAsync(code);
 
-        Assert.False(_kit.Attempts.Rows.ContainsKey(SignInThrottle.KeyFor(_user.Email)));
+        Assert.False(_kit.Attempts.Rows.ContainsKey(SignInThrottle.KeyFor(SignInCounter.EmailCode, _user.Email)));
     }
 
     [Fact]
