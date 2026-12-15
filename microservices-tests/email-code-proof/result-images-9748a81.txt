@@ -1,0 +1,12 @@
+Images used by the proofs of this run, built from commit 9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf with: git archive <sha> | docker build -f microservices/<Svc>/<Svc>.Api/Dockerfile --label org.opencontainers.image.revision=<sha> (web: git -c core.autocrlf=false archive <sha>:frontend | docker build)
+fr-tech/identity:local sha256:ce2db6ea22194f8cd98f767798baf3a8e4e06ad2ff81fff3d8fdc931eee805b3 revision=9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf
+fr-tech/mailer:local sha256:f69ba60093e62c8d2e01b631d338b20a2a33e70dcfcddd8307c3c1fa8c33cc22 revision=9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf
+fr-tech/notification:local sha256:78baeb96cd92be3ea4311e7a96db3606d6fdbf277abb208c5b4a1715ffc26ed0 revision=9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf
+fr-tech/gateway:local sha256:01bdb3daa6f99af628758fed1073fc479e89d7f2cc03e5a6d9217d631f5cfb80 revision=9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf
+fr-tech/web:local sha256:ae1a83478d6b609100e76de73259a1e0e3918e51a9e71351708b9d03cd76fe38 revision=9748a81ba617fb6e3e22d2fa4b0ec310690c5ecf
+Containers running these images (docker ps):
+fr-tech-local-web-1 fr-tech/web:local Up 33 seconds (healthy)
+fr-tech-local-gateway-1 fr-tech/gateway:local Up 34 seconds
+fr-tech-local-identity-1 fr-tech/identity:local Up 34 seconds
+fr-tech-local-mailer-1 fr-tech/mailer:local Up 35 seconds
+fr-tech-local-notification-1 fr-tech/notification:local Up 34 seconds
