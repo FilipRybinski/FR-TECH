@@ -25,8 +25,7 @@ public sealed class SignInHandler(
         var email = _Identity.NormalizeEmail(query.Email);
         var throttleKey = SignInThrottle.KeyFor(email);
 
-        // Before the password check: during a lockout even the right password is refused.
-        await throttle.EnsureAllowedAsync(throttleKey, cancellationToken);
+        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
 
         // Includes an account the user deleted themselves: signing in within 30 days restores it (D-U8).
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
@@ -34,17 +33,14 @@ public sealed class SignInHandler(
         if (user is null || verification is PasswordVerification.Failed)
         {
             // Counted for unknown addresses too, so a lockout does not reveal which accounts exist.
-            await throttle.RegisterFailureAsync(throttleKey, cancellationToken);
+            throttle.ThrowIfLocked(attempt);
             throw new InvalidCredentialsException();
         }
 
         // The password was right: what follows (unconfirmed, blocked) is not a guessing attempt. With two-step verification on
         // the failures stay until the last step is done (its handler forgets them): otherwise someone who knows the password
         // could interleave logins with a few code guesses and never reach the limit.
-        if (!user.IsTwoFactorEnabled)
-        {
-            await throttle.ResetAsync(throttleKey, cancellationToken);
-        }
+        await throttle.ReleaseAsync(attempt, clearEarlier: !user.IsTwoFactorEnabled, cancellationToken);
 
         // Checked after the password, so only the owner of the account learns it is unconfirmed.
         if (!user.IsEmailConfirmed)

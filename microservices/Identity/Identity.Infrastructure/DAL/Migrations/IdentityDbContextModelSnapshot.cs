@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215124508_AuthorizeSignInCodeRequests";
+    public override string LastMigrationId => "20261215155232_ReserveSignInAttempts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,8 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.HasSequence("SignInReservationNumbers");
 
         modelBuilder.Entity("Identity.Core.Entities.AdminAuditEntry", b =>
             {
@@ -282,8 +284,17 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("FailedCount")
                     .HasColumnType("integer");
 
+                b.Property<long?>("LockReservation")
+                    .HasColumnType("bigint");
+
                 b.Property<DateTime?>("LockedUntil")
                     .HasColumnType("timestamp without time zone");
+
+                b.Property<long[]>("Reservations")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint[]")
+                    .HasDefaultValueSql("ARRAY[]::bigint[]");
 
                 b.Property<DateTime>("WindowStartedAt")
                     .HasColumnType("timestamp without time zone");

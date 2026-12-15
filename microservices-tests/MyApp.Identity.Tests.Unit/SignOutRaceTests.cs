@@ -429,7 +429,7 @@ public sealed class PostgresDatabase : IAsyncLifetime
         await drop.ExecuteNonQueryAsync();
     }
 
-    private IdentityDbContext NewContext(params IInterceptor[] interceptors) =>
+    internal IdentityDbContext NewContext(params IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(ConnectionString).AddInterceptors(interceptors).Options);
 
     /// <summary>One request of the server: its own connection and cookies; <paramref name="refreshCookie"/> is what the browser sends.</summary>

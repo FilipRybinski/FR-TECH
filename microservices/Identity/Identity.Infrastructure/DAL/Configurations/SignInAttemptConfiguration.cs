@@ -12,5 +12,6 @@ internal sealed class SignInAttemptConfiguration : IEntityTypeConfiguration<Sign
         builder.ToTable("SignInAttempts");
         builder.HasKey(a => a.Key);
         builder.Property(a => a.Key).HasMaxLength(SignInAttempt.KeyMaxLength);
+        builder.Property(a => a.Reservations).HasDefaultValueSql("ARRAY[]::bigint[]");
     }
 }

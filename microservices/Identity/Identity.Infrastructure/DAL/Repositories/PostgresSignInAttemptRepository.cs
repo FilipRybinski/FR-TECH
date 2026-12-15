@@ -17,48 +17,75 @@ internal sealed class PostgresSignInAttemptRepository(IdentityDbContext dbContex
         return lockedUntil > now ? lockedUntil : null;
     }
 
-    public async Task<DateTime?> RegisterFailureAsync(string key, DateTime now, TimeSpan window, int maxFailures,
+    public async Task<SignInReservation> ReserveAsync(string key, DateTime now, TimeSpan window, int maxFailures,
         TimeSpan lockout, CancellationToken cancellationToken)
     {
         var windowStart = now - window;
         var lockedUntil = now + lockout;
 
-        // Insert the first failure, or count one more; a count older than the window starts again. The failure that
-        // reaches the limit locks the address and starts a new count (the next lockout needs a full series again).
-        var result = await dbContext.Database.SqlQuery<DateTime?>($"""
-            INSERT INTO "SignInAttempts" ("Key", "FailedCount", "WindowStartedAt", "LockedUntil")
-            VALUES ({key}, 1, {now}, NULL)
+        // The upsert decides under the row lock. Return the observed deadline even when this caller got no reservation.
+        // The sequence distinguishes delayed completions after cleanup or a new window. The array records grant order,
+        // which can differ from sequence allocation order when concurrent transactions compete for the row.
+        var result = await dbContext.Database.SqlQuery<SignInReservation>($"""
+            WITH slot AS (SELECT nextval('"SignInReservationNumbers"') AS number)
+            INSERT INTO "SignInAttempts" AS attempts
+                ("Key", "FailedCount", "WindowStartedAt", "LockedUntil", "Reservations", "LockReservation")
+            SELECT {key}, CASE WHEN {maxFailures} <= 1 THEN 0 ELSE 1 END, {now},
+                CASE WHEN {maxFailures} <= 1 THEN {lockedUntil} END, ARRAY[number],
+                CASE WHEN {maxFailures} <= 1 THEN number END
+            FROM slot WHERE TRUE
             ON CONFLICT ("Key") DO UPDATE SET
-                "FailedCount" = CASE
-                    WHEN "SignInAttempts"."WindowStartedAt" <= {windowStart} THEN 1
-                    WHEN "SignInAttempts"."FailedCount" + 1 >= {maxFailures} THEN 0
-                    ELSE "SignInAttempts"."FailedCount" + 1 END,
-                "WindowStartedAt" = CASE
-                    WHEN "SignInAttempts"."WindowStartedAt" <= {windowStart}
-                      OR "SignInAttempts"."FailedCount" + 1 >= {maxFailures} THEN {now}
-                    ELSE "SignInAttempts"."WindowStartedAt" END,
-                "LockedUntil" = CASE
-                    WHEN "SignInAttempts"."WindowStartedAt" > {windowStart}
-                     AND "SignInAttempts"."FailedCount" + 1 >= {maxFailures} THEN {lockedUntil}
-                    ELSE "SignInAttempts"."LockedUntil" END
-            RETURNING CASE WHEN "FailedCount" = 0 THEN "LockedUntil" END AS "Value"
+                ("FailedCount", "WindowStartedAt", "LockedUntil", "Reservations", "LockReservation") = (
+                SELECT
+                    CASE WHEN state.locked THEN attempts."FailedCount"
+                         WHEN state.limit_reached THEN 0 ELSE cardinality(candidate.reservations) END,
+                    CASE WHEN state.locked OR NOT series.restart THEN attempts."WindowStartedAt" ELSE {now} END,
+                    CASE WHEN state.locked THEN attempts."LockedUntil" WHEN state.limit_reached THEN {lockedUntil} END,
+                    CASE WHEN state.locked THEN attempts."Reservations" ELSE candidate.reservations END,
+                    CASE WHEN state.locked THEN attempts."LockReservation"
+                         WHEN state.limit_reached THEN (SELECT number FROM slot) END
+                FROM LATERAL (
+                    SELECT attempts."LockedUntil" IS NOT NULL OR attempts."WindowStartedAt" <= {windowStart}
+                        OR cardinality(attempts."Reservations") = 0 AS restart
+                ) AS series
+                CROSS JOIN LATERAL (
+                    SELECT CASE WHEN series.restart
+                             THEN ARRAY[(SELECT number FROM slot)]
+                             ELSE array_append(attempts."Reservations", (SELECT number FROM slot)) END AS reservations
+                ) AS candidate
+                CROSS JOIN LATERAL (
+                    SELECT COALESCE(attempts."LockedUntil" > {now}, FALSE) AS locked,
+                        cardinality(candidate.reservations) >= {maxFailures} AS limit_reached
+                ) AS state
+            )
+            RETURNING CASE WHEN (SELECT number FROM slot) = ANY("Reservations")
+                THEN (SELECT number FROM slot) ELSE 0 END AS "Number", "LockedUntil"
             """).ToListAsync(cancellationToken);
 
-        // The count is 0 only right after a lockout. A limit of 1 locks on the very first failure, which the INSERT
-        // path cannot express.
-        if (maxFailures <= 1 && result is [null])
-        {
-            await dbContext.SignInAttempts.Where(a => a.Key == key)
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.LockedUntil, lockedUntil).SetProperty(a => a.FailedCount, 0),
-                    cancellationToken);
-            return lockedUntil;
-        }
-
-        return result.SingleOrDefault();
+        return result.Single();
     }
 
-    public Task ResetAsync(string key, CancellationToken cancellationToken) =>
-        dbContext.SignInAttempts.Where(a => a.Key == key).ExecuteDeleteAsync(cancellationToken);
+    public Task ReleaseAsync(string key, long number, DateTime now, TimeSpan window, bool clearEarlier,
+        CancellationToken cancellationToken) =>
+        dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE "SignInAttempts" AS attempts
+            SET ("FailedCount", "LockedUntil", "Reservations", "LockReservation") = (
+                SELECT CASE WHEN attempts."LockedUntil" IS NOT NULL
+                                  AND attempts."LockReservation" IS DISTINCT FROM {number}
+                            THEN 0 ELSE cardinality(remaining.reservations) END,
+                    CASE WHEN attempts."LockReservation" IS DISTINCT FROM {number} THEN attempts."LockedUntil" END,
+                    remaining.reservations,
+                    CASE WHEN attempts."LockReservation" IS DISTINCT FROM {number} THEN attempts."LockReservation" END
+                FROM LATERAL (
+                    SELECT CASE WHEN {clearEarlier}
+                        THEN attempts."Reservations"[(array_position(attempts."Reservations", {number}) + 1):]
+                        ELSE array_remove(attempts."Reservations", {number}) END AS reservations
+                ) AS remaining
+            )
+            WHERE attempts."Key" = {key} AND {number} = ANY(attempts."Reservations")
+              AND (attempts."LockedUntil" > {now}
+                   OR (attempts."LockedUntil" IS NULL AND attempts."WindowStartedAt" > {now - window}))
+            """, cancellationToken);
 
     public Task<int> DeleteStaleAsync(DateTime before, DateTime now, CancellationToken cancellationToken) =>
         dbContext.SignInAttempts

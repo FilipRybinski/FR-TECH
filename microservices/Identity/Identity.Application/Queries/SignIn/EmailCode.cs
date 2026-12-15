@@ -64,8 +64,7 @@ public sealed class SignInWithEmailCodeHandler(
         var email = _Identity.NormalizeEmail(query.Email);
         var throttleKey = SignInThrottle.KeyFor(email);
 
-        // Before the code check: during a lockout even the right code is refused.
-        await throttle.EnsureAllowedAsync(throttleKey, cancellationToken);
+        var attempt = await throttle.ReserveAsync(throttleKey, cancellationToken);
 
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var code = EmailSignInCodes.Normalize(query.Code);
@@ -75,16 +74,13 @@ public sealed class SignInWithEmailCodeHandler(
                        && code is not null && user is { IsEmailConfirmed: true };
         if (!accepted)
         {
-            await throttle.RegisterFailureAsync(throttleKey, cancellationToken);
+            throttle.ThrowIfLocked(attempt);
             throw new InvalidSignInCodeException();
         }
 
         // Like a password sign-in, the failures are forgotten only when nothing else is missing: with two-step verification
         // on, its own handler forgets them after the last step, so interleaved logins cannot keep resetting the count.
-        if (!user!.IsTwoFactorEnabled)
-        {
-            await throttle.ResetAsync(throttleKey, cancellationToken);
-        }
+        await throttle.ReleaseAsync(attempt, clearEarlier: !user!.IsTwoFactorEnabled, cancellationToken);
 
         // Checked after the code, so only the owner of the mailbox learns the account is blocked.
         if (user.IsBlockedAt(timeProvider.GetUtcNow().UtcDateTime))

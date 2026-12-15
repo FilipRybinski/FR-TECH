@@ -14,6 +14,8 @@ public sealed class SignInThrottle(
     TimeProvider timeProvider,
     IOptions<SignInThrottlingConfiguration> options)
 {
+    public sealed record Attempt(string Key, long Number, DateTime? LockedUntil);
+
     /// <exception cref="TooManySignInAttemptsException">The address is locked.</exception>
     public async Task EnsureAllowedAsync(string key, CancellationToken cancellationToken)
     {
@@ -24,19 +26,35 @@ public sealed class SignInThrottle(
         }
     }
 
-    /// <exception cref="TooManySignInAttemptsException">This failure locked the address.</exception>
-    public async Task RegisterFailureAsync(string key, CancellationToken cancellationToken)
+    /// <exception cref="TooManySignInAttemptsException">The address is already locked.</exception>
+    public async Task<Attempt> ReserveAsync(string key, CancellationToken cancellationToken)
     {
         var configuration = options.Value;
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (await attempts.RegisterFailureAsync(key, now, configuration.FailureWindow, configuration.MaxFailedAttempts,
-                configuration.LockoutDuration, cancellationToken) is { } lockedUntil)
+        var reservation = await attempts.ReserveAsync(key, now, configuration.FailureWindow,
+            configuration.MaxFailedAttempts, configuration.LockoutDuration, cancellationToken);
+        var attempt = new Attempt(key, reservation.Number, reservation.LockedUntil);
+        if (attempt.Number == 0)
         {
-            throw new TooManySignInAttemptsException(lockedUntil - now);
+            ThrowIfLocked(attempt);
+        }
+
+        return attempt;
+    }
+
+    /// <summary>The reserved attempt already counts. When it started the lockout, the failure returns 429.</summary>
+    public void ThrowIfLocked(Attempt attempt)
+    {
+        if (attempt.LockedUntil is { } deadline)
+        {
+            var remaining = deadline - timeProvider.GetUtcNow().UtcDateTime;
+            throw new TooManySignInAttemptsException(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
         }
     }
 
-    public Task ResetAsync(string key, CancellationToken cancellationToken) => attempts.ResetAsync(key, cancellationToken);
+    public Task ReleaseAsync(Attempt attempt, bool clearEarlier, CancellationToken cancellationToken) =>
+        attempts.ReleaseAsync(attempt.Key, attempt.Number, timeProvider.GetUtcNow().UtcDateTime,
+            options.Value.FailureWindow, clearEarlier, cancellationToken);
 
     /// <summary>The counter of an address: sign-in, the second step and the password checks of the settings share it.</summary>
     public static string KeyFor(string email)

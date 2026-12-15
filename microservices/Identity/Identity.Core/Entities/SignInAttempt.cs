@@ -23,4 +23,10 @@ public sealed class SignInAttempt
 
     /// <summary>Sign-in for this address is refused until then.</summary>
     public DateTime? LockedUntil { get; private set; }
+
+    /// <summary>Reservations in the order they were granted. Zero represents a legacy failure.</summary>
+    public long[] Reservations { get; private set; } = [];
+
+    /// <summary>The reservation that started this lockout, or null for a legacy lockout.</summary>
+    public long? LockReservation { get; private set; }
 }

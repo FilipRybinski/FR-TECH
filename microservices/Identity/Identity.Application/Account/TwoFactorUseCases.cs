@@ -63,12 +63,7 @@ public sealed class EnableTwoFactorHandler(AccountActions actions, ISecretProtec
             throw new TwoFactorSetupExpiredException();
         }
 
-        await actions.EnsureCodesAllowedAsync(user, cancellationToken);
-        if (Totp.Verify(secret, query.Code, now, null) is not { } step)
-        {
-            await actions.RegisterFailedCodeAsync(user, cancellationToken);
-            throw new InvalidTwoFactorCodeException();
-        }
+        var step = await actions.VerifyCodeAsync(user, () => Totp.Verify(secret, query.Code, now, null), cancellationToken);
 
         var codes = RecoveryCodes.Generate();
         user.EnableTwoFactor(step, codes.Select(RecoveryCodes.Hash), now);
@@ -89,10 +84,7 @@ public sealed class DisableTwoFactorHandler(AccountActions actions, TwoFactorCod
         }
 
         await actions.EnsurePasswordAsync(user, command.Password, cancellationToken);
-        if (!codes.TryUse(user, command.Code, null))
-        {
-            await actions.RegisterFailedCodeAsync(user, cancellationToken);
-        }
+        await actions.VerifyCodeAsync<bool>(user, () => codes.TryUse(user, command.Code, null) ? true : null, cancellationToken);
 
         user.DisableTwoFactor();
         await actions.NoticeAsync(user, AccountNoticeKind.TwoFactorDisabled, cancellationToken);

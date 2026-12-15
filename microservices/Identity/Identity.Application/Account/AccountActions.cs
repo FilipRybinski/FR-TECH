@@ -45,25 +45,27 @@ public sealed class AccountActions(
             throw new PasswordRequiredException();
         }
 
-        var key = SignInThrottle.KeyFor(user.Email);
-        await throttle.EnsureAllowedAsync(key, cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
         if (string.IsNullOrEmpty(password) || passwords.Verify(password, user.Password) is PasswordVerification.Failed)
         {
-            await throttle.RegisterFailureAsync(key, cancellationToken);
+            throttle.ThrowIfLocked(attempt);
             throw new InvalidPasswordException();
         }
+        await throttle.ReleaseAsync(attempt, clearEarlier: false, cancellationToken);
     }
 
-    /// <summary>A wrong code of a settings dialog counts like a wrong password.</summary>
-    public async Task RegisterFailedCodeAsync(_Identity user, CancellationToken cancellationToken)
+    /// <summary>A code in settings uses the same limit without clearing earlier attempts on success.</summary>
+    public async Task<T> VerifyCodeAsync<T>(_Identity user, Func<T?> verify, CancellationToken cancellationToken) where T : struct
     {
-        var key = SignInThrottle.KeyFor(user.Email);
-        await throttle.RegisterFailureAsync(key, cancellationToken);
-        throw new InvalidTwoFactorCodeException();
+        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
+        if (verify() is not { } result)
+        {
+            throttle.ThrowIfLocked(attempt);
+            throw new InvalidTwoFactorCodeException();
+        }
+        await throttle.ReleaseAsync(attempt, clearEarlier: false, cancellationToken);
+        return result;
     }
-
-    public Task EnsureCodesAllowedAsync(_Identity user, CancellationToken cancellationToken) =>
-        throttle.EnsureAllowedAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
 
     public string Secure(string password) => passwords.Secure(password);
 

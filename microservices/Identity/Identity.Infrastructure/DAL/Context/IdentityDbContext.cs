@@ -29,6 +29,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+        modelBuilder.HasSequence<long>("SignInReservationNumbers");
 
         // MassTransit transactional outbox (messages saved with the data change) and inbox (duplicate detection).
         modelBuilder.AddInboxStateEntity();

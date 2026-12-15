@@ -75,32 +75,79 @@ internal sealed class FakeRefreshTokenRepository(Func<Guid, Guid?>? stampOf = nu
 /// <summary>Same rules as the SQL statement of <c>PostgresSignInAttemptRepository</c>.</summary>
 internal sealed class FakeSignInAttemptRepository : ISignInAttemptRepository
 {
+    private readonly Dictionary<string, List<long>> reservations = [];
+    private readonly Dictionary<string, long> locks = [];
+    private long nextNumber;
+
     public Dictionary<string, (int Count, DateTime WindowStart, DateTime? LockedUntil)> Rows { get; } = [];
 
     public Task<DateTime?> GetLockedUntilAsync(string key, DateTime now, CancellationToken cancellationToken) =>
         Task.FromResult(Rows.TryGetValue(key, out var row) && row.LockedUntil > now ? row.LockedUntil : null);
 
-    public Task<DateTime?> RegisterFailureAsync(string key, DateTime now, TimeSpan window, int maxFailures, TimeSpan lockout,
+    public Task<SignInReservation> ReserveAsync(string key, DateTime now, TimeSpan window, int maxFailures, TimeSpan lockout,
         CancellationToken cancellationToken)
     {
-        if (!Rows.TryGetValue(key, out var row) || row.WindowStart <= now - window)
+        if (Rows.TryGetValue(key, out var row) && row.LockedUntil > now)
         {
-            row = (0, now, row.LockedUntil);
+            return Task.FromResult(new SignInReservation(0, row.LockedUntil));
         }
 
-        if (row.Count + 1 >= maxFailures)
+        if (row.WindowStart <= now - window || row.LockedUntil is not null || !reservations.TryGetValue(key, out var series))
         {
-            Rows[key] = (0, now, now + lockout);
-            return Task.FromResult<DateTime?>(now + lockout);
+            series = [];
+            reservations[key] = series;
+            locks.Remove(key);
+            row = (0, now, null);
         }
 
-        Rows[key] = (row.Count + 1, row.WindowStart, row.LockedUntil);
-        return Task.FromResult<DateTime?>(null);
+        var number = ++nextNumber;
+        series.Add(number);
+        if (series.Count >= maxFailures)
+        {
+            locks[key] = number;
+            Rows[key] = (0, row.WindowStart, now + lockout);
+            return Task.FromResult(new SignInReservation(number, now + lockout));
+        }
+
+        Rows[key] = (series.Count, row.WindowStart, null);
+        return Task.FromResult(new SignInReservation(number, null));
     }
 
-    public Task ResetAsync(string key, CancellationToken cancellationToken)
+    public Task ReleaseAsync(string key, long number, DateTime now, TimeSpan window, bool clearEarlier,
+        CancellationToken cancellationToken)
     {
-        Rows.Remove(key);
+        if (!Rows.TryGetValue(key, out var row) || !reservations.TryGetValue(key, out var series)
+            || (row.LockedUntil is { } deadline ? deadline <= now : row.WindowStart <= now - window)
+            || series.IndexOf(number) is var index && index < 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (clearEarlier)
+        {
+            series.RemoveRange(0, index + 1);
+        }
+        else
+        {
+            series.RemoveAt(index);
+        }
+
+        if (locks.TryGetValue(key, out var owner) && owner == number)
+        {
+            locks.Remove(key);
+            row.LockedUntil = null;
+        }
+
+        if (row.LockedUntil is null && series.Count == 0)
+        {
+            Rows.Remove(key);
+            reservations.Remove(key);
+        }
+        else
+        {
+            Rows[key] = (row.LockedUntil is null ? series.Count : 0, row.WindowStart, row.LockedUntil);
+        }
+
         return Task.CompletedTask;
     }
 

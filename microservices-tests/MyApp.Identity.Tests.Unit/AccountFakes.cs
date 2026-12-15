@@ -179,6 +179,7 @@ internal sealed class FakeSecretProtector : ISecretProtector
 internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAccountRepository
 {
     public List<_Identity> Users { get; } = users ?? [];
+    public int SignInReads { get; private set; }
 
     public _Identity Add(string email = "anna@example.com")
     {
@@ -197,8 +198,11 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && (!u.IsDeleted || (includeDeletedBySelf && u.IsDeletedBySelf))));
 
-    public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken) =>
-        Task.FromResult(Users.FirstOrDefault(u => u.Email == email && (!u.IsDeleted || u.IsDeletedBySelf)));
+    public Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken)
+    {
+        SignInReads++;
+        return Task.FromResult(Users.FirstOrDefault(u => u.Email == email && (!u.IsDeleted || u.IsDeletedBySelf)));
+    }
 
     public Task<bool> IsEmailTakenAsync(string email, Guid exceptUserId, CancellationToken cancellationToken) =>
         Task.FromResult(Users.Any(u => u.Email == email && u.Id != exceptUserId));

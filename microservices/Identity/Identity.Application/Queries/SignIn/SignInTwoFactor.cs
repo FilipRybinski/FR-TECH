@@ -32,17 +32,16 @@ public sealed class SignInTwoFactorHandler(
             throw new TwoFactorChallengeExpiredException();
         }
 
-        var key = SignInThrottle.KeyFor(user.Email);
-        await throttle.EnsureAllowedAsync(key, cancellationToken);
+        var attempt = await throttle.ReserveAsync(SignInThrottle.KeyFor(user.Email), cancellationToken);
         if (!codes.TryUse(user, query.Code, query.RecoveryCode))
         {
-            await throttle.RegisterFailureAsync(key, cancellationToken);
+            throttle.ThrowIfLocked(attempt);
             throw new InvalidTwoFactorCodeException();
         }
 
-        await throttle.ResetAsync(key, cancellationToken);
         // The used step or recovery code is saved before the session starts: a code works once.
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await throttle.ReleaseAsync(attempt, clearEarlier: true, cancellationToken);
 
         if (user.IsBlockedAt(timeProvider.GetUtcNow().UtcDateTime))
         {

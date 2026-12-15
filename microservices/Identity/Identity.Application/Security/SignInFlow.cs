@@ -81,23 +81,32 @@ public sealed class TwoFactorCodes(ISecretProtector protector, TimeProvider time
     public bool TryUse(_Identity user, string? code, string? recoveryCode)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var recovery = string.IsNullOrWhiteSpace(recoveryCode) ? code : recoveryCode;
+        if (!string.IsNullOrWhiteSpace(recovery) && RecoveryCodes.IsWellFormed(recovery))
+        {
+            var hash = RecoveryCodes.Hash(recovery);
+            if (user.RecoveryCodes.FirstOrDefault(c => c.UsedAt is null && c.CodeHash == hash) is not { } match)
+            {
+                return false;
+            }
+
+            match.MarkUsed(now);
+            return true;
+        }
+
+        // The sign-in validator selects the recovery credential when that field is present.
+        // A reservation authorizes a single verification, including when both fields are supplied.
+        if (!string.IsNullOrWhiteSpace(recoveryCode))
+        {
+            return false;
+        }
+
         if (!string.IsNullOrWhiteSpace(code) && user.TwoFactorSecret is { } protectedSecret
             && protector.Unprotect(protectedSecret) is { } secret
             && Totp.Verify(secret, code, now, user.TwoFactorLastStep) is { } step)
         {
             user.AcceptTwoFactorStep(step);
             return true;
-        }
-
-        var recovery = string.IsNullOrWhiteSpace(recoveryCode) ? code : recoveryCode;
-        if (!string.IsNullOrWhiteSpace(recovery) && RecoveryCodes.IsWellFormed(recovery))
-        {
-            var hash = RecoveryCodes.Hash(recovery);
-            if (user.RecoveryCodes.FirstOrDefault(c => c.UsedAt is null && c.CodeHash == hash) is { } match)
-            {
-                match.MarkUsed(now);
-                return true;
-            }
         }
 
         return false;
