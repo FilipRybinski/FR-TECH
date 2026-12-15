@@ -1,0 +1,21 @@
+# HEAD (full SHA): 5baa2e3f5723976745137f96b24952a69c9707ad
+# production code identical to 9ea2bb8 (only tests changed since); stack rebuilt by rebuild.sh from the working tree
+# round2_transport run 2 (stack up, no restart)
+# date: 2026-12-15T18:52:18Z
+# fr-tech-local-gateway-1 fr-tech/gateway:local Up 5 minutes
+# fr-tech-local-photodrop-1 fr-tech/photodrop:local Up 5 minutes
+# fr-tech-local-identity-1 fr-tech/identity:local Up 5 minutes
+# fr-tech-local-mailer-1 fr-tech/mailer:local Up 5 minutes
+# fr-tech-local-featureflags-1 fr-tech/featureflags:local Up 5 minutes
+# fr-tech-local-notification-1 fr-tech/notification:local Up 5 minutes
+# fr-tech-local-actiontokens-1 fr-tech/actiontokens:local Up 5 minutes
+# fr-tech-local-web-1 fr-tech/web:local Up 18 minutes (healthy)
+# fr-tech-local-postgres-1 postgres:17 Up 18 minutes (healthy)
+# fr-tech-local-rabbitmq-1 rabbitmq:4-management Up 18 minutes (healthy)
+# fr-tech-local-redis-1 redis:8 Up 18 minutes (healthy)
+
+PASS  RabbitMQ request and delivery envelope both captured for the fixture
+PASS  Fixture RabbitMQ messages contain neither a code field nor the delivered code
+PASS  PostgreSQL request and code metadata have no plaintext code
+left after cleanup: Identities 5
+EXIT 0

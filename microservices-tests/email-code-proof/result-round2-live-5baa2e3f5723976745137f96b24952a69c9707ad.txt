@@ -1,0 +1,32 @@
+# HEAD (full SHA): 5baa2e3f5723976745137f96b24952a69c9707ad
+# production code identical to 9ea2bb8 (only tests changed since); stack rebuilt by rebuild.sh from the working tree
+# round2_live
+# date: 2026-12-15T18:53:17Z
+# fr-tech-local-gateway-1 fr-tech/gateway:local Up 49 seconds
+# fr-tech-local-photodrop-1 fr-tech/photodrop:local Up 6 minutes
+# fr-tech-local-identity-1 fr-tech/identity:local Up 50 seconds
+# fr-tech-local-mailer-1 fr-tech/mailer:local Up 49 seconds
+# fr-tech-local-featureflags-1 fr-tech/featureflags:local Up 6 minutes
+# fr-tech-local-notification-1 fr-tech/notification:local Up 6 minutes
+# fr-tech-local-actiontokens-1 fr-tech/actiontokens:local Up 6 minutes
+# fr-tech-local-web-1 fr-tech/web:local Up 19 minutes (healthy)
+# fr-tech-local-postgres-1 postgres:17 Up 19 minutes (healthy)
+# fr-tech-local-rabbitmq-1 rabbitmq:4-management Up 19 minutes (healthy)
+# fr-tech-local-redis-1 redis:8 Up 19 minutes (healthy)
+
+Revision: 5baa2e3f5723976745137f96b24952a69c9707ad
+identity sha256:1ed31a6d32f4f677afa97b24dd0d694f88a520601811577466e0540f8be08f0d 
+mailer sha256:2811714faa8ab99c11fef16a1981067dbc4fda06fea0acefbf06d56572ae1972 
+gateway sha256:d80705c9f726d9ba31ebf960b87f6fa1dacae80bc6cb712acd38d1043310b951 
+notification sha256:886fce6aad977d174ebf2f16c73c531086a125b16316a06611f2690af3253a3b 
+PASS  Request accepted and issued exactly once
+PASS  PostgreSQL stores a 32-byte code hash and the deadline saved by Identity
+PASS  One session from five simultaneous verifications  [400/200/400/429/400]
+PASS  Concurrent address confirmation leaves zero active sessions and refresh tokens  [confirm=200, code=200, refresh=200]
+PASS  Old refresh token is expired after confirmation
+PASS  First step sets no session cookie or row
+PASS  Second step signs in with the e-mail-code method
+PASS  Unknown address returns the same 204 and empty body  [204/204]
+PASS  Exactly one code message delivered for the first account
+left after cleanup: Identities 5
+EXIT 0
