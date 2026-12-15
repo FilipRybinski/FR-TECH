@@ -1,0 +1,46 @@
+# dotnet test SignOutRaceTests + SessionPermissionTests (detailed, per case)
+# server: 127.0.0.1:5432 (local stack); skipped must be 0
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.0)
+[xUnit.net 00:00:00.09]   Discovering: MyApp.Identity.Tests.Unit
+[xUnit.net 00:00:00.24]   Discovered:  MyApp.Identity.Tests.Unit
+[xUnit.net 00:00:00.27]   Starting:    MyApp.Identity.Tests.Unit
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_list_holds_only_the_sessions_of_the_account_that_asks [54 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "Sessions") [5 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "RevokeOtherSessions") [< 1 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.The_session_endpoints_need_a_signed_in_user(action: "RevokeSession") [< 1 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Only_the_documented_account_endpoints_are_open_to_guests [7 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Ending_the_other_sessions_never_reaches_another_account [11 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SessionPermissionTests.Ending_a_session_of_another_account_is_not_found_and_leaves_it_untouched [3 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_after_the_sign_out_is_refused [828 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_sign_out_that_ends_nothing_changes_neither_the_stamp_nor_the_messages [257 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_end_the_other_sessions_and_gets_no_access_token [160 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.Two_devices_signing_each_other_out_at_once_leave_exactly_one_signed_in(allOthers: True) [263 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.Two_devices_signing_each_other_out_at_once_leave_exactly_one_signed_in(allOthers: False) [224 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: False, allOthers: True) [253 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: False, allOthers: False) [237 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: True, allOthers: True) [220 ms]
+[xUnit.net 00:00:05.60]   Finished:    MyApp.Identity.Tests.Unit
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_signed_out_device_cannot_sign_out_the_device_that_signed_it_out(firstIsVictim: True, allOthers: False) [241 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_is_committing_when_the_device_is_signed_out_leaves_no_working_token(allOthers: False) [216 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_is_committing_when_the_device_is_signed_out_leaves_no_working_token(allOthers: True) [189 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_starts_while_the_sign_out_is_committing_is_refused(allOthers: False) [174 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_renewal_that_starts_while_the_sign_out_is_committing_is_refused(allOthers: True) [181 ms]
+  Powodzenie MyApp.Identity.Tests.Unit.SignOutRaceTests.A_session_that_is_revoked_is_not_renewed_even_when_a_token_is_left [142 ms]
+
+Przebieg testu zakończony powodzeniem.
+Łączna liczba testów: 21
+     Zakończone pomyślnie: 21
+ Łączny czas: 5,9325 Sekundy
+
+# dotnet test MyApp.sln (summary lines)
+Powodzenie!    — niepowodzenie:     0, powodzenie:     1, pominięto:     0, łącznie:     1, czas trwania: 11 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    15, pominięto:     0, łącznie:    15, czas trwania: 86 ms - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    29, pominięto:     0, łącznie:    29, czas trwania: 259 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   183, pominięto:     0, łącznie:   183, czas trwania: 317 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    88, pominięto:     0, łącznie:    88, czas trwania: 349 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    23, pominięto:     0, łącznie:    23, czas trwania: 104 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   114, pominięto:     0, łącznie:   114, czas trwania: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   346, pominięto:     0, łącznie:   346, czas trwania: 5 s - MyApp.Identity.Tests.Unit.dll (net11.0)

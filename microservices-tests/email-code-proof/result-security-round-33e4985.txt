@@ -1,0 +1,37 @@
+== security round proof 894679 2026-12-15T14:59:37.740Z
+images: fr-tech-local-gateway-1 fr-tech/gateway:local | fr-tech-local-identity-1 fr-tech/identity:local | fr-tech-local-mailer-1 fr-tech/mailer:local
+migration: 20261215124508_AuthorizeSignInCodeRequests
+PASS  S1 mailed code has 6 digits
+PASS  S1 the code row carries the access stamp of the account  [0e42812b-918e-47de-ab0f-935339f426dd]
+PASS  S1 after the account changed, the mailed code is refused (400 INVALID_SIGN_IN_CODE), no session  [400 INVALID_SIGN_IN_CODE]
+PASS  S1 a new request after the change gives a working code  [200]
+PASS  S2 address changed while the mail was queued: nothing sent to the old or the new address
+PASS  S2 account blocked while the mail was queued: nothing sent
+PASS  S2 unchanged account still gets its mail after the Mailer resumed
+PASS  S2 no code row was created for the two changed accounts
+PASS  S3 spy queue saw the request and the account-notice messages  [154808 chars]
+PASS  S3 no mailed code appears in any message copied from the exchanges
+PASS  S3 the account-notice message has no code field at all
+PASS  S3 no mailed code in the Identity database (outbox, inbox, code table: hash only)  [250958 chars scanned]
+PASS  S3 no mailed code in the Mailer database  [13621 chars scanned]
+PASS  S3 messages waiting in the error queues carry no code field
+PASS  S5 two-step verification enabled on the throw-away account  [200/200/200]
+PASS  S5 right e-mail code on an account with 2FA: TWO_FACTOR_REQUIRED + challenge, not a session  [200 TWO_FACTOR_REQUIRED]
+PASS  S5 no session cookie and no session row before step 2
+PASS  S5 IsAuthorized knows no account for the half-signed browser  [204 ]
+PASS  S5 a wrong second step does not sign in  [400 INVALID_TWO_FACTOR_CODE]
+PASS  S5 the right second step signs in (cookies set, session method email-code)  [200 ]
+PASS  S5 a challenge issued before an account change is refused at step 2  [400 TWO_FACTOR_CHALLENGE_EXPIRED]
+PASS  S6 SignIn/Code/Request: same status for known and unknown (204), medians 4.54 vs 4.48 ms, |z|=0.08  [n=150+150, diff 0.06 ms]
+PASS  S6 ForgotPassword: same status for known and unknown (204), medians 3.79 vs 3.80 ms, |z|=0.27  [n=150+150, diff 0.02 ms]
+PASS  S6 ResendConfirmationEmail: same status for known and unknown (204), medians 3.39 vs 3.42 ms, |z|=0.19  [n=150+150, diff 0.03 ms]
+... waiting for the e-mail queues to drain
+PASS  S4 the code mail arrived before the parallel test
+... waiting 65 s for a fresh Gateway window
+PASS  S4 five simultaneous uses of one code: exactly one wins, the rest are invalid  [400,400,200,400,400]
+PASS  S4 exactly one session was created
+... waiting 65 s for a fresh Gateway window
+PASS  S7 changing the extra X-Forwarded-For entries does not give a new bucket: 429 from the sixth request on  [204,204,204,204,204,429,429]
+
+ALL CHECKS PASSED
+left after cleanup: Identities 5

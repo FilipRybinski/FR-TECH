@@ -1,0 +1,3 @@
+PASS  Exported 1 key(s) to a separate volume. Fixture database key table is empty.
+PASS  Production Identity exits with no KeyDirectory.
+PASS  The original TOTP enrolment works after the move and after a second restart. Fixture database key table stays empty.

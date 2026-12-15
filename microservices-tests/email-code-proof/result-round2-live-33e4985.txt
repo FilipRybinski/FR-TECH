@@ -1,0 +1,15 @@
+Revision: 33e498552193434366b6a5eb107f8768f2b97cc4
+identity sha256:ec58f46854c60ace3b4387847fe17be0fc87bf93b141b6ebc2e35455ec61b48d 33e498552193434366b6a5eb107f8768f2b97cc4
+mailer sha256:e31225f232d72192997d61a33662b6fa370d97ff0e7811993965e3f7d4ede4cf 33e498552193434366b6a5eb107f8768f2b97cc4
+gateway sha256:a45e1d9ba3f3d98627c5e1e493e041d9ddce25e15559196d7a50b7d9ac995aa6 33e498552193434366b6a5eb107f8768f2b97cc4
+notification sha256:6c6881d6c35407207f41a610530dfc42815fcd1d082b5dd3b944c8a9b5e5fc1d 33e498552193434366b6a5eb107f8768f2b97cc4
+PASS  Request accepted and issued exactly once
+PASS  PostgreSQL stores a 32-byte code hash and the deadline saved by Identity
+PASS  One session from five simultaneous verifications  [200/400/400/400/400]
+PASS  Concurrent address confirmation leaves zero active sessions and refresh tokens  [confirm=200, code=200, refresh=200]
+PASS  Old refresh token is expired after confirmation
+PASS  First step sets no session cookie or row
+PASS  Second step signs in with the e-mail-code method
+PASS  Unknown address returns the same 204 and empty body  [204/204]
+PASS  Exactly one code message delivered for the first account
+left after cleanup: Identities 5

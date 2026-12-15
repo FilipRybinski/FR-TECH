@@ -1,0 +1,9 @@
+left after cleanup: Identities 5
+file:///Y:/MyApp/microservices-tests/email-code-proof/round2_transport.mjs:23
+  if (!code) throw new Error('The fixture mail did not arrive.');
+                   ^
+
+Error: The fixture mail did not arrive.
+    at file:///Y:/MyApp/microservices-tests/email-code-proof/round2_transport.mjs:23:20
+
+Node.js v24.23.0
