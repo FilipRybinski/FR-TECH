@@ -1,0 +1,13 @@
+Full SHA: 9ea2bb8fd4c5fa89e7c2d55eeb3d22206d28000d
+Command: dotnet test MyApp.sln (Docker Desktop running, real PostgreSQL, 0 skipped)
+Dirty files at run time: none tracked; untracked: result files of this folder only
+Date: 2026-12-15T18:42:43Z
+
+Powodzenie!    — niepowodzenie:     0, powodzenie:     1, pominięto:     0, łącznie:     1, czas trwania: 11 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    29, pominięto:     0, łącznie:    29, czas trwania: 297 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    18, pominięto:     0, łącznie:    18, czas trwania: 86 ms - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   188, pominięto:     0, łącznie:   188, czas trwania: 306 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    49, pominięto:     0, łącznie:    49, czas trwania: 140 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:    88, pominięto:     0, łącznie:    88, czas trwania: 315 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   114, pominięto:     0, łącznie:   114, czas trwania: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+Powodzenie!    — niepowodzenie:     0, powodzenie:   375, pominięto:     0, łącznie:   375, czas trwania: 7 s - MyApp.Identity.Tests.Unit.dll (net11.0)
