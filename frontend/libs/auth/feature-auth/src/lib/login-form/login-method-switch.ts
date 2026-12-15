@@ -19,8 +19,8 @@ export type LoginMethod = 'password' | 'code' | 'google';
       *transloco="let t"
       role="group"
       [attr.aria-label]="t('auth.login.methods.label')"
-      class="grid gap-2"
-      [class]="googleAvailable() ? 'grid-cols-3' : 'grid-cols-2'"
+      class="grid gap-0 rounded-[13px] bg-soft p-1"
+      [class]="googleAvailable() ? 'grid-cols-[1fr_1.35fr_1fr]' : 'grid-cols-2'"
     >
       <button
         type="button"
@@ -29,7 +29,7 @@ export type LoginMethod = 'password' | 'code' | 'google';
         [attr.aria-pressed]="method() === 'password'"
         (click)="method.set('password')"
       >
-        <ng-icon name="lucideLock" size="20" aria-hidden="true" />
+        <ng-icon name="lucideLock" size="21" aria-hidden="true" />
         {{ t('auth.login.methods.password') }}
       </button>
       <button
@@ -39,7 +39,7 @@ export type LoginMethod = 'password' | 'code' | 'google';
         [attr.aria-pressed]="method() === 'code'"
         (click)="method.set('code')"
       >
-        <ng-icon name="lucideMail" size="20" aria-hidden="true" />
+        <ng-icon name="lucideMail" size="21" aria-hidden="true" />
         {{ t('auth.login.methods.code') }}
       </button>
       @if (googleAvailable()) {
@@ -50,7 +50,13 @@ export type LoginMethod = 'password' | 'code' | 'google';
           [attr.aria-pressed]="method() === 'google'"
           (click)="method.set('google')"
         >
-          <img src="/icons/google.svg" alt="" width="20" height="20" />
+          <img
+            src="/icons/google.svg"
+            alt=""
+            width="21"
+            height="21"
+            class="dark:rounded-full dark:bg-white dark:p-0.5"
+          />
           {{ t('auth.login.methods.google') }}
         </button>
       }
@@ -61,11 +67,12 @@ export class LoginMethodSwitch {
   readonly method = model.required<LoginMethod>();
   readonly googleAvailable = input(false);
 
+  /** Segments in one track: the chosen one is a card with a brand ring (design V3). */
   protected buttonClass(method: LoginMethod): string {
     const base =
-      'flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[10px] border px-1 text-[0.8125rem] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
+      'flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[10px] px-1 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
     return this.method() === method
-      ? `${base} border-transparent bg-accent text-accent-foreground ring-2 ring-brand ring-inset`
-      : `${base} border-border bg-background text-foreground hover:bg-accent`;
+      ? `${base} bg-card text-brand ring-2 ring-brand ring-inset`
+      : `${base} text-muted-foreground hover:bg-accent hover:text-accent-foreground`;
   }
 }

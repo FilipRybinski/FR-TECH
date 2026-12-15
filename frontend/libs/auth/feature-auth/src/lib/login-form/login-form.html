@@ -8,9 +8,7 @@
     />
   } @else {
     @if (!codeConfirming()) {
-      <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
-        {{ t('auth.login.title') }}
-      </h2>
+      <h2 [class]="headingClass">{{ t('auth.login.title') }}</h2>
 
       @if (googleFailed) {
         <p role="alert" class="m-0 text-sm text-destructive">
@@ -31,19 +29,27 @@
             <label for="login-email" [class]="labelClass">{{
               t('auth.login.email')
             }}</label>
-            <input
-              z-input
-              id="login-email"
-              type="email"
-              autocomplete="username"
-              [formField]="form.email"
-              [placeholder]="t('auth.login.emailPlaceholder')"
-              [class]="fieldClass"
-              [attr.aria-invalid]="error('email') ? true : null"
-              [attr.aria-describedby]="
-                error('email') ? 'login-email-error' : null
-              "
-            />
+            <div class="relative">
+              <ng-icon
+                name="lucideMail"
+                size="20"
+                class="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand"
+                aria-hidden="true"
+              />
+              <input
+                z-input
+                id="login-email"
+                type="email"
+                autocomplete="username"
+                [formField]="form.email"
+                [placeholder]="t('auth.login.emailPlaceholder')"
+                [class]="fieldClass + ' ps-11'"
+                [attr.aria-invalid]="error('email') ? true : null"
+                [attr.aria-describedby]="
+                  error('email') ? 'login-email-error' : null
+                "
+              />
+            </div>
             @if (error('email'); as key) {
               <span id="login-email-error" [class]="errorClass">{{
                 t(key)
@@ -52,27 +58,23 @@
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <div class="flex items-baseline justify-between">
-              <label for="login-password" [class]="labelClass">{{
-                t('auth.login.password')
-              }}</label>
-              <button
-                type="button"
-                class="text-[0.8125rem]"
-                [class]="linkClass"
-                (click)="forgotPassword()"
-              >
-                {{ t('auth.login.forgot') }}
-              </button>
-            </div>
+            <label for="login-password" [class]="labelClass">{{
+              t('auth.login.password')
+            }}</label>
             <div class="relative">
+              <ng-icon
+                name="lucideLock"
+                size="20"
+                class="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand"
+                aria-hidden="true"
+              />
               <input
                 z-input
                 id="login-password"
                 autocomplete="current-password"
                 [formField]="form.password"
                 [type]="showPassword() ? 'text' : 'password'"
-                [class]="fieldClass + ' pe-13'"
+                [class]="fieldClass + ' ps-11 pe-13'"
                 [attr.aria-invalid]="error('password') ? true : null"
                 [attr.aria-describedby]="
                   error('password') ? 'login-password-error' : null
@@ -108,6 +110,14 @@
               {{ t('auth.login.remember') }}
             </z-checkbox>
           </div>
+
+          <button
+            type="button"
+            [class]="centerLinkClass"
+            (click)="forgotPassword()"
+          >
+            {{ t('auth.login.forgot') }}
+          </button>
 
           @if (lockout.active()) {
             <p role="alert" class="m-0 text-sm font-medium text-destructive">
@@ -230,24 +240,14 @@
           </div>
           @if (googleTerms()) {
             <a
-              z-button
-              zType="outline"
-              class="w-full gap-2.5"
-              [class]="submitClass"
+              [class]="providerClass"
               href="/Identity/Google/Start?acceptTerms=true"
             >
               <img src="/icons/google.svg" alt="" width="18" height="18" />
               {{ t('auth.login.google') }}
             </a>
           } @else {
-            <button
-              z-button
-              zType="outline"
-              type="button"
-              [zDisabled]="true"
-              class="w-full gap-2.5"
-              [class]="submitClass"
-            >
+            <button type="button" disabled [class]="providerClass">
               <img src="/icons/google.svg" alt="" width="18" height="18" />
               {{ t('auth.login.google') }}
             </button>
@@ -257,15 +257,13 @@
     }
 
     @if (!codeConfirming()) {
-      <p class="m-0 text-center text-sm">
-        <button
-          type="button"
-          [class]="linkClass"
-          (click)="switchToRegister.emit()"
-        >
-          {{ t('auth.login.createAccount') }}
-        </button>
-      </p>
+      <button
+        type="button"
+        [class]="centerLinkClass"
+        (click)="switchToRegister.emit()"
+      >
+        {{ t('auth.login.createAccount') }}
+      </button>
     }
   }
 </ng-container>

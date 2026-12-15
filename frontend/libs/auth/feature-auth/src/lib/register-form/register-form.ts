@@ -10,7 +10,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
+import {
+  lucideEye,
+  lucideEyeOff,
+  lucideLock,
+  lucideMail,
+  lucideUser,
+} from '@ng-icons/lucide';
 import {
   AUTH_FIELDS,
   type AuthField,
@@ -28,6 +34,7 @@ import { type AuthKey, isAuthKey } from '../auth-keys';
 import {
   ERROR_CLASS,
   FIELD_CLASS,
+  HEADING_CLASS,
   LABEL_CLASS,
   LINK_CLASS,
   SUBMIT_CLASS,
@@ -70,7 +77,15 @@ function serverErrorKey(field: AuthField, code: AuthFieldErrorCode): AuthKey {
     ZardCheckboxComponent,
     ZardInputComponent,
   ],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
+  viewProviders: [
+    provideIcons({
+      lucideEye,
+      lucideEyeOff,
+      lucideLock,
+      lucideMail,
+      lucideUser,
+    }),
+  ],
   templateUrl: './register-form.html',
 })
 export class RegisterForm {
@@ -108,6 +123,7 @@ export class RegisterForm {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly headingClass = HEADING_CLASS;
   protected readonly termsPath = APP_PATHS.terms;
 
   /** Translation key of the field's error, or null when none is shown. */

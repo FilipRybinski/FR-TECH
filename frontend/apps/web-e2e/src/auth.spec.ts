@@ -63,13 +63,15 @@ for (const language of ['pl', 'en']) {
 
       const codeLabel = language === 'pl' ? 'Kod z e-maila' : 'Email code';
       await page.getByRole('button', { name: codeLabel }).click();
+      // Wait for the code form: the password form has an "E-mail" field too, and
+      // filling it before the switch renders loses the value.
+      const send = page.getByRole('button', {
+        name: language === 'pl' ? 'Wyślij kod' : 'Send code',
+        exact: true,
+      });
+      await expect(send).toBeVisible();
       await page.getByLabel('E-mail').fill(email);
-      await page
-        .getByRole('button', {
-          name: language === 'pl' ? 'Wyślij kod' : 'Send code',
-          exact: true,
-        })
-        .click();
+      await send.click();
       await expect(page.getByText(email)).toBeVisible();
       const code = page.getByLabel(codeLabel);
       await expect(code).toBeVisible();
@@ -181,15 +183,20 @@ test('a guest is sent to the login page and back after signing in', async ({
   await expect(page).toHaveURL(/\/app\/preferences$/);
 });
 
-test('tabs switch between login and registration', async ({ page }) => {
+test('the create-account link opens registration and the sign-in link comes back', async ({
+  page,
+}) => {
   await mockIdentity(page);
   await page.goto('/login');
-  await page.getByRole('tab', { name: 'Rejestracja' }).click();
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Utwórz konto', exact: true }).click();
   await expect(page).toHaveURL(/\/register$/);
   await expect(page).toHaveTitle('Rejestracja | FR-TECH');
   await expect(
     page.getByRole('heading', { name: 'Utwórz konto' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('registration shows backend errors under the fields', async ({ page }) => {

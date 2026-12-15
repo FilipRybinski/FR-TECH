@@ -3,9 +3,6 @@
     "heading": "Sign in",
     "headingRegister": "Sign up",
     "back": "Home page",
-    "tabsLabel": "Sign in or sign up",
-    "tabLogin": "Sign in",
-    "tabRegister": "Sign up",
     "intro": {
       "login": {
         "claim": "One account.",

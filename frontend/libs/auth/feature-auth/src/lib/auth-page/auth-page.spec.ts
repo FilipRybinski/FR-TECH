@@ -43,29 +43,34 @@ describe('AuthPage', () => {
     });
   });
 
-  const selected = (el: HTMLElement) =>
-    el.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim();
+  const heading = (el: HTMLElement) =>
+    el.querySelector('h2')?.textContent?.trim();
 
-  it('shows the tab from the URL', async () => {
+  it('shows the screen from the URL, without tabs', async () => {
     const harness = await RouterTestingHarness.create('/register');
     const el = routeElement(harness);
-    expect(selected(el)).toBe('Rejestracja');
+    expect(heading(el)).toBe('Utwórz konto');
     expect(el.querySelector('app-register-form')).not.toBeNull();
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it('changes the URL when a tab is clicked, keeping the query', async () => {
+  it('changes the URL with the create-account link, keeping the query', async () => {
     const harness = await RouterTestingHarness.create(
       '/login?returnUrl=%2Fapp%2Ffiles',
     );
     const el = routeElement(harness);
-    expect(selected(el)).toBe('Logowanie');
+    expect(heading(el)).toBe('Zaloguj się');
+    expect(el.querySelector('[role="tablist"]')).toBeNull();
 
-    el.querySelector<HTMLButtonElement>('#tab-register')?.click();
+    const create = [...el.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Utwórz konto',
+    );
+    create?.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe(
       '/register?returnUrl=%2Fapp%2Ffiles',
     );
-    expect(selected(el)).toBe('Rejestracja');
+    expect(heading(el)).toBe('Utwórz konto');
   });
 });
 

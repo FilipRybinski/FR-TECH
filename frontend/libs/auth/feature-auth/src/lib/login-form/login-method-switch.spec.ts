@@ -71,31 +71,35 @@ describe('LoginMethodSwitch', () => {
     expect(button('method-code')?.className).toContain('ring-brand');
   });
 
-  it('writes the chosen label with the text color of its own background', async () => {
+  it('writes the chosen label in the brand color on the card background', async () => {
     const chosen = (await render())('method-code');
     const classes = chosen?.className.split(/\s+/) ?? [];
-    expect(classes).toContain('bg-accent');
-    expect(classes).toContain('text-accent-foreground');
-    // text-brand on bg-accent was 4.24:1 in the light theme.
-    expect(classes).not.toContain('text-brand');
+    expect(classes).toContain('bg-card');
+    expect(classes).toContain('text-brand');
   });
 
   it.each([
     ['light', /:root,\s*\.theme-light\s*\{/],
     ['dark', /^\.dark\s*\{/m],
   ])(
-    'the chosen label reaches 4.5:1 in the %s theme (13 px, normal weight rules)',
+    'every state of the label reaches 4.5:1 in the %s theme',
     (_theme, selector) => {
       const block = themeBlock(selector);
-      const ratio = contrast(
-        token(block, 'accent-foreground'),
-        token(block, 'accent'),
-      );
-      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      const pairs: [string, string][] = [
+        ['brand', 'card'], // chosen
+        ['muted-foreground', 'soft'], // other methods on the track
+        ['accent-foreground', 'accent'], // other methods when hovered
+      ];
+      for (const [foreground, background] of pairs) {
+        expect(
+          contrast(token(block, foreground), token(block, background)),
+          `${foreground} on ${background}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
 
-  it('documents why the brand color was dropped: it was below 4.5:1 on the accent background in the light theme', () => {
+  it('documents why hover does not use the brand color: it is below 4.5:1 on the accent background in the light theme', () => {
     const light = themeBlock(/:root,\s*\.theme-light\s*\{/);
     expect(
       contrast(token(light, 'brand'), token(light, 'accent')),

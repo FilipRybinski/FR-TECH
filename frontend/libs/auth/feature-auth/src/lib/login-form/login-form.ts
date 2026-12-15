@@ -16,7 +16,13 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff, lucideLogIn } from '@ng-icons/lucide';
+import {
+  lucideEye,
+  lucideEyeOff,
+  lucideLock,
+  lucideLogIn,
+  lucideMail,
+} from '@ng-icons/lucide';
 import {
   type AccountBlock,
   AuthApi,
@@ -32,10 +38,13 @@ import { ZardInputComponent } from '@zard/components/input';
 
 import { type AuthKey, isAuthKey } from '../auth-keys';
 import {
+  CENTER_LINK_CLASS,
   ERROR_CLASS,
   FIELD_CLASS,
+  HEADING_CLASS,
   LABEL_CLASS,
   LINK_CLASS,
+  PROVIDER_CLASS,
   SUBMIT_CLASS,
 } from '../field-classes';
 import { loginSchema, type LoginModel } from '../form-schemas';
@@ -86,7 +95,15 @@ type LoginField = 'email' | 'password';
     LoginMethodSwitch,
     SignInStepPanel,
   ],
-  viewProviders: [provideIcons({ lucideEye, lucideEyeOff, lucideLogIn })],
+  viewProviders: [
+    provideIcons({
+      lucideEye,
+      lucideEyeOff,
+      lucideLock,
+      lucideLogIn,
+      lucideMail,
+    }),
+  ],
   templateUrl: './login-form.html',
 })
 export class LoginForm {
@@ -177,6 +194,9 @@ export class LoginForm {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly headingClass = HEADING_CLASS;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
+  protected readonly providerClass = PROVIDER_CLASS;
   protected readonly termsPath = APP_PATHS.terms;
 
   /** Translation key of the field's error, or null when none is shown. */

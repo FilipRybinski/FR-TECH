@@ -7,3 +7,13 @@ export const SUBMIT_CLASS =
   'h-12 w-full rounded-[10px] text-[0.9375rem] font-semibold';
 export const LINK_CLASS =
   'font-semibold text-brand underline-offset-4 hover:underline';
+
+/** Heading of an auth screen (design V3: 34 px). */
+export const HEADING_CLASS =
+  'm-0 font-heading text-[2.125rem] leading-[1.1] font-bold tracking-[-0.04em]';
+/** Centered text link of an auth screen (design V3). */
+export const CENTER_LINK_CLASS =
+  'inline-flex min-h-[46px] items-center justify-center gap-2 self-center font-semibold text-brand underline-offset-4 hover:underline';
+/** "Kontynuuj z Google": a white pill with Google's own colors in both themes (design V3). */
+export const PROVIDER_CLASS =
+  'mt-[22px] flex min-h-12 w-full items-center justify-center gap-[9px] rounded-3xl border border-[#747775] bg-white px-4 text-[0.9375rem] font-semibold text-[#1f1f1f] outline-none hover:bg-[#edf4ff] focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-[0.68] disabled:hover:bg-white';

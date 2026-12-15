@@ -4,18 +4,20 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { AuthStore, safeReturnUrl } from '@myapp/auth/data-access';
 import { ZardButtonComponent } from '@zard/components/button';
 
+import { HEADING_CLASS } from '../field-classes';
 import { LoginForm } from '../login-form/login-form';
 import { RegisterForm } from '../register-form/register-form';
 import { AuthLayout } from '../shared/auth-layout';
 import { createCooldown } from '../shared/cooldown';
 import { InboxStatus } from '../shared/inbox-status';
 
-/** Tab of the auth page; equal to the URL segment (/login, /register). */
+/** Screen of the auth page; equal to the URL segment (/login, /register). */
 export type AuthMode = 'login' | 'register';
 
 /**
- * /login and /register: one page with two tabs. Switching the tab
- * changes the URL and the other way round (the route binds `mode`).
+ * /login and /register: one page, two screens. The "Utwórz konto" and
+ * "Zaloguj się" links change the URL and the other way round (the route
+ * binds `mode`).
  * After registering the account waits for the e-mail confirmation, so the
  * card shows "Sprawdź skrzynkę" instead of signing in (SPEC § 4.4).
  */
@@ -37,6 +39,8 @@ export class AuthPage {
   private readonly store = inject(AuthStore);
   private readonly transloco = inject(TranslocoService);
 
+  protected readonly headingClass = HEADING_CLASS;
+
   /** From the URL segment (route matcher in auth.routes.ts). */
   readonly mode = input<AuthMode>('login');
   /** Query parameter: where to go after signing in. */
@@ -56,17 +60,6 @@ export class AuthPage {
         queryParamsHandling: 'preserve',
       });
     }
-  }
-
-  /** Arrow keys move between the two tabs (WAI-ARIA tabs pattern). */
-  protected onTabKeydown(event: KeyboardEvent): void {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      return;
-    }
-    event.preventDefault();
-    const next: AuthMode = this.isLogin() ? 'register' : 'login';
-    this.show(next);
-    document.getElementById(`tab-${next}`)?.focus();
   }
 
   protected onLoggedIn(): void {

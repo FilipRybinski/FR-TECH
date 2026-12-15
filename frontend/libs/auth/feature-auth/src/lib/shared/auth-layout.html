@@ -1,59 +1,9 @@
 <ng-container *transloco="let t">
-  <aside
-    class="hidden flex-[1_1_460px] flex-col justify-between gap-12 border-e border-border bg-soft bg-dots px-12 py-10 sm:flex"
-  >
-    <a
-      routerLink="/"
-      class="self-start rounded-lg"
-      [attr.aria-label]="t('brand.homeLink')"
-    >
-      <app-logo [size]="32" />
-    </a>
-    <div class="flex max-w-[480px] flex-col gap-5">
-      @if (intro() === 'login') {
-        <p
-          class="m-0 font-heading text-5xl leading-[1.06] font-bold tracking-[-0.04em]"
-        >
-          {{ t('auth.page.intro.login.claim') }}<br /><span
-            class="text-brand"
-            >{{ t('auth.page.intro.login.accent') }}</span
-          >
-        </p>
-        <p class="m-0 text-[1.0625rem] leading-relaxed text-muted-foreground">
-          {{ t('auth.page.intro.login.lead') }}
-        </p>
-      } @else {
-        <p
-          class="m-0 font-heading text-5xl leading-[1.06] font-bold tracking-[-0.04em]"
-        >
-          {{ t('auth.page.intro.account.claim') }}<br /><span
-            class="text-brand"
-            >{{ t('auth.page.intro.account.accent') }}</span
-          >
-        </p>
-        <p class="m-0 text-[1.0625rem] leading-relaxed text-muted-foreground">
-          {{ t('auth.page.intro.account.lead') }}
-        </p>
-      }
-    </div>
-    <span class="text-[0.8125rem] text-muted-foreground">{{
-      t('brand.copyright', { year })
-    }}</span>
-  </aside>
-
-  <main class="flex min-w-0 flex-[1_1_460px] flex-col px-4 pt-8 pb-12 sm:px-10">
-    <ng-content select="[authHeading]" />
+  <div class="mx-auto flex w-[min(1064px,96%)] flex-col gap-4 py-4">
     <div class="flex items-center justify-end gap-2">
       <a
         routerLink="/"
-        class="me-auto flex items-center rounded-lg sm:hidden"
-        [attr.aria-label]="t('brand.homeLink')"
-      >
-        <app-logo [size]="28" />
-      </a>
-      <a
-        routerLink="/"
-        class="hidden min-h-11 items-center gap-1.5 rounded-[10px] px-3.5 font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:inline-flex"
+        class="me-auto hidden min-h-11 items-center gap-1.5 rounded-[10px] px-3.5 font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:inline-flex"
       >
         <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
         {{ t('auth.page.back') }}
@@ -63,12 +13,56 @@
       <app-header-actions />
     </div>
 
-    <div class="flex flex-1 items-center justify-center pt-6">
-      <section
-        class="flex w-full max-w-[420px] flex-col gap-[22px] rounded-[18px] border border-border bg-card p-[22px] shadow-card-strong sm:p-8"
+    <div
+      class="grid grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_24px_70px_#11296012] min-[761px]:grid-cols-[45%_55%]"
+    >
+      <aside
+        class="auth-panel hidden flex-col justify-center p-11 text-white min-[761px]:flex"
       >
-        <ng-content />
-      </section>
+        @if (intro() === 'login') {
+          <p
+            class="m-0 font-heading text-[clamp(34px,3.3vw,48px)] leading-[1.1] font-bold tracking-[-0.04em]"
+          >
+            {{ t('auth.page.intro.login.claim') }}
+            {{ t('auth.page.intro.login.accent') }}
+          </p>
+          <app-auth-illustration />
+          <p class="m-0 max-w-[30ch] text-base text-[#e0ebff]">
+            {{ t('auth.page.intro.login.lead') }}
+          </p>
+        } @else {
+          <p
+            class="m-0 font-heading text-[clamp(34px,3.3vw,48px)] leading-[1.1] font-bold tracking-[-0.04em]"
+          >
+            {{ t('auth.page.intro.account.claim') }}
+            {{ t('auth.page.intro.account.accent') }}
+          </p>
+          <app-auth-illustration />
+          <p class="m-0 max-w-[30ch] text-base text-[#e0ebff]">
+            {{ t('auth.page.intro.account.lead') }}
+          </p>
+        }
+      </aside>
+
+      <main
+        class="mx-auto flex w-full max-w-[476px] min-w-0 flex-col px-4 py-[26px] [overflow-wrap:anywhere] min-[761px]:px-[30px] min-[761px]:py-12"
+      >
+        <ng-content select="[authHeading]" />
+        <a
+          routerLink="/"
+          class="mb-8 self-start rounded-lg"
+          [attr.aria-label]="t('brand.homeLink')"
+        >
+          <app-logo [size]="35" />
+        </a>
+        <div class="flex flex-col gap-[22px]">
+          <ng-content />
+        </div>
+      </main>
     </div>
-  </main>
+
+    <footer class="text-center text-[0.8125rem] text-muted-foreground">
+      {{ t('brand.copyright', { year }) }}
+    </footer>
+  </div>
 </ng-container>

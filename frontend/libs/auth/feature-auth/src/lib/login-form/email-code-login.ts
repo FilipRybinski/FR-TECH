@@ -27,6 +27,7 @@ import {
   lucideCheck,
   lucideCircleAlert,
   lucideClock,
+  lucideMail,
   lucidePencil,
   lucideRotateCcw,
   lucideSend,
@@ -44,8 +45,10 @@ import { ZardInputComponent } from '@zard/components/input';
 
 import { type AuthKey, isAuthKey } from '../auth-keys';
 import {
+  CENTER_LINK_CLASS,
   ERROR_CLASS,
   FIELD_CLASS,
+  HEADING_CLASS,
   LABEL_CLASS,
   LINK_CLASS,
   SUBMIT_CLASS,
@@ -87,6 +90,7 @@ const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, 6);
       lucideCheck,
       lucideCircleAlert,
       lucideClock,
+      lucideMail,
       lucidePencil,
       lucideRotateCcw,
       lucideSend,
@@ -173,6 +177,15 @@ export class EmailCodeLogin {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly headingClass = HEADING_CLASS;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
+  protected readonly stepClass =
+    'm-0 flex items-center gap-2.5 text-[0.8125rem] font-semibold text-brand';
+  /** Two-part progress bar of the step line: half filled on step 1, full on step 2. */
+  protected readonly stepBarClass =
+    'h-[5px] w-12 rounded-[5px] bg-[linear-gradient(to_right,var(--brand)_47%,transparent_47%_53%,var(--border)_53%)]';
+  protected readonly stepBarDoneClass =
+    'h-[5px] w-12 rounded-[5px] bg-[linear-gradient(to_right,var(--brand)_47%,transparent_47%_53%,var(--brand)_53%)]';
 
   /** The input needs more than the shown digits: no half-finished submit. */
   protected readonly codeComplete = computed(() => CODE.test(this.code()));
