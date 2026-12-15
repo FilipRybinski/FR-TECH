@@ -9,4 +9,4 @@ namespace ActionTokens.Contracts;
 /// </summary>
 public sealed record CheckActionToken(ActionTokenPurpose Purpose, string Token) : IQuery<CheckedActionToken>;
 
-public sealed record CheckedActionToken(Guid SubjectId, DateTime ExpiresAt);
+public sealed record CheckedActionToken(Guid SubjectId, DateTime ExpiresAt, Guid? SubjectStamp = null);

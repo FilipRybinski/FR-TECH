@@ -14,7 +14,7 @@ public sealed class ActionToken
 
     public ActionToken(
         ActionTokenPurpose purpose, Guid subjectId, string tokenHash, DateTime now, TimeSpan lifetime, int? maxUses,
-        Guid? requestId = null)
+        Guid? requestId = null, Guid? subjectStamp = null)
     {
         if (lifetime <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(lifetime), "Lifetime must be positive.");
         if (maxUses is < 1) throw new ArgumentOutOfRangeException(nameof(maxUses), "A token must allow at least one use.");
@@ -27,6 +27,7 @@ public sealed class ActionToken
         ExpiresAt = now.Add(lifetime);
         MaxUses = maxUses;
         RequestId = requestId;
+        SubjectStamp = subjectStamp;
     }
 
     public Guid Id { get; private set; }
@@ -41,6 +42,13 @@ public sealed class ActionToken
 
     /// <summary>The caller's operation that asked for the token; a retry of the same operation skips the cooldown.</summary>
     public Guid? RequestId { get; private set; }
+
+    /// <summary>
+    /// The state stamp of the subject's account when the token was issued (only for <see cref="ActionTokenPurpose.PasswordReset"/>).
+    /// The caller compares it with the account's current stamp under a row lock; this service only stores and returns it.
+    /// Null for tokens issued without one.
+    /// </summary>
+    public Guid? SubjectStamp { get; private set; }
 
     public int UseCount { get; private set; }
     public DateTime? RevokedAt { get; private set; }

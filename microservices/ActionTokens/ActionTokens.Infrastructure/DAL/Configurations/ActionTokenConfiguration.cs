@@ -10,6 +10,7 @@ internal sealed class ActionTokenConfiguration : IEntityTypeConfiguration<Action
     {
         builder.Property(t => t.Id).ValueGeneratedNever();
         builder.Property(t => t.Purpose).HasConversion<string>().HasMaxLength(64);
+        builder.Property(t => t.SubjectStamp);
         builder.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
 
         // Tokens are looked up by hash; 256-bit random values never collide, the index makes it explicit.

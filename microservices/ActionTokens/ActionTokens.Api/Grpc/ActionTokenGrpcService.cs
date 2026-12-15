@@ -24,7 +24,8 @@ public sealed class ActionTokenGrpcService(
             request.HasLifetimeTicks ? TimeSpan.FromTicks(request.LifetimeTicks) : null,
             request.HasMaxUses ? request.MaxUses : null,
             request.RevokePrevious,
-            request.HasRequestId ? ParseId(request.RequestId, "request_id") : null);
+            request.HasRequestId ? ParseId(request.RequestId, "request_id") : null,
+            request.HasSubjectStamp ? ParseId(request.SubjectStamp, "subject_stamp") : null);
 
         IssuedActionToken? issued;
         try
@@ -55,7 +56,7 @@ public sealed class ActionTokenGrpcService(
         try
         {
             var token = await checkHandler.HandleAsync(query, context.CancellationToken);
-            return new VerifyReply { SubjectId = token.SubjectId.ToString(), ExpiresAt = ToTimestamp(token.ExpiresAt) };
+            return Reply(token.SubjectId, token.ExpiresAt, token.SubjectStamp);
         }
         catch (InvalidActionTokenException exception)
         {
@@ -69,7 +70,7 @@ public sealed class ActionTokenGrpcService(
         try
         {
             var token = await consumeHandler.HandleAsync(command, context.CancellationToken);
-            return new VerifyReply { SubjectId = token.SubjectId.ToString() };
+            return Reply(token.SubjectId, null, token.SubjectStamp);
         }
         catch (InvalidActionTokenException exception)
         {
@@ -82,6 +83,14 @@ public sealed class ActionTokenGrpcService(
         var command = new RevokeActionTokens((ActionTokenPurpose)request.Purpose, ParseId(request.SubjectId, "subject_id"));
         await revokeHandler.HandleAsync(command, context.CancellationToken);
         return new Empty();
+    }
+
+    private static VerifyReply Reply(Guid subjectId, DateTime? expiresAt, Guid? subjectStamp)
+    {
+        var reply = new VerifyReply { SubjectId = subjectId.ToString() };
+        if (expiresAt is { } expires) reply.ExpiresAt = ToTimestamp(expires);
+        if (subjectStamp is { } stamp) reply.SubjectStamp = stamp.ToString();
+        return reply;
     }
 
     private static Guid ParseId(string value, string field) =>

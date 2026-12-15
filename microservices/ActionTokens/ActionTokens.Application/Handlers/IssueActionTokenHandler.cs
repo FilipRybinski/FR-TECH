@@ -21,6 +21,12 @@ public sealed class IssueActionTokenHandler(
         if (query.SubjectId == Guid.Empty) throw new InvalidActionTokenRequestException("Subject is required");
         if (query.MaxUses is < 1) throw new InvalidActionTokenRequestException("A token must allow at least one use");
 
+        if (query.SubjectStamp is { } stamp
+            && (stamp == Guid.Empty || query.Purpose != ActionTokenPurpose.PasswordReset))
+        {
+            throw new InvalidActionTokenRequestException("A subject stamp is allowed only for a password reset");
+        }
+
         var settings = options.Value.For(query.Purpose);
         var lifetime = query.Lifetime ?? settings.Lifetime;
         if (lifetime <= TimeSpan.Zero || lifetime > settings.MaxLifetime)
@@ -42,7 +48,7 @@ public sealed class IssueActionTokenHandler(
 
         var token = TokenSecret.Generate();
         var entity = new ActionToken(
-            query.Purpose, query.SubjectId, TokenSecret.Hash(token), now, lifetime, query.MaxUses, query.RequestId);
+            query.Purpose, query.SubjectId, TokenSecret.Hash(token), now, lifetime, query.MaxUses, query.RequestId, query.SubjectStamp);
         await repository.AddAsync(entity, cancellationToken);
 
         return new IssuedActionToken(token, entity.ExpiresAt, lifetime);

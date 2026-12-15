@@ -15,7 +15,7 @@ public interface IActionTokenRepository
         ActionTokenPurpose purpose, Guid subjectId, Guid? excludingRequestId, CancellationToken cancellationToken);
 
     /// <summary>The subject and expiry of a usable token, without using it; null when it cannot be used.</summary>
-    Task<(Guid SubjectId, DateTime ExpiresAt)?> FindUsableAsync(
+    Task<(Guid SubjectId, DateTime ExpiresAt, Guid? SubjectStamp)?> FindUsableAsync(
         ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken);
 
     /// <summary>Revokes the subject's usable tokens for the purpose.</summary>
@@ -23,9 +23,9 @@ public interface IActionTokenRepository
 
     /// <summary>
     /// Uses the token once, atomically: two requests with the same one-time token never both succeed.
-    /// Returns the subject, or null when the token is unknown, of another purpose, expired, revoked or used up.
+    /// Returns the subject and the stamp stored with the token, or null when the token is unknown, of another purpose, expired, revoked or used up.
     /// </summary>
-    Task<Guid?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken);
+    Task<(Guid SubjectId, Guid? SubjectStamp)?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken);
 
     /// <summary>Deletes tokens that expired before <paramref name="expiredBefore"/>.</summary>
     Task<int> DeleteExpiredAsync(DateTime expiredBefore, CancellationToken cancellationToken);

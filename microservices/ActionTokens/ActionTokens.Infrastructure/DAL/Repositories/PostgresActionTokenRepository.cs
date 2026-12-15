@@ -21,7 +21,7 @@ internal sealed class PostgresActionTokenRepository(ActionTokensDbContext dbCont
             .Where(t => excludingRequestId == null || t.RequestId == null || t.RequestId != excludingRequestId)
             .MaxAsync(t => (DateTime?)t.CreatedAt, cancellationToken);
 
-    public async Task<(Guid SubjectId, DateTime ExpiresAt)?> FindUsableAsync(
+    public async Task<(Guid SubjectId, DateTime ExpiresAt, Guid? SubjectStamp)?> FindUsableAsync(
         ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken)
     {
         var token = await dbContext.ActionTokens
@@ -31,10 +31,10 @@ internal sealed class PostgresActionTokenRepository(ActionTokensDbContext dbCont
                         && t.RevokedAt == null
                         && t.ExpiresAt > now
                         && (t.MaxUses == null || t.UseCount < t.MaxUses))
-            .Select(t => new { t.SubjectId, t.ExpiresAt })
+            .Select(t => new { t.SubjectId, t.ExpiresAt, t.SubjectStamp })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return token is null ? null : (token.SubjectId, token.ExpiresAt);
+        return token is null ? null : (token.SubjectId, token.ExpiresAt, token.SubjectStamp);
     }
 
     public Task RevokeAsync(ActionTokenPurpose purpose, Guid subjectId, DateTime now, CancellationToken cancellationToken) =>
@@ -42,7 +42,7 @@ internal sealed class PostgresActionTokenRepository(ActionTokensDbContext dbCont
             .Where(t => t.SubjectId == subjectId && t.Purpose == purpose && t.RevokedAt == null && t.ExpiresAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
 
-    public async Task<Guid?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken)
+    public async Task<(Guid SubjectId, Guid? SubjectStamp)?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken)
     {
         // One UPDATE with all conditions in WHERE: the row lock makes concurrent uses of a one-time token
         // serialize, and the second one no longer matches "UseCount < MaxUses".
@@ -61,8 +61,10 @@ internal sealed class PostgresActionTokenRepository(ActionTokensDbContext dbCont
 
         return await dbContext.ActionTokens
             .Where(t => t.TokenHash == tokenHash)
-            .Select(t => (Guid?)t.SubjectId)
-            .SingleAsync(cancellationToken);
+            .Select(t => new { t.SubjectId, t.SubjectStamp })
+            .SingleAsync(cancellationToken) is { } consumed
+            ? (consumed.SubjectId, consumed.SubjectStamp)
+            : null;
     }
 
     public Task<int> DeleteExpiredAsync(DateTime expiredBefore, CancellationToken cancellationToken) =>

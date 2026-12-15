@@ -22,7 +22,7 @@ public sealed class CheckActionTokenHandler(
             query.Purpose, TokenSecret.Hash(query.Token.Trim()), timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
 
         return token is { } found
-            ? new CheckedActionToken(found.SubjectId, found.ExpiresAt)
+            ? new CheckedActionToken(found.SubjectId, found.ExpiresAt, found.SubjectStamp)
             : throw new InvalidActionTokenException();
     }
 }

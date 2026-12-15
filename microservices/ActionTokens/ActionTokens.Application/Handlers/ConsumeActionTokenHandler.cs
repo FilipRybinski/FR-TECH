@@ -17,12 +17,12 @@ public sealed class ConsumeActionTokenHandler(
             throw new InvalidActionTokenException();
         }
 
-        var subjectId = await repository.TryConsumeAsync(
+        var consumed = await repository.TryConsumeAsync(
             query.Purpose,
             TokenSecret.Hash(query.Token.Trim()),
             timeProvider.GetUtcNow().UtcDateTime,
             cancellationToken);
 
-        return subjectId is { } id ? new ConsumedActionToken(id) : throw new InvalidActionTokenException();
+        return consumed is { } token ? new ConsumedActionToken(token.SubjectId, token.SubjectStamp) : throw new InvalidActionTokenException();
     }
 }

@@ -28,6 +28,47 @@ public class ActionTokenHandlersTests
     private ConsumeActionTokenHandler Consumer => new(_repository, _time);
     private CheckActionTokenHandler Checker => new(_repository, _time);
 
+    private void AllowPasswordReset() =>
+        _configuration.Purposes[ActionTokenPurpose.PasswordReset] = new PurposeSettings
+        {
+            Lifetime = TimeSpan.FromHours(1), MaxLifetime = TimeSpan.FromHours(2), Cooldown = TimeSpan.FromMinutes(1),
+        };
+
+    [Fact]
+    public async Task A_password_reset_keeps_the_account_stamp_for_check_and_consume()
+    {
+        AllowPasswordReset();
+        var stamp = Guid.NewGuid();
+        var issued = await Issuer.HandleAsync(new IssueActionToken(ActionTokenPurpose.PasswordReset, _user, SubjectStamp: stamp), default);
+
+        var checkedToken = await Checker.HandleAsync(new CheckActionToken(ActionTokenPurpose.PasswordReset, issued!.Token), default);
+        Assert.Equal(stamp, checkedToken.SubjectStamp);
+        var consumed = await Consumer.HandleAsync(new ConsumeActionToken(ActionTokenPurpose.PasswordReset, issued.Token), default);
+        Assert.Equal(_user, consumed.SubjectId);
+        Assert.Equal(stamp, consumed.SubjectStamp);
+    }
+
+    [Fact]
+    public async Task A_token_issued_without_a_stamp_returns_none()
+    {
+        AllowPasswordReset();
+        var issued = await Issuer.HandleAsync(new IssueActionToken(ActionTokenPurpose.PasswordReset, _user), default);
+
+        Assert.Null((await Checker.HandleAsync(new CheckActionToken(ActionTokenPurpose.PasswordReset, issued!.Token), default)).SubjectStamp);
+        Assert.Null((await Consumer.HandleAsync(new ConsumeActionToken(ActionTokenPurpose.PasswordReset, issued.Token), default)).SubjectStamp);
+    }
+
+    [Fact]
+    public async Task A_stamp_is_refused_for_every_other_purpose_and_when_empty()
+    {
+        AllowPasswordReset();
+        await Assert.ThrowsAsync<InvalidActionTokenRequestException>(() => Issuer.HandleAsync(
+            new IssueActionToken(ActionTokenPurpose.EmailConfirmation, _user, SubjectStamp: Guid.NewGuid()), default));
+        await Assert.ThrowsAsync<InvalidActionTokenRequestException>(() => Issuer.HandleAsync(
+            new IssueActionToken(ActionTokenPurpose.PasswordReset, _user, SubjectStamp: Guid.Empty), default));
+        Assert.Empty(_repository.Tokens);
+    }
+
     [Fact]
     public async Task Check_tells_the_subject_and_leaves_the_token_usable()
     {

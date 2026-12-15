@@ -12,13 +12,18 @@ namespace ActionTokens.Contracts;
 /// Id of the caller's operation (e.g. the id of the message that asked for the e-mail). A retry with the same id
 /// is not stopped by the cooldown: it replaces the token of the earlier attempt, whose link was never sent.
 /// </param>
+/// <param name="SubjectStamp">
+/// The subject's account stamp at issue time; allowed only for <see cref="ActionTokenPurpose.PasswordReset"/>.
+/// It is returned by check and consume, never put in a link or a queue.
+/// </param>
 public sealed record IssueActionToken(
     ActionTokenPurpose Purpose,
     Guid SubjectId,
     TimeSpan? Lifetime = null,
     int? MaxUses = 1,
     bool RevokePrevious = true,
-    Guid? RequestId = null) : IQuery<IssuedActionToken?>;
+    Guid? RequestId = null,
+    Guid? SubjectStamp = null) : IQuery<IssuedActionToken?>;
 
 /// <summary>A new token. <paramref name="Token"/> is shown only here: the service stores just its hash.</summary>
 public sealed record IssuedActionToken(string Token, DateTime ExpiresAt, TimeSpan Lifetime);

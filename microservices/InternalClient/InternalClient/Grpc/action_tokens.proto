@@ -20,6 +20,8 @@ message IssueRequest {
   optional int32 max_uses = 4;
   bool revoke_previous = 5;
   optional string request_id = 6;
+  // The account stamp at issue time; only for a password reset. Returned by Check and Consume.
+  optional string subject_stamp = 7;
 }
 
 message IssueReply {
@@ -36,6 +38,7 @@ message VerifyRequest {
 message VerifyReply {
   string subject_id = 1;
   google.protobuf.Timestamp expires_at = 2;
+  optional string subject_stamp = 3;
 }
 
 message RevokeRequest {

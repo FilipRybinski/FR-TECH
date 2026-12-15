@@ -22,11 +22,11 @@ internal sealed class InMemoryActionTokenRepository : IActionTokenRepository
             .Where(t => excludingRequestId is null || t.RequestId != excludingRequestId)
             .Max(t => (DateTime?)t.CreatedAt));
 
-    public Task<(Guid SubjectId, DateTime ExpiresAt)?> FindUsableAsync(
+    public Task<(Guid SubjectId, DateTime ExpiresAt, Guid? SubjectStamp)?> FindUsableAsync(
         ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken) =>
         Task.FromResult(Tokens.SingleOrDefault(t => t.TokenHash == tokenHash && t.Purpose == purpose && t.IsUsable(now)) is { } token
-            ? (token.SubjectId, token.ExpiresAt)
-            : ((Guid, DateTime)?)null);
+            ? (token.SubjectId, token.ExpiresAt, token.SubjectStamp)
+            : ((Guid, DateTime, Guid?)?)null);
 
     public Task RevokeAsync(ActionTokenPurpose purpose, Guid subjectId, DateTime now, CancellationToken cancellationToken)
     {
@@ -38,13 +38,13 @@ internal sealed class InMemoryActionTokenRepository : IActionTokenRepository
         return Task.CompletedTask;
     }
 
-    public Task<Guid?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken)
+    public Task<(Guid SubjectId, Guid? SubjectStamp)?> TryConsumeAsync(ActionTokenPurpose purpose, string tokenHash, DateTime now, CancellationToken cancellationToken)
     {
         var token = Tokens.SingleOrDefault(t => t.TokenHash == tokenHash && t.Purpose == purpose && t.IsUsable(now));
-        if (token is null) return Task.FromResult<Guid?>(null);
+        if (token is null) return Task.FromResult<(Guid, Guid?)?>(null);
 
         typeof(ActionToken).GetProperty(nameof(ActionToken.UseCount))!.SetValue(token, token.UseCount + 1);
-        return Task.FromResult<Guid?>(token.SubjectId);
+        return Task.FromResult<(Guid, Guid?)?>((token.SubjectId, token.SubjectStamp));
     }
 
     public Task<int> DeleteExpiredAsync(DateTime expiredBefore, CancellationToken cancellationToken) =>
