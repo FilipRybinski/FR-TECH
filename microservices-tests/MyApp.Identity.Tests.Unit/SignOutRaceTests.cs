@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Identity.Application.Account;
 using Identity.Application.Security;
+using Identity.Application.Services;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Exceptions;
@@ -200,11 +201,11 @@ public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<
     }
 
     /// <summary>
-    /// The password path: a change that ends the other sessions, from a device that was signed out meanwhile, is refused
-    /// and does not give that device a fresh access token.
+    /// The lower layer only (no handler, an untracked user): <c>SaveAndEndSessionsAsync</c> refuses a caller whose device was
+    /// signed out and revokes nothing. The handlers, with their real writes and cookies, are tested below.
     /// </summary>
     [PostgresFact]
-    public async Task A_signed_out_device_cannot_end_the_other_sessions_and_gets_no_access_token()
+    public async Task SaveAndEndSessions_refuses_a_signed_out_caller_and_revokes_nothing()
     {
         var (userId, a, b) = await database.TwoDevicesAsync();
         await using var signingOut = database.NewRequest(b.RawToken);
@@ -217,6 +218,114 @@ public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<
         Assert.Null(stale.Cookies.Cookie);
         Assert.False(await database.SessionRevokedAsync(b.SessionId));
         Assert.Equal(1, await database.ActiveTokensAsync(b.SessionId));
+    }
+
+    /// <summary>
+    /// The real <c>ChangePasswordHandler</c> from a device that was signed out meanwhile: refused with 401, the password,
+    /// the stamp and the outbox are untouched (the whole transaction is rolled back), no access cookie is issued, and the
+    /// device that signed it out stays signed in.
+    /// </summary>
+    [PostgresFact]
+    public async Task ChangePassword_from_a_signed_out_device_rolls_back_and_issues_no_cookie()
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        await using var signingOut = database.NewRequest(b.RawToken);
+        await SignOutAsync(signingOut, userId, a.SessionId, allOthers: false);
+        var stamp = await database.StampAsync(userId);
+        var password = await database.PasswordAsync(userId);
+        var outbox = await database.OutboxCountAsync();
+
+        await using var stale = database.NewRequest(a.RawToken, dbOutbox: true);
+        await Assert.ThrowsAsync<SessionExpiredException>(() =>
+            new ChangePasswordHandler(stale.Actions).HandleAsync(new ChangePassword(userId, "current", "new-password-1"), default));
+
+        Assert.Equal(stamp, await database.StampAsync(userId));
+        Assert.Equal(password, await database.PasswordAsync(userId));
+        Assert.Equal(outbox, await database.OutboxCountAsync());
+        Assert.Null(stale.Cookies.Cookie);
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
+        Assert.Equal(1, await database.ActiveTokensAsync(b.SessionId));
+    }
+
+    /// <summary>
+    /// The real <c>ChangePasswordHandler</c> from an active device: the password and the stamp are written, the other
+    /// device is signed out, the messages are in the outbox, and the access cookie appears only after the commit (it is
+    /// still absent while the commit is held).
+    /// </summary>
+    [PostgresFact]
+    public async Task ChangePassword_from_an_active_device_issues_the_cookie_only_after_the_commit()
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        var stamp = await database.StampAsync(userId);
+        var password = await database.PasswordAsync(userId);
+        var outbox = await database.OutboxCountAsync();
+        await using var request = database.NewRequest(b.RawToken, dbOutbox: true);
+        var release = request.Gate.Hold();
+
+        var change = new ChangePasswordHandler(request.Actions).HandleAsync(new ChangePassword(userId, "current", "new-password-1"), default);
+        await request.Gate.Reached;
+        Assert.Null(request.Cookies.Cookie);
+        Assert.Equal(password, await database.PasswordAsync(userId));
+        release();
+        await change;
+
+        Assert.NotNull(request.Cookies.Cookie);
+        Assert.NotEqual(stamp, await database.StampAsync(userId));
+        Assert.Equal("hashed:new-password-1", await database.PasswordAsync(userId));
+        Assert.True(await database.OutboxCountAsync() > outbox);
+        Assert.True(await database.SessionRevokedAsync(a.SessionId));
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
+        await using var renewing = database.NewRequest(b.RawToken);
+        Assert.NotNull(await renewing.Sessions.RenewAsync(default));
+    }
+
+    /// <summary>The real <c>UnlinkGoogleHandler</c> from a signed-out device: refused, Google stays linked, nothing queued, no cookie.</summary>
+    [PostgresFact]
+    public async Task UnlinkGoogle_from_a_signed_out_device_rolls_back_and_issues_no_cookie()
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        await database.LinkGoogleAsync(userId);
+        await using var signingOut = database.NewRequest(b.RawToken);
+        await SignOutAsync(signingOut, userId, a.SessionId, allOthers: false);
+        var stamp = await database.StampAsync(userId);
+        var outbox = await database.OutboxCountAsync();
+
+        await using var stale = database.NewRequest(a.RawToken, dbOutbox: true);
+        await Assert.ThrowsAsync<SessionExpiredException>(() =>
+            new UnlinkGoogleHandler(stale.Actions).HandleAsync(new UnlinkGoogle(userId, "current"), default));
+
+        Assert.Equal(stamp, await database.StampAsync(userId));
+        Assert.NotNull(await database.GoogleSubjectAsync(userId));
+        Assert.Equal(outbox, await database.OutboxCountAsync());
+        Assert.Null(stale.Cookies.Cookie);
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
+    }
+
+    /// <summary>The real <c>UnlinkGoogleHandler</c> from an active device: written and queued, cookie only after the commit.</summary>
+    [PostgresFact]
+    public async Task UnlinkGoogle_from_an_active_device_issues_the_cookie_only_after_the_commit()
+    {
+        var (userId, a, b) = await database.TwoDevicesAsync();
+        await database.LinkGoogleAsync(userId);
+        var stamp = await database.StampAsync(userId);
+        var outbox = await database.OutboxCountAsync();
+        await using var request = database.NewRequest(b.RawToken, dbOutbox: true);
+        var release = request.Gate.Hold();
+
+        var unlink = new UnlinkGoogleHandler(request.Actions).HandleAsync(new UnlinkGoogle(userId, "current"), default);
+        await request.Gate.Reached;
+        Assert.Null(request.Cookies.Cookie);
+        Assert.NotNull(await database.GoogleSubjectAsync(userId));
+        release();
+        await unlink;
+
+        Assert.NotNull(request.Cookies.Cookie);
+        Assert.Null(await database.GoogleSubjectAsync(userId));
+        Assert.NotEqual(stamp, await database.StampAsync(userId));
+        Assert.True(await database.OutboxCountAsync() > outbox);
+        // Unlinking ends no session.
+        Assert.False(await database.SessionRevokedAsync(a.SessionId));
+        Assert.False(await database.SessionRevokedAsync(b.SessionId));
     }
 
     private static Task SignOutAsync(PostgresRequest request, Guid userId, Guid sessionId, bool allOthers) =>
@@ -324,10 +433,36 @@ public sealed class PostgresDatabase : IAsyncLifetime
         new(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(ConnectionString).AddInterceptors(interceptors).Options);
 
     /// <summary>One request of the server: its own connection and cookies; <paramref name="refreshCookie"/> is what the browser sends.</summary>
-    public PostgresRequest NewRequest(string? refreshCookie = null)
+    public PostgresRequest NewRequest(string? refreshCookie = null, bool dbOutbox = false)
     {
         var gate = new CommitGate();
-        return new PostgresRequest(NewContext(gate), gate, refreshCookie);
+        return new PostgresRequest(NewContext(gate), gate, refreshCookie, dbOutbox);
+    }
+
+    /// <summary>Rows of the transactional outbox (what the services would send after the commit).</summary>
+    public async Task<int> OutboxCountAsync()
+    {
+        await using var db = NewContext();
+        return await db.Set<MassTransit.EntityFrameworkCoreIntegration.OutboxMessage>().CountAsync();
+    }
+
+    public async Task<string> PasswordAsync(Guid userId)
+    {
+        await using var db = NewContext();
+        return await db.Identities.Where(u => u.Id == userId).Select(u => u.Password).SingleAsync();
+    }
+
+    public async Task<string?> GoogleSubjectAsync(Guid userId)
+    {
+        await using var db = NewContext();
+        return await db.Identities.Where(u => u.Id == userId).Select(u => u.GoogleSubject).SingleAsync();
+    }
+
+    public async Task LinkGoogleAsync(Guid userId)
+    {
+        await using var db = NewContext();
+        await db.Identities.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.GoogleSubject, $"google-{Guid.NewGuid():N}"));
     }
 
     /// <summary>An account with two signed-in devices: the first is the one that gets signed out, the second stays.</summary>
@@ -411,21 +546,22 @@ public sealed class PostgresDatabase : IAsyncLifetime
 /// <summary>The services of one server request on its own database connection, built like the real ones.</summary>
 public sealed class PostgresRequest : IAsyncDisposable
 {
-    internal PostgresRequest(IdentityDbContext db, CommitGate gate, string? refreshCookie)
+    internal PostgresRequest(IdentityDbContext db, CommitGate gate, string? refreshCookie, bool dbOutbox = false)
     {
         Db = db;
         Gate = gate;
         Cookies.RefreshToken = refreshCookie;
+        IMessagePublisher publisher = dbOutbox ? new DbOutboxPublisher(db) : Publisher;
         var links = Options.Create(new AccountLinksConfiguration());
         var time = TimeProvider.System;
         var refreshTokens = new PostgresRefreshTokenRepository(db);
         var sessionRepository = new PostgresUserSessionRepository(db, NullLogger<PostgresUserSessionRepository>.Instance);
-        Sessions = new SessionService(refreshTokens, sessionRepository, new NewSignInAlert(Publisher, links), new FakeRequestClient(),
+        Sessions = new SessionService(refreshTokens, sessionRepository, new NewSignInAlert(publisher, links), new FakeRequestClient(),
             new PostgresUserIdentityRepository(db), new FakeAuthenticator(), Cookies, time, Options.Create(new RefreshTokenConfiguration()),
             NullLogger<SessionService>.Instance);
         Actions = new AccountActions(new PostgresAccountRepository(db), sessionRepository, Sessions,
             new SignInThrottle(new FakeSignInAttemptRepository(), time, Options.Create(new SignInThrottlingConfiguration())),
-            new FakePasswordManager(), Publisher, new UnitOfWork(db), time, links);
+            new FakePasswordManager(), publisher, new UnitOfWork(db), time, links);
     }
 
     internal IdentityDbContext Db { get; }
@@ -465,5 +601,29 @@ internal sealed class CommitGate : DbTransactionInterceptor
         }
 
         return result;
+    }
+}
+
+/// <summary>
+/// Writes the messages as rows of the real outbox table, in the unit of work of the request, like the MassTransit EF outbox
+/// does: they are saved with the changes and are gone when the transaction rolls back.
+/// </summary>
+internal sealed class DbOutboxPublisher(IdentityDbContext db) : IMessagePublisher
+{
+    public Task PublishAsync<T>(T message, CancellationToken cancellationToken) where T : class =>
+        PublishAsync(message, Guid.NewGuid(), cancellationToken);
+
+    public Task PublishAsync<T>(T message, Guid messageId, CancellationToken cancellationToken) where T : class
+    {
+        db.Set<MassTransit.EntityFrameworkCoreIntegration.OutboxMessage>().Add(new MassTransit.EntityFrameworkCoreIntegration.OutboxMessage
+        {
+            MessageId = messageId,
+            ContentType = "application/json",
+            MessageType = typeof(T).FullName!,
+            Body = "{}",
+            SentTime = DateTime.UtcNow,
+            EnqueueTime = DateTime.UtcNow,
+        });
+        return Task.CompletedTask;
     }
 }
