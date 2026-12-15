@@ -1,0 +1,126 @@
+Commit 7: registration with a mailbox link
+Tested revision: 0517e24c40aa04d101248f06b0342540dce9a1cc (develop)
+Working tree at build and test: clean.
+Result: 964 passed, 0 failed, 0 skipped across eight .NET projects. Isolated local stack: 14 checks passed.
+Generated OpenAPI and TypeScript successfully. The OpenAPI document is tracked here. TypeScript output waits for the matching frontend changes in commit 9 with the old web stack still running.
+The two sign-up flags remain off by default. Sign-up through a link was enabled only in the isolated local proof project, on different ports and databases with a pickup directory. No production service was used.
+D1 PostgreSQL: initial request and resend leave the complete account row unchanged for missing, unconfirmed, confirmed, blocked and administrator-deleted synthetic addresses. Outbox requests and ticket behavior were checked per case.
+D4 PostgreSQL and HTTP: a newer issue replaces the older secret, a terms mismatch leaves the ticket usable, and five concurrent submissions through Gateway yield one account. Existing PostgreSQL tests cover age, collision and rollback.
+D20: protected RPC policy tests passed and the isolated stack denied an unauthenticated caller. Mailer redeemed the permitted RPC in the real delivery flow. No live sweep of every service credential was performed.
+D21 normal delivery: the secret remained absent from three database data dumps and five stdout logs, with a positive detector control. Browser lifecycle and failure-path replay, including DLQ and all log streams, remain for the later coordinated proof.
+
+Full build and .NET test output
+Revision: 0517e24c40aa04d101248f06b0342540dce9a1cc Working tree (porcelain):  Command: dotnet build MyApp.sln
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Mailer.Core -> Y:\MyApp\microservices\Mailer\Mailer.Core\bin\Debug\net11.0\Mailer.Core.dll
+  Identity.Contracts -> Y:\MyApp\microservices\Identity\Identity.Contracts\bin\Debug\net11.0\Identity.Contracts.dll
+  FeatureFlags.Core -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Core\bin\Debug\net11.0\FeatureFlags.Core.dll
+  MyApp.FeatureFlags.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  Notification.Contracts -> Y:\MyApp\microservices\Notification\Notification.Contracts\bin\Debug\net11.0\Notification.Contracts.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  PhotoDrop.Core -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Core\bin\Debug\net11.0\PhotoDrop.Core.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  Notification.Core -> Y:\MyApp\microservices\Notification\Notification.Core\bin\Debug\net11.0\Notification.Core.dll
+  PhotoDrop.Application -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Application\bin\Debug\net11.0\PhotoDrop.Application.dll
+  FeatureFlags.Application -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Application\bin\Debug\net11.0\FeatureFlags.Application.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  Mailer.Contracts -> Y:\MyApp\microservices\Mailer\Mailer.Contracts\bin\Debug\net11.0\Mailer.Contracts.dll
+  Mailer.Infrastructure -> Y:\MyApp\microservices\Mailer\Mailer.Infrastructure\bin\Debug\net11.0\Mailer.Infrastructure.dll
+  Notification.Application -> Y:\MyApp\microservices\Notification\Notification.Application\bin\Debug\net11.0\Notification.Application.dll
+  MyApp.Shared.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll
+  ActionTokens.Core -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Core\bin\Debug\net11.0\ActionTokens.Core.dll
+  Identity.Core -> Y:\MyApp\microservices\Identity\Identity.Core\bin\Debug\net11.0\Identity.Core.dll
+  FeatureFlags.Infrastructure -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Infrastructure\bin\Debug\net11.0\FeatureFlags.Infrastructure.dll
+  ActionTokens.Application -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Application\bin\Debug\net11.0\ActionTokens.Application.dll
+  PhotoDrop.Infrastructure -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Infrastructure\bin\Debug\net11.0\PhotoDrop.Infrastructure.dll
+  Notification.Infrastructure -> Y:\MyApp\microservices\Notification\Notification.Infrastructure\bin\Debug\net11.0\Notification.Infrastructure.dll
+  ActionTokens.Infrastructure -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Infrastructure\bin\Debug\net11.0\ActionTokens.Infrastructure.dll
+  Mailer.Api -> Y:\MyApp\microservices\Mailer\Mailer.Api\bin\Debug\net11.0\Mailer.Api.dll
+  MyApp.ActionTokens.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll
+  MyApp.Mailer.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll
+  Gateway.Api -> Y:\MyApp\microservices\Gateway\Gateway.Api\bin\Debug\net11.0\Gateway.Api.dll
+  PhotoDrop.Api -> Y:\MyApp\microservices\PhotoDrop\PhotoDrop.Api\bin\Debug\net11.0\PhotoDrop.Api.dll
+  ActionTokens.Api -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Api\bin\Debug\net11.0\ActionTokens.Api.dll
+  FeatureFlags.Api -> Y:\MyApp\microservices\FeatureFlags\FeatureFlags.Api\bin\Debug\net11.0\FeatureFlags.Api.dll
+  MyApp.Gateway.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll
+  MyApp.PhotoDrop.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll
+  MyApp.Notification.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll
+  Identity.Application -> Y:\MyApp\microservices\Identity\Identity.Application\bin\Debug\net11.0\Identity.Application.dll
+  Identity.Infrastructure -> Y:\MyApp\microservices\Identity\Identity.Infrastructure\bin\Debug\net11.0\Identity.Infrastructure.dll
+  Notification.Api -> Y:\MyApp\microservices\Notification\Notification.Api\bin\Debug\net11.0\Notification.Api.dll
+  Identity.Api -> Y:\MyApp\microservices\Identity\Identity.Api\bin\Debug\net11.0\Identity.Api.dll
+  MyApp.Identity.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.79
+Command: dotnet test MyApp.sln --no-build
+Test run for Y:\MyApp\microservices-tests\MyApp.Shared.Tests.Unit\bin\Debug\net11.0\MyApp.Shared.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.FeatureFlags.Tests.Unit\bin\Debug\net11.0\MyApp.FeatureFlags.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+Test run for Y:\MyApp\microservices-tests\MyApp.Identity.Tests.Unit\bin\Debug\net11.0\MyApp.Identity.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.Mailer.Tests.Unit\bin\Debug\net11.0\MyApp.Mailer.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.Notification.Tests.Unit\bin\Debug\net11.0\MyApp.Notification.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.Gateway.Tests.Unit\bin\Debug\net11.0\MyApp.Gateway.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Test run for Y:\MyApp\microservices-tests\MyApp.PhotoDrop.Tests.Unit\bin\Debug\net11.0\MyApp.PhotoDrop.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    29, Skipped:     0, Total:    29, Duration: 88 ms - MyApp.Shared.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 11 ms - MyApp.FeatureFlags.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   194, Skipped:     0, Total:   194, Duration: 275 ms - MyApp.Mailer.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    49, Skipped:     0, Total:    49, Duration: 67 ms - MyApp.Gateway.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    88, Skipped:     0, Total:    88, Duration: 203 ms - MyApp.Notification.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   114, Skipped:     0, Total:   114, Duration: 4 s - MyApp.PhotoDrop.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 4 s - MyApp.ActionTokens.Tests.Unit.dll (net11.0)
+
+Passed!  - Failed:     0, Passed:   469, Skipped:     0, Total:   469, Duration: 11 s - MyApp.Identity.Tests.Unit.dll (net11.0)
+
+Isolated local smoke test with both flags off
+identity sha256:e0eb99becd906c18a645514408515d3b7b8c478a5ec263fd6a1c174c448c3227
+mailer sha256:6b23510d530417ec229bfde0e99151e0d0401029089369ba211fbdbe79ff3daa
+gateway sha256:ae76b2a2466a880112d6efab4444fff2cb2cfc176770754d5dd3a21a6aa119a2
+actiontokens sha256:01b40ce5d4969365eb671fe15069e2f66ca636d54d25f98e3ce2aa0761521f9a
+web sha256:8b2439f7335ffa85e8c09d8cb263ce3c92fedcb9af3211807810b80cc67d3361
+PASS  Sign-up is unavailable with default configuration [HTTP 503]
+PASS  Disabled link completion refuses without cookies [HTTP 400]
+PASS  Retired route is closed through Gateway [HTTP 404]
+PASS  Retired route is closed through Gateway [HTTP 404]
+
+Isolated local smoke test with link registration temporarily enabled
+identity sha256:e0eb99becd906c18a645514408515d3b7b8c478a5ec263fd6a1c174c448c3227
+mailer sha256:6b23510d530417ec229bfde0e99151e0d0401029089369ba211fbdbe79ff3daa
+gateway sha256:ae76b2a2466a880112d6efab4444fff2cb2cfc176770754d5dd3a21a6aa119a2
+actiontokens sha256:01b40ce5d4969365eb671fe15069e2f66ca636d54d25f98e3ce2aa0761521f9a
+web sha256:8b2439f7335ffa85e8c09d8cb263ce3c92fedcb9af3211807810b80cc67d3361
+PASS  Request queues the mail without creating an account [HTTP 204]
+PASS  Mailer sends the configured fragment link with click tracking disabled
+PASS  GET of the link keeps the account absent and applies privacy headers [HTTP 200]
+PASS  HEAD of the link keeps the account absent and applies privacy headers [HTTP 200]
+PASS  Terms mismatch preserves the link and changes no account [HTTP 409]
+PASS  Five concurrent completions result in one account and no session [204/400 204, 400, 400, 400, 400]
+PASS  The used link is refused on the next request [HTTP 400]
+PASS  The chosen password signs the confirmed account in [HTTP 200]
+PASS  A caller with no Mailer credential is refused by the private RPC [HTTP 401]
+PASS  Delivered secret is absent from three database dumps and five stdout logs [detector control and 3 databases]
+
+Nginx syntax check on the mounted commit 7 template
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
