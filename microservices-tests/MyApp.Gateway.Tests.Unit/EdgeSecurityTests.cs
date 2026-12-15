@@ -121,3 +121,63 @@ public class ForwardedHeadersTrustTests
         Assert.Throws<InvalidOperationException>(() => Edge.ConfigureForwardedHeaders(
             new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions(), new ForwardedHeadersConfiguration { TrustedProxies = [entry] }));
 }
+
+/// <summary>The hourly limit of code requests per IP, on top of the per-minute one.</summary>
+public class HourlyAccountLimitTests
+{
+    private static DefaultHttpContext Post(string path, string ip, string method = "POST")
+    {
+        var context = new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(ip) } };
+        context.Request.Method = method;
+        context.Request.Path = path;
+        return context;
+    }
+
+    private static bool Allowed(System.Threading.RateLimiting.PartitionedRateLimiter<HttpContext> limiter, HttpContext context)
+    {
+        using var lease = limiter.AttemptAcquire(context);
+        return lease.IsAcquired;
+    }
+
+    /// <summary>The minute limit (5) is lifted so that the hour limit (30) is what stops the client.</summary>
+    private static RateLimitingConfiguration Config() => new()
+    {
+        AccountPerIpPerMinute = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["/Identity/SignIn/Code/Request"] = 1000 },
+    };
+
+    [Fact]
+    public void The_31st_code_request_of_an_hour_from_one_address_is_refused_and_another_address_is_not()
+    {
+        using var limiter = Edge.CreateGlobalLimiter(Config());
+
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.True(Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.5")), $"request {i + 1}");
+        }
+
+        Assert.False(Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.5")));
+        Assert.True(Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.6")));
+    }
+
+    [Fact]
+    public void The_hour_limit_counts_only_code_requests_not_other_account_posts_or_gets()
+    {
+        using var limiter = Edge.CreateGlobalLimiter(Config());
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.True(Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.5")));
+        }
+
+        Assert.True(Allowed(limiter, Post("/Identity/SignIn/Code", "203.0.113.5")));
+        Assert.True(Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.5", "GET")));
+    }
+
+    [Fact]
+    public void The_minute_limit_still_stops_a_burst_of_six()
+    {
+        using var limiter = Edge.CreateGlobalLimiter(new RateLimitingConfiguration());
+        var results = Enumerable.Range(0, 6).Select(_ => Allowed(limiter, Post("/Identity/SignIn/Code/Request", "203.0.113.9"))).ToArray();
+
+        Assert.Equal([true, true, true, true, true, false], results);
+    }
+}

@@ -11,6 +11,16 @@ public sealed class RateLimitingConfiguration
     /// <summary>Requests one IP may send at once before the sustained rate applies (page start, parallel chunks).</summary>
     public int BurstPerIp { get; set; } = 300;
 
+    /// <summary>
+    /// POST path -> requests per IP per hour, on top of the per-minute limit. A request for a sign-in code sends an e-mail
+    /// (to an existing account or to a new address), so one client may ask for 30 codes an hour at most.
+    /// Per Gateway instance; the hard ceiling of the e-mails sent is in Identity.
+    /// </summary>
+    public Dictionary<string, int> AccountPerIpPerHour { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/Identity/SignIn/Code/Request"] = 30,
+    };
+
     /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
     public Dictionary<string, int> AccountPerIpPerMinute { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {

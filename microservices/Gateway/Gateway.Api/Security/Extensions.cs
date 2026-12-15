@@ -31,34 +31,10 @@ internal static class Extensions
                          ?? new ForwardedHeadersConfiguration();
         services.Configure<ForwardedHeadersOptions>(options => ConfigureForwardedHeaders(options, forwarding));
 
-        var accountLimits = new Dictionary<string, int>(limits.AccountPerIpPerMinute, StringComparer.OrdinalIgnoreCase);
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
-                // Every request: a token bucket per IP, generous because guests of one venue often share an address.
-                PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    !limits.Enabled || IsWebSocket(context)
-                        ? RateLimitPartition.GetNoLimiter(string.Empty)
-                        : RateLimitPartition.GetTokenBucketLimiter($"all:{ClientKey(context)}", _ => new TokenBucketRateLimiterOptions
-                        {
-                            TokenLimit = limits.BurstPerIp,
-                            TokensPerPeriod = Math.Max(1, limits.RequestsPerIpPerMinute / 6),
-                            ReplenishmentPeriod = TimeSpan.FromSeconds(10),
-                            QueueLimit = 0,
-                        })),
-                // Anonymous account endpoints: they send e-mails or check secrets, so a small budget per minute.
-                PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                {
-                    var path = context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
-                    if (!limits.Enabled || !HttpMethods.IsPost(context.Request.Method) || !accountLimits.TryGetValue(path, out var limit))
-                    {
-                        return RateLimitPartition.GetNoLimiter(string.Empty);
-                    }
-
-                    return RateLimitPartition.GetFixedWindowLimiter($"account:{path.ToLowerInvariant()}:{ClientKey(context)}",
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
-                }));
+            options.GlobalLimiter = CreateGlobalLimiter(limits);
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var value) ? value : TimeSpan.FromSeconds(10);
@@ -69,6 +45,43 @@ internal static class Extensions
         });
         return services;
     }
+
+    /// <summary>The chained limiter: all requests per IP, then the account endpoints per minute and per hour.</summary>
+    internal static PartitionedRateLimiter<HttpContext> CreateGlobalLimiter(RateLimitingConfiguration limits)
+    {
+        var accountLimits = new Dictionary<string, int>(limits.AccountPerIpPerMinute, StringComparer.OrdinalIgnoreCase);
+        var hourlyLimits = new Dictionary<string, int>(limits.AccountPerIpPerHour, StringComparer.OrdinalIgnoreCase);
+        return PartitionedRateLimiter.CreateChained(
+            // Every request: a token bucket per IP, generous because guests of one venue often share an address.
+            PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                !limits.Enabled || IsWebSocket(context)
+                    ? RateLimitPartition.GetNoLimiter(string.Empty)
+                    : RateLimitPartition.GetTokenBucketLimiter($"all:{ClientKey(context)}", _ => new TokenBucketRateLimiterOptions
+                    {
+                        TokenLimit = limits.BurstPerIp,
+                        TokensPerPeriod = Math.Max(1, limits.RequestsPerIpPerMinute / 6),
+                        ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                        QueueLimit = 0,
+                    })),
+            // Anonymous account endpoints: they send e-mails or check secrets, so a small budget per minute.
+            AccountWindow(limits, accountLimits, TimeSpan.FromMinutes(1), "account"),
+            // The same endpoints per hour (a code request sends an e-mail): a slow client cannot stay under the minute limit all day.
+            AccountWindow(limits, hourlyLimits, TimeSpan.FromHours(1), "account-hour"));
+    }
+
+    private static PartitionedRateLimiter<HttpContext> AccountWindow(
+        RateLimitingConfiguration limits, Dictionary<string, int> perPath, TimeSpan window, string name) =>
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        {
+            var path = context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
+            if (!limits.Enabled || !HttpMethods.IsPost(context.Request.Method) || !perPath.TryGetValue(path, out var limit))
+            {
+                return RateLimitPartition.GetNoLimiter(string.Empty);
+            }
+
+            return RateLimitPartition.GetFixedWindowLimiter($"{name}:{path.ToLowerInvariant()}:{ClientKey(context)}",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window, QueueLimit = 0 });
+        });
 
     /// <summary>
     /// Trusts exactly the configured proxies. A header from any other sender is
