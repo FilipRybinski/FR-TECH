@@ -19,8 +19,24 @@ public enum SignInTicketPurpose
     Reactivation,
 }
 
+/// <summary>
+/// Protects the random HMAC key of a sign-in code in the database. Its own cryptographic purpose, apart from
+/// <see cref="ISecretProtector"/> (TOTP secrets), so the two kinds of secret cannot be opened with each other's key ring entry.
+/// </summary>
+public interface ISignInCodeKeys
+{
+    string Protect(byte[] key);
+
+    /// <summary>Null when the value was not made by <see cref="Protect"/> or the keys changed.</summary>
+    byte[]? Unprotect(string value);
+}
+
 /// <param name="Method"><c>password</c>, <c>google</c> or <c>email-code</c>: how the session will be shown.</param>
-public sealed record SignInTicket(Guid UserId, bool RememberMe, string Method);
+/// <param name="AccessStamp">
+/// The access stamp of the account when the first step was done. The second step is refused when the account changed in
+/// between (address, password, block, deletion, role, a device signed out): a ticket cannot outlive such a change.
+/// </param>
+public sealed record SignInTicket(Guid UserId, bool RememberMe, string Method, Guid AccessStamp);
 
 /// <summary>Encrypted, time-limited tickets between the steps of a sign-in; nothing is stored on the server.</summary>
 public interface ISignInTickets

@@ -24,4 +24,9 @@ public enum AccountEmailKind
 /// never waits for either service.
 /// </summary>
 /// <param name="Id">Id of the operation; the token is issued with it (retries skip the cooldown) and the e-mail carries it.</param>
-public sealed record SendAccountEmail(Guid Id, Guid UserId, AccountEmailKind Kind);
+/// <param name="Email">
+/// Set (with <see cref="Guid.Empty"/> as <paramref name="UserId"/>) by the forms that take an address from a stranger
+/// ("forgot password", "resend the confirmation"): the account is looked up in the background, so the request does the
+/// same work, and answers in the same time, for an address that has an account and one that has not.
+/// </param>
+public sealed record SendAccountEmail(Guid Id, Guid UserId, AccountEmailKind Kind, string? Email = null);

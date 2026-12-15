@@ -20,6 +20,8 @@ internal sealed class AccountNoticeEmailMailboxHandler(
     IEmailComposer composer,
     IEmailSender sender,
     IRecipientDirectory recipients,
+    ISignInCodeIssuer signInCodes,
+    TimeProvider timeProvider,
     ILogger<AccountNoticeEmailMailboxHandler> logger) : IMailboxHandler<AccountNoticeEmail>
 {
     public async Task HandleAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
@@ -36,8 +38,36 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             message = message with { Language = current.Language };
         }
 
+        string? signInCode = null;
+        if (message.Kind == AccountNoticeKind.SignInCode)
+        {
+            // The code is fetched now, not carried by the message (never in a queue, an outbox or a dead-letter queue). Identity
+            // makes it only while the request is alive, the account has the address it was queued for and is eligible; it
+            // answers "nothing" otherwise, and then nothing is sent. The validity shown is the time left, not the full ten minutes.
+            if (message.UserId is not { } codeUserId || message.ExpiresAt is not { } expiresAt)
+            {
+                throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its account or its expiry.");
+            }
+
+            var left = expiresAt - timeProvider.GetUtcNow().UtcDateTime;
+            if (left <= TimeSpan.Zero)
+            {
+                logger.LogInformation("Sign-in code e-mail {EmailId} dropped: the request expired", message.Id);
+                return;
+            }
+
+            if (await signInCodes.IssueAsync(codeUserId, message.Id, message.Email, expiresAt, cancellationToken) is not { } issued)
+            {
+                logger.LogInformation("Sign-in code e-mail {EmailId} dropped: Identity made no code for the request", message.Id);
+                return;
+            }
+
+            signInCode = issued.Code;
+            message = message with { Language = issued.Language, ValidFor = left };
+        }
+
         var language = EmailLanguages.Parse(message.Language);
-        var notice = Content(message, language);
+        var notice = Content(message, language, signInCode);
 
         var paragraphs = notice.Paragraphs.ToList();
         if (notice.Security && notice.Warning is null && message.SecurityUrl is { Length: > 0 })
@@ -71,11 +101,8 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         {
             mime.MessageId = $"new-sign-in.{message.Id:N}@{domain}";
         }
-        else if (message.Kind == AccountNoticeKind.SignInCode && mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } codeDomain)
-        {
-            // Stable per request too: the code is made once per request, a redelivery is the same message.
-            mime.MessageId = $"sign-in-code.{message.Id:N}@{codeDomain}";
-        }
+        // A sign-in code mail keeps the generated Message-ID: a redelivery carries a new code (the old one stops working), so
+        // the receiving side must not take it for a copy of the first mail.
 
         await sender.SendAsync(mime, cancellationToken);
     }
@@ -121,7 +148,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
     private static string Text(EmailLanguage language, string key, params object?[] args) =>
         AccountNoticeMessages.Get(language, key, args);
 
-    private static Notice Content(AccountNoticeEmail message, EmailLanguage language)
+    private static Notice Content(AccountNoticeEmail message, EmailLanguage language, string? signInCode)
     {
         string T(string key, params object?[] args) => Text(language, key, args);
 
@@ -199,7 +226,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             case AccountNoticeKind.SignInCode:
             {
                 // A code mail without its code or validity would be useless: fail loudly (retry, then the error queue).
-                if (message.Code is not { Length: > 0 } || message.ValidFor is not { } validFor)
+                if (signInCode is not { Length: > 0 } || message.ValidFor is not { } validFor)
                 {
                     throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its code or its validity.");
                 }
@@ -207,7 +234,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 var valid = language.FormatDuration(validFor);
                 // The code stays out of the inbox preview and out of the subject.
                 return new(T("SignInCode_Title"), [T("SignInCode_P1")], T("SignInCode_Note", valid),
-                    Preheader: T("SignInCode_Preheader", valid), Footer: T("SignInCode_Footer"), Code: message.Code);
+                    Preheader: T("SignInCode_Preheader", valid), Footer: T("SignInCode_Footer"), Code: signInCode);
             }
             default:
                 throw new ArgumentOutOfRangeException(nameof(message), message.Kind, "Unknown account notice");

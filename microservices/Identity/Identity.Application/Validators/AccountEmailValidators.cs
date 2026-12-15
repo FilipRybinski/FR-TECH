@@ -41,13 +41,13 @@ internal sealed class ConfirmEmailValidator : AbstractValidator<ConfirmEmail>
 internal sealed class ResendConfirmationEmailValidator : AbstractValidator<ResendConfirmationEmail>
 {
     public ResendConfirmationEmailValidator() =>
-        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).EmailAddress();
+        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).MustBePlainEmailAddress();
 }
 
 internal sealed class ForgotPasswordValidator : AbstractValidator<ForgotPassword>
 {
     public ForgotPasswordValidator() =>
-        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).EmailAddress();
+        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).MustBePlainEmailAddress();
 }
 
 internal sealed class ResetPasswordValidator : AbstractValidator<ResetPassword>

@@ -129,9 +129,11 @@ public sealed class AccountController : ControllerBase
         SignInResponse.From(await handler.HandleAsync(request, cancellationToken));
 
     /// <summary>
-    /// "Zaloguj kodem z e-maila", step 1: asks for a six-digit code. Always 204, so it does not reveal whether the account
-    /// exists, is confirmed or blocked, or whether the e-mail was sent or held back by the cooldown. 429
-    /// <c>TOO_MANY_ATTEMPTS</c> while the address is locked.
+    /// "Zaloguj kodem z e-maila", step 1: asks for a six-digit code. 204 for every well-formed address, so it does not
+    /// reveal whether the account exists, is confirmed or blocked, or whether the e-mail was sent or held back by a
+    /// cooldown or limit. 400 <c>VALIDATION_FAILED</c> for a malformed address (only a plain <c>user@host</c> is accepted);
+    /// 429 <c>TOO_MANY_ATTEMPTS</c> (<c>Retry-After</c>) while the address is locked by the sign-in limit, or from the Gateway
+    /// when one IP asks too often. None of these answers depends on whether the account exists.
     /// </summary>
     [AllowAnonymous]
     [HttpPost("SignIn/Code/Request")]
@@ -145,8 +147,9 @@ public sealed class AccountController : ControllerBase
     /// <summary>
     /// "Zaloguj kodem z e-maila", step 2: address and code. 200 <c>IdentityDto</c> (cookies set), or <c>{ code:
     /// TWO_FACTOR_REQUIRED, challenge }</c> (then <c>SignIn/TwoFactor</c>), or <c>{ code: ACCOUNT_DEACTIVATED |
-    /// ACCOUNT_PENDING_DELETION, reactivation, deletionAt }</c>. 400 <c>INVALID_SIGN_IN_CODE</c> (wrong, used, expired, or no
-    /// account: one answer); 403 <c>ACCOUNT_BLOCKED</c>; 429 <c>TOO_MANY_ATTEMPTS</c>.
+    /// ACCOUNT_PENDING_DELETION, reactivation, deletionAt }</c>. 400 <c>INVALID_SIGN_IN_CODE</c> (wrong, used, expired, replaced
+    /// after an account change, blocked account, or no account: one answer); 400 <c>VALIDATION_FAILED</c> for a malformed
+    /// address or code; 429 <c>TOO_MANY_ATTEMPTS</c> (lockout of the address, or the Gateway limit per IP).
     /// </summary>
     [AllowAnonymous]
     [HttpPost("SignIn/Code")]

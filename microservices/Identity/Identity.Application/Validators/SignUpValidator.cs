@@ -15,7 +15,7 @@ internal sealed class SignUpValidator : AbstractValidator<Queries.SignUp.SignUp>
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .MaximumLength(AccountRules.EmailMaxLength)
-            .EmailAddress()
+            .MustBePlainEmailAddress()
             .Custom((value, context) =>
             {
                 if (userIdentityRepository.IsEmailAlreadyExists(_Identity.NormalizeEmail(value)))

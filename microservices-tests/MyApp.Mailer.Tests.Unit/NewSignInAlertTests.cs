@@ -28,6 +28,8 @@ public class NewSignInAlertTests
         new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
         sender ?? _sender,
         _directory,
+        new FakeSignInCodeIssuer(),
+        new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero)),
         NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 
     /// <summary>Sends the alert while the account still has the address and language it was queued with.</summary>

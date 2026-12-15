@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215091752_AddEmailSignInCodes";
+    public override string LastMigrationId => "20261215102935_BindSignInCodesToAccessStamp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -89,6 +89,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("AccessStamp")
+                    .HasColumnType("uuid");
+
                 b.Property<int>("Attempts")
                     .HasColumnType("integer");
 
@@ -101,6 +104,12 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<int>("DailyCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("DailyWindowStartedAt")
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("ExpiresAt")

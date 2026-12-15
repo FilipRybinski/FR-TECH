@@ -23,6 +23,7 @@ internal static class Extensions
         services.AddSingleton<IEmailTemplateRenderer, HandlebarsEmailTemplateRenderer>();
         services.AddSingleton<IEmailComposer, EmailComposer>();
         services.AddScoped<IRecipientDirectory, IdentityRecipientDirectory>();
+        services.AddScoped<ISignInCodeIssuer, IdentitySignInCodeIssuer>();
 
         if (string.IsNullOrWhiteSpace(mailbox[nameof(MailboxConfiguration.PickupDirectory)]))
         {

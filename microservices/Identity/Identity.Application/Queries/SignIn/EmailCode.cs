@@ -19,7 +19,6 @@ namespace Identity.Application.Queries.SignIn;
 public sealed record RequestEmailCode(string Email) : ICommand;
 
 public sealed class RequestEmailCodeHandler(
-    IAccountRepository accounts,
     SignInThrottle throttle,
     IMessagePublisher publisher,
     IUnitOfWork unitOfWork,
@@ -33,17 +32,10 @@ public sealed class RequestEmailCodeHandler(
         // A locked address (too many failures) is refused for every address alike, existing or not.
         await throttle.EnsureAllowedAsync(SignInThrottle.KeyFor(email), cancellationToken);
 
+        // The same work for every address, known or not, confirmed or not: no account is looked up here. Whether the address
+        // gets a code, and whether the cooldown or a limit holds it back, is decided in the background.
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        // Includes an account the user deleted themselves; one deleted by an administrator is not found.
-        var user = await accounts.GetForSignInAsync(email, cancellationToken);
-        if (user is null || !user.IsEmailConfirmed || user.IsBlockedAt(now))
-        {
-            return;
-        }
-
-        // Queued, not sent here: the cooldown and the hourly limit are decided in the background, with the same answer.
-        await publisher.PublishAsync(
-            new SendSignInCode(Guid.CreateVersion7(), user.Id, now + options.Value.CodeLifetime), cancellationToken);
+        await publisher.PublishAsync(new SendSignInCode(Guid.CreateVersion7(), email, now + options.Value.CodeLifetime), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
@@ -73,7 +65,8 @@ public sealed class SignInWithEmailCodeHandler(
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var code = EmailSignInCodes.Normalize(query.Code);
         // The same work for an unknown address, an account without a code and a malformed code.
-        var accepted = await codes.TryUseAsync(user?.Id ?? Guid.Empty, code ?? new string('0', EmailSignInCodes.Length), cancellationToken)
+        var accepted = await codes.TryUseAsync(user?.Id ?? Guid.Empty, user?.AccessStamp ?? Guid.Empty,
+                                 code ?? new string('0', EmailSignInCodes.Length), cancellationToken)
                        && code is not null && user is { IsEmailConfirmed: true };
         if (!accepted)
         {

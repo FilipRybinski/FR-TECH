@@ -10,6 +10,9 @@ service IdentityRpc {
   rpc GetUsers (UsersRequest) returns (UsersReply);
   rpc CreateUnsubscribeLink (UserRequest) returns (UnsubscribeReply);
   rpc GetAccessChanges (AccessChangesRequest) returns (AccessChangesReply);
+
+  // Mailer asks for a sign-in code at the moment it sends the e-mail, so the code is never in a queue or an outbox.
+  rpc IssueSignInCode (IssueSignInCodeRequest) returns (IssueSignInCodeReply);
 }
 
 message UserRequest {
@@ -36,6 +39,20 @@ message UsersReply {
 
 message UnsubscribeReply {
   string url = 1;
+}
+
+message IssueSignInCodeRequest {
+  string user_id = 1;
+  string request_id = 2;
+  // The address the request was made for; the code is made only while the account still has it.
+  string email = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+// An empty code means "send nothing" (expired, account changed or ineligible, cooldown or a limit).
+message IssueSignInCodeReply {
+  string code = 1;
+  string language = 2;
 }
 
 message AccessChangesRequest {

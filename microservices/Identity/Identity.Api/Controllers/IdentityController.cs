@@ -89,7 +89,7 @@ public sealed class IdentityController(
         return NoContent();
     }
 
-    /// <summary>Sends a new confirmation link. Always 204, so it does not reveal whether the account exists.</summary>
+    /// <summary>Sends a new confirmation link. 204 for every well-formed address, so it does not reveal whether the account exists; 400 <c>VALIDATION_FAILED</c> for a malformed one.</summary>
     [HttpPost]
     public async Task<ActionResult> ResendConfirmationEmail(ResendConfirmationEmail command, CancellationToken cancellationToken)
     {
@@ -97,7 +97,7 @@ public sealed class IdentityController(
         return NoContent();
     }
 
-    /// <summary>Sends a password reset link. Always 204, so it does not reveal whether the account exists.</summary>
+    /// <summary>Sends a password reset link. 204 for every well-formed address, so it does not reveal whether the account exists; 400 <c>VALIDATION_FAILED</c> for a malformed one.</summary>
     [HttpPost]
     public async Task<ActionResult> ForgotPassword(ForgotPassword command, CancellationToken cancellationToken)
     {

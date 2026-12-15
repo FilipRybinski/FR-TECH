@@ -3,6 +3,7 @@ using Grpc.Core;
 using Identity.Application.Admin;
 using Identity.Application.Queries.CreateUnsubscribeLink;
 using Identity.Application.Queries.GetInternalUser;
+using Identity.Application.Queries.SignIn;
 using Identity.Core.DTO;
 using InternalClient.Grpc.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -17,7 +18,8 @@ internal sealed class IdentityGrpcService(
     IQueryHandler<GetInternalUser, InternalUserDto?> getUser,
     IQueryHandler<GetInternalUsers, InternalUsersDto> getUsers,
     IQueryHandler<CreateUnsubscribeLink, UnsubscribeLinkDto?> createUnsubscribeLink,
-    IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>> getAccessChanges)
+    IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>> getAccessChanges,
+    IQueryHandler<IssueSignInCode, IssuedSignInCode?> issueSignInCode)
     : IdentityRpc.IdentityRpcBase
 {
     public override async Task<UserReply> GetUser(UserRequest request, ServerCallContext context)
@@ -62,6 +64,15 @@ internal sealed class IdentityGrpcService(
                 }),
             },
         };
+    }
+
+    public override async Task<IssueSignInCodeReply> IssueSignInCode(IssueSignInCodeRequest request, ServerCallContext context)
+    {
+        var issued = await issueSignInCode.HandleAsync(
+            new IssueSignInCode(ParseId(request.UserId), ParseId(request.RequestId), request.Email, ParseSince(request.ExpiresAt)),
+            context.CancellationToken);
+        // Empty = nothing to send. The code is not logged anywhere on the way.
+        return issued is null ? new IssueSignInCodeReply() : new IssueSignInCodeReply { Code = issued.Code, Language = issued.Language };
     }
 
     private static UserReply MapUser(InternalUserDto user) => new()

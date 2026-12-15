@@ -194,3 +194,12 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
     public Task<bool> IsEmailTakenAsync(string email, Guid exceptUserId, CancellationToken cancellationToken) =>
         Task.FromResult(Users.Any(u => u.Email == email && u.Id != exceptUserId));
 }
+
+/// <summary>Reversible "encryption" of the per-code HMAC keys: enough to check that the stored value is not the plain key.</summary>
+internal sealed class FakeSignInCodeKeys : ISignInCodeKeys
+{
+    public string Protect(byte[] value) => "protected:" + Convert.ToBase64String(value);
+
+    public byte[]? Unprotect(string value) =>
+        value.StartsWith("protected:", StringComparison.Ordinal) ? Convert.FromBase64String(value["protected:".Length..]) : null;
+}

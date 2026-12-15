@@ -8,18 +8,22 @@ namespace Identity.Infrastructure.DAL.Repositories;
 
 internal sealed class PostgresEmailSignInCodeRepository(IdentityDbContext dbContext) : IEmailSignInCodeRepository
 {
-    public async Task<bool> TryIssueAsync(Guid userId, Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
+    public async Task<bool> TryIssueAsync(Guid userId, Guid accessStamp, Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
         DateTime expiresAt, SignInCodeConfiguration limits, CancellationToken cancellationToken)
     {
         var cooldownStart = now - limits.ResendCooldown;
         var windowStart = now - limits.SendWindow;
+        var dayStart = now - limits.SendDayWindow;
 
         // One row per account. A conflict replaces the code (the previous one stops working) when it is the same request
-        // again, or when the cooldown has passed and the account is under its limit for the window.
+        // again, or when the cooldown has passed and the account is under its hourly and daily limits.
+        // The source row is the account itself, read FOR SHARE with the stamp the caller saw: nothing is stored when the
+        // account changed, and a change that is committing waits for this statement (or this one sees its result).
         var rows = await dbContext.Database.ExecuteSqlAsync($"""
             INSERT INTO "SignInCodes" ("UserId", "RequestId", "CodeHash", "KeyProtected", "CreatedAt", "ExpiresAt", "Attempts",
-                                       "ConsumedAt", "IssuedCount", "IssueWindowStartedAt")
-            VALUES ({userId}, {requestId}, {codeHash}, {keyProtected}, {now}, {expiresAt}, 0, NULL, 1, {now})
+                                       "ConsumedAt", "IssuedCount", "IssueWindowStartedAt", "AccessStamp", "DailyCount", "DailyWindowStartedAt")
+            SELECT {userId}, {requestId}, {codeHash}, {keyProtected}, {now}, {expiresAt}, 0, NULL, 1, {now}, {accessStamp}, 1, {now}
+            FROM (SELECT "Id" FROM "Identities" WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp} FOR SHARE) AS account
             ON CONFLICT ("UserId") DO UPDATE SET
                 "RequestId" = EXCLUDED."RequestId",
                 "CodeHash" = EXCLUDED."CodeHash",
@@ -28,6 +32,14 @@ internal sealed class PostgresEmailSignInCodeRepository(IdentityDbContext dbCont
                 "ExpiresAt" = EXCLUDED."ExpiresAt",
                 "Attempts" = 0,
                 "ConsumedAt" = NULL,
+                "AccessStamp" = EXCLUDED."AccessStamp",
+                "DailyCount" = CASE
+                    WHEN "SignInCodes"."RequestId" = {requestId} THEN "SignInCodes"."DailyCount"
+                    WHEN "SignInCodes"."DailyWindowStartedAt" <= {dayStart} THEN 1
+                    ELSE "SignInCodes"."DailyCount" + 1 END,
+                "DailyWindowStartedAt" = CASE
+                    WHEN "SignInCodes"."RequestId" <> {requestId} AND "SignInCodes"."DailyWindowStartedAt" <= {dayStart} THEN {now}
+                    ELSE "SignInCodes"."DailyWindowStartedAt" END,
                 "IssuedCount" = CASE
                     WHEN "SignInCodes"."RequestId" = {requestId} THEN "SignInCodes"."IssuedCount"
                     WHEN "SignInCodes"."IssueWindowStartedAt" <= {windowStart} THEN 1
@@ -38,29 +50,37 @@ internal sealed class PostgresEmailSignInCodeRepository(IdentityDbContext dbCont
             WHERE ("SignInCodes"."RequestId" = {requestId} AND "SignInCodes"."ConsumedAt" IS NULL)
                OR ("SignInCodes"."RequestId" <> {requestId}
                    AND "SignInCodes"."CreatedAt" <= {cooldownStart}
-                   AND ("SignInCodes"."IssueWindowStartedAt" <= {windowStart} OR "SignInCodes"."IssuedCount" < {limits.MaxSendsPerWindow}))
+                   AND ("SignInCodes"."IssueWindowStartedAt" <= {windowStart} OR "SignInCodes"."IssuedCount" < {limits.MaxSendsPerWindow})
+                   AND ("SignInCodes"."DailyWindowStartedAt" <= {dayStart} OR "SignInCodes"."DailyCount" < {limits.MaxSendsPerDay}))
             """, cancellationToken);
         return rows == 1;
     }
 
-    public async Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, DateTime now, int maxAttempts,
+    public async Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, Guid accessStamp, DateTime now, int maxAttempts,
         CancellationToken cancellationToken)
     {
-        // The guess is counted in the same statement that checks the code is still usable, so parallel guesses cannot
-        // exceed the limit.
+        // The guess is counted in the same statement that checks the code is still usable and made for the account as it
+        // is now, so parallel guesses cannot exceed the limit and a code of an older account state is never read.
         var rows = await dbContext.Database.SqlQuery<EmailSignInCodeSecret>($"""
-            UPDATE "SignInCodes" SET "Attempts" = "Attempts" + 1
-            WHERE "UserId" = {userId} AND "ConsumedAt" IS NULL AND "Attempts" < {maxAttempts} AND "ExpiresAt" > {now}
-            RETURNING "RequestId", "CodeHash", "KeyProtected"
+            UPDATE "SignInCodes" AS c SET "Attempts" = c."Attempts" + 1
+            FROM "Identities" AS u
+            WHERE c."UserId" = {userId} AND u."Id" = c."UserId" AND u."AccessStamp" = {accessStamp} AND c."AccessStamp" = {accessStamp}
+              AND c."ConsumedAt" IS NULL AND c."Attempts" < {maxAttempts} AND c."ExpiresAt" > {now}
+            RETURNING c."RequestId", c."CodeHash", c."KeyProtected"
             """).ToListAsync(cancellationToken);
         return rows.SingleOrDefault();
     }
 
-    public async Task<bool> ConsumeAsync(Guid userId, Guid requestId, DateTime now, CancellationToken cancellationToken)
+    public async Task<bool> ConsumeAsync(Guid userId, Guid accessStamp, Guid requestId, DateTime now,
+        CancellationToken cancellationToken)
     {
+        // The account row is locked FOR SHARE with the stamp the caller saw: an address change that commits first makes this
+        // update find nothing, one that is still open waits until the code is used up, and then ends every session itself.
         var rows = await dbContext.Database.ExecuteSqlAsync($"""
-            UPDATE "SignInCodes" SET "ConsumedAt" = {now}
-            WHERE "UserId" = {userId} AND "RequestId" = {requestId} AND "ConsumedAt" IS NULL AND "ExpiresAt" > {now}
+            UPDATE "SignInCodes" AS c SET "ConsumedAt" = {now}
+            FROM (SELECT "Id" FROM "Identities" WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp} FOR SHARE) AS account
+            WHERE c."UserId" = account."Id" AND c."RequestId" = {requestId} AND c."AccessStamp" = {accessStamp}
+              AND c."ConsumedAt" IS NULL AND c."ExpiresAt" > {now}
             """, cancellationToken);
         return rows == 1;
     }

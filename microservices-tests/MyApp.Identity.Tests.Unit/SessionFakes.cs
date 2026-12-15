@@ -163,52 +163,73 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public SignInHandler SignIn => new(Flow, Throttle, new FakePasswordManager(), Accounts, users, time);
 
-    public FakeEmailSignInCodeRepository SignInCodes { get; } = new();
+    public FakeEmailSignInCodeRepository SignInCodes => _signInCodes ??= new(id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp);
+    private FakeEmailSignInCodeRepository? _signInCodes;
     public SignInCodeConfiguration CodeConfiguration { get; } = new();
     public FakeSecretProtector Protector { get; } = new();
+    public FakeSignInCodeKeys Keys { get; } = new();
 
-    public EmailSignInCodes Codes => new(SignInCodes, Protector, time, Options.Create(CodeConfiguration));
+    public EmailSignInCodes Codes => new(SignInCodes, Keys, time, Options.Create(CodeConfiguration));
 
-    public RequestEmailCodeHandler RequestCode => new(Accounts, Throttle, Publisher, UnitOfWork, time, Options.Create(CodeConfiguration));
+    public RequestEmailCodeHandler RequestCode => new(Throttle, Publisher, UnitOfWork, time, Options.Create(CodeConfiguration));
 
     public SignInWithEmailCodeHandler SignInWithCode => new(Flow, Throttle, Codes, Accounts, time);
 
-    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, Codes, Publisher, time);
+    public IssueSignInCodeHandler IssueCode => new(Accounts, Codes, time);
+
+    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, Publisher, time);
 }
 
-/// <summary>Same rules as the SQL statements of <c>PostgresEmailSignInCodeRepository</c>.</summary>
-internal sealed class FakeEmailSignInCodeRepository : IEmailSignInCodeRepository
+/// <summary>
+/// Same rules as the SQL statements of <c>PostgresEmailSignInCodeRepository</c>, including the check that the account
+/// still has the access stamp the caller read (<paramref name="stampOf"/> answers the stamp of the account now).
+/// </summary>
+internal sealed class FakeEmailSignInCodeRepository(Func<Guid, Guid?> stampOf) : IEmailSignInCodeRepository
 {
     public Dictionary<Guid, EmailSignInCode> Rows { get; } = [];
 
-    public Task<bool> TryIssueAsync(Guid userId, Guid requestId, byte[] codeHash, string keyProtected, DateTime now, DateTime expiresAt,
-        SignInCodeConfiguration limits, CancellationToken cancellationToken)
+    public Task<bool> TryIssueAsync(Guid userId, Guid accessStamp, Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
+        DateTime expiresAt, SignInCodeConfiguration limits, CancellationToken cancellationToken)
     {
+        if (stampOf(userId) != accessStamp)
+        {
+            return Task.FromResult(false);
+        }
+
         var count = 1;
         var windowStart = now;
+        var dailyCount = 1;
+        var dailyStart = now;
         if (Rows.TryGetValue(userId, out var row))
         {
             var sameRequest = row.RequestId == requestId;
             var allowed = sameRequest
                 ? row.ConsumedAt is null
                 : row.CreatedAt <= now - limits.ResendCooldown
-                  && (row.IssueWindowStartedAt <= now - limits.SendWindow || row.IssuedCount < limits.MaxSendsPerWindow);
+                  && (row.IssueWindowStartedAt <= now - limits.SendWindow || row.IssuedCount < limits.MaxSendsPerWindow)
+                  && (row.DailyWindowStartedAt <= now - limits.SendDayWindow || row.DailyCount < limits.MaxSendsPerDay);
             if (!allowed)
             {
                 return Task.FromResult(false);
             }
 
-            count = sameRequest ? row.IssuedCount : row.IssueWindowStartedAt <= now - limits.SendWindow ? 1 : row.IssuedCount + 1;
-            windowStart = !sameRequest && row.IssueWindowStartedAt <= now - limits.SendWindow ? now : row.IssueWindowStartedAt;
+            var windowOver = row.IssueWindowStartedAt <= now - limits.SendWindow;
+            var dayOver = row.DailyWindowStartedAt <= now - limits.SendDayWindow;
+            count = sameRequest ? row.IssuedCount : windowOver ? 1 : row.IssuedCount + 1;
+            windowStart = !sameRequest && windowOver ? now : row.IssueWindowStartedAt;
+            dailyCount = sameRequest ? row.DailyCount : dayOver ? 1 : row.DailyCount + 1;
+            dailyStart = !sameRequest && dayOver ? now : row.DailyWindowStartedAt;
         }
 
-        Rows[userId] = Build(userId, requestId, codeHash, keyProtected, now, expiresAt, count, windowStart);
+        Rows[userId] = Build(userId, accessStamp, requestId, codeHash, keyProtected, now, expiresAt, count, windowStart, dailyCount, dailyStart);
         return Task.FromResult(true);
     }
 
-    public Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, DateTime now, int maxAttempts, CancellationToken cancellationToken)
+    public Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, Guid accessStamp, DateTime now, int maxAttempts,
+        CancellationToken cancellationToken)
     {
-        if (!Rows.TryGetValue(userId, out var row) || row.ConsumedAt is not null || row.Attempts >= maxAttempts || row.ExpiresAt <= now)
+        if (stampOf(userId) != accessStamp || !Rows.TryGetValue(userId, out var row) || row.AccessStamp != accessStamp
+            || row.ConsumedAt is not null || row.Attempts >= maxAttempts || row.ExpiresAt <= now)
         {
             return Task.FromResult<EmailSignInCodeSecret?>(null);
         }
@@ -218,9 +239,10 @@ internal sealed class FakeEmailSignInCodeRepository : IEmailSignInCodeRepository
             new EmailSignInCodeSecret { RequestId = row.RequestId, CodeHash = row.CodeHash, KeyProtected = row.KeyProtected });
     }
 
-    public Task<bool> ConsumeAsync(Guid userId, Guid requestId, DateTime now, CancellationToken cancellationToken)
+    public Task<bool> ConsumeAsync(Guid userId, Guid accessStamp, Guid requestId, DateTime now, CancellationToken cancellationToken)
     {
-        if (!Rows.TryGetValue(userId, out var row) || row.RequestId != requestId || row.ConsumedAt is not null || row.ExpiresAt <= now)
+        if (stampOf(userId) != accessStamp || !Rows.TryGetValue(userId, out var row) || row.AccessStamp != accessStamp
+            || row.RequestId != requestId || row.ConsumedAt is not null || row.ExpiresAt <= now)
         {
             return Task.FromResult(false);
         }
@@ -242,8 +264,8 @@ internal sealed class FakeEmailSignInCodeRepository : IEmailSignInCodeRepository
         return Task.FromResult(stale.Count);
     }
 
-    private static EmailSignInCode Build(Guid userId, Guid requestId, byte[] hash, string key, DateTime now, DateTime expiresAt, int count,
-        DateTime windowStart)
+    private static EmailSignInCode Build(Guid userId, Guid accessStamp, Guid requestId, byte[] hash, string key, DateTime now, DateTime expiresAt,
+        int count, DateTime windowStart, int dailyCount, DateTime dailyStart)
     {
         var row = (EmailSignInCode)Activator.CreateInstance(typeof(EmailSignInCode), nonPublic: true)!;
         Set(row, nameof(EmailSignInCode.UserId), userId);
@@ -254,6 +276,9 @@ internal sealed class FakeEmailSignInCodeRepository : IEmailSignInCodeRepository
         Set(row, nameof(EmailSignInCode.ExpiresAt), expiresAt);
         Set(row, nameof(EmailSignInCode.IssuedCount), count);
         Set(row, nameof(EmailSignInCode.IssueWindowStartedAt), windowStart);
+        Set(row, nameof(EmailSignInCode.AccessStamp), accessStamp);
+        Set(row, nameof(EmailSignInCode.DailyCount), dailyCount);
+        Set(row, nameof(EmailSignInCode.DailyWindowStartedAt), dailyStart);
         return row;
     }
 

@@ -2,8 +2,9 @@ namespace Identity.Core.Entities;
 
 /// <summary>
 /// The current one-time sign-in code of an account (docs/ARCHITECTURE.md § 3.2 D-U11): one row per account, so a new
-/// request replaces (invalidates) the previous code. Keyed by the account, not by the e-mail address: an address change
-/// deletes the row. The code itself is never stored: <see cref="CodeHash"/> is an HMAC-SHA256 made with a random key that
+/// request replaces (invalidates) the previous code. Keyed by the account and bound to <see cref="AccessStamp"/>, the state
+/// of the account when the code was made: every statement on the row checks the account still has that stamp, so an address
+/// change (or a new password, a block, a deletion) kills the code even if a write races with it. The code itself is never stored: <see cref="CodeHash"/> is an HMAC-SHA256 made with a random key that
 /// is kept encrypted (<see cref="KeyProtected"/>), so a copy of this table alone cannot be turned back into codes.
 /// Written only with single SQL statements by the repository, so parallel requests count and consume correctly.
 /// </summary>
@@ -39,6 +40,14 @@ public sealed class EmailSignInCode
     public int IssuedCount { get; private set; }
 
     public DateTime IssueWindowStartedAt { get; private set; }
+
+    /// <summary>The <c>AccessStamp</c> of the account when the code was made; the code works only while the account has it.</summary>
+    public Guid AccessStamp { get; private set; }
+
+    /// <summary>Codes made in the current day window (the daily limit per account).</summary>
+    public int DailyCount { get; private set; }
+
+    public DateTime DailyWindowStartedAt { get; private set; }
 }
 
 /// <summary>What the repository returns for one guess: enough to check the code, never the code.</summary>

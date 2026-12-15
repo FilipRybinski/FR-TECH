@@ -7,14 +7,16 @@ using Microsoft.Extensions.Options;
 namespace Identity.Application.Security;
 
 /// <summary>
-/// One-time six-digit sign-in codes (docs/ARCHITECTURE.md § 3.2 D-U11). A code is made when the queued request is handled
-/// and is only ever returned to the caller that mails it; the database keeps an HMAC of it. Guesses are counted in the
-/// statement that reads the code, and the right code is consumed with a conditional update, so parallel use of one
-/// code lets exactly one caller through.
+/// One-time six-digit sign-in codes (docs/ARCHITECTURE.md § 3.2 D-U11). A code is made when Mailer asks for it, right
+/// before it sends the e-mail, and is returned only to that caller; the database keeps an HMAC of it. A code belongs to
+/// one state of the account, its access stamp: every statement that stores, counts or uses a code checks that the account
+/// still has that stamp (it changes with the address, the password, a block, a deletion, a role), so a change of the
+/// account kills the codes made before it. Guesses are counted in the statement that reads the code, and the right code
+/// is consumed with a conditional update, so parallel use of one code lets exactly one caller through.
 /// </summary>
 public sealed class EmailSignInCodes(
     IEmailSignInCodeRepository codes,
-    ISecretProtector protector,
+    ISignInCodeKeys keys,
     TimeProvider timeProvider,
     IOptions<SignInCodeConfiguration> options)
 {
@@ -33,45 +35,36 @@ public sealed class EmailSignInCodes(
     }
 
     /// <summary>
-    /// Makes a code for the account, valid until <paramref name="expiresAt"/>, and stores it replacing the previous one.
-    /// Null when the cooldown or the hourly limit of the account holds it back; then nothing was stored.
+    /// Makes a code for the account in the state <paramref name="accessStamp"/>, valid until <paramref name="expiresAt"/>, and
+    /// stores it replacing the previous one. Null when the cooldown or a send limit of the account holds it back, or the
+    /// account no longer has that stamp; then nothing was stored.
     /// </summary>
-    public async Task<string?> IssueAsync(Guid userId, Guid requestId, DateTime expiresAt, CancellationToken cancellationToken)
+    public async Task<string?> IssueAsync(Guid userId, Guid accessStamp, Guid requestId, DateTime expiresAt,
+        CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var key = RandomNumberGenerator.GetBytes(32);
-        var stored = await codes.TryIssueAsync(userId, requestId, Hash(key, userId, code),
-            protector.Protect(Convert.ToBase64String(key)), now, expiresAt, options.Value, cancellationToken);
+        var stored = await codes.TryIssueAsync(userId, accessStamp, requestId, Hash(key, userId, code),
+            keys.Protect(key), now, expiresAt, options.Value, cancellationToken);
         return stored ? code : null;
     }
 
     /// <summary>
-    /// True when <paramref name="code"/> is the usable code of the account; it is then used up. Every call counts as a
-    /// guess; for an account without a usable code the same work is done, so the time does not tell the cases apart.
+    /// True when <paramref name="code"/> is the usable code of the account, which must still be in the state
+    /// <paramref name="accessStamp"/> the caller read it in; the code is then used up. Every call counts as a guess; for an account without a usable code the same work is done, so the time does not tell the cases apart.
     /// </summary>
-    public async Task<bool> TryUseAsync(Guid userId, string code, CancellationToken cancellationToken)
+    public async Task<bool> TryUseAsync(Guid userId, Guid accessStamp, string code, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var secret = await codes.RegisterAttemptAsync(userId, now, options.Value.MaxAttempts, cancellationToken);
-        var key = secret is null ? null : protector.Unprotect(secret.KeyProtected);
-        byte[]? keyBytes = null;
-        if (key is not null)
-        {
-            try
-            {
-                keyBytes = Convert.FromBase64String(key);
-            }
-            catch (FormatException)
-            {
-            }
-        }
+        var secret = await codes.RegisterAttemptAsync(userId, accessStamp, now, options.Value.MaxAttempts, cancellationToken);
+        var keyBytes = secret is null ? null : keys.Unprotect(secret.KeyProtected);
 
         // Without a usable code the hash is still computed (with a throw-away key) and compared.
         var actual = Hash(keyBytes ?? RandomNumberGenerator.GetBytes(32), userId, code);
         var expected = secret is not null && keyBytes is not null ? secret.CodeHash : new byte[actual.Length];
         var match = CryptographicOperations.FixedTimeEquals(actual, expected) && secret is not null && keyBytes is not null;
-        return match && await codes.ConsumeAsync(userId, secret!.RequestId, now, cancellationToken);
+        return match && await codes.ConsumeAsync(userId, accessStamp, secret!.RequestId, now, cancellationToken);
     }
 
     private static byte[] Hash(byte[] key, Guid userId, string code) =>

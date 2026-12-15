@@ -4,6 +4,7 @@ using Identity.Api.Grpc;
 using Identity.Application.Admin;
 using Identity.Application.Queries.CreateUnsubscribeLink;
 using Identity.Application.Queries.GetInternalUser;
+using Identity.Application.Queries.SignIn;
 using Identity.Core.DTO;
 using InternalClient.Grpc.Identity;
 using Shared.Core.Abstractions;
@@ -97,14 +98,44 @@ public sealed class IdentityGrpcTests
 
     private static IdentityGrpcService CreateService(
         IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>? accessChanges = null,
-        InternalUserDto? user = null) =>
+        InternalUserDto? user = null,
+        IQueryHandler<IssueSignInCode, IssuedSignInCode?>? issueCode = null) =>
         new(new QueryHandler<GetInternalUser, InternalUserDto?>(_ => user),
             new QueryHandler<GetInternalUsers, InternalUsersDto>(_ => user is null
                 ? throw new InvalidOperationException()
                 : new InternalUsersDto([user])),
             new QueryHandler<CreateUnsubscribeLink, UnsubscribeLinkDto?>(_ => throw new InvalidOperationException()),
             accessChanges ?? new QueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>(
-                _ => throw new InvalidOperationException()));
+                _ => throw new InvalidOperationException()),
+            issueCode ?? new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => throw new InvalidOperationException()));
+
+    [Fact]
+    public async Task Issues_the_sign_in_code_only_in_the_reply_and_an_empty_reply_means_send_nothing()
+    {
+        var expires = DateTime.UtcNow.AddMinutes(5);
+        IssueSignInCode? asked = null;
+        var given = new QueryHandler<IssueSignInCode, IssuedSignInCode?>(q =>
+        {
+            asked = q;
+            return new IssuedSignInCode("042917", "pl");
+        });
+        var userId = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+
+        var reply = await CreateService(issueCode: given).IssueSignInCode(new IssueSignInCodeRequest
+        {
+            UserId = userId.ToString(), RequestId = requestId.ToString(), Email = "anna@example.com", ExpiresAt = Timestamp.FromDateTime(expires),
+        }, _context);
+
+        Assert.Equal(("042917", "pl"), (reply.Code, reply.Language));
+        Assert.Equal((userId, requestId, "anna@example.com"), (asked!.UserId, asked.RequestId, asked.Email));
+        var none = await CreateService(issueCode: new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null)).IssueSignInCode(
+            new IssueSignInCodeRequest
+            {
+                UserId = userId.ToString(), RequestId = requestId.ToString(), Email = "anna@example.com", ExpiresAt = Timestamp.FromDateTime(expires),
+            }, _context);
+        Assert.Equal(string.Empty, none.Code);
+    }
 
     private sealed class QueryHandler<TQuery, TResult>(Func<TQuery, TResult> handle) : IQueryHandler<TQuery, TResult>
         where TQuery : class, IQuery<TResult>

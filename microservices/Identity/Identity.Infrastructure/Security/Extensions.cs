@@ -13,6 +13,7 @@ internal static class Extensions
             .AddSingleton<IPasswordManager, PasswordManager>()
             .AddSingleton<ISecretProtector, SecretProtector>()
             .AddSingleton<ISignInTickets, SignInTickets>()
+            .AddSingleton<ISignInCodeKeys, SignInCodeKeys>()
             .AddSingleton<IRequestClient, Http.RequestClient>();
         
         return services;

@@ -48,6 +48,7 @@ docker compose --profile apps down             # stop (keeps the infrastructure:
 Faster: `bash .claude/skills/local-stack/rebuild.sh` (from the repo directory, Git Bash) rebuilds only images older than their sources, then checks `:8080` and `:5080` and the logs (`--dry-run` shows what is outdated, `--all` builds everything). Claude does this on its own after every finished change (skill `local-stack`).
 
 - Configuration as in production (`ASPNETCORE_ENVIRONMENT=Production`), values in `deploy/local/config/`.
+- The Gateway trusts `X-Forwarded-For` only from the proxies listed in `ForwardedHeadersConfiguration:TrustedProxies` (one hop). Local `deploy/local/config/gateway/appsettings.json` lists the compose network, for example `"ForwardedHeadersConfiguration": { "TrustedProxies": ["172.18.0.0/16"], "ForwardLimit": 1 }` (check the subnet with `docker network inspect fr-tech-local_default`). Without the section every client shares one rate-limit bucket and the Gateway logs a warning.
 - Building an image runs the tests: backend unit tests, frontend lint, tests, build and e2e (a few minutes).
 - The frontend image will not build if the files are not formatted. Before `--build`:
   `cd Y:\MyApp\frontend; npx nx format:write`.

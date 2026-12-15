@@ -168,7 +168,9 @@ public sealed class ReactivateAccountHandler(
     {
         if (tickets.Read(SignInTicketPurpose.Reactivation, query.Reactivation) is not { } ticket
             || await accounts.GetForUpdateAsync(ticket.UserId, cancellationToken, includeDeletedBySelf: true) is not { } user
-            || user.IsBlockedAt(actions.Now))
+            || user.IsBlockedAt(actions.Now)
+            // The account changed since the sign-in that issued the ticket (address, password, role, a device signed out).
+            || user.AccessStamp != ticket.AccessStamp)
         {
             throw new ReactivationExpiredException();
         }

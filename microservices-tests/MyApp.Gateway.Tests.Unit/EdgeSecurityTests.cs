@@ -1,5 +1,6 @@
 using System.Net;
 using Gateway.Api.ReverseProxy;
+using Gateway.Api.Security;
 using Microsoft.AspNetCore.Http;
 using Cors = Gateway.Api.CORS.Extensions;
 using Edge = Gateway.Api.Security.Extensions;
@@ -42,4 +43,73 @@ public class EdgeSecurityTests
         Assert.Equal(Edge.ClientKey(first), Edge.ClientKey(second));
         Assert.Equal("203.0.113.7", Edge.ClientKey(mapped));
     }
+}
+
+/// <summary>Who may tell the Gateway the client address (X-Forwarded-For): only the listed proxies, and only for the configured hops.</summary>
+public class ForwardedHeadersTrustTests
+{
+    private const string NginxNetwork = "172.30.0.0/24";
+    private const string ExternalProxy = "198.51.100.2";
+
+    private static async Task<IPAddress?> ClientSeenAsync(string peer, string? forwardedFor, ForwardedHeadersConfiguration configuration)
+    {
+        var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+        Edge.ConfigureForwardedHeaders(options, configuration);
+        var middleware = new Microsoft.AspNetCore.HttpOverrides.ForwardedHeadersMiddleware(
+            _ => Task.CompletedTask, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance,
+            Microsoft.Extensions.Options.Options.Create(options));
+        var context = new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(peer) } };
+        if (forwardedFor is not null)
+        {
+            context.Request.Headers["X-Forwarded-For"] = forwardedFor;
+        }
+
+        await middleware.Invoke(context);
+        return context.Connection.RemoteIpAddress;
+    }
+
+    private static ForwardedHeadersConfiguration Chain => new() { TrustedProxies = [NginxNetwork, ExternalProxy] };
+
+    [Fact]
+    public async Task The_real_client_is_read_through_nginx_and_the_external_proxy() =>
+        Assert.Equal(IPAddress.Parse("203.0.113.7"), await ClientSeenAsync("172.30.0.5", $"203.0.113.7, {ExternalProxy}", Chain));
+
+    [Fact]
+    public async Task Entries_a_client_added_in_front_of_the_real_one_are_not_believed() =>
+        // The client sent "6.6.6.6", the external proxy appended the real address, nginx appended the proxy: two hops are read.
+        Assert.Equal(IPAddress.Parse("203.0.113.7"), await ClientSeenAsync("172.30.0.5", $"6.6.6.6, 203.0.113.7, {ExternalProxy}", Chain));
+
+    [Fact]
+    public async Task A_neighbour_on_a_private_network_that_is_not_listed_cannot_set_the_client_address()
+    {
+        // 10.5.5.5 and 172.30.1.9 are private but not trusted proxies: the header is ignored and the sender is the client.
+        Assert.Equal(IPAddress.Parse("10.5.5.5"), await ClientSeenAsync("10.5.5.5", "1.2.3.4", Chain));
+        Assert.Equal(IPAddress.Parse("172.30.1.9"), await ClientSeenAsync("172.30.1.9", "1.2.3.4", Chain));
+    }
+
+    [Fact]
+    public async Task Without_a_list_only_loopback_is_trusted()
+    {
+        var none = new ForwardedHeadersConfiguration();
+
+        Assert.Equal(IPAddress.Parse("172.30.0.5"), await ClientSeenAsync("172.30.0.5", "1.2.3.4", none));
+        Assert.Equal(IPAddress.Parse("1.2.3.4"), await ClientSeenAsync("127.0.0.1", "1.2.3.4", none));
+    }
+
+    [Fact]
+    public async Task A_proxy_that_is_not_listed_is_the_address_the_limits_count()
+    {
+        // Only the nginx network is listed: the external proxy is the last unknown hop, so it is taken as the client.
+        var nginxOnly = new ForwardedHeadersConfiguration { TrustedProxies = [NginxNetwork] };
+
+        Assert.Equal(IPAddress.Parse(ExternalProxy), await ClientSeenAsync("172.30.0.5", $"203.0.113.7, {ExternalProxy}", nginxOnly));
+    }
+
+    [Theory]
+    [InlineData("not-an-address")]
+    [InlineData("10.0.0.0/33")]
+    [InlineData("10.0.0.1/24/1")]
+    public void An_entry_that_is_not_an_address_or_a_network_stops_the_start(string entry) =>
+        Assert.Throws<InvalidOperationException>(() => Edge.ConfigureForwardedHeaders(
+            new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions(), new ForwardedHeadersConfiguration { TrustedProxies = [entry] }));
 }

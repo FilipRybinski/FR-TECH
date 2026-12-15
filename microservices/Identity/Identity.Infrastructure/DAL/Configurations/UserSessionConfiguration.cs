@@ -1,3 +1,4 @@
+using Identity.Application.Security;
 using Identity.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,9 +18,7 @@ internal sealed class UserSessionConfiguration : IEntityTypeConfiguration<UserSe
         // The id is the refresh token family, generated in code.
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Method).HasMaxLength(16)
-            .HasConversion(
-                v => v == SessionMethod.Google ? "google" : v == SessionMethod.EmailCode ? "email-code" : "password",
-                v => v == "google" ? SessionMethod.Google : v == "email-code" ? SessionMethod.EmailCode : SessionMethod.Password);
+            .HasConversion(v => SignInFlow.MethodName(v), v => SignInFlow.Method(v));
         builder.Property(s => s.Device).HasMaxLength(16)
             .HasConversion(v => v == SessionDevice.Mobile ? "mobile" : v == SessionDevice.Tablet ? "tablet" : "desktop",
                 v => v == "mobile" ? SessionDevice.Mobile : v == "tablet" ? SessionDevice.Tablet : SessionDevice.Desktop);

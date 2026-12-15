@@ -60,8 +60,8 @@ Część założeń z § 2 jest już zrobiona, ale **inaczej niż w pierwotnej p
 ## 2. Identity
 
 ### 2.1 Rejestracja
-Formularz: **Imię, Nazwisko, E-mail, Hasło, Powtórz hasło, zgoda na regulamin i politykę prywatności**
-(decyzja 2026-12-05: nazwisko wymagane, więc makieta `Login` potrzebuje pola „Nazwisko”).
+Formularz: **E-mail, Hasło, Powtórz hasło, zgoda na regulamin i politykę prywatności**
+(decyzja 2026-12-15: imię i nazwisko nie są zbierane; wcześniej, od 2026-12-05, nazwisko było wymagane).
 
 - **Zrobione 2026-12-05.** `POST /Identity/SignUp` `{ email, password, acceptTerms, language? }`.
 - Walidacja: imię i nazwisko **nie są zbierane** (decyzja 2026-12-15, tożsamość to tylko e-mail), e-mail poprawny (normalizacja `lower(trim())`),
@@ -147,7 +147,7 @@ NotificationState   { UserId, NotificationId, ReadAt?, DeletedAt? }      -- PK (
 | POST | `/Notification/restore` | zalogowany | `{ ids }` – „Cofnij” ostatniego usunięcia |
 | POST | `/Notification/announcements` | admin | `{ type: update\|admin, title, text, link? }` → publiczne |
 | POST | `/Notification/direct` | admin | `{ recipientId, title, text, link? }` |
-| POST | `/Notification/messages` | zalogowany | `{ recipientId, text }` → typ `user`, tytuł generowany: „{FirstName} {inicjał nazwiska}. wysłał(a) Ci wiadomość” |
+| POST | `/Notification/messages` | zalogowany | `{ recipientId, text }` → typ `user`, tytuł generowany: „{e-mail nadawcy} wysłał(a) Ci wiadomość” (endpoint planowany, jeszcze go nie ma; imienia i nazwiska już nie ma) |
 
 Odpowiedź elementu listy:
 ```json
@@ -233,7 +233,7 @@ Limits:     Login, ForgotPassword, ResendConfirmation, Messages, Ideas, Contact
 | `FORBIDDEN` | 403 | brak roli (admin) lub cudze zasoby |
 
 ## 10. Pytania otwarte
-- [x] `Username` przy rejestracji – usunięty (2026-12-05), nazwisko wymagane.
+- [x] `Username` przy rejestracji – usunięty (2026-12-05). Imię i nazwisko usunięte w całości (2026-12-15).
 - [ ] Czasy sesji: 12 h / 30 dni OK?
 - [ ] Adres nadawcy e-maili i domena (`fr-tech.pl`?), SPF/DKIM.
 - [ ] Gdzie umieścić `ideas` i `contact` (Notification, nowy serwis Feedback, czy Identity)? Odłożone 2026-12-05: formularze mogą się zmienić, na razie bez backendu.
@@ -245,7 +245,7 @@ Limits:     Login, ForgotPassword, ResendConfirmation, Messages, Ideas, Contact
 ## 11. Kolejność prac (sugerowana)
 1. Kontrakty e-maili w osobnym projekcie + Handlebars w Mailer (szablony z `emails/`), test wysyłki przez RabbitMQ i SMTP.
 2. ActionTokens: nowe typy tokenów, hash, `[Authorize]`.
-3. Identity: rejestracja (imię, zgoda), potwierdzenie + resend, „Zapamiętaj mnie”, reset hasła, `me`, preferencje, unsubscribe.
+3. Identity: rejestracja (e-mail, hasło, zgoda), potwierdzenie + resend, „Zapamiętaj mnie”, reset hasła, `me`, preferencje, unsubscribe.
 4. Notification: model + migracje, endpointy § 3.3, role admin, e-maile o powiadomieniach.
 5. Gateway: trasy, cache dla `/Notification/public`, CORS.
 6. Formularze `ideas` / `contact`, testy (dziś są tylko szablonowe `UnitTest1.cs`).

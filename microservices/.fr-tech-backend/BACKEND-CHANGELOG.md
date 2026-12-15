@@ -3,7 +3,7 @@
 Najnowsze na górze. Każdy wpis to zmiana w designie/specyfikacji, która wymaga pracy po stronie backendu. Szczegóły: `BACKEND-FR-TECH.md`.
 
 ## 2026-12-06 – makiety zgodne z kodem (informacyjnie)
-- Makiety i SPEC frontu dopasowane do działającego kontraktu: rejestracja z „Nazwiskiem” i `acceptTerms` (bez `username`), format błędów
+- (Historyczne: „Nazwisko” zostało usunięte 2026-12-15, patrz `docs/ARCHITECTURE.md` D-U2.) Makiety i SPEC frontu dopasowane do działającego kontraktu: rejestracja z „Nazwiskiem” i `acceptTerms` (bez `username`), format błędów
   `VALIDATION_FAILED`, panel `/app/dashboard`, zalogowany na `/cv` z przyciskiem „Pulpit”, strona `/unsubscribe`, `GetFeatureFlags` przy starcie.
 - `BACKEND-FR-TECH.md` § 2.2 i § 2.4 poprawione wg uwag z HANDOFF: `ConfirmEmail` bez `{ email }` (niepotrzebne), `password/reset/validate` nie istnieje
   (pozostaje pytaniem otwartym). **Bez zmian w API.**

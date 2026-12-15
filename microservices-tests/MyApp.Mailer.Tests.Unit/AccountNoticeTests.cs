@@ -20,6 +20,8 @@ public class AccountNoticeTests
         new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
         _sender,
         new FakeRecipientDirectory(),
+        new FakeSignInCodeIssuer(),
+        new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero)),
         NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 
     [Fact]

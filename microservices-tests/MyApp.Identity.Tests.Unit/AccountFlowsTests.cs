@@ -100,39 +100,69 @@ public class AccountFlowsTests
     // --- requests that queue an e-mail ---
 
     [Fact]
-    public async Task Forgot_password_for_an_unknown_email_queues_nothing()
+    public async Task Forgot_password_queues_the_same_request_for_an_unknown_and_a_known_address()
     {
-        await new ForgotPasswordHandler(_users, _publisher, _unitOfWork).HandleAsync(new ForgotPassword("ghost@example.com"), default);
+        _users.AddUser();
+        var handler = new ForgotPasswordHandler(_publisher, _unitOfWork);
 
-        Assert.Empty(_publisher.Published);
-        Assert.Equal(0, _unitOfWork.Saves);
-    }
+        await handler.HandleAsync(new ForgotPassword("ghost@example.com"), default);
+        await handler.HandleAsync(new ForgotPassword("  Anna@Example.com "), default);
 
-    [Fact]
-    public async Task Forgot_password_normalizes_the_email_and_queues_a_reset_email_without_calling_other_services()
-    {
-        var user = _users.AddUser();
-
-        await new ForgotPasswordHandler(_users, _publisher, _unitOfWork).HandleAsync(new ForgotPassword("  Anna@Example.com "), default);
-
-        var message = Assert.IsType<SendAccountEmail>(Assert.Single(_publisher.Published));
-        Assert.Equal((user.Id, AccountEmailKind.PasswordReset), (message.UserId, message.Kind));
-        Assert.Equal(1, _unitOfWork.Saves);
+        var messages = _publisher.Published.Cast<SendAccountEmail>().ToList();
+        Assert.Equal(2, messages.Count);
+        // Nothing is looked up on the request path, so the two requests do the same work and take the same time.
+        Assert.All(messages, m => Assert.Equal((Guid.Empty, AccountEmailKind.PasswordReset), (m.UserId, m.Kind)));
+        Assert.Equal(["ghost@example.com", "anna@example.com"], messages.Select(m => m.Email));
+        Assert.Equal(2, _unitOfWork.Saves);
         Assert.Empty(_tokens.Issued);
     }
 
     [Fact]
-    public async Task Resend_queues_only_for_unconfirmed_accounts()
+    public async Task Resend_queues_the_same_request_for_confirmed_unconfirmed_and_unknown_addresses()
     {
         _users.AddUser(confirmed: true);
-        var unconfirmed = _users.AddUser("jan@example.com", confirmed: false);
-        var handler = new ResendConfirmationEmailHandler(_users, _publisher, _unitOfWork);
+        _users.AddUser("jan@example.com", confirmed: false);
+        var handler = new ResendConfirmationEmailHandler(_publisher, _unitOfWork);
 
-        await handler.HandleAsync(new ResendConfirmationEmail("anna@example.com"), default);
-        await handler.HandleAsync(new ResendConfirmationEmail("jan@example.com"), default);
+        foreach (var address in new[] { "anna@example.com", "jan@example.com", "ghost@example.com" })
+        {
+            await handler.HandleAsync(new ResendConfirmationEmail(address), default);
+        }
 
-        var message = Assert.IsType<SendAccountEmail>(Assert.Single(_publisher.Published));
-        Assert.Equal((unconfirmed.Id, AccountEmailKind.Confirmation), (message.UserId, message.Kind));
+        var messages = _publisher.Published.Cast<SendAccountEmail>().ToList();
+        Assert.Equal(3, messages.Count);
+        Assert.All(messages, m => Assert.Equal((Guid.Empty, AccountEmailKind.Confirmation), (m.UserId, m.Kind)));
+        Assert.Equal(3, _unitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task The_background_step_sends_a_reset_only_to_an_address_that_has_an_account()
+    {
+        var user = _users.AddUser();
+
+        var known = await AccountEmails.SendAsync(
+            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.PasswordReset, "anna@example.com"), default);
+        var unknown = await AccountEmails.SendAsync(
+            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.PasswordReset, "ghost@example.com"), default);
+
+        Assert.Equal((AccountEmailOutcome.Sent, AccountEmailOutcome.UserGone), (known, unknown));
+        Assert.Single(_tokens.Issued);
+        Assert.Equal(user.Email, Assert.IsType<ResetPasswordEmail>(Assert.Single(_publisher.Published)).Email);
+    }
+
+    [Fact]
+    public async Task The_background_step_sends_no_confirmation_to_an_address_that_is_already_confirmed()
+    {
+        _users.AddUser(confirmed: true);
+        _users.AddUser("jan@example.com", confirmed: false);
+
+        var confirmed = await AccountEmails.SendAsync(
+            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.Confirmation, "anna@example.com"), default);
+        var pending = await AccountEmails.SendAsync(
+            new SendAccountEmail(Guid.NewGuid(), Guid.Empty, AccountEmailKind.Confirmation, "jan@example.com"), default);
+
+        Assert.Equal((AccountEmailOutcome.NotNeeded, AccountEmailOutcome.Sent), (confirmed, pending));
+        Assert.Equal("jan@example.com", Assert.IsType<ConfirmationEmail>(Assert.Single(_publisher.Published)).Email);
     }
 
     // --- links: change and consume in one transaction ---

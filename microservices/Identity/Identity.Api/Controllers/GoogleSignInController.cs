@@ -59,7 +59,7 @@ public sealed class GoogleSignInController(
                 ["client_id"] = Settings.ClientId,
                 ["redirect_uri"] = CallbackUrl,
                 ["response_type"] = "code",
-                ["scope"] = "openid email profile",
+                ["scope"] = "openid email",
                 ["state"] = flow.State,
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256",

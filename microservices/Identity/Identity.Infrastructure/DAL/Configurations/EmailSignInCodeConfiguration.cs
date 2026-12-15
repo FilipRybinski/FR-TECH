@@ -12,6 +12,7 @@ internal sealed class EmailSignInCodeConfiguration : IEntityTypeConfiguration<Em
         builder.HasKey(c => c.UserId);
         builder.Property(c => c.UserId).ValueGeneratedNever();
         builder.Property(c => c.CodeHash).HasMaxLength(EmailSignInCode.HashLength).IsRequired();
+        builder.Property(c => c.AccessStamp).IsRequired();
         builder.Property(c => c.KeyProtected).HasMaxLength(EmailSignInCode.KeyProtectedMaxLength).IsRequired();
 
         // The clean-up of expired codes.

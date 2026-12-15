@@ -20,4 +20,9 @@ public sealed class SignInCodeConfiguration
     public int MaxSendsPerWindow { get; set; } = 10;
 
     public TimeSpan SendWindow { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>Codes sent to one account within <see cref="SendDayWindow"/>: a slow flood stays under the hourly limit.</summary>
+    public int MaxSendsPerDay { get; set; } = 30;
+
+    public TimeSpan SendDayWindow { get; set; } = TimeSpan.FromHours(24);
 }

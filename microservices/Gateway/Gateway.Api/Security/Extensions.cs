@@ -8,8 +8,9 @@ namespace Gateway.Api.Security;
 /// <summary>
 /// Client address and per-IP limits at the edge.
 /// <para>
-/// The client IP: nginx (frontend container) appends it to <c>X-Forwarded-For</c>; it is trusted only from private
-/// networks, so a client cannot choose its own address. YARP then sets <c>X-Forwarded-For</c> to this address for the
+/// The client IP: the external reverse proxy sets <c>X-Forwarded-For</c> from the real connection and nginx (frontend
+/// container) appends the address it saw. Both are trusted only when listed in <c>ForwardedHeadersConfiguration:TrustedProxies</c>
+/// (not whole private ranges) and only for <c>ForwardLimit</c> hops, so a client or a neighbour on the network cannot choose its own address. YARP then sets <c>X-Forwarded-For</c> to this address for the
 /// services (PhotoDrop's guest limits read it), instead of the address of the nginx container.
 /// </para>
 /// <para>
@@ -26,17 +27,9 @@ internal static class Extensions
         var limits = configuration.GetSection(nameof(RateLimitingConfiguration)).Get<RateLimitingConfiguration>()
                      ?? new RateLimitingConfiguration();
 
-        services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = 2;
-            options.KnownProxies.Clear();
-            options.KnownIPNetworks.Clear();
-            foreach (var network in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7" })
-            {
-                options.KnownIPNetworks.Add(IPNetwork.Parse(network));
-            }
-        });
+        var forwarding = configuration.GetSection(nameof(ForwardedHeadersConfiguration)).Get<ForwardedHeadersConfiguration>()
+                         ?? new ForwardedHeadersConfiguration();
+        services.Configure<ForwardedHeadersOptions>(options => ConfigureForwardedHeaders(options, forwarding));
 
         var accountLimits = new Dictionary<string, int>(limits.AccountPerIpPerMinute, StringComparer.OrdinalIgnoreCase);
         services.AddRateLimiter(options =>
@@ -77,11 +70,47 @@ internal static class Extensions
         return services;
     }
 
+    /// <summary>
+    /// Trusts exactly the configured proxies (and loopback). A header from any other sender, private network or not, is
+    /// ignored; an entry that is not an address or a network stops the start instead of silently trusting nothing.
+    /// </summary>
+    internal static void ConfigureForwardedHeaders(ForwardedHeadersOptions options, ForwardedHeadersConfiguration configuration)
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = configuration.ForwardLimit;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        options.KnownIPNetworks.Add(IPNetwork.Parse("127.0.0.0/8"));
+        options.KnownIPNetworks.Add(IPNetwork.Parse("::1/128"));
+        foreach (var entry in configuration.TrustedProxies.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()))
+        {
+            if (entry.Contains('/') && IPNetwork.TryParse(entry, out var network))
+            {
+                options.KnownIPNetworks.Add(network);
+            }
+            else if (!entry.Contains('/') && IPAddress.TryParse(entry, out var address))
+            {
+                options.KnownProxies.Add(address);
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"ForwardedHeadersConfiguration:TrustedProxies has an entry that is not an address or a network: '{entry}'.");
+            }
+        }
+    }
+
     private static bool IsWebSocket(HttpContext context) => context.WebSockets.IsWebSocketRequest;
 
     /// <summary>Before CORS and the proxy: the client address first, then the limits.</summary>
     public static WebApplication UseEdgeSecurity(this WebApplication app)
     {
+        if (app.Configuration.GetSection(nameof(ForwardedHeadersConfiguration)).Get<ForwardedHeadersConfiguration>() is not { TrustedProxies.Length: > 0 })
+        {
+            app.Logger.LogWarning(
+                "ForwardedHeadersConfiguration:TrustedProxies is empty: X-Forwarded-For is trusted from loopback only, so every client behind a proxy is counted as one address by the per-IP limits");
+        }
+
         app.UseForwardedHeaders();
         app.UseRateLimiter();
         return app;

@@ -58,9 +58,7 @@ internal sealed class RequestEmailChangeRequestValidator : AbstractValidator<Req
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .MaximumLength(AccountRules.EmailMaxLength)
-            .EmailAddress()
-            .WithErrorCode(ValidationCodes.InvalidEmail)
-            .WithMessage(_ => IdentityMessages.InvalidEmail);
+            .MustBePlainEmailAddress();
         RuleFor(r => r.Password).CurrentPassword();
     }
 }

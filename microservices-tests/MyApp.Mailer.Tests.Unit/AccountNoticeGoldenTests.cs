@@ -24,14 +24,15 @@ public class AccountNoticeGoldenTests
     private const string LinkUrl = "https://fr-tech.pl/action?token=abc&next=1";
     private static readonly Guid MessageId = Guid.Parse("0193a1b2-0000-7000-8000-000000000001");
     private static readonly Guid UserId = Guid.Parse("0193a1b2-0000-7000-8000-0000000000aa");
+    internal static readonly DateTimeOffset Clock = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTime Moment = new(2026, 12, 15, 17, 0, 0, DateTimeKind.Utc);
 
     internal static AccountNoticeEmail Notice(AccountNoticeKind kind, string language,
         DateTime? blockedUntil = null, string? reason = null, string? role = null, string? actionUrl = null,
         TimeSpan? validFor = null, DateTime? date = null, string? detail = null, string? securityUrl = null,
-        string? browser = null, string? os = null, Guid? userId = null, string? code = null) =>
+        string? browser = null, string? os = null, Guid? userId = null, DateTime? expiresAt = null) =>
         new(MessageId, "anna@example.com", kind, blockedUntil, reason, role, language, actionUrl, validFor, date, detail,
-            securityUrl, browser, os, userId, code);
+            securityUrl, browser, os, userId, expiresAt);
 
     /// <summary>Every kind and each variant of it that changes the wording or the markup.</summary>
     public static readonly IReadOnlyDictionary<string, Func<string, AccountNoticeEmail>> Cases =
@@ -73,7 +74,7 @@ public class AccountNoticeGoldenTests
                 date: new DateTime(2026, 7, 15, 16, 5, 0, DateTimeKind.Utc), securityUrl: ForgotUrl, browser: "Firefox", os: "Linux"),
             ["NewSignIn-unknown-browser"] = l => Notice(AccountNoticeKind.NewSignIn, l, actionUrl: SessionsUrl,
                 userId: UserId, date: Moment, securityUrl: ForgotUrl),
-            ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, validFor: TimeSpan.FromMinutes(10), code: "042917"),
+            ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, userId: UserId, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
         };
 
     public static TheoryData<string, string> Matrix()
@@ -124,17 +125,19 @@ public class AccountNoticeGoldenTests
         var directory = new FakeRecipientDirectory(new Recipient(notice.Email, notice.Language, true));
         var handler = new AccountNoticeEmailMailboxHandler(
             new HandlebarsEmailTemplateRenderer(Options.Create(new EmailBrandingConfiguration { AppUrl = "https://fr-tech.pl" }),
-                new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero))),
+                new FakeTimeProvider(Clock)),
             new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
             sender,
             directory,
+            new FakeSignInCodeIssuer(language: notice.Language),
+            new FakeTimeProvider(Clock),
             NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 
         await handler.HandleAsync(notice, default);
 
         var message = sender.Sent.Single();
         // Only the sign-in alert has a Message-ID of its own; the others get a random one from the host.
-        var messageId = message.MessageId is { } id && (id.StartsWith("new-sign-in.", StringComparison.Ordinal) || id.StartsWith("sign-in-code.", StringComparison.Ordinal)) ? id : "(generated)";
+        var messageId = message.MessageId is { } id && (id.StartsWith("new-sign-in.", StringComparison.Ordinal)) ? id : "(generated)";
         return $"Subject: {message.Subject}\nTo: {message.To}\nMessage-Id: {messageId}\n"
             + $"===== HTML =====\n{message.HtmlBody}\n===== TEXT =====\n{(message.TextBody ?? "").TrimEnd()}\n";
     }

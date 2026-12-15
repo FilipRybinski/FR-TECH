@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace Identity.Infrastructure.Messaging.Consumers;
 
 /// <summary>
-/// Makes the sign-in code and hands its e-mail to Mailer. Exceptions (RabbitMQ unreachable) propagate, so MassTransit retries
-/// the message; the outcomes below are final and only logged. The log never carries the code or the address.
+/// Decides whether the address gets a sign-in code and hands the request to Mailer, which fetches the code when it sends.
+/// Exceptions (RabbitMQ unreachable) propagate, so MassTransit retries the message; the outcomes are final and only logged.
+/// The log carries neither the address nor a code (a code never exists in this service's messages).
 /// </summary>
 internal sealed class SendSignInCodeConsumer(
     ISignInCodeEmails signInCodeEmails,
@@ -17,6 +18,6 @@ internal sealed class SendSignInCodeConsumer(
     {
         var message = context.Message;
         var outcome = await signInCodeEmails.SendAsync(message, context.CancellationToken);
-        logger.LogInformation("Sign-in code e-mail {EmailId} for user {UserId}: {Outcome}", message.Id, message.UserId, outcome);
+        logger.LogInformation("Sign-in code request {EmailId}: {Outcome}", message.Id, outcome);
     }
 }

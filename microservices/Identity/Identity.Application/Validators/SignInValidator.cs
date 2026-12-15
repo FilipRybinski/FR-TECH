@@ -14,7 +14,7 @@ internal sealed class SignInValidator : AbstractValidator<Queries.SignIn.SignIn>
 internal sealed class RequestEmailCodeValidator : AbstractValidator<Queries.SignIn.RequestEmailCode>
 {
     public RequestEmailCodeValidator() =>
-        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).EmailAddress();
+        RuleFor(p => p.Email).NotEmpty().MaximumLength(AccountRules.EmailMaxLength).MustBePlainEmailAddress();
 }
 
 internal sealed class SignInWithEmailCodeValidator : AbstractValidator<Queries.SignIn.SignInWithEmailCode>

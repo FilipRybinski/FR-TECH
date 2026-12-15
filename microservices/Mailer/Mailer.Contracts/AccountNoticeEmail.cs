@@ -46,8 +46,10 @@ public enum AccountNoticeKind
     NewSignIn = 21,
 
     /// <summary>
-    /// The six-digit code of "Zaloguj kodem z e-maila" (<see cref="AccountNoticeEmail.Code"/>, valid for <see cref="AccountNoticeEmail.ValidFor"/>).
-    /// <see cref="AccountNoticeEmail.Id"/> is the stable id of the request, so a redelivery is the same e-mail.
+    /// The six-digit code of "Zaloguj kodem z e-maila". The message carries no code: <see cref="AccountNoticeEmail.Id"/> is the id
+    /// of the request, <see cref="AccountNoticeEmail.UserId"/> the account and <see cref="AccountNoticeEmail.ExpiresAt"/> the end of
+    /// the validity; Mailer asks Identity for the code right before it sends (internal gRPC <c>IssueSignInCode</c>), so the code is
+    /// never in a queue, an outbox, a dead-letter queue or a backup. A request that expired, or whose account changed, sends nothing.
     /// </summary>
     SignInCode = 22,
 }
@@ -65,9 +67,9 @@ public enum AccountNoticeKind
 /// <param name="SecurityUrl">"Not you? Reset your password" link of security notices (the forgot-password page).</param>
 /// <param name="Browser">For <see cref="AccountNoticeKind.NewSignIn"/>: the browser's name ("Chrome"); null when unknown.</param>
 /// <param name="Os">For <see cref="AccountNoticeKind.NewSignIn"/>: the system's name ("Windows"); null when unknown.</param>
-/// <param name="Code">For <see cref="AccountNoticeKind.SignInCode"/>: the one-time code. Never logged; shown only in the e-mail.</param>
+/// <param name="ExpiresAt">For <see cref="AccountNoticeKind.SignInCode"/>: end of the code's validity (UTC); an expired request is dropped, the mail shows the time left.</param>
 /// <param name="UserId">
-/// For <see cref="AccountNoticeKind.NewSignIn"/>: the account. The Mailer reads the current verified address from Identity
+/// For <see cref="AccountNoticeKind.NewSignIn"/> and <see cref="AccountNoticeKind.SignInCode"/>: the account. The Mailer reads the current verified address from Identity
 /// right before sending and sends nothing when the account is gone, unverified or has another address now.
 /// </param>
 public sealed record AccountNoticeEmail(
@@ -86,4 +88,4 @@ public sealed record AccountNoticeEmail(
     string? Browser = null,
     string? Os = null,
     Guid? UserId = null,
-    string? Code = null) : ICommand;
+    DateTime? ExpiresAt = null) : ICommand;

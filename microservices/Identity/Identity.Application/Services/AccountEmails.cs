@@ -1,6 +1,7 @@
 using ActionTokens.Contracts;
 using Identity.Application.Messages;
 using Identity.Core.Configuration;
+using Identity.Core.Entities;
 using Identity.Core.Repositories;
 using Mailer.Contracts;
 using Microsoft.Extensions.Options;
@@ -41,7 +42,14 @@ internal sealed class AccountEmails(
 {
     public async Task<AccountEmailOutcome> SendAsync(SendAccountEmail message, CancellationToken cancellationToken)
     {
-        var recipient = await users.GetEmailRecipientAsync(message.UserId, cancellationToken);
+        var userId = message.UserId;
+        if (userId == Guid.Empty && message.Email is { } requestedAddress)
+        {
+            // A request made for an address, not for an account: whether it has one is decided here, where nobody waits.
+            userId = (await users.GetByEmailAsync(_Identity.NormalizeEmail(requestedAddress), cancellationToken))?.Id ?? Guid.Empty;
+        }
+
+        var recipient = userId == Guid.Empty ? null : await users.GetEmailRecipientAsync(userId, cancellationToken);
         if (recipient is null) return AccountEmailOutcome.UserGone;
         if (message.Kind == AccountEmailKind.Confirmation && recipient.IsEmailConfirmed) return AccountEmailOutcome.NotNeeded;
         // Cancelled before the queue got to it.

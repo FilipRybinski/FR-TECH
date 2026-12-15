@@ -24,6 +24,26 @@ internal sealed class SecretProtector(IDataProtectionProvider provider) : ISecre
     }
 }
 
+internal sealed class SignInCodeKeys(IDataProtectionProvider provider) : ISignInCodeKeys
+{
+    // Its own purpose: not the one of the TOTP secrets (Identity.TwoFactorSecret.v1).
+    private readonly IDataProtector _protector = provider.CreateProtector("Identity.SignInCodeKey.v1");
+
+    public string Protect(byte[] key) => Convert.ToBase64String(_protector.Protect(key));
+
+    public byte[]? Unprotect(string value)
+    {
+        try
+        {
+            return _protector.Unprotect(Convert.FromBase64String(value));
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
+        {
+            return null;
+        }
+    }
+}
+
 internal sealed class SignInTickets(IDataProtectionProvider provider) : ISignInTickets
 {
     public string Issue(SignInTicketPurpose purpose, SignInTicket ticket, TimeSpan lifetime) =>

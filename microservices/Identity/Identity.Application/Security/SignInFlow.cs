@@ -23,7 +23,7 @@ public sealed class SignInFlow(
     public async Task<SignInOutcome> ContinueAsync(_Identity user, bool rememberMe, SessionMethod method, bool skipTwoFactor,
         CancellationToken cancellationToken)
     {
-        var ticket = new SignInTicket(user.Id, rememberMe, MethodName(method));
+        var ticket = new SignInTicket(user.Id, rememberMe, MethodName(method), user.AccessStamp);
         if (!skipTwoFactor && user.IsTwoFactorEnabled)
         {
             return new SignInOutcome(null, new SignInStepDto(SignInStepDto.TwoFactorRequired,
