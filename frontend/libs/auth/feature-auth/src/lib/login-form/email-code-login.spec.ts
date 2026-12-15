@@ -306,6 +306,30 @@ describe('EmailCodeLogin', () => {
     ).toBe('Możesz już wysłać kod ponownie.');
   });
 
+  it.each([0, 60_000])(
+    'keeps the address step quiet when leaving confirmation after %i ms',
+    async (elapsed) => {
+      const { fixture, el } = await toCodeStep();
+      vi.advanceTimersByTime(elapsed);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const changeAddress = [...el.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('Zmień adres'),
+      );
+      changeAddress?.click();
+      await fixture.whenStable();
+      expect(el.querySelector('#code-email')).not.toBeNull();
+      const status = el.querySelector('[role="status"]');
+      expect(status?.textContent?.trim()).toBe('');
+
+      vi.advanceTimersByTime(60_000 - elapsed);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(status?.textContent?.trim()).toBe('');
+    },
+  );
+
   it('keeps the six digits and waits when the Gateway refuses the verification itself', async () => {
     store.loginWithCode.mockRejectedValue(
       new HttpErrorResponse({

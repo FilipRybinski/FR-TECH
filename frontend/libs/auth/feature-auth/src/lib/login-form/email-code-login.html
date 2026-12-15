@@ -93,7 +93,9 @@
       <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
         {{ t('auth.login.code.title') }}
       </h2>
-      <p class="m-0 text-[0.9375rem] break-words text-muted-foreground">
+      <p
+        class="m-0 text-[0.9375rem] [overflow-wrap:anywhere] text-muted-foreground"
+      >
         {{ t('auth.login.code.sentTo', { email: sentTo() }) }}
       </p>
       <button

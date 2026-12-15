@@ -150,13 +150,22 @@ export class EmailCodeLogin {
   protected readonly code = signal('');
 
   constructor() {
-    this.announceReady(this.lockout, 'auth.login.code.announce.ready');
-    this.announceReady(this.verifyLimit, 'auth.login.code.announce.ready');
+    this.announceReady(this.lockout, 'auth.login.code.announce.ready', false);
+    this.announceReady(
+      this.verifyLimit,
+      'auth.login.code.announce.ready',
+      true,
+    );
     this.announceReady(
       this.resendLimit,
       'auth.login.code.announce.resendReady',
+      true,
     );
-    this.announceReady(this.resendWait, 'auth.login.code.announce.resendReady');
+    this.announceReady(
+      this.resendWait,
+      'auth.login.code.announce.resendReady',
+      true,
+    );
   }
 
   protected readonly fieldClass = FIELD_CLASS;
@@ -196,6 +205,7 @@ export class EmailCodeLogin {
   /** "Zmień adres" and "Wróć": back to step 1 (design V3), focus on the address. */
   protected changeAddress(): void {
     this.confirming.set(false);
+    this.announcement.set('');
     this.resetCode();
     this.focusAddress();
   }
@@ -224,12 +234,22 @@ export class EmailCodeLogin {
     );
   }
 
-  /** "You can try again" when a countdown that was running reaches zero. */
-  private announceReady(cooldown: Cooldown, key: AuthKey): void {
+  /**
+   * "You can try again" when a countdown that was running reaches zero, but
+   * only while the step the countdown belongs to is on screen (`onCodeStep`):
+   * after "Zmień adres" a ready resend on the hidden step 2 stays unsaid.
+   */
+  private announceReady(
+    cooldown: Cooldown,
+    key: AuthKey,
+    onCodeStep: boolean,
+  ): void {
     let wasActive = false;
     effect(() => {
       const active = cooldown.active();
-      if (wasActive && !active) untracked(() => this.say(key));
+      if (wasActive && !active && this.confirming() === onCodeStep) {
+        untracked(() => this.say(key));
+      }
       wasActive = active;
     });
   }

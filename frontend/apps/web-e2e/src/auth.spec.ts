@@ -36,6 +36,56 @@ test('signs in with a code from e-mail in two steps', async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/dashboard$/);
 });
 
+for (const language of ['pl', 'en']) {
+  for (const theme of ['dark', 'light']) {
+    test(`a long code recipient fits at 320 px (${language}, ${theme})`, async ({
+      page,
+    }) => {
+      const email =
+        'ux-audit-1234567890123456789012345678901234567890@example.invalid';
+      await mockIdentity(page);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('/login');
+      if (theme === 'light') {
+        await page
+          .getByRole('button', { name: 'Przełącz tryb jasny / ciemny' })
+          .click();
+        await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+      } else {
+        await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      }
+      if (language === 'en') {
+        await page
+          .getByRole('button', { name: 'Język: polski. Zmień na angielski' })
+          .click();
+      }
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+
+      const codeLabel = language === 'pl' ? 'Kod z e-maila' : 'Email code';
+      await page.getByRole('button', { name: codeLabel }).click();
+      await page.getByLabel('E-mail').fill(email);
+      await page
+        .getByRole('button', {
+          name: language === 'pl' ? 'Wyślij kod' : 'Send code',
+          exact: true,
+        })
+        .click();
+      await expect(page.getByText(email)).toBeVisible();
+      const code = page.getByLabel(codeLabel);
+      await expect(code).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBe(320);
+      const { left, right } = await code.evaluate((input) => {
+        const bounds = input.getBoundingClientRect();
+        return { left: bounds.left, right: bounds.right };
+      });
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(320);
+    });
+  }
+}
+
 test('a wrong or expired e-mail code shows one error', async ({ page }) => {
   await mockIdentity(page);
   await page.goto('/login');
