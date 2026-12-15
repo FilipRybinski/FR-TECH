@@ -119,6 +119,15 @@ internal sealed class FakeActionTokensClient : IActionTokensClient
     /// <summary>Simulates another request using the token between the check and the consume.</summary>
     public bool UsedConcurrently { get; set; }
 
+    /// <summary>ActionTokens is down when the link is checked.</summary>
+    public bool UnavailableAtCheck { get; set; }
+
+    /// <summary>ActionTokens is down when the link is consumed (nothing was consumed).</summary>
+    public bool UnavailableAtConsume { get; set; }
+
+    /// <summary>The consume happened in ActionTokens, but its response never reached Identity.</summary>
+    public bool LoseConsumeResponse { get; set; }
+
     /// <summary>The account stamp each issued token was bound to (null = none), newest last.</summary>
     public List<Guid?> IssuedStamps { get; } = [];
 
@@ -160,14 +169,18 @@ internal sealed class FakeActionTokensClient : IActionTokensClient
     }
 
     public async Task<StampedActionToken?> CheckStampedAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken) =>
+        UnavailableAtCheck ? throw new HttpRequestException("ActionTokens is down") :
         await CheckAsync(purpose, token, cancellationToken) is { } id
             ? new StampedActionToken(id, Stamps.TryGetValue((purpose, token), out var stamp) ? stamp : null)
             : null;
 
     public async Task<StampedActionToken?> ConsumeStampedAsync(ActionTokenPurpose purpose, string token, CancellationToken cancellationToken)
     {
+        if (UnavailableAtConsume) throw new HttpRequestException("ActionTokens is down");
         var stamp = Stamps.TryGetValue((purpose, token), out var found) ? found : (Guid?)null;
-        return await ConsumeAsync(purpose, token, cancellationToken) is { } id ? new StampedActionToken(id, stamp) : null;
+        var consumed = await ConsumeAsync(purpose, token, cancellationToken);
+        if (LoseConsumeResponse) throw new HttpRequestException("the response of ActionTokens was lost");
+        return consumed is { } id ? new StampedActionToken(id, stamp) : null;
     }
 
     public Task RevokeAsync(ActionTokenPurpose purpose, Guid userId, CancellationToken cancellationToken)

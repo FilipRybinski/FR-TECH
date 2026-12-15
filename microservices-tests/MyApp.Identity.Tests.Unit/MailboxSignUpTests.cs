@@ -24,19 +24,22 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
     private static string Email() => $"mailbox-{Guid.NewGuid():N}@example.com";
     private static readonly byte[] Hash = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
 
+    /// <summary>The activation counters live in the shared test database for the whole day: only the limit test sets a low one.</summary>
+    private static SignUpLimitsConfiguration Unlimited => new() { ActivationsPerIpPerDay = 1_000_000, ActivationsGlobalPerDay = 1_000_000 };
+
     private sealed class Rig : IAsyncDisposable
     {
-        public Rig(PostgresDatabase database, SignUpLimitsConfiguration? limits = null)
+        public Rig(PostgresDatabase database, SignUpLimitsConfiguration? limits = null, params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] faults)
         {
             var gate = new CommitGate();
             Gate = gate;
-            Db = database.NewContext(gate);
+            Db = database.NewContext([gate, .. faults]);
             Publisher = new DbOutboxPublisher(Db);
             SignUp = new MailboxSignUp(new PostgresSignUpTicketRepository(Db), new PostgresSignUpCounterRepository(Db),
                 new PostgresAccountRepository(Db), new PostgresUserIdentityRepository(Db), new PostgresRoleRepository(Db),
                 new PostgresUserSessionRepository(Db, NullLogger<PostgresUserSessionRepository>.Instance),
                 new PostgresEmailSignInCodeRepository(Db), Publisher, new UnitOfWork(Db), new FakePasswordManager(),
-                TimeProvider.System, Options.Create(limits ?? new SignUpLimitsConfiguration()), Options.Create(new TermsConfiguration()));
+                TimeProvider.System, Options.Create(limits ?? Unlimited), Options.Create(new TermsConfiguration()));
         }
 
         public IdentityDbContext Db { get; }
@@ -276,7 +279,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
     [PostgresFact]
     public async Task Exceeding_the_activation_limit_rolls_the_ticket_back_and_creates_nothing()
     {
-        var limits = new SignUpLimitsConfiguration { ActivationsPerIpPerDay = 1 };
+        var limits = new SignUpLimitsConfiguration { ActivationsPerIpPerDay = 1, ActivationsGlobalPerDay = 1_000_000 };
         var (first, second) = (Email(), Email());
         var (firstId, secondId) = (await IssueCodeAsync(first), await IssueCodeAsync(second));
         // The per-client key is the same for both, whatever the global counter holds.
@@ -478,4 +481,378 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         Assert.Equal(google.Id, Assert.Single(await AccountsAsync(email)).Id);
         Assert.Null((await TicketAsync(email)).ConsumedAt);
     }
+
+    // --- a failed write or commit leaves nothing behind and the same ticket still works (D8) ---
+
+    public static TheoryData<string, string, bool> FailedWrites
+    {
+        get
+        {
+            var data = new TheoryData<string, string, bool>();
+            foreach (var method in new[] { "code", "link" })
+            foreach (var failure in new[] { "write", "commit" })
+            foreach (var takeover in new[] { false, true })
+            {
+                data.Add(method, failure, takeover);
+            }
+
+            return data;
+        }
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(FailedWrites))]
+    public async Task A_failed_account_write_or_commit_creates_nothing_and_the_same_ticket_then_works(string method, string failure, bool takeover)
+    {
+        var email = takeover ? await AddAccountAsync() : Email();
+        var requestId = Guid.Empty;
+        byte[] secret = [];
+        if (method == "code") requestId = await IssueCodeAsync(email);
+        else secret = await IssueLinkAsync(email);
+        var request = method == "code" ? Code(email, requestId) : Link(secret);
+        var before = (await AccountsAsync(email)).SingleOrDefault();
+        long outboxBefore;
+        await using (var count = database.NewContext())
+        {
+            outboxBefore = await count.Set<MassTransit.EntityFrameworkCoreIntegration.OutboxMessage>().LongCountAsync();
+        }
+
+        Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor fault = failure == "write" ? new WriteFault() : new CommitFault();
+        await using (var broken = new Rig(database, null, fault))
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => broken.SignUp.ActivateAsync(request, default));
+        }
+
+        var after = (await AccountsAsync(email)).SingleOrDefault();
+        Assert.Equal(before?.Id, after?.Id);
+        Assert.Equal((before?.Password, before?.AccessStamp, before?.EmailConfirmedAt), (after?.Password, after?.AccessStamp, after?.EmailConfirmedAt));
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+        await using (var count = database.NewContext())
+        {
+            Assert.Equal(outboxBefore, await count.Set<MassTransit.EntityFrameworkCoreIntegration.OutboxMessage>().LongCountAsync());
+        }
+
+        await using var retry = new Rig(database);
+        var result = await retry.SignUp.ActivateAsync(request, default);
+
+        Assert.Equal(!takeover, result.Created);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.True(account.IsEmailConfirmed);
+        Assert.NotNull((await TicketAsync(email)).ConsumedAt);
+    }
+
+    // --- collisions with every other writer of the account row, both orders, by code and by link (D7, D3) ---
+
+    private async Task<MailboxSignUpRequest> ClaimAsync(string method, string email) =>
+        method == "code" ? Code(email, await IssueCodeAsync(email)) : Link(await IssueLinkAsync(email));
+
+    public static TheoryData<string> Methods => ["code", "link"];
+
+    private async Task<(Guid Id, Guid Stamp)> RowAsync(string email)
+    {
+        await using var read = database.NewContext();
+        var user = await read.Identities.AsNoTracking().SingleAsync(u => u.Email == email);
+        return (user.Id, user.AccessStamp);
+    }
+
+    private ResetPasswordHandler ResetFor(PostgresRequest reset, FakeActionTokensClient tokens) =>
+        new(tokens, new PostgresAccountRepository(reset.Db), reset.Actions, new FakePasswordManager(), new UnitOfWork(reset.Db));
+
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_reset_with_an_older_link_that_starts_while_the_takeover_commits_is_refused_by_either_method(string method)
+    {
+        var email = await AddAccountAsync();
+        var (userId, oldStamp) = await RowAsync(email);
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "old")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "old")] = oldStamp;
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var reset = database.NewRequest();
+        var resetting = ResetFor(reset, tokens).HandleAsync(new ResetPassword("old", "attacker-password"), default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(resetting.IsCompleted);
+        release();
+
+        await claiming;
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => resetting);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.NotEqual("hashed:attacker-password", account.Password);
+        Assert.True(account.IsEmailConfirmed);
+        Assert.NotEqual(oldStamp, account.AccessStamp);
+    }
+
+    /// <summary>The reset of an account that was confirmed meanwhile commits first; a takeover by code or link then finds a confirmed account.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_takeover_that_starts_while_a_reset_commits_is_refused_by_either_method(string method)
+    {
+        var email = await AddAccountAsync(confirmed: true);
+        var (userId, stamp) = await RowAsync(email);
+        var tokens = new FakeActionTokensClient();
+        tokens.Valid[(ActionTokenPurpose.PasswordReset, "t")] = userId;
+        tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = stamp;
+        await using var reset = database.NewRequest();
+        var release = reset.Gate.Hold();
+        var resetting = ResetFor(reset, tokens).HandleAsync(new ResetPassword("t", "owner-password"), default);
+        await reset.Gate.Reached;
+
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        release();
+
+        await resetting;
+        await Assert.ThrowsAsync(method == "code" ? typeof(InvalidSignInCodeException) : typeof(InvalidAccountLinkException), () => claiming);
+        Assert.Equal("hashed:owner-password", Assert.Single(await AccountsAsync(email)).Password);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_takeover_that_starts_while_an_administrator_confirms_is_refused_by_either_method(string method)
+    {
+        var email = await AddAccountAsync();
+        var (userId, _) = await RowAsync(email);
+        await using var admin = new Rig(database);
+        var release = admin.Gate.Hold();
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await admin.Gate.Reached;
+
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        release();
+
+        await confirming;
+        await Assert.ThrowsAsync(method == "code" ? typeof(InvalidSignInCodeException) : typeof(InvalidAccountLinkException), () => claiming);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+        Assert.False(Assert.Single(await AccountsAsync(email)).HasPassword);
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task An_administrator_confirmation_that_starts_while_a_takeover_commits_changes_nothing_by_either_method(string method)
+    {
+        var email = await AddAccountAsync();
+        var (userId, _) = await RowAsync(email);
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var admin = new Rig(database);
+        var confirming = AdminConfirm(admin).HandleAsync(new ConfirmUserEmail(Guid.NewGuid(), userId), default);
+        await database.WaitUntilBlockedAsync();
+        release();
+
+        await claiming;
+        await confirming;
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.NotEqual("hashed:typed-by-someone-else", account.Password);
+        Assert.True(account.IsEmailConfirmed);
+        Assert.NotNull((await TicketAsync(email)).ConsumedAt);
+    }
+
+    /// <summary>One ticket per address: the link issued last replaces the code, and the code issued last replaces the link.</summary>
+    [PostgresFact]
+    public async Task A_link_and_a_code_for_one_address_replace_each_other_and_only_the_last_works()
+    {
+        var email = Email();
+        var oldCode = await IssueCodeAsync(email);
+        var secret = await IssueLinkAsync(email);
+
+        await using (var one = new Rig(database))
+        {
+            await Assert.ThrowsAsync<InvalidSignInCodeException>(() => one.SignUp.ActivateAsync(Code(email, oldCode), default));
+        }
+
+        var newCode = await IssueCodeAsync(email);
+        await using (var two = new Rig(database))
+        {
+            await Assert.ThrowsAsync<InvalidAccountLinkException>(() => two.SignUp.ActivateAsync(Link(secret), default));
+            Assert.Empty(await AccountsAsync(email));
+            Assert.True((await two.SignUp.ActivateAsync(Code(email, newCode), default)).Created);
+        }
+
+        Assert.Single(await AccountsAsync(email));
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task A_takeover_that_starts_while_the_account_is_being_deleted_is_refused(string method)
+    {
+        var email = await AddAccountAsync();
+        await using var deleting = database.NewContext();
+        await using var transaction = await deleting.Database.BeginTransactionAsync();
+        await deleting.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "Identities" SET "DeletedAt" = {DateTime.UtcNow}, "AccessStamp" = {Guid.NewGuid()} WHERE "Email" = {email}""");
+
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        await transaction.CommitAsync();
+
+        await Assert.ThrowsAsync(method == "code" ? typeof(InvalidSignInCodeException) : typeof(InvalidAccountLinkException), () => claiming);
+        Assert.False(Assert.Single(await AccountsAsync(email)).IsEmailConfirmed);
+        Assert.Null((await TicketAsync(email)).ConsumedAt);
+    }
+
+    /// <summary>Deletion or blocking that arrives after the takeover started waits for it and then applies: nothing is lost either way.</summary>
+    [PostgresTheory]
+    [InlineData("code", "block")]
+    [InlineData("link", "block")]
+    [InlineData("code", "delete")]
+    [InlineData("link", "delete")]
+    public async Task A_block_or_deletion_that_starts_while_a_takeover_commits_waits_and_then_applies(string method, string change)
+    {
+        var email = await AddAccountAsync();
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var other = database.NewContext();
+        var applying = change == "block"
+            ? other.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Identities" SET "BlockedAt" = {DateTime.UtcNow} WHERE "Email" = {email}""")
+            : other.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Identities" SET "DeletedAt" = {DateTime.UtcNow} WHERE "Email" = {email}""");
+        await database.WaitUntilBlockedAsync();
+        Assert.False(applying.IsCompleted);
+        release();
+
+        await claiming;
+        Assert.Equal(1, await applying);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.True(account.IsEmailConfirmed);
+        Assert.Equal(change == "block" ? (true, false) : (false, true), (account.BlockedAt is not null, account.DeletedAt is not null));
+    }
+
+    /// <summary>Google sign-in confirmed the address first: the takeover is refused. Google arriving second waits and then links.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task Google_sign_in_confirming_the_address_first_refuses_the_takeover(string method)
+    {
+        var email = await AddAccountAsync();
+        await using var google = database.NewContext();
+        await using var transaction = await google.Database.BeginTransactionAsync();
+        await google.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "Identities" SET "EmailConfirmedAt" = {DateTime.UtcNow}, "GoogleSubject" = {"google-" + Guid.NewGuid():N}, "AccessStamp" = {Guid.NewGuid()} WHERE "Email" = {email}""");
+
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await database.WaitUntilBlockedAsync();
+        Assert.False(claiming.IsCompleted);
+        await transaction.CommitAsync();
+
+        await Assert.ThrowsAsync(method == "code" ? typeof(InvalidSignInCodeException) : typeof(InvalidAccountLinkException), () => claiming);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.NotNull(account.GoogleSubject);
+        Assert.Equal("hashed:typed-by-someone-else", account.Password);
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task Google_linking_that_starts_while_a_takeover_commits_waits_and_keeps_both_changes(string method)
+    {
+        var email = await AddAccountAsync();
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var google = database.NewContext();
+        var linking = google.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "Identities" SET "GoogleSubject" = {"google-" + Guid.NewGuid():N} WHERE "Email" = {email}""");
+        await database.WaitUntilBlockedAsync();
+        Assert.False(linking.IsCompleted);
+        release();
+
+        await claiming;
+        await linking;
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.True(account.IsEmailConfirmed);
+        Assert.NotNull(account.GoogleSubject);
+    }
+
+    /// <summary>Another account confirms a change of its address to this address while the takeover commits: the unique index refuses it.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task An_address_change_of_another_account_to_this_address_is_refused_while_the_takeover_commits(string method)
+    {
+        var email = await AddAccountAsync();
+        var other = await AddAccountAsync(confirmed: true);
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+        var release = claim.Gate.Hold();
+        var claiming = claim.SignUp.ActivateAsync(request, default);
+        await claim.Gate.Reached;
+
+        await using var change = database.NewContext();
+        var changing = change.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Identities" SET "Email" = {email} WHERE "Email" = {other}""");
+        await database.WaitUntilBlockedAsync();
+        Assert.False(changing.IsCompleted);
+        release();
+
+        await claiming;
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => changing);
+        Assert.True(Assert.Single(await AccountsAsync(email)).IsEmailConfirmed);
+        Assert.Single(await AccountsAsync(other));
+    }
+
+    /// <summary>An account that has been unconfirmed for a long time is taken over by a code like a fresh one.</summary>
+    [PostgresTheory]
+    [MemberData(nameof(Methods))]
+    public async Task An_old_unconfirmed_account_is_taken_over_by_either_method(string method)
+    {
+        var email = await AddAccountAsync();
+        await using (var age = database.NewContext())
+        {
+            await age.Database.ExecuteSqlInterpolatedAsync(
+                $"""UPDATE "Identities" SET "CreatedAt" = {DateTime.UtcNow.AddDays(-400)} WHERE "Email" = {email}""");
+        }
+
+        var (userId, oldStamp) = await RowAsync(email);
+        var request = await ClaimAsync(method, email);
+        await using var claim = new Rig(database);
+
+        var result = await claim.SignUp.ActivateAsync(request, default);
+
+        Assert.False(result.Created);
+        var account = Assert.Single(await AccountsAsync(email));
+        Assert.Equal(userId, account.Id);
+        Assert.True(account.IsEmailConfirmed);
+        Assert.NotEqual(oldStamp, account.AccessStamp);
+        Assert.NotEqual("hashed:typed-by-someone-else", account.Password);
+    }
+}
+
+internal sealed class WriteFault : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+{
+    public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> SavingChangesAsync(
+        Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData eventData,
+        Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("the account write failed (test fault)");
+}
+
+internal sealed class CommitFault : Microsoft.EntityFrameworkCore.Diagnostics.DbTransactionInterceptor
+{
+    public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult> TransactionCommittingAsync(
+        System.Data.Common.DbTransaction transaction, Microsoft.EntityFrameworkCore.Diagnostics.TransactionEventData eventData,
+        Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult result, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("the commit failed (test fault)");
 }
