@@ -1,0 +1,28 @@
+[xUnit.net 00:00:03.09]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [FAIL]
+[xUnit.net 00:00:03.20]     MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [FAIL]
+[xUnit.net 00:00:03.22]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [FAIL]
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "password") [129 ms]
+  Komunikat o błędzie:
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Credential_handlers_share_the_postgres_verification_budget(entry: "mixed") [116 ms]
+  Komunikat o błędzie:
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: False) [13 ms]
+  Komunikat o błędzie:
+[xUnit.net 00:00:03.57]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [FAIL]
+[xUnit.net 00:00:04.30]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [FAIL]
+[xUnit.net 00:00:04.36]     MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [FAIL]
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_cancelled_or_failed_verification_keeps_its_reservation(path: "password", cancel: True) [9 ms]
+  Komunikat o błędzie:
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: True) [68 ms]
+  Komunikat o błędzie:
+Expected: 0
+Actual:   1
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.Locked_sign_in_refuses_password_and_email_code_before_reading_the_account(hasAccount: False) [63 ms]
+  Komunikat o błędzie:
+Expected: 0
+Actual:   1
+[xUnit.net 00:00:04.75]     MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [FAIL]
+  Niepowodzenie MyApp.Identity.Tests.Unit.SignInReservationTests.A_good_password_between_wrong_two_factor_codes_does_not_clear_them [141 ms]
+  Komunikat o błędzie:
+Expected: 3
+Actual:   4
+Niepowodzenie! — niepowodzenie:     7, powodzenie:    17, pominięto:     0, łącznie:    24, czas trwania: 3 s - MyApp.Identity.Tests.Unit.dll (net11.0)
