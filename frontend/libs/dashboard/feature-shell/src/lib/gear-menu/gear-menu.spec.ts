@@ -12,8 +12,6 @@ import { GearMenu } from './gear-menu';
 const user: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
-  name: 'Ala',
-  surname: 'Kowalska',
   preferences: {
     theme: 'light',
     language: 'pl',
@@ -59,7 +57,6 @@ describe('GearMenu', () => {
     await fixture.whenStable();
     expect(button()?.getAttribute('aria-expanded')).toBe('true');
     const menu = el.querySelector('[role="menu"]');
-    expect(menu?.textContent).toContain('Ala Kowalska');
     expect(menu?.textContent).toContain('ala@example.pl');
     const item = menu?.querySelector('a[role="menuitem"]');
     expect(item?.getAttribute('href')).toBe('/app/preferences');

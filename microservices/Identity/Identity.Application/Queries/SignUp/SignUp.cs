@@ -10,8 +10,6 @@ namespace Identity.Application.Queries.SignUp;
 /// <param name="AcceptTerms">The terms and privacy policy checkbox; must be true. The accepted version comes from configuration.</param>
 public record SignUp(
     string Email,
-    string Name,
-    string Surname,
     string Password,
     bool AcceptTerms,
     string? Language = null): IQuery<IdentityDto>;

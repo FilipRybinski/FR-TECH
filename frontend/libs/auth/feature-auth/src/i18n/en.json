@@ -40,8 +40,6 @@
   "register": {
     "title": "Create a free account",
     "subtitle": "It takes less than a minute.",
-    "name": "First name",
-    "surname": "Last name",
     "email": "E-mail",
     "emailPlaceholder": "you@example.com",
     "password": "Password",
@@ -60,9 +58,6 @@
     "hide": "Hide password"
   },
   "errors": {
-    "nameRequired": "Enter your first name.",
-    "surnameRequired": "Enter your last name.",
-    "length": "At most 50 characters.",
     "emailRequired": "Enter your e-mail address.",
     "emailInvalid": "Enter a valid e-mail address.",
     "emailTooLong": "The e-mail address can have at most 254 characters.",
@@ -77,11 +72,8 @@
     "generic": "Something went wrong. Please try again later.",
     "server": {
       "email": "Enter a valid e-mail address.",
-      "name": "The first name must be 1 to 50 characters long.",
-      "surname": "The last name must be 1 to 50 characters long.",
       "password": "The password must be at least 8 characters long and contain a digit."
     },
-    "invalidCharacters": "Remove special characters (tabs, line breaks).",
     "codeRequired": "Enter the code.",
     "codeInvalid": "The code has 6 digits.",
     "recoveryInvalid": "A recovery code looks like xxxx-xxxx.",

@@ -17,7 +17,7 @@ describe('toAuthError', () => {
       badRequest({
         errors: {
           Email: ['This email is already in use'],
-          Name: ["'Name' must be between 3 and 15 characters."],
+          Password: ['The password is too short.'],
         },
       }),
     );
@@ -25,7 +25,7 @@ describe('toAuthError', () => {
       code: null,
       fields: {
         email: 'emailTaken',
-        name: 'invalid',
+        password: 'invalid',
       },
     });
   });

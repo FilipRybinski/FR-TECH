@@ -31,8 +31,6 @@ public sealed class SignUpHandler(
         var user = new _Identity(
             query.Email,
             passwordManager.Secure(query.Password),
-            query.Name,
-            query.Surname,
             defaultUserRole.Id,
             terms.Value.CurrentVersion,
             now);

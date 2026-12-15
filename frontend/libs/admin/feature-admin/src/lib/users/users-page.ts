@@ -179,7 +179,6 @@ export class UsersPage {
   protected message(users: readonly AdminUserListItemDto[]): void {
     const recipients: Recipient[] = users.map((u) => ({
       id: u.id,
-      name: `${u.name} ${u.surname}`.trim(),
       email: u.email,
     }));
     void this.router.navigate([ADMIN_PATHS.compose], {

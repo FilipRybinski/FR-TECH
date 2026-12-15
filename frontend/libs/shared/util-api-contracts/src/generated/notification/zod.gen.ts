@@ -4,7 +4,7 @@ import * as z from 'zod/mini';
 
 export const zAuthorDto = z.object({
     id: z.uuid(),
-    name: z.string()
+    email: z.string()
 });
 
 export const zCreateAnnouncementRequest = z.object({

@@ -3,12 +3,11 @@ import * as z from 'zod/mini';
 /** A chosen recipient (chip). */
 export interface Recipient {
   id: string;
-  name: string;
   email: string;
 }
 
 const recipientsSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), email: z.string() }),
+  z.object({ id: z.string(), email: z.string() }),
 );
 
 /**

@@ -3,7 +3,7 @@ namespace Notification.Core.DTO;
 
 // Admin panel contract (docs/ARCHITECTURE.md § 6). Times are UTC.
 
-public sealed record AuthorDto(Guid Id, string Name);
+public sealed record AuthorDto(Guid Id, string Email);
 
 /// <summary>Counts of one send to chosen users.</summary>
 public sealed record SentRecipientsDto(int Total, int Sent, int Failed, int Emailed);

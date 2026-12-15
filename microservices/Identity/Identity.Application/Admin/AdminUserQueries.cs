@@ -62,11 +62,11 @@ public sealed class ExportAdminUsersHandler(
         var users = await repository.GetAllAsync(AdminUserFilters.Parse(query.Query, query.Status, query.Role), MaxRows,
             timeProvider.GetUtcNow().UtcDateTime, options.Value.DeletedAccountRetention, cancellationToken);
 
-        var csv = new StringBuilder("id,email,name,surname,role,status,deniedModules,createdAt,lastSeenAt,deletedAt\r\n");
+        var csv = new StringBuilder("id,email,role,status,deniedModules,createdAt,lastSeenAt,deletedAt\r\n");
         foreach (var u in users)
         {
             csv.AppendJoin(',',
-                u.Id.ToString(), Cell(u.Email), Cell(u.Name), Cell(u.Surname), u.Role, u.Status,
+                u.Id.ToString(), Cell(u.Email), u.Role, u.Status,
                 Cell(string.Join(' ', u.DeniedModules)), Time(u.CreatedAt), Time(u.LastSeenAt), Time(u.DeletedAt));
             csv.Append("\r\n");
         }
@@ -74,7 +74,7 @@ public sealed class ExportAdminUsersHandler(
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
     }
 
-    /// <summary>Quoted; a leading = + - @ is neutralized so a spreadsheet does not run a name as a formula.</summary>
+    /// <summary>Quoted; a leading = + - @ is neutralized so a spreadsheet does not run an address as a formula.</summary>
     public static string Cell(string value)
     {
         var safe = value.Length > 0 && "=+-@\t\r".Contains(value[0]) ? "'" + value : value;
@@ -132,7 +132,7 @@ public sealed class GetUserAuditHandler(IAdminUserRepository repository, AdminUs
         entry.Id,
         entry.Action,
         entry.DetailsJson is null ? null : JsonSerializer.Deserialize<JsonElement>(entry.DetailsJson),
-        entry.ActorId is { } actorId ? new ActorDto(actorId, entry.ActorName ?? string.Empty) : null,
+        entry.ActorId is { } actorId ? new ActorDto(actorId, entry.ActorEmail ?? string.Empty) : null,
         entry.At);
 }
 

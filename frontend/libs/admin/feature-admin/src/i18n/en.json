@@ -90,7 +90,7 @@
       }
     },
     "recipients": "Recipients",
-    "searchUsers": "Search by name or e-mail",
+    "searchUsers": "Search by e-mail address",
     "add": "Add",
     "remove": "Remove recipient {{name}}",
     "noUsers": "No users found.",

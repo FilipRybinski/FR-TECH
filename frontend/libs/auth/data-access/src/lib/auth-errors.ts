@@ -12,8 +12,7 @@ import {
 } from './schemas';
 
 /** Form fields the backend can report a validation error for. */
-export type AuthField =
-  'email' | 'name' | 'surname' | 'password' | 'acceptTerms';
+export type AuthField = 'email' | 'password' | 'acceptTerms';
 
 /**
  * Error of the whole form (shown above the submit button).
@@ -64,8 +63,6 @@ const KNOWN_CODES: Readonly<Record<string, AuthFieldErrorCode>> = {
 
 export const AUTH_FIELDS: readonly AuthField[] = [
   'email',
-  'name',
-  'surname',
   'password',
   'acceptTerms',
 ];

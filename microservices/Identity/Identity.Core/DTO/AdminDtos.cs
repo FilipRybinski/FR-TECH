@@ -11,9 +11,6 @@ namespace Identity.Core.DTO;
 public sealed record AdminUserListItemDto(
     Guid Id,
     string Email,
-    string Name,
-    string Surname,
-    string Initials,
     [property: AllowedValues(UserRoleDictionary.User, UserRoleDictionary.Administrator)] string Role,
     [property: AllowedValues("active", "pending", "blocked", "deactivated", "deleted")] string Status,
     IReadOnlyList<string> DeniedModules,
@@ -34,7 +31,8 @@ public sealed record AdminUserPageDto(
     int Total,
     AdminUserCountsDto Counts);
 
-public sealed record ActorDto(Guid Id, string Name);
+/// <param name="Email">The administrator's address as it was when the change was made; empty when it was not recorded.</param>
+public sealed record ActorDto(Guid Id, string Email);
 
 public sealed record AdminBlockDto(DateTime BlockedAt, DateTime? Until, string? Reason, bool ShowReason, ActorDto? BlockedBy);
 
@@ -44,9 +42,6 @@ public sealed record AdminPreferencesDto([property: AllowedValues("pl", "en")] s
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
-    string Name,
-    string Surname,
-    string Initials,
     [property: AllowedValues(UserRoleDictionary.User, UserRoleDictionary.Administrator)] string Role,
     [property: AllowedValues("active", "pending", "blocked", "deactivated", "deleted")] string Status,
     IReadOnlyList<string> DeniedModules,

@@ -1,6 +1,5 @@
 {
-  "greeting": "Good morning, {{ name }}",
-  "greetingNoName": "Good morning",
+  "greeting": "Good morning",
   "lead": "Your shortcuts to modules. Pin them with the pin in the side menu or with “Add tile”.",
   "arrange": "Arrange tiles",
   "done": "Done",

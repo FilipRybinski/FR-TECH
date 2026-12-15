@@ -12,7 +12,7 @@ internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : I
         dbContext.Identities
             .AsNoTracking()
             .Where(u => u.Id == id)
-            .Select(u => new AccountDto(u.Id, u.Email, u.Name, u.Surname, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword,
+            .Select(u => new AccountDto(u.Id, u.Email, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword,
                 u.PendingEmail, u.TwoFactorEnabledAt != null && u.TwoFactorSecret != null,
                 u.TwoFactorEnabledAt == null ? 0 : u.RecoveryCodes.Count(c => c.UsedAt == null),
                 new AccountGoogleDto(u.GoogleSubject != null, u.GoogleEmail)))

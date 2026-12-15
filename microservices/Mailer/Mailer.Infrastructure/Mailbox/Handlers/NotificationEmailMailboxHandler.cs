@@ -15,7 +15,6 @@ internal sealed class NotificationEmailMailboxHandler(
         var language = EmailLanguages.Parse(message.Language);
         var email = renderer.Render(EmailTemplate.Notification, language, $"{message.NotificationTitle} – FR-TECH", new Dictionary<string, object?>
         {
-            ["name"] = message.Name,
             ["notification_label"] = message.NotificationLabel,
             ["notification_title"] = message.NotificationTitle,
             ["notification_text"] = message.NotificationText,
@@ -25,6 +24,6 @@ internal sealed class NotificationEmailMailboxHandler(
             ["unsubscribe_url"] = message.UnsubscribeUrl,
         });
 
-        return sender.SendAsync(composer.Compose(message.Email, message.Name, email), cancellationToken);
+        return sender.SendAsync(composer.Compose(message.Email, email), cancellationToken);
     }
 }

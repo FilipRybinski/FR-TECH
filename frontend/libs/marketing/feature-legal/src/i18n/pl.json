@@ -20,7 +20,7 @@
     "definitions": {
       "title": "Definicje",
       "p1": "Użytkownik – osoba, która korzysta z Serwisu, z kontem albo bez niego. Konto może założyć osoba, która ukończyła 16 lat.",
-      "p2": "Konto – zbiór danych Użytkownika w Serwisie (e-mail, imię, nazwisko, ustawienia), dostępny po zalogowaniu.",
+      "p2": "Konto – zbiór danych Użytkownika w Serwisie (e-mail, ustawienia), dostępny po zalogowaniu.",
       "p3": "Moduł – narzędzie dostępne w Serwisie, na przykład Zbiórka zdjęć. Moduły widać na pulpicie i w menu bocznym.",
       "p4": "Zbiórka – wydarzenie utworzone w module Zbiórka zdjęć, do którego goście wysyłają zdjęcia przez link albo kod QR.",
       "p5": "Organizator – Użytkownik, który utworzył Zbiórkę i połączył z nią swoją Chmurę.",
@@ -35,7 +35,7 @@
     },
     "account": {
       "title": "Konto",
-      "p1": "Konto zakładasz, podając e-mail, imię, nazwisko i hasło oraz akceptując Regulamin. Na podany adres wyślemy link aktywacyjny; zalogujesz się po kliknięciu w niego.",
+      "p1": "Konto zakładasz, podając e-mail i hasło oraz akceptując Regulamin. Na podany adres wyślemy link aktywacyjny; zalogujesz się po kliknięciu w niego.",
       "p2": "Możesz też zalogować się kontem Google. Jeśli konto z tym samym adresem e-mail już istnieje, logowanie Google zostanie z nim połączone.",
       "p3": "Opcja „Zapamiętaj mnie” utrzymuje sesję na tym urządzeniu do 30 dni od ostatniej wizyty, najdłużej 90 dni. Bez niej sesja kończy się po jednym dniu bez aktywności.",
       "p4": "Chronimy konto przed odgadywaniem hasła: po 5 nieudanych próbach w ciągu 15 minut logowanie zostaje wstrzymane na 5 minut.",
@@ -75,12 +75,12 @@
     "privacy": {
       "title": "Dane osobowe i prywatność",
       "p1": "Administratorem danych osobowych jest Usługodawca ({{ operator }}, {{ email }}).",
-      "p2": "Przetwarzamy: e-mail, imię, nazwisko, skrót hasła (nie samo hasło), preferencje, układ pulpitu, historię sesji i prób logowania, powiadomienia oraz dane Zbiórek (w tym imiona Gości i identyfikatory ich urządzeń).",
+      "p2": "Przetwarzamy: e-mail, skrót hasła (nie samo hasło), preferencje, układ pulpitu, historię sesji i prób logowania, powiadomienia oraz dane Zbiórek (w tym imiona Gości i identyfikatory ich urządzeń).",
       "p3": "Robimy to, żeby świadczyć usługi z Regulaminu (art. 6 ust. 1 lit. b RODO) oraz żeby chronić Serwis i konta przed nadużyciami (art. 6 ust. 1 lit. f RODO, prawnie uzasadniony interes).",
       "p4": "Dane konta przechowujemy, dopóki masz konto, a po jego usunięciu jeszcze 30 dni (możliwość przywrócenia). Dane Zbiórki przechowujemy, dopóki Organizator jej nie usunie.",
       "p5": "Dane przetwarzają w naszym imieniu dostawcy serwerów i poczty e-mail. Gdy logujesz się przez Google albo łączysz Chmurę, dane trafiają też do tej usługi, na jej zasadach.",
       "p6": "Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przeniesienia oraz do sprzeciwu. Napisz na {{ email }}. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
-      "p7": "Podanie danych jest dobrowolne, ale bez adresu e-mail, imienia i nazwiska nie da się założyć konta."
+      "p7": "Podanie danych jest dobrowolne, ale bez adresu e-mail nie da się założyć konta."
     },
     "cookies": {
       "title": "Pliki cookies i pamięć przeglądarki",

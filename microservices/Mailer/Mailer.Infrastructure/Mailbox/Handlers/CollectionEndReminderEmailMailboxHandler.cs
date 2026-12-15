@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Mailer.Infrastructure.Mailbox.Handlers;
 
 /// <summary>
-/// The reminder before the end of a collection. The address, name and language are read from Identity right before sending
+/// The reminder before the end of a collection. The address and language are read from Identity right before sending
 /// (an address changed while the message waited is never used); an owner who is gone or has no verified address gets nothing.
 /// </summary>
 internal sealed class CollectionEndReminderEmailMailboxHandler(
@@ -50,13 +50,12 @@ internal sealed class CollectionEndReminderEmailMailboxHandler(
 
         var email = renderer.Render(EmailTemplate.CollectionEndReminder, language, subject, new Dictionary<string, object?>
         {
-            ["name"] = recipient.Name,
             ["collection_name"] = collectionName,
             ["closes_at"] = language.FormatDateWithZone(message.ClosesAtUtc),
             ["panel_url"] = message.PanelUrl,
         });
 
-        var mime = composer.Compose(recipient.Email, recipient.Name, email);
+        var mime = composer.Compose(recipient.Email, email);
         // Stable per reminder: a redelivery after the provider accepted the message carries the same Message-ID, so the
         // receiving side can recognise the copy.
         if (mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } domain)

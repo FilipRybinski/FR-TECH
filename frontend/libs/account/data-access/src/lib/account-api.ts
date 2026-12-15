@@ -2,16 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import type {
   AccountDto,
-  IdentityDto,
   ChangePasswordRequest,
   SessionDto,
   TwoFactorSetupDto,
-  UpdateProfileRequest,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import {
   zAccountActionDto,
   zAccountDto,
-  zIdentityDto,
   zRecoveryCodesDto,
   zRevokedSessionsDto,
   zSessionDto,
@@ -40,16 +37,6 @@ export class AccountApi {
       this.http.get<unknown>(this.url('Identity/Account')),
     );
     return zAccountDto.parse(body);
-  }
-
-  /** Changes the name; returns the user as after sign-in (D-U2). */
-  async updateProfile(request: UpdateProfileRequest): Promise<IdentityDto> {
-    const body = await firstValueFrom(
-      this.http.post<unknown>(this.url('Identity/UpdateProfile'), request, {
-        context: FORM_ERRORS,
-      }),
-    );
-    return zIdentityDto.parse(body);
   }
 
   // ---- password (D-U1, D-U4) ----

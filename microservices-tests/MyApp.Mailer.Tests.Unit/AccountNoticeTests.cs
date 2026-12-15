@@ -25,7 +25,7 @@ public class AccountNoticeTests
     [Fact]
     public async Task Block_notice_shows_the_end_and_an_encoded_reason_in_polish()
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.Blocked,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", AccountNoticeKind.Blocked,
             BlockedUntil: new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc), Reason: "<b>spam</b>"), default);
 
         var message = _sender.Sent.Single();
@@ -42,7 +42,7 @@ public class AccountNoticeTests
     [InlineData(AccountNoticeKind.Blocked, null, "Account blocked – FR-TECH", "blocked indefinitely")]
     public async Task Notices_are_written_in_english_for_english_users(AccountNoticeKind kind, string? role, string subject, string text)
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", kind, Role: role, Language: "en"), default);
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", kind, Role: role, Language: "en"), default);
 
         var message = _sender.Sent.Single();
         Assert.Equal(subject, message.Subject);
@@ -52,7 +52,7 @@ public class AccountNoticeTests
     [Fact]
     public async Task Link_notices_have_a_button_and_say_how_long_the_link_works()
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.PasswordSetLink,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", AccountNoticeKind.PasswordSetLink,
             ActionUrl: "https://fr-tech.pl/reset-password?token=abc", ValidFor: TimeSpan.FromHours(1)), default);
 
         var message = _sender.Sent.Single();
@@ -69,7 +69,7 @@ public class AccountNoticeTests
     [InlineData(AccountNoticeKind.AccountDeactivated, "Konto dezaktywowane – FR-TECH")]
     public async Task Security_notices_say_what_to_do_when_it_was_not_you(AccountNoticeKind kind, string subject)
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", kind,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", kind,
             SecurityUrl: "https://fr-tech.pl/forgot-password"), default);
 
         var message = _sender.Sent.Single();
@@ -80,9 +80,9 @@ public class AccountNoticeTests
     [Fact]
     public async Task Email_change_notices_name_the_other_address_and_deletion_its_date()
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "old@example.com", "Anna", AccountNoticeKind.EmailChanged,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "old@example.com", AccountNoticeKind.EmailChanged,
             Detail: "new@example.com", Language: "en"), default);
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.AccountDeletionScheduled,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", AccountNoticeKind.AccountDeletionScheduled,
             Date: new DateTime(2027, 1, 7, 12, 0, 0, DateTimeKind.Utc)), default);
 
         Assert.Contains("Your account now uses new@example.com", _sender.Sent[0].TextBody);
@@ -95,7 +95,7 @@ public class AccountNoticeTests
     [InlineData("deactivate", "Potwierdź dezaktywację konta – FR-TECH")]
     public async Task Account_action_link_names_the_action(string action, string subject)
     {
-        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", "Anna", AccountNoticeKind.AccountActionConfirm,
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", AccountNoticeKind.AccountActionConfirm,
             ActionUrl: "https://fr-tech.pl/confirm-account-action?token=x", ValidFor: TimeSpan.FromHours(1), Detail: action), default);
 
         Assert.Equal(subject, _sender.Sent.Single().Subject);

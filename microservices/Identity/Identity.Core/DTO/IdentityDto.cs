@@ -11,8 +11,6 @@ namespace Identity.Core.DTO;
 public sealed record IdentityDto(
     Guid Id,
     string Email,
-    string Name,
-    string Surname,
     PreferencesDto Preferences,
     [property: AllowedValues(UserRoleDictionary.User, UserRoleDictionary.Administrator)] string Role,
     IReadOnlyList<string> DeniedModules,

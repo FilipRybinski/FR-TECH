@@ -14,9 +14,6 @@ export function listItem(
   return {
     id: 'u1',
     email: 'anna@example.com',
-    name: 'Anna',
-    surname: 'Nowak',
-    initials: 'AN',
     role: 'User',
     status: 'active',
     deniedModules: [],
@@ -36,7 +33,7 @@ export function sentItem(overrides: Partial<SentItemDto> = {}): SentItemDto {
     kind: 'update',
     title: 'Wersja 2.0',
     createdAt: '2026-12-06T10:00:00Z',
-    createdBy: { id: 'a1', name: 'Admin Test' },
+    createdBy: { id: 'a1', email: 'admin@example.com' },
     audience: 'everyone',
     recipients: null,
     expiresAt: null,

@@ -14,8 +14,6 @@ import { AppSidebar } from './app-sidebar';
 const user: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
-  name: 'Ala',
-  surname: 'Kowalska',
   preferences: {
     theme: 'light',
     language: 'pl',
@@ -140,7 +138,6 @@ describe('AppSidebar', () => {
   it('shows the signed-in user and signs out', async () => {
     const harness = await RouterTestingHarness.create('/app/dashboard');
     const el = routeElement(harness);
-    expect(el.textContent).toContain('Ala Kowalska');
     expect(el.textContent).toContain('ala@example.pl');
 
     el.querySelector<HTMLButtonElement>(
@@ -163,7 +160,7 @@ describe('AppSidebar', () => {
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Nawigacja');
-    expect(el.textContent).toContain('Ala Kowalska');
+    expect(el.textContent).toContain('ala@example.pl');
 
     const toggle = el.querySelector<HTMLButtonElement>(
       'button[aria-label="Zwiń menu"]',
@@ -174,7 +171,7 @@ describe('AppSidebar', () => {
 
     expect(fixture.componentInstance.collapsed()).toBe(true);
     expect(el.textContent).not.toContain('Nawigacja');
-    expect(el.textContent).not.toContain('Ala Kowalska');
+    expect(el.textContent).not.toContain('ala@example.pl');
     const photos = el.querySelector('nav a[href="/app/photo-drop"]');
     expect(photos?.getAttribute('title')).toBe('Zbiórka zdjęć');
     expect(photos?.getAttribute('aria-label')).toBe('Zbiórka zdjęć');

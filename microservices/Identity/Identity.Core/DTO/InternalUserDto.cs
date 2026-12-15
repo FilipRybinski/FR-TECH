@@ -1,10 +1,9 @@
 namespace Identity.Core.DTO;
 
 /// <summary>
-/// User data other services may read through the internal API (e.g. Notification for the sender name
-/// and the recipient check). Never contains the password hash.
+/// User data other services may read through the internal API (e.g. Notification for the recipient check). Never contains the password hash.
 /// </summary>
 /// <param name="EmailConfirmed">Whether the address was confirmed (a link, or a Google sign-in); services that send mail on their own initiative should skip unverified addresses.</param>
 /// <param name="EmailNotifications">Whether the user wants e-mails about notifications (from the user's preferences).</param>
 /// <param name="Language">Preferred language (<c>pl</c>/<c>en</c>), for choosing the language of e-mails.</param>
-public sealed record InternalUserDto(Guid Id, string Email, string Name, string Surname, bool EmailNotifications, string Language, bool EmailConfirmed);
+public sealed record InternalUserDto(Guid Id, string Email, bool EmailNotifications, string Language, bool EmailConfirmed);

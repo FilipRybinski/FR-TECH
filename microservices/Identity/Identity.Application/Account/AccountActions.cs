@@ -103,7 +103,6 @@ public sealed class AccountActions(
         publisher.PublishAsync(new AccountNoticeEmail(
             Guid.CreateVersion7(),
             to ?? user.Email,
-            user.Name,
             kind,
             Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
             Date: date,

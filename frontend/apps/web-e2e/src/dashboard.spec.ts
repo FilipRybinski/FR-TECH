@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { mockIdentity } from './support/identity-mock';
+import { mockIdentity, TEST_USER } from './support/identity-mock';
 import { mockPhotoDrop } from './support/photo-drop-mock';
 
 test.beforeEach(async ({ page }) => {
@@ -35,7 +35,7 @@ test(
 test('signs out from the sidebar', { tag: '@desktop' }, async ({ page }) => {
   await page.goto('/app/dashboard');
   await expect(
-    page.getByText('Ala Kowalska').filter({ visible: true }),
+    page.getByText(TEST_USER.email).filter({ visible: true }),
   ).toBeVisible();
   await signOut(page);
   await page.goto('/app/dashboard');
@@ -63,7 +63,7 @@ test('signs out from the mobile menu', { tag: '@mobile' }, async ({ page }) => {
   await page.goto('/app/dashboard');
   await page.getByRole('button', { name: 'Otwórz menu' }).click();
   await expect(
-    page.getByText('Ala Kowalska').filter({ visible: true }),
+    page.getByText(TEST_USER.email).filter({ visible: true }),
   ).toBeVisible();
   await signOut(page);
   await page.goto('/app/dashboard');

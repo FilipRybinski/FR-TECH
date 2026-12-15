@@ -15,7 +15,7 @@ test('signs in and opens the dashboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/dashboard$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Dzień dobry, Ala',
+    'Dzień dobry',
   );
 });
 
@@ -100,8 +100,6 @@ test('registration shows backend errors under the fields', async ({ page }) => {
     },
   });
   await page.goto('/register');
-  await page.getByLabel('Imię').fill('Ala');
-  await page.getByLabel('Nazwisko').fill('Kowalska');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
@@ -115,8 +113,6 @@ test('registration shows backend errors under the fields', async ({ page }) => {
 test('successful registration asks to check the inbox', async ({ page }) => {
   await mockIdentity(page);
   await page.goto('/register');
-  await page.getByLabel('Imię').fill('Ala');
-  await page.getByLabel('Nazwisko').fill('Kowalska');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);

@@ -5,7 +5,6 @@ namespace Mailer.Contracts;
 /// <summary>Asks Mailer to send a notification (template notification). Published on RabbitMQ by Notification.</summary>
 /// <param name="Id">Id of the message, for idempotency and logs.</param>
 /// <param name="Email">Recipient.</param>
-/// <param name="Name">First name used in the greeting.</param>
 /// <param name="NotificationLabel">Small label, e.g. "Od administratora", "Aktualizacja".</param>
 /// <param name="NotificationTitle">Heading; also used in the subject ("{title} – FR-TECH").</param>
 /// <param name="NotificationText">Body text.</param>
@@ -17,7 +16,6 @@ namespace Mailer.Contracts;
 public sealed record NotificationEmail(
     Guid Id,
     string Email,
-    string Name,
     string NotificationLabel,
     string NotificationTitle,
     string NotificationText,

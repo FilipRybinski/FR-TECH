@@ -3,23 +3,16 @@
  * forms check the same limits before sending, the backend checks them again.
  */
 export const ACCOUNT_RULES: Readonly<{
-  nameMax: number;
   emailMax: number;
   passwordMin: number;
   passwordMax: number;
   currentPasswordMax: number;
 }> = {
-  nameMax: 50,
   emailMax: 254,
   passwordMin: 8,
   passwordMax: 128,
   currentPasswordMax: 1024,
 };
-
-/** Control characters (tab, new line...): backend code `INVALID_CHARACTERS`. */
-export function hasControlCharacters(value: string): boolean {
-  return /\p{Cc}/u.test(value);
-}
 
 /** Without spaces ("123 456" as the apps show the code). */
 export function compactCode(value: string): string {

@@ -33,7 +33,7 @@ public sealed class AdminUsersController(
     IQueryHandler<DisableUserTwoFactor, AdminUserDto> disableTwoFactorHandler) : ControllerBase
 {
     /// <summary>"Użytkownicy": list with status tabs and counters.</summary>
-    /// <param name="query">Part of the name, surname or e-mail.</param>
+    /// <param name="query">Part of the e-mail.</param>
     /// <param name="status">active | pending | blocked | deleted (default: all but deleted).</param>
     /// <param name="role">User | Administrator.</param>
     /// <param name="cursor"><c>nextCursor</c> of the previous page.</param>

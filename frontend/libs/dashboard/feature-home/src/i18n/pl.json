@@ -1,6 +1,5 @@
 {
-  "greeting": "Dzień dobry, {{ name }}",
-  "greetingNoName": "Dzień dobry",
+  "greeting": "Dzień dobry",
   "lead": "Twoje skróty do modułów. Przypinaj je pinezką w menu bocznym albo przyciskiem „Dodaj kafelek”.",
   "arrange": "Ułóż kafelki",
   "done": "Gotowe",

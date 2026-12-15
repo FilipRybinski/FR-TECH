@@ -42,7 +42,6 @@ public sealed class NewSignInAlert(
         return publisher.PublishAsync(new AccountNoticeEmail(
             alertId,
             user.Email,
-            user.Name,
             AccountNoticeKind.NewSignIn,
             Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
             ActionUrl: configuration.SessionsUrl,

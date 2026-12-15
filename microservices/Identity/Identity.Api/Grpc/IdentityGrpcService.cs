@@ -68,8 +68,6 @@ internal sealed class IdentityGrpcService(
     {
         Id = user.Id.ToString(),
         Email = user.Email,
-        Name = user.Name,
-        Surname = user.Surname,
         EmailNotifications = user.EmailNotifications,
         Language = user.Language,
         EmailConfirmed = user.EmailConfirmed,

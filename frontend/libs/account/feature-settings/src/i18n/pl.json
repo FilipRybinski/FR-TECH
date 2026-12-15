@@ -9,16 +9,9 @@
     "account": "Konto"
   },
   "profile": {
-    "heading": "Dane osobowe",
-    "hint": "Imię i nazwisko widzą administratorzy oraz goście Twoich wydarzeń w Zbiórce zdjęć.",
-    "name": "Imię",
-    "surname": "Nazwisko",
-    "save": "Zapisz zmiany",
     "cancel": "Anuluj",
-    "saved": "Zapisano zmiany",
-    "savedText": "Twoje dane zostały zaktualizowane.",
     "emailHeading": "Adres e-mail",
-    "emailHint": "Na ten adres logujesz się hasłem i dostajesz wiadomości z aplikacji.",
+    "emailHint": "Ten adres identyfikuje Twoje konto. Logujesz się nim hasłem lub kodem z e-maila i dostajesz na niego wiadomości z aplikacji.",
     "emailConfirmed": "Potwierdzony {{date}}",
     "emailConfirmedNoDate": "Potwierdzony"
   },
@@ -30,13 +23,6 @@
     "googleLinkedNow": "Połączono konto Google.",
     "googleFailed": "Nie udało się połączyć konta Google. Może być już połączone z innym kontem FR-TECH.",
     "googleUnavailable": "Logowanie przez Google jest teraz niedostępne."
-  },
-  "errors": {
-    "nameRequired": "Podaj imię.",
-    "surnameRequired": "Podaj nazwisko.",
-    "length": "Maksymalnie 50 znaków.",
-    "invalidCharacters": "Usuń znaki specjalne (tabulatory, nowe wiersze).",
-    "generic": "Popraw to pole."
   },
   "loadFailed": "Nie udało się wczytać ustawień.",
   "retry": "Spróbuj ponownie",

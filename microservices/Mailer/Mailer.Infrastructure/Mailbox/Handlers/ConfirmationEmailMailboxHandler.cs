@@ -19,12 +19,11 @@ internal sealed class ConfirmationEmailMailboxHandler(
         var subject = language == EmailLanguage.En ? EnglishSubject : Subject;
         var email = renderer.Render(EmailTemplate.ConfirmEmail, language, subject, new Dictionary<string, object?>
         {
-            ["name"] = message.Name,
             ["email"] = message.Email,
             ["confirm_url"] = message.ConfirmUrl,
             ["expires_in"] = language.FormatDuration(message.ValidFor),
         });
 
-        return sender.SendAsync(composer.Compose(message.Email, message.Name, email), cancellationToken);
+        return sender.SendAsync(composer.Compose(message.Email, email), cancellationToken);
     }
 }

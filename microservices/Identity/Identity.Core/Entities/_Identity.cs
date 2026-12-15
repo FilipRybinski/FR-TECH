@@ -2,17 +2,22 @@ namespace Identity.Core.Entities;
 
 public class _Identity
 {
+    /// <summary>For EF Core: the public constructor takes the clock value <c>now</c>, which is not a mapped property.</summary>
+    private _Identity()
+    {
+        Email = string.Empty;
+        Password = string.Empty;
+    }
+
     /// <param name="termsVersion">Version of the terms and privacy policy the user accepted when signing up.</param>
     /// <param name="now">Current UTC time from the caller's clock: creation and terms acceptance.</param>
-    public _Identity(string email, string password, string name, string surname, Guid roleId, string termsVersion, DateTime now)
+    public _Identity(string email, string password, Guid roleId, string termsVersion, DateTime now)
     {
         // Version 7 GUIDs are time-ordered: new rows land at the end of the primary key index
         // instead of at random pages, and the id is known before the row is saved.
         Id = Guid.CreateVersion7();
         Email = NormalizeEmail(email);
         Password = password;
-        Name = name.Trim();
-        Surname = surname.Trim();
         RoleId = roleId;
         CreatedAt = now;
         TermsAcceptedAt = CreatedAt;
@@ -70,8 +75,6 @@ public class _Identity
     /// <summary>Deleted by the user (not by an administrator): signing in within the retention restores it.</summary>
     public bool IsDeletedBySelf => DeletedAt is not null && DeletedById == Id;
     public string Password { get; private set; }
-    public string Name { get; private set; }
-    public string Surname { get; private set; }
     public Guid RoleId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -196,24 +199,6 @@ public class _Identity
 
     /// <summary>Confirms the address by hand (administrator); keeps the first confirmation time.</summary>
     public void ConfirmEmail(DateTime now) => EmailConfirmedAt ??= now;
-
-    /// <summary>
-    /// The user's own change of name (docs/ARCHITECTURE.md § 3.2 D-U2); values are validated by the caller and saved trimmed.
-    /// Returns false when nothing changed.
-    /// </summary>
-    public bool ChangeName(string name, string surname)
-    {
-        name = name.Trim();
-        surname = surname.Trim();
-        if (name == Name && surname == Surname)
-        {
-            return false;
-        }
-
-        Name = name;
-        Surname = surname;
-        return true;
-    }
 
     /// <summary>Connects a Google account (D-U6).</summary>
     public void LinkGoogle(string subject, string? email)

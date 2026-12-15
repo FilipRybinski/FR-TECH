@@ -22,8 +22,6 @@ import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/type
 const user: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
-  name: 'Ala',
-  surname: 'Kowalska',
   preferences: {
     theme: 'light',
     language: 'pl',
@@ -206,8 +204,6 @@ describe('AuthStore', () => {
     await signedOut();
     const request = {
       email: user.email,
-      name: 'Ala',
-      surname: 'Kowalska',
       password: 'haslo1234',
       acceptTerms: true,
     };

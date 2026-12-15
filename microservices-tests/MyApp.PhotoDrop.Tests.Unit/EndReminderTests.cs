@@ -425,7 +425,7 @@ public class EndReminderTests
         await harness.Start();
         var eventId = Guid.NewGuid();
         var closesAt = new DateTime(2026, 12, 15, 17, 0, 0, DateTimeKind.Unspecified);
-        var identity = new FakeIdentity(new UserReply { Id = "x", Email = "anna@example.com", Name = "Anna", Language = "en", EmailConfirmed = true });
+        var identity = new FakeIdentity(new UserReply { Id = "x", Email = "anna@example.com", Language = "en", EmailConfirmed = true });
 
         await using (var scope = provider.CreateAsyncScope())
         {
@@ -457,7 +457,7 @@ public class EndReminderTests
         await harness.Start();
         var identity = missing
             ? new FakeIdentity(new RpcException(new Status(StatusCode.NotFound, "no user")))
-            : new FakeIdentity(new UserReply { Id = "x", Email = "anna@example.com", Name = "Anna", EmailConfirmed = false });
+            : new FakeIdentity(new UserReply { Id = "x", Email = "anna@example.com", EmailConfirmed = false });
 
         await using var scope = provider.CreateAsyncScope();
         var sender = new EndReminderSender(identity, CallOptions(), scope.ServiceProvider.GetRequiredService<IPublishEndpoint>());

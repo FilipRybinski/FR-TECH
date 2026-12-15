@@ -35,8 +35,6 @@ describe('RegisterForm', () => {
       }
     };
     const fillValid = () => {
-      fill('name', 'Ala');
-      fill('surname', 'Kowalska');
       fill('email', 'ala@example.pl');
       fill('password', 'haslo1234');
       fill('confirmPassword', 'haslo1234');
@@ -51,14 +49,12 @@ describe('RegisterForm', () => {
     return { el, fill, fillValid, submit, errorOf, registered };
   }
 
-  it('validates lengths, password strength, matching and consent', async () => {
-    const { fill, submit, errorOf } = await render();
-    fill('name', 'x'.repeat(51));
+  it('validates e-mail, password strength, matching and consent', async () => {
+    const { el, fill, submit, errorOf } = await render();
     fill('password', 'krotkie');
     fill('confirmPassword', 'inne');
     await submit();
-    expect(errorOf('name')).toBe('Maksymalnie 50 znaków.');
-    expect(errorOf('surname')).toBe('Podaj nazwisko.');
+    expect(el.querySelector('#register-name, #register-surname')).toBeNull();
     expect(errorOf('password')).toBe(
       'Minimum 8 znaków, w tym co najmniej jedna cyfra.',
     );
@@ -75,8 +71,6 @@ describe('RegisterForm', () => {
     fillValid();
     await submit();
     expect(store.register).toHaveBeenCalledWith({
-      name: 'Ala',
-      surname: 'Kowalska',
       email: 'ala@example.pl',
       password: 'haslo1234',
       acceptTerms: true,

@@ -166,7 +166,7 @@ public class PreferencesTests
             _time,
             Options.Create(new TermsConfiguration()));
 
-        var result = await handler.HandleAsync(new SignUp("anna@example.com", "Anna", "Nowak", "password1", true, chosen), default);
+        var result = await handler.HandleAsync(new SignUp("anna@example.com", "password1", true, chosen), default);
 
         Assert.Equal(new("dark", expected, true, "md"), result.Preferences);
         var saved = Assert.Single(users.Users).Preferences;

@@ -15,8 +15,6 @@ export const zAccountGoogleDto = z.object({
 export const zAccountDto = z.object({
     id: z.uuid(),
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
     createdAt: z.iso.datetime({ offset: true }),
     emailConfirmedAt: z.nullable(z.iso.datetime({ offset: true })),
     hasPassword: z.boolean(),
@@ -28,7 +26,7 @@ export const zAccountDto = z.object({
 
 export const zActorDto = z.object({
     id: z.uuid(),
-    name: z.string()
+    email: z.string()
 });
 
 export const zAdminBlockDto = z.object({
@@ -56,9 +54,6 @@ export const zAdminUserCountsDto = z.object({
 export const zAdminUserDto = z.object({
     id: z.uuid(),
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
-    initials: z.string(),
     role: z.enum(['User', 'Administrator']),
     status: z.enum([
         'active',
@@ -86,9 +81,6 @@ export const zAdminUserDto = z.object({
 export const zAdminUserListItemDto = z.object({
     id: z.uuid(),
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
-    initials: z.string(),
     role: z.enum(['User', 'Administrator']),
     status: z.enum([
         'active',
@@ -191,8 +183,6 @@ export const zForgotPassword = z.object({
 export const zInternalUserDto = z.object({
     id: z.uuid(),
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
     emailNotifications: z.boolean(),
     language: z.string(),
     emailConfirmed: z.boolean()
@@ -229,8 +219,6 @@ export const zPreferencesDto = z.object({
 export const zIdentityDto = z.object({
     id: z.uuid(),
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
     preferences: zPreferencesDto,
     role: z.enum(['User', 'Administrator']),
     deniedModules: z.array(z.string()),
@@ -310,8 +298,6 @@ export const zSignInTwoFactor = z.object({
 
 export const zSignUp = z.object({
     email: z.string(),
-    name: z.string(),
-    surname: z.string(),
     password: z.string(),
     acceptTerms: z.boolean(),
     language: z.nullish(z.string())
@@ -366,11 +352,6 @@ export const zUpdatePreferences = z.object({
     textScale: z.nullish(z.string())
 });
 
-export const zUpdateProfileRequest = z.object({
-    name: z.string(),
-    surname: z.string()
-});
-
 export const zUserAccessChanged = z.object({
     userId: z.uuid(),
     accessStamp: z.uuid(),
@@ -381,13 +362,6 @@ export const zUserAccessChanged = z.object({
  * OK
  */
 export const zGetIdentityAccountResponse = zAccountDto;
-
-export const zPostIdentityUpdateProfileBody = zUpdateProfileRequest;
-
-/**
- * OK
- */
-export const zPostIdentityUpdateProfileResponse = zIdentityDto;
 
 export const zPostIdentityChangePasswordBody = zChangePasswordRequest;
 

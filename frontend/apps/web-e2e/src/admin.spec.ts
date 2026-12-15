@@ -20,9 +20,6 @@ const json = (route: Route, status: number, body: unknown) =>
 const ANNA: AdminUserListItemDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000002',
   email: 'anna@example.pl',
-  name: 'Anna',
-  surname: 'Nowak',
-  initials: 'AN',
   role: 'User',
   status: 'active',
   deniedModules: [],
@@ -84,7 +81,7 @@ async function mockAdmin(
         until: null,
         reason: null,
         showReason: false,
-        blockedBy: { id: TEST_USER.id, name: 'Ala Kowalska' },
+        blockedBy: { id: TEST_USER.id, email: TEST_USER.email },
       },
     } satisfies AdminUserDto),
   );
@@ -145,11 +142,13 @@ test(
       .first()
       .click();
     await expect(page).toHaveURL(/\/app\/admin\/users$/);
-    await expect(page.getByRole('link', { name: /Anna Nowak/ })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: /anna@example.pl/ }),
+    ).toBeVisible();
 
-    await page.getByRole('link', { name: /Anna Nowak/ }).click();
+    await page.getByRole('link', { name: /anna@example.pl/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Anna Nowak',
+      'anna@example.pl',
     );
 
     await page.getByRole('button', { name: 'Zablokuj konto' }).click();

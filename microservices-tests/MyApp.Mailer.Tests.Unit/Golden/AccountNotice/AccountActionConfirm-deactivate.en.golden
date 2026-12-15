@@ -1,5 +1,5 @@
 Subject: Confirm deactivating your account – FR-TECH
-To: "Anna" <anna@example.com>
+To: anna@example.com
 Message-Id: (generated)
 ===== HTML =====
 <!doctype html>
@@ -31,7 +31,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
         <tr><td class="card" bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #D6E4F7;border-radius:16px;padding:40px 40px 36px;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word">
             <p class="brand" style="margin:0 0 12px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;font-weight:600;letter-spacing:0.3px;color:#2563EB">Your account</p>
             <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">Confirm deactivating your account</h1>
-            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Hi Anna,</p>
+            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Hi,</p>
             <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">Confirm that you want to deactivate your FR-TECH account. Signing in brings it back.</p></div>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px"><tr>
               <td bgcolor="#2563EB" style="border-radius:10px;background:#2563EB"><a href="https://fr-tech.pl/action?token=abc&amp;next=1" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px">Deactivate account</a></td>
@@ -55,7 +55,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 ===== TEXT =====
 Confirm deactivating your account
 
-Hi Anna,
+Hi,
 
 Confirm that you want to deactivate your FR-TECH account. Signing in brings it back.
 

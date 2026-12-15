@@ -9,10 +9,7 @@
   <data name="Common_Label" xml:space="preserve">
     <value>Your account</value>
   </data>
-  <data name="Common_GreetingNamed" xml:space="preserve">
-    <value>Hi {0},</value>
-  </data>
-  <data name="Common_GreetingAnonymous" xml:space="preserve">
+  <data name="Common_Greeting" xml:space="preserve">
     <value>Hi,</value>
   </data>
   <data name="Common_ResetPasswordHint" xml:space="preserve">

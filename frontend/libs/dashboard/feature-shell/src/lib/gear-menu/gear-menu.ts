@@ -13,7 +13,7 @@ import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
-import { fullName, initials } from '../user-display';
+import { initials } from '../user-display';
 
 const MENU_ID = 'gear';
 
@@ -55,12 +55,9 @@ const MENU_ID = 'gear';
             <div
               class="flex items-center gap-3 border-b border-border px-4 py-3.5"
             >
-              <z-avatar [zFallback]="initials()" [zAlt]="name()" />
+              <z-avatar [zFallback]="initials()" [zAlt]="u.email" />
               <div class="flex min-w-0 flex-col">
-                <span class="truncate font-semibold">{{ name() }}</span>
-                <span class="truncate text-xs text-muted-foreground">{{
-                  u.email
-                }}</span>
+                <span class="truncate font-semibold">{{ u.email }}</span>
               </div>
             </div>
           }
@@ -150,7 +147,6 @@ export class GearMenu {
   protected readonly preferencesPath = APP_PATHS.preferences;
   protected readonly settingsPath = APP_PATHS.settings;
   protected readonly user = this.auth.user;
-  protected readonly name = computed(() => fullName(this.user()));
   protected readonly initials = computed(() => initials(this.user()));
   protected readonly loggingOut = signal<boolean>(false);
   private readonly router = inject(Router);

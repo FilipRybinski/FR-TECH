@@ -1,7 +1,7 @@
 namespace Mailer.Infrastructure.Mailbox.Recipients;
 
-/// <summary>The recipient as Identity knows them right now: address, first name and language of the e-mail.</summary>
-internal sealed record Recipient(string Email, string Name, string Language, bool EmailConfirmed);
+/// <summary>The recipient as Identity knows them right now: address and language of the e-mail.</summary>
+internal sealed record Recipient(string Email, string Language, bool EmailConfirmed);
 
 /// <summary>
 /// Looks a recipient up by user id at the moment of sending, for e-mails that carry only the id (never a stored address).

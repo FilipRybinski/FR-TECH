@@ -67,7 +67,6 @@ public sealed class NotificationEmailService(
             await publisher.PublishAsync(new NotificationEmail(
                 notification.Id,
                 recipient.Email,
-                recipient.Name,
                 notification.Label,
                 notification.Title,
                 notification.Text,

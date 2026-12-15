@@ -41,8 +41,6 @@ const dashboardBodySchema = z.object({
 export const TEST_USER: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'ala@example.pl',
-  name: 'Ala',
-  surname: 'Kowalska',
   preferences: {
     theme: 'dark',
     language: 'pl',
@@ -127,8 +125,6 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     json(route, 200, {
       id: identity.id,
       email: identity.email,
-      name: identity.name,
-      surname: identity.surname,
       createdAt,
       emailConfirmedAt: createdAt,
       hasPassword: identity.hasPassword,
@@ -141,13 +137,6 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await page.route('**/Identity/Google/Available', (route) =>
     json(route, 200, true),
   );
-  await page.route('**/Identity/UpdateProfile', (route) => {
-    const changes = z
-      .object({ name: z.string(), surname: z.string() })
-      .parse(route.request().postDataJSON());
-    identity = { ...identity, ...changes };
-    return json(route, 200, identity);
-  });
   await page.route('**/Identity/ChangePassword', (route) => {
     const body = z
       .object({ currentPassword: z.string(), newPassword: z.string() })
@@ -435,8 +424,6 @@ export const LOCKED_EMAIL = 'zablokowana@example.pl';
 const tokenBodySchema = z.object({ token: z.string() });
 const signUpBodySchema = z.object({
   email: z.string(),
-  name: z.string(),
-  surname: z.string(),
   password: z.string(),
   acceptTerms: z.optional(z.boolean()),
 });

@@ -10,14 +10,14 @@ public sealed class NotificationBatch
     {
     }
 
-    public NotificationBatch(Guid id, string title, DateTime createdAt, Guid createdById, string? createdByName,
+    public NotificationBatch(Guid id, string title, DateTime createdAt, Guid createdById, string? createdByEmail,
         int total, int sent, int failed)
     {
         Id = id;
         Title = title.Trim();
         CreatedAt = createdAt;
         CreatedById = createdById;
-        CreatedByName = createdByName;
+        CreatedByEmail = createdByEmail;
         Total = total;
         Sent = sent;
         Failed = failed;
@@ -27,7 +27,7 @@ public sealed class NotificationBatch
     public string Title { get; private set; } = string.Empty;
     public DateTime CreatedAt { get; private set; }
     public Guid CreatedById { get; private set; }
-    public string? CreatedByName { get; private set; }
+    public string? CreatedByEmail { get; private set; }
     public int Total { get; private set; }
     public int Sent { get; private set; }
     public int Failed { get; private set; }

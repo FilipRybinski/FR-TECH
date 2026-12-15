@@ -47,10 +47,10 @@ public sealed class SendDirectNotificationHandler(
         // A message written by an administrator is a send of one in the "Wysłane" history; system notifications are not.
         var batch = command.SenderId is { } adminId
             ? new NotificationBatch(Guid.CreateVersion7(), command.Title, now, adminId,
-                await userDirectory.TryGetAuthorNameAsync(adminId, logger, cancellationToken), total: 1, sent: 1, failed: 0)
+                await userDirectory.TryGetAuthorEmailAsync(adminId, logger, cancellationToken), total: 1, sent: 1, failed: 0)
             : null;
         var notification = NotificationItem.CreateDirect(recipient.Id, command.Title, command.Text, command.Link,
-            command.SenderId, now, command.Id, batch?.Id, batch?.CreatedByName);
+            command.SenderId, now, command.Id, batch?.Id, batch?.CreatedByEmail);
         var dto = notification.ToDto();
 
         repository.Add(notification);

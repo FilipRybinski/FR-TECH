@@ -30,16 +30,16 @@ public class NewSignInAlertTests
         _directory,
         NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 
-    /// <summary>Sends the alert while the account still has the address, name and language it was queued with.</summary>
+    /// <summary>Sends the alert while the account still has the address and language it was queued with.</summary>
     private Task Send(AccountNoticeEmail alert, IEmailSender? sender = null)
     {
-        _directory.Current ??= new Recipient(alert.Email, alert.Name, alert.Language, true);
+        _directory.Current ??= new Recipient(alert.Email, alert.Language, true);
         return Handler(sender).HandleAsync(alert, default);
     }
 
-    private static AccountNoticeEmail Alert(DateTime? date = null, string language = "pl", string name = "Anna",
+    private static AccountNoticeEmail Alert(DateTime? date = null, string language = "pl",
         string? browser = "Chrome", string? os = "Windows", string? actionUrl = SessionsUrl, Guid? id = null) =>
-        new(id ?? AlertId, "anna@example.com", name, AccountNoticeKind.NewSignIn, Language: language,
+        new(id ?? AlertId, "anna@example.com", AccountNoticeKind.NewSignIn, Language: language,
             ActionUrl: actionUrl, UserId: UserId, Date: date ?? new DateTime(2026, 12, 15, 17, 0, 0, DateTimeKind.Utc), SecurityUrl: ForgotUrl,
             Browser: browser, Os: os);
 
@@ -58,7 +58,7 @@ public class NewSignInAlertTests
             Assert.Contains("Przeglądarka: Chrome, system: Windows.", body);
             Assert.Contains("Jeśli to nie Ty, zresetuj hasło i zakończ nieznane sesje.", body);
             Assert.Contains("Jeśli to Ty, nic nie musisz robić.", body);
-            Assert.Contains("Cześć Anna,", body);
+            Assert.Contains("Cześć,", body);
             Assert.DoesNotContain("{{", body);
             Assert.True(body.IndexOf("Sprawdź aktywne sesje", StringComparison.Ordinal)
                 < body.IndexOf("Jeśli to Ty", StringComparison.Ordinal));
@@ -87,7 +87,7 @@ public class NewSignInAlertTests
         Assert.Contains("Browser: Chrome, system: Windows.", message.TextBody);
         Assert.Contains($"Review active sessions: {SessionsUrl}", message.TextBody);
         Assert.Contains($"Reset password: {ForgotUrl}", message.TextBody);
-        Assert.Contains("Hi Anna,", message.TextBody);
+        Assert.Contains("Hi,", message.TextBody);
     }
 
     [Theory]
@@ -147,9 +147,9 @@ public class NewSignInAlertTests
     }
 
     [Fact]
-    public async Task A_missing_name_gives_a_greeting_without_it()
+    public async Task The_greeting_is_impersonal()
     {
-        await Send(Alert(name: " "));
+        await Send(Alert());
 
         Assert.Contains("Cześć,", _sender.Sent.Single().TextBody);
     }
@@ -157,10 +157,9 @@ public class NewSignInAlertTests
     [Fact]
     public async Task Markup_in_the_values_is_encoded_in_the_html_version()
     {
-        await Send(Alert(name: "<i>Ann</i>", browser: "<b>Chrome</b>", os: "Win&dows"));
+        await Send(Alert(browser: "<b>Chrome</b>", os: "Win&dows"));
 
         var message = _sender.Sent.Single();
-        Assert.Contains("Cześć &lt;i&gt;Ann&lt;/i&gt;,", message.HtmlBody);
         Assert.Contains("Przeglądarka: &lt;b&gt;Chrome&lt;/b&gt;, system: Win&amp;dows.", message.HtmlBody);
         Assert.DoesNotContain("<b>Chrome</b>", message.HtmlBody);
     }
@@ -182,7 +181,7 @@ public class NewSignInAlertTests
     [Fact]
     public async Task Other_notices_keep_the_generated_message_id()
     {
-        await Send(new AccountNoticeEmail(AlertId, "anna@example.com", "Anna", AccountNoticeKind.Unblocked));
+        await Send(new AccountNoticeEmail(AlertId, "anna@example.com", AccountNoticeKind.Unblocked));
 
         Assert.DoesNotContain("new-sign-in", _sender.Sent.Single().MessageId);
     }
@@ -192,7 +191,7 @@ public class NewSignInAlertTests
     [Fact]
     public async Task The_alert_is_sent_to_the_verified_address_even_when_it_is_written_in_another_case()
     {
-        _directory.Current = new Recipient("Anna@Example.com", "Anna", "pl", true);
+        _directory.Current = new Recipient("Anna@Example.com", "pl", true);
 
         await Send(Alert());
 
@@ -203,7 +202,7 @@ public class NewSignInAlertTests
     [Fact]
     public async Task An_alert_is_dropped_when_the_address_of_the_account_changed_while_it_waited()
     {
-        _directory.Current = new Recipient("new@example.com", "Anna", "pl", true);
+        _directory.Current = new Recipient("new@example.com", "pl", true);
 
         await Send(Alert());
 
@@ -224,7 +223,7 @@ public class NewSignInAlertTests
     [Fact]
     public async Task An_alert_is_dropped_when_the_address_is_no_longer_verified()
     {
-        _directory.Current = new Recipient("anna@example.com", "Anna", "pl", false);
+        _directory.Current = new Recipient("anna@example.com", "pl", false);
 
         await Send(Alert());
 
@@ -232,15 +231,15 @@ public class NewSignInAlertTests
     }
 
     [Fact]
-    public async Task The_alert_uses_the_current_name_and_language_of_the_account()
+    public async Task The_alert_uses_the_current_language_of_the_account()
     {
-        _directory.Current = new Recipient("anna@example.com", "Hania", "en", true);
+        _directory.Current = new Recipient("anna@example.com", "en", true);
 
-        await Send(Alert(language: "pl", name: "Anna"));
+        await Send(Alert(language: "pl"));
 
         var message = _sender.Sent.Single();
         Assert.Equal("New sign-in to your account – FR-TECH", message.Subject);
-        Assert.Contains("Hi Hania,", message.TextBody);
+        Assert.Contains("Hi,", message.TextBody);
     }
 
     [Fact]

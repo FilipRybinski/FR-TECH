@@ -73,12 +73,12 @@
                   <li
                     class="inline-flex items-center gap-1.5 rounded-full border border-border bg-soft py-1 ps-3 pe-1 text-sm"
                   >
-                    {{ r.name }}
+                    {{ r.email }}
                     <button
                       type="button"
                       class="inline-flex size-7 items-center justify-center rounded-full hover:bg-accent"
                       [attr.aria-label]="
-                        t('admin.compose.remove', { name: r.name })
+                        t('admin.compose.remove', { name: r.email })
                       "
                       (click)="remove(r.id)"
                     >
@@ -113,14 +113,11 @@
                     class="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-accent"
                   >
                     <span
-                      class="inline-flex size-8 flex-none items-center justify-center rounded-full bg-soft text-xs font-semibold"
-                      >{{ u.initials }}</span
+                      class="inline-flex size-8 flex-none items-center justify-center rounded-full bg-soft text-xs font-semibold uppercase"
+                      >{{ u.email.charAt(0) }}</span
                     >
                     <span class="flex min-w-0 flex-1 flex-col">
-                      <span class="truncate text-sm font-medium"
-                        >{{ u.name }} {{ u.surname }}</span
-                      >
-                      <span class="truncate text-xs text-muted-foreground">{{
+                      <span class="truncate text-sm font-medium">{{
                         u.email
                       }}</span>
                     </span>

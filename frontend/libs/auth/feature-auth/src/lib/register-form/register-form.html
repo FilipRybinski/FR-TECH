@@ -3,37 +3,9 @@
     <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
       {{ t('auth.register.title') }}
     </h2>
-    <p class="m-0 text-[0.9375rem] text-muted-foreground">
-      {{ t('auth.register.subtitle') }}
-    </p>
   </div>
 
   <form class="flex flex-col gap-4" [formRoot]="form">
-    @for (field of textFields; track field.name) {
-      <div class="flex flex-col gap-1.5">
-        <label [for]="'register-' + field.name" [class]="labelClass">{{
-          t(field.label)
-        }}</label>
-        <input
-          z-input
-          type="text"
-          [id]="'register-' + field.name"
-          [autocomplete]="field.autocomplete"
-          [formField]="form[field.name]"
-          [class]="fieldClass"
-          [attr.aria-invalid]="error(field.name) ? true : null"
-          [attr.aria-describedby]="describedBy(field.name)"
-        />
-        @if (error(field.name); as key) {
-          <span
-            [id]="'register-' + field.name + '-error'"
-            [class]="errorClass"
-            >{{ t(key) }}</span
-          >
-        }
-      </div>
-    }
-
     <div class="flex flex-col gap-1.5">
       <label for="register-email" [class]="labelClass">{{
         t('auth.register.email')

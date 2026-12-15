@@ -1,6 +1,6 @@
 {{notification_label}}: {{notification_title}}
 
-Cześć {{name}},
+Cześć,
 
 {{notification_text}}
 

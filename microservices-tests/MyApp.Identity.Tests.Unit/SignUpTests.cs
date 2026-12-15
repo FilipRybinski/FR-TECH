@@ -15,11 +15,9 @@ public class SignUpTests
 
     private static SignUp Valid(
         string email = "anna@example.com",
-        string name = "Anna",
-        string surname = "Nowak",
         string password = "password1",
         bool acceptTerms = true) =>
-        new(email, name, surname, password, acceptTerms);
+        new(email, password, acceptTerms);
 
     private List<(string Field, string Code)> Errors(SignUp request) =>
         new SignUpValidator(_users).Validate(request).Errors.Select(e => (e.PropertyName, e.ErrorCode)).ToList();
@@ -41,21 +39,6 @@ public class SignUpTests
     [Fact]
     public void Too_short_password_reports_only_the_length() =>
         Assert.Equal([("Password", "MinimumLengthValidator")], Errors(Valid(password: "abc")));
-
-    [Theory]
-    [InlineData("J", true)]
-    [InlineData("Kowalska-Nowakowska", true)]
-    [InlineData("   ", false)]
-    [InlineData("", false)]
-    public void Name_and_surname_are_required_up_to_50_characters(string value, bool valid)
-    {
-        Assert.Equal(valid, !Errors(Valid(name: value)).Any(e => e.Field == "Name"));
-        Assert.Equal(valid, !Errors(Valid(surname: value)).Any(e => e.Field == "Surname"));
-    }
-
-    [Fact]
-    public void Name_longer_than_50_characters_is_rejected() =>
-        Assert.Equal([("Name", "MaximumLengthValidator")], Errors(Valid(name: new string('a', 51))));
 
     [Fact]
     public void Taken_email_is_reported_case_insensitively()
@@ -97,15 +80,15 @@ public class SignUpTests
         Options.Create(new TermsConfiguration { CurrentVersion = termsVersion }));
 
     [Fact]
-    public async Task Sign_up_saves_the_terms_version_and_trimmed_names()
+    public async Task Sign_up_saves_the_terms_version_and_creation_time()
     {
-        var result = await Handler(new FakeMessagePublisher(), "2027-01").HandleAsync(Valid(name: " Anna ", surname: " Nowak "), default);
+        var result = await Handler(new FakeMessagePublisher(), "2027-01").HandleAsync(Valid(), default);
 
         var user = Assert.Single(_users.Users);
         Assert.Equal("2027-01", user.TermsVersion);
         Assert.Equal(new FakeTimeProvider().GetUtcNow().UtcDateTime, user.CreatedAt);
         Assert.Equal(user.CreatedAt, user.TermsAcceptedAt);
-        Assert.Equal(("Anna", "Nowak"), (result.Name, result.Surname));
+        Assert.Equal(user.Email, result.Email);
     }
 
     [Fact]

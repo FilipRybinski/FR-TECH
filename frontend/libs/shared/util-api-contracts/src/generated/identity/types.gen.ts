@@ -12,8 +12,6 @@ export type AccountActionDto = {
 export type AccountDto = {
     id: string;
     email: string;
-    name: string;
-    surname: string;
     createdAt: string;
     emailConfirmedAt: string | null;
     hasPassword: boolean;
@@ -30,7 +28,7 @@ export type AccountGoogleDto = {
 
 export type ActorDto = {
     id: string;
-    name: string;
+    email: string;
 };
 
 export type AdminBlockDto = {
@@ -58,9 +56,6 @@ export type AdminUserCountsDto = {
 export type AdminUserDto = {
     id: string;
     email: string;
-    name: string;
-    surname: string;
-    initials: string;
     role: 'User' | 'Administrator';
     status: 'active' | 'pending' | 'blocked' | 'deactivated' | 'deleted';
     deniedModules: Array<string>;
@@ -82,9 +77,6 @@ export type AdminUserDto = {
 export type AdminUserListItemDto = {
     id: string;
     email: string;
-    name: string;
-    surname: string;
-    initials: string;
     role: 'User' | 'Administrator';
     status: 'active' | 'pending' | 'blocked' | 'deactivated' | 'deleted';
     deniedModules: Array<string>;
@@ -188,8 +180,6 @@ export type ForgotPassword = {
 export type IdentityDto = {
     id: string;
     email: string;
-    name: string;
-    surname: string;
     preferences: PreferencesDto;
     role: 'User' | 'Administrator';
     deniedModules: Array<string>;
@@ -201,8 +191,6 @@ export type IdentityDto = {
 export type InternalUserDto = {
     id: string;
     email: string;
-    name: string;
-    surname: string;
     emailNotifications: boolean;
     language: string;
     emailConfirmed: boolean;
@@ -296,8 +284,6 @@ export type SignInTwoFactor = {
 
 export type SignUp = {
     email: string;
-    name: string;
-    surname: string;
     password: string;
     acceptTerms: boolean;
     language?: string | null;
@@ -339,11 +325,6 @@ export type UpdatePreferences = {
     textScale?: string | null;
 };
 
-export type UpdateProfileRequest = {
-    name: string;
-    surname: string;
-};
-
 export type UserAccessChanged = {
     userId: string;
     accessStamp: string;
@@ -365,22 +346,6 @@ export type GetIdentityAccountResponses = {
 };
 
 export type GetIdentityAccountResponse = GetIdentityAccountResponses[keyof GetIdentityAccountResponses];
-
-export type PostIdentityUpdateProfileData = {
-    body?: UpdateProfileRequest;
-    path?: never;
-    query?: never;
-    url: '/Identity/UpdateProfile';
-};
-
-export type PostIdentityUpdateProfileResponses = {
-    /**
-     * OK
-     */
-    200: IdentityDto;
-};
-
-export type PostIdentityUpdateProfileResponse = PostIdentityUpdateProfileResponses[keyof PostIdentityUpdateProfileResponses];
 
 export type PostIdentityChangePasswordData = {
     body?: ChangePasswordRequest;

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Identity.Application.Account;
 using Identity.Application.Queries.SignIn;
+using Identity.Application.Services;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;

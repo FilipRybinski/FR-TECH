@@ -14,9 +14,6 @@ const U2 = '7d1f6c1e-0000-4000-8000-000000000002';
 const user = {
   id: U1,
   email: 'anna@example.com',
-  name: 'Anna',
-  surname: 'Nowak',
-  initials: 'AN',
   role: 'User',
   status: 'active',
   deniedModules: [],

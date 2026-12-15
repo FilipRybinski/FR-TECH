@@ -90,7 +90,7 @@
       }
     },
     "recipients": "Odbiorcy",
-    "searchUsers": "Szukaj po imieniu, nazwisku lub e-mailu",
+    "searchUsers": "Szukaj po adresie e-mail",
     "add": "Dodaj",
     "remove": "Usuń odbiorcę {{name}}",
     "noUsers": "Nie znaleziono użytkowników.",
@@ -248,7 +248,7 @@
     "blockedUntil": "Konto zablokowane do {{date}}.",
     "blockedForever": "Konto zablokowane bezterminowo.",
     "blockedReason": "Powód: {{reason}}",
-    "blockedBy": "Zablokował(a): {{name}}, {{date}}.",
+    "blockedBy": "Zablokowano przez: {{name}}, {{date}}.",
     "deletedTitle": "Konto usunięte {{date}}.",
     "deletedText": "Dane zostaną usunięte na zawsze {{date}}. Do tego czasu możesz przywrócić konto.",
     "role": "Rola",

@@ -1,25 +1,25 @@
 namespace Identity.Core.Entities;
 
 /// <summary>
-/// One entry of a user's change history ("Historia zmian"), written with the change. The actor's name is copied, so the
+/// One entry of a user's change history ("Historia zmian"), written with the change. The actor's address is copied, so the
 /// history still reads well after the administrator's account is gone. Removed together with the account.
 /// </summary>
 public sealed class AdminAuditEntry
 {
     public const int ActionMaxLength = 40;
-    public const int ActorNameMaxLength = 101;
+    public const int ActorEmailMaxLength = _Identity.EmailMaxLength;
 
     private AdminAuditEntry()
     {
     }
 
     /// <param name="detailsJson">Action-specific values as JSON (e.g. <c>{"from":"User","to":"Administrator"}</c>), or null.</param>
-    public AdminAuditEntry(Guid targetUserId, Guid? actorId, string? actorName, string action, string? detailsJson, DateTime at)
+    public AdminAuditEntry(Guid targetUserId, Guid? actorId, string? actorEmail, string action, string? detailsJson, DateTime at)
     {
         Id = Guid.CreateVersion7();
         TargetUserId = targetUserId;
         ActorId = actorId;
-        ActorName = actorName;
+        ActorEmail = actorEmail;
         Action = action;
         DetailsJson = detailsJson;
         At = at;
@@ -31,7 +31,7 @@ public sealed class AdminAuditEntry
     /// <summary>The administrator; null when the user or the system did it.</summary>
     public Guid? ActorId { get; private set; }
 
-    public string? ActorName { get; private set; }
+    public string? ActorEmail { get; private set; }
     public string Action { get; private set; } = string.Empty;
     public string? DetailsJson { get; private set; }
     public DateTime At { get; private set; }

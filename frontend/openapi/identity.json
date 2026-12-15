@@ -34,66 +34,6 @@
         }
       }
     },
-    "/Identity/UpdateProfile": {
-      "post": {
-        "tags": [
-          "Account"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpdateProfileRequest"
-                  }
-                ]
-              }
-            },
-            "text/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpdateProfileRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UpdateProfileRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/Identity/ChangePassword": {
       "post": {
         "tags": [
@@ -2280,10 +2220,8 @@
           "google",
           "hasPassword",
           "id",
-          "name",
           "pendingEmail",
           "recoveryCodesLeft",
-          "surname",
           "twoFactorEnabled"
         ],
         "type": "object",
@@ -2293,12 +2231,6 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "surname": {
             "type": "string"
           },
           "createdAt": {
@@ -2352,8 +2284,8 @@
       },
       "ActorDto": {
         "required": [
-          "id",
-          "name"
+          "email",
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -2361,7 +2293,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "name": {
+          "email": {
             "type": "string"
           }
         },
@@ -2467,15 +2399,12 @@
           "email",
           "emailConfirmedAt",
           "id",
-          "initials",
           "lastSeenAt",
           "lastSignInAt",
-          "name",
           "preferences",
           "purgeAt",
           "role",
           "status",
-          "surname",
           "termsAcceptedAt",
           "termsVersion",
           "twoFactorEnabled"
@@ -2487,15 +2416,6 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "surname": {
-            "type": "string"
-          },
-          "initials": {
             "type": "string"
           },
           "role": {
@@ -2596,13 +2516,10 @@
           "deniedModules",
           "email",
           "id",
-          "initials",
           "lastSeenAt",
-          "name",
           "purgeAt",
           "role",
           "status",
-          "surname",
           "twoFactorEnabled"
         ],
         "type": "object",
@@ -2612,15 +2529,6 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "surname": {
-            "type": "string"
-          },
-          "initials": {
             "type": "string"
           },
           "role": {
@@ -3010,10 +2918,8 @@
           "googleLinked",
           "hasPassword",
           "id",
-          "name",
           "preferences",
           "role",
-          "surname",
           "twoFactorEnabled"
         ],
         "type": "object",
@@ -3023,12 +2929,6 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "surname": {
             "type": "string"
           },
           "preferences": {
@@ -3069,9 +2969,7 @@
           "emailConfirmed",
           "emailNotifications",
           "id",
-          "language",
-          "name",
-          "surname"
+          "language"
         ],
         "type": "object",
         "properties": {
@@ -3080,12 +2978,6 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "surname": {
             "type": "string"
           },
           "emailNotifications": {
@@ -3438,21 +3330,33 @@
       },
       "SignUp": {
         "required": [
-          "acceptTerms",
+          "code",
           "email",
-          "name",
-          "password",
-          "surname"
+          "rememberMe"
         ],
         "type": "object",
         "properties": {
           "email": {
             "type": "string"
           },
-          "name": {
+          "code": {
             "type": "string"
           },
-          "surname": {
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignUp": {
+        "required": [
+          "acceptTerms",
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
             "type": "string"
           },
           "password": {
@@ -3578,22 +3482,6 @@
           "textScale": {
             "type": "string",
             "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateProfileRequest": {
-        "required": [
-          "name",
-          "surname"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "surname": {
-            "type": "string"
           }
         },
         "additionalProperties": false

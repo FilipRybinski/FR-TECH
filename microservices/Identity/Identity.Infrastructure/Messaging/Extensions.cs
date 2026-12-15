@@ -22,7 +22,8 @@ internal static class Extensions
     /// <list type="bullet">
     /// <item>EF outbox: messages are saved with the data change and delivered after the commit;</item>
     /// <item>queue <c>identity-send-account-email</c>: issues the token and publishes the e-mail for Mailer,
-    /// retried while ActionTokens or RabbitMQ are unavailable; the EF inbox drops duplicates.</item>
+    /// retried while ActionTokens or RabbitMQ are unavailable; the EF inbox drops duplicates;</item>
+    /// <item>queue <c>identity-send-sign-in-code</c>: makes the code of "Zaloguj kodem z e-maila" and publishes its e-mail.</item>
     /// </list>
     /// </summary>
     public static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration configuration)

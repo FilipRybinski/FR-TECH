@@ -116,7 +116,6 @@ export class DashboardHomePage {
   );
   protected readonly addSizes = ADD_SIZES;
 
-  protected readonly name = computed(() => this.auth.user()?.name ?? '');
   protected readonly lang = signal(this.transloco.getActiveLang());
 
   private readonly photoData = injectPhotoDropTile(

@@ -96,8 +96,6 @@ describe('AuthPage after registration', () => {
         input.dispatchEvent(new Event('input'));
       }
     };
-    fill('name', 'Ala');
-    fill('surname', 'Kowalska');
     fill('email', 'ala@example.pl');
     fill('password', 'haslo1234');
     fill('confirmPassword', 'haslo1234');

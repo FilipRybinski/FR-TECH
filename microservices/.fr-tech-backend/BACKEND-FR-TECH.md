@@ -19,7 +19,7 @@ Część założeń z § 2 jest już zrobiona, ale **inaczej niż w pierwotnej p
 
 | Endpoint | Body | Sukces | Błędy |
 |---|---|---|---|
-| `POST /Identity/SignUp` | `{ email, name, surname, password, acceptTerms, language? }` | 200 `IdentityDto` (bez logowania, e-mail z linkiem) | 400 walidacja |
+| `POST /Identity/SignUp` | `{ email, password, acceptTerms, language? }` | 200 `IdentityDto` (bez logowania, e-mail z linkiem) | 400 walidacja |
 | `POST /Identity/SignIn` | `{ email, password }` | 200 `IdentityDto` + cookie | 400 `InvalidCredentials`, 403 `EmailNotConfirmed` |
 | `POST /Identity/ConfirmEmail` | `{ token }` | 204 | 400 `InvalidAccountLink` |
 | `POST /Identity/ResendConfirmationEmail` | `{ email }` | 204 zawsze | 400 walidacja |
@@ -63,11 +63,11 @@ Część założeń z § 2 jest już zrobiona, ale **inaczej niż w pierwotnej p
 Formularz: **Imię, Nazwisko, E-mail, Hasło, Powtórz hasło, zgoda na regulamin i politykę prywatności**
 (decyzja 2026-12-05: nazwisko wymagane, więc makieta `Login` potrzebuje pola „Nazwisko”).
 
-- **Zrobione 2026-12-05.** `POST /Identity/SignUp` `{ email, name, surname, password, acceptTerms, language? }`.
-- Walidacja: imię i nazwisko wymagane (1–50 znaków, same spacje odrzucane, zapis po `trim`), e-mail poprawny (normalizacja `lower(trim())`),
+- **Zrobione 2026-12-05.** `POST /Identity/SignUp` `{ email, password, acceptTerms, language? }`.
+- Walidacja: imię i nazwisko **nie są zbierane** (decyzja 2026-12-15, tożsamość to tylko e-mail), e-mail poprawny (normalizacja `lower(trim())`),
   hasło **min. 8 znaków i co najmniej jedna cyfra** (`PASSWORD_NEEDS_DIGIT`, ta sama reguła w `ResetPassword`),
   zgoda `acceptTerms: true` (`TERMS_NOT_ACCEPTED`). „Powtórz hasło” sprawdza tylko frontend.
-- Zapisywane `Name`, `Surname`, `TermsAcceptedAt` (UTC) i `TermsVersion` (z `TermsConfiguration.CurrentVersion` serwera, nie od klienta).
+- Zapisywane `TermsAcceptedAt` (UTC) i `TermsVersion` (z `TermsConfiguration.CurrentVersion` serwera, nie od klienta).
   Konta sprzed zmiany mają `TermsAcceptedAt`/`TermsVersion` = null.
 - `Username` **usunięty** (kolumna, indeks, pole w `IdentityDto`, kod `USERNAME_TAKEN`). Pole `username` wysłane przez starego klienta jest ignorowane.
 - Konto po rejestracji **nieaktywne** (`EmailConfirmedAt = null`), wysyłka e-maila `confirm-email` (§ 5).

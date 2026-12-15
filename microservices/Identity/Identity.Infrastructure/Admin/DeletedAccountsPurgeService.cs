@@ -61,14 +61,14 @@ internal sealed class DeletedAccountsPurgeService(
             // Accounts the users deleted themselves get "Konto usunięte" (D-U10); read before the rows go.
             var selfDeleted = await dbContext.Identities.IgnoreQueryFilters().AsNoTracking()
                 .Where(u => ids.Contains(u.Id) && u.DeletedById == u.Id)
-                .Select(u => new { u.Email, u.Name, Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language })
+                .Select(u => new { u.Email, Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language })
                 .ToListAsync(cancellationToken);
 
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
             var removed = await repository.PurgeAsync(ids, cancellationToken);
             foreach (var user in selfDeleted)
             {
-                await publisher.Publish(new AccountNoticeEmail(Guid.CreateVersion7(), user.Email, user.Name,
+                await publisher.Publish(new AccountNoticeEmail(Guid.CreateVersion7(), user.Email,
                     AccountNoticeKind.AccountDeleted,
                     Language: PreferenceValues.ToValue(user.Language ?? UserPreferences.DefaultLanguage)), cancellationToken);
             }

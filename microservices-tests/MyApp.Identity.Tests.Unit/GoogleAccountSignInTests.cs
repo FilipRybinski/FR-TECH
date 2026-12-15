@@ -11,7 +11,7 @@ namespace MyApp.Identity.Tests.Unit;
 
 public sealed class GoogleAccountSignInTests
 {
-    private static readonly GoogleProfile Profile = new("google-sub", "anna@gmail.com", "Anna", "Nowak");
+    private static readonly GoogleProfile Profile = new("google-sub", "anna@gmail.com");
     private readonly FakeTimeProvider _clock = new();
     private readonly FakeUserRepository _users = new();
 

@@ -20,6 +20,7 @@ internal sealed class SessionCleanupService(
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
     private static readonly TimeSpan AttemptRetention = TimeSpan.FromDays(1);
+    private static readonly TimeSpan CodeRetention = TimeSpan.FromHours(2);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

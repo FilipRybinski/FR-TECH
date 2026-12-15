@@ -38,8 +38,13 @@ public sealed class SignInHandler(
             throw new InvalidCredentialsException();
         }
 
-        // The password was right: what follows (unconfirmed, blocked) is not a guessing attempt.
-        await throttle.ResetAsync(throttleKey, cancellationToken);
+        // The password was right: what follows (unconfirmed, blocked) is not a guessing attempt. With two-step verification on
+        // the failures stay until the last step is done (its handler forgets them): otherwise someone who knows the password
+        // could interleave logins with a few code guesses and never reach the limit.
+        if (!user.IsTwoFactorEnabled)
+        {
+            await throttle.ResetAsync(throttleKey, cancellationToken);
+        }
 
         // Checked after the password, so only the owner of the account learns it is unconfirmed.
         if (!user.IsEmailConfirmed)

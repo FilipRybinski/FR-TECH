@@ -21,7 +21,7 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
     public _Identity Add(string email, bool administrator = false, bool confirmed = true)
     {
         var role = administrator ? AdministratorRole : UserRole;
-        var user = new _Identity(email, "hash", "Anna", "Nowak", role.Id, "2026-12-05", DateTime.UtcNow);
+        var user = new _Identity(email, "hash", role.Id, "2026-12-05", DateTime.UtcNow);
         user.ChangeRole(role, DateTime.UtcNow.AddDays(-1));
         if (confirmed)
         {
@@ -43,7 +43,7 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
         var u = Users.SingleOrDefault(x => x.Id == id);
         return Task.FromResult(u is null
             ? null
-            : new AdminUserDto(u.Id, u.Email, u.Name, u.Surname, IdentityMapping.Initials(u.Name, u.Surname), u.Role.Name,
+            : new AdminUserDto(u.Id, u.Email, u.Role.Name,
                 u.IsDeleted ? "deleted" : u.IsBlockedAt(now) ? "blocked" : u.IsEmailConfirmed ? "active" : "pending",
                 u.DeniedModules.Select(m => m.Module).ToList(), u.CreatedAt, u.LastSeenAt, u.DeletedAt, u.DeletedAt + retention,
                 u.EmailConfirmedAt, u.LastSignInAt, u.TermsAcceptedAt, u.TermsVersion, new AdminPreferencesDto("pl", true), null));
@@ -58,8 +58,8 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
     public Task<int> CountActiveAdministratorsAsync(Guid exceptUserId, DateTime now, CancellationToken cancellationToken) =>
         Task.FromResult(Users.Count(u => u.Id != exceptUserId && u.IsActiveAdministratorAt(now)));
 
-    public Task<string?> GetDisplayNameAsync(Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } u ? $"{u.Name} {u.Surname}" : null);
+    public Task<string?> GetEmailAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } u ? u.Email : null);
 
     public void AddAudit(AdminAuditEntry entry) => _pendingAudit.Add(entry);
 

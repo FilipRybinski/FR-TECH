@@ -4,11 +4,7 @@
       <h1
         class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
       >
-        {{
-          name()
-            ? t('home.greeting', { name: name() })
-            : t('home.greetingNoName')
-        }}
+        {{ t('home.greeting') }}
       </h1>
       <p class="m-0 text-[0.9375rem] leading-normal text-muted-foreground">
         {{ t('home.lead') }}

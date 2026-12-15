@@ -52,6 +52,6 @@ internal sealed class IdentityUserDirectory(IdentityRpc.IdentityRpcClient client
     }
 
     private static DirectoryUser MapUser(UserReply user) =>
-        new(Guid.Parse(user.Id), user.Email, user.Name, user.Surname, user.EmailNotifications,
+        new(Guid.Parse(user.Id), user.Email, user.EmailNotifications,
             user.Language.Length == 0 ? "pl" : user.Language);
 }

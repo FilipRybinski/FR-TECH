@@ -85,7 +85,7 @@ public sealed class IdentityGrpcTests
     [InlineData(false)]
     public async Task Tells_whether_the_email_address_is_confirmed(bool confirmed)
     {
-        var user = new InternalUserDto(Guid.NewGuid(), "anna@example.com", "Anna", "Nowak", true, "pl", confirmed);
+        var user = new InternalUserDto(Guid.NewGuid(), "anna@example.com", true, "pl", confirmed);
         var service = CreateService(user: user);
 
         var single = await service.GetUser(new UserRequest { Id = user.Id.ToString() }, _context);

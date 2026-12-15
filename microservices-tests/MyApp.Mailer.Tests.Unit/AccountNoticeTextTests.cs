@@ -64,7 +64,7 @@ public class AccountNoticeTextTests
     {
         const string Evil = "<script>alert(1)</script>";
         var blocked = await AccountNoticeGoldenTests.RenderAsync(AccountNoticeGoldenTests.Notice(
-            AccountNoticeKind.Blocked, language, name: "<img src=x onerror=alert(2)>", reason: Evil));
+            AccountNoticeKind.Blocked, language, reason: Evil));
         var changed = await AccountNoticeGoldenTests.RenderAsync(AccountNoticeGoldenTests.Notice(
             AccountNoticeKind.EmailChanged, language, detail: "<i>x</i>@example.com", securityUrl: "https://x.test/?a=\"><script>alert(3)</script>"));
         var signIn = await AccountNoticeGoldenTests.RenderAsync(AccountNoticeGoldenTests.Notice(

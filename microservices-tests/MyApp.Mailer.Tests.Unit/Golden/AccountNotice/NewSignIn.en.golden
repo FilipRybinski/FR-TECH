@@ -1,5 +1,5 @@
 Subject: New sign-in to your account – FR-TECH
-To: "Anna" <anna@example.com>
+To: anna@example.com
 Message-Id: new-sign-in.0193a1b2000070008000000000000001@fr-tech.pl
 ===== HTML =====
 <!doctype html>
@@ -31,7 +31,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
         <tr><td class="card" bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #D6E4F7;border-radius:16px;padding:40px 40px 36px;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word">
             <p class="brand" style="margin:0 0 12px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;font-weight:600;letter-spacing:0.3px;color:#2563EB">Your account</p>
             <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">New sign-in to your account</h1>
-            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Hi Anna,</p>
+            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Hi,</p>
             <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">There was a sign-in to your account from a new browser: 15 December 2026, 18:00 (Polish time, CET).</p><p style="margin:16px 0 0">Browser: Chrome, system: Windows.</p></div>
             <table role="presentation" class="wide-cta" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:28px 0 8px"><tr>
               <td bgcolor="#2563EB" style="border-radius:10px;background:#2563EB;text-align:center"><a href="https://fr-tech.pl/app/settings/security" target="_blank" style="display:block;padding:14px 28px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px">Review active sessions</a></td>
@@ -56,7 +56,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 ===== TEXT =====
 New sign-in to your account
 
-Hi Anna,
+Hi,
 
 There was a sign-in to your account from a new browser: 15 December 2026, 18:00 (Polish time, CET).
 

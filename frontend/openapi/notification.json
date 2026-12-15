@@ -629,8 +629,8 @@
     "schemas": {
       "AuthorDto": {
         "required": [
-          "id",
-          "name"
+          "email",
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -638,7 +638,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "name": {
+          "email": {
             "type": "string"
           }
         },

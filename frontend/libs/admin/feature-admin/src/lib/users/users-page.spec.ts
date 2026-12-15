@@ -18,10 +18,8 @@ function setup() {
       listItem(),
       listItem({
         id: 'u2',
-        name: 'Jan',
         email: 'jan@example.com',
         status: 'pending',
-        initials: 'JN',
       }),
     ],
     nextCursor: null,
@@ -72,7 +70,7 @@ describe('UsersPage', () => {
     const fixture = TestBed.createComponent(UsersPage);
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('Anna Nowak');
+    expect(el.textContent).toContain('anna@example.com');
     expect(el.textContent).toContain('Niepotwierdzone');
     expect(el.textContent).toContain('Niepotwierdzone konta: 1');
     expect(el.textContent).toContain('Wyświetlono 2 z 2');

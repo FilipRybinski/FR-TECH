@@ -1,6 +1,6 @@
 Your collection ends soon
 
-Hi {{name}},
+Hi,
 
 Your collection “{{collection_name}}” ends on {{closes_at}}.
 

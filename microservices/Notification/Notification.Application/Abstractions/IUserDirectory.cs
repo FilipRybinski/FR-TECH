@@ -14,4 +14,4 @@ public interface IUserDirectory
 }
 
 /// <param name="Language">Preferred language, <c>pl</c> or <c>en</c>; chooses the language of e-mails.</param>
-public sealed record DirectoryUser(Guid Id, string Email, string Name, string Surname, bool EmailNotifications, string Language = "pl");
+public sealed record DirectoryUser(Guid Id, string Email, bool EmailNotifications, string Language = "pl");

@@ -40,8 +40,6 @@
   "register": {
     "title": "Załóż darmowe konto",
     "subtitle": "Zajmie Ci to mniej niż minutę.",
-    "name": "Imię",
-    "surname": "Nazwisko",
     "email": "E-mail",
     "emailPlaceholder": "ty@przyklad.pl",
     "password": "Hasło",
@@ -60,9 +58,6 @@
     "hide": "Ukryj hasło"
   },
   "errors": {
-    "nameRequired": "Podaj imię.",
-    "surnameRequired": "Podaj nazwisko.",
-    "length": "Maksymalnie 50 znaków.",
     "emailRequired": "Podaj adres e-mail.",
     "emailInvalid": "Podaj poprawny adres e-mail.",
     "emailTooLong": "Adres e-mail może mieć najwyżej 254 znaki.",
@@ -77,11 +72,8 @@
     "generic": "Coś poszło nie tak. Spróbuj ponownie później.",
     "server": {
       "email": "Podaj poprawny adres e-mail.",
-      "name": "Imię musi mieć od 1 do 50 znaków.",
-      "surname": "Nazwisko musi mieć od 1 do 50 znaków.",
       "password": "Hasło musi mieć co najmniej 8 znaków i cyfrę."
     },
-    "invalidCharacters": "Usuń znaki specjalne (tabulatory, nowe wiersze).",
     "codeRequired": "Wpisz kod.",
     "codeInvalid": "Kod ma 6 cyfr.",
     "recoveryInvalid": "Kod zapasowy ma postać xxxx-xxxx.",

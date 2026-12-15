@@ -20,7 +20,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
     /// </summary>
     public _Identity AddUser(string email = "anna@example.com", bool confirmed = true, bool signedInBefore = true)
     {
-        var user = new _Identity(email, "hash", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
+        var user = new _Identity(email, "hash", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
         if (confirmed)
         {
             typeof(_Identity).GetProperty(nameof(_Identity.EmailConfirmedAt))!.SetValue(user, DateTime.UtcNow);
@@ -37,7 +37,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<IdentityDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
-            ? new IdentityDto(user.Id, user.Email, user.Name, user.Surname, new PreferencesDto("dark", "pl", true, "md"), "User", [], user.GoogleSubject is not null)
+            ? new IdentityDto(user.Id, user.Email, new PreferencesDto("dark", "pl", true, "md"), "User", [], user.GoogleSubject is not null)
             : null);
 
     public Task<_Identity?> GetSessionUserAsync(Guid id, CancellationToken cancellationToken) =>
@@ -65,7 +65,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<IReadOnlyList<InternalUserDto>> GetInternalUsersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<InternalUserDto>>(Users.Where(u => ids.Contains(u.Id) && !u.IsDeleted)
-            .Select(u => new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, !u.IsDeactivated, "pl", u.IsEmailConfirmed)).ToList());
+            .Select(u => new InternalUserDto(u.Id, u.Email, !u.IsDeactivated, "pl", u.IsEmailConfirmed)).ToList());
 
     public Task<_Identity?> GetByEmailAsync(string email, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Email == email));
@@ -101,7 +101,7 @@ internal sealed class FakeUserRepository : IUserIdentityRepository
 
     public Task<AccountEmailRecipient?> GetEmailRecipientAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.SingleOrDefault(u => u.Id == id) is { } user
-            ? new AccountEmailRecipient(user.Id, user.Email, user.Name,
+            ? new AccountEmailRecipient(user.Id, user.Email,
                 PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
                 user.IsEmailConfirmed || Confirmed.ContainsKey(user.Id))
             : null);

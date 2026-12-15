@@ -12,7 +12,7 @@ namespace Mailer.Infrastructure.Mailbox.Handlers;
 /// Short notices about the account in the generic <c>base</c> template: changes made by an administrator (D4) and the
 /// security e-mails of the account settings (docs/ARCHITECTURE.md § 3.2 D-U10). Every sentence lives in the resource files
 /// <c>Mailbox/Resources/AccountNoticeMessages[.pl].resx</c> and the markup in <c>Templates/[en/]base.*</c>; this handler
-/// only picks the kind, puts the data into the sentences and sends. User-written parts (the reason, the name) reach the
+/// only picks the kind, puts the data into the sentences and sends. User-written parts (the reason) reach the
 /// template as plain values and the template encodes them.
 /// </summary>
 internal sealed class AccountNoticeEmailMailboxHandler(
@@ -27,13 +27,13 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         if (message.Kind == AccountNoticeKind.NewSignIn)
         {
             // The alert goes only to the address the account has now (an address changed while the message waited, or a
-            // deleted account, gets nothing): the owner's current name and language are used as well.
+            // deleted account, gets nothing): the owner's current language is used as well.
             if (await CurrentOwnerAsync(message, cancellationToken) is not { } current)
             {
                 return;
             }
 
-            message = message with { Name = current.Name, Language = current.Language };
+            message = message with { Language = current.Language };
         }
 
         var language = EmailLanguages.Parse(message.Language);
@@ -51,12 +51,11 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             ["preheader"] = notice.Preheader ?? paragraphs[0],
             ["label"] = Text(language, "Common_Label"),
             ["title"] = notice.Title,
-            ["greeting"] = message.Kind == AccountNoticeKind.NewSignIn && string.IsNullOrWhiteSpace(message.Name)
-                ? Text(language, "Common_GreetingAnonymous")
-                : Text(language, "Common_GreetingNamed", message.Name),
+            ["greeting"] = Text(language, "Common_Greeting"),
             ["paragraphs"] = paragraphs,
             ["cta_url"] = notice.CtaLabel is null ? null : message.ActionUrl,
             ["cta_label"] = notice.CtaLabel,
+            ["code"] = notice.Code,
             ["note"] = notice.Note,
             ["warning_text"] = notice.Warning?.Text,
             ["warning_url"] = notice.Warning is null ? null : securityUrl,
@@ -65,7 +64,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             ["footer_reason"] = notice.Footer ?? Text(language, notice.ByAdministrator ? "Common_FooterAdministrator" : "Common_FooterAccountChange"),
         });
 
-        var mime = composer.Compose(message.Email, message.Name, email);
+        var mime = composer.Compose(message.Email, email);
         // A sign-in alert has a Message-ID of its own, stable per session: a redelivery after the provider accepted the
         // message carries the same one, so the receiving side can recognise the copy (docs/ARCHITECTURE.md § 3.2 D-U10).
         if (message.Kind == AccountNoticeKind.NewSignIn && mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } domain)
@@ -110,7 +109,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
     /// <param name="Footer">Replaces the reason line of the footer.</param>
     private sealed record Notice(string Title, string[] Paragraphs, string? Note, string? CtaLabel = null,
         bool Security = false, bool ByAdministrator = false, Warning? Warning = null, string? Preheader = null,
-        string? Footer = null);
+        string? Footer = null, string? Code = null);
 
     private sealed record Warning(string Text, string LinkLabel);
 

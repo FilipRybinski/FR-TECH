@@ -37,15 +37,15 @@ public sealed class SendDirectBatchHandler(
         var failed = ids.Where(id => !found.ContainsKey(id)).Select(id => new DirectBatchFailureDto(id, RecipientNotFound)).ToList();
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var authorName = await userDirectory.TryGetAuthorNameAsync(command.SenderId, logger, cancellationToken);
-        var batch = new NotificationBatch(Guid.CreateVersion7(), command.Title, now, command.SenderId, authorName,
+        var authorEmail = await userDirectory.TryGetAuthorEmailAsync(command.SenderId, logger, cancellationToken);
+        var batch = new NotificationBatch(Guid.CreateVersion7(), command.Title, now, command.SenderId, authorEmail,
             ids.Count, found.Count, failed.Count);
 
         var sent = new List<(DirectoryUser Recipient, NotificationItem Notification)>();
         foreach (var recipient in recipients)
         {
             var notification = NotificationItem.CreateDirect(recipient.Id, command.Title, command.Text, command.Link,
-                command.SenderId, now, batchId: batch.Id, authorName: authorName);
+                command.SenderId, now, batchId: batch.Id, authorEmail: authorEmail);
             repository.Add(notification);
             await publisher.PublishAsync(new NotificationPublished(notification.ToView(), recipient.Id), cancellationToken);
             sent.Add((recipient, notification));

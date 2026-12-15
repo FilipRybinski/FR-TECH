@@ -213,7 +213,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
             var rows = await announcements
                 .OrderByDescending(n => n.CreatedAt)
                 .Take(take)
-                .Select(n => new { n.Id, n.Type, n.Title, n.CreatedAt, n.SenderId, n.AuthorName, n.ExpiresAt, n.WithdrawnAt })
+                .Select(n => new { n.Id, n.Type, n.Title, n.CreatedAt, n.SenderId, n.AuthorEmail, n.ExpiresAt, n.WithdrawnAt })
                 .ToListAsync(cancellationToken);
 
             result.AddRange(rows.Select(n => new SentItemDto(
@@ -221,7 +221,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
                 n.Type == NotificationType.Update ? "update" : "announcement",
                 n.Title,
                 AsUtc(n.CreatedAt),
-                n.SenderId is { } senderId ? new AuthorDto(senderId, n.AuthorName ?? string.Empty) : null,
+                n.SenderId is { } senderId ? new AuthorDto(senderId, n.AuthorEmail ?? string.Empty) : null,
                 "everyone",
                 null,
                 n.ExpiresAt is { } expiresAt ? AsUtc(expiresAt) : null,
@@ -241,7 +241,7 @@ internal sealed class PostgresNotificationRepository(NotificationDbContext dbCon
                 "direct",
                 b.Title,
                 AsUtc(b.CreatedAt),
-                new AuthorDto(b.CreatedById, b.CreatedByName ?? string.Empty),
+                new AuthorDto(b.CreatedById, b.CreatedByEmail ?? string.Empty),
                 "users",
                 new SentRecipientsDto(b.Total, b.Sent, b.Failed, b.Emailed),
                 null,

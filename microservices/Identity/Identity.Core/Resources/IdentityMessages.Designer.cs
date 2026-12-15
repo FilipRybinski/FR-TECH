@@ -193,15 +193,6 @@ namespace Identity.Core.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to First name.
-        /// </summary>
-        public static string Field_Name {
-            get {
-                return ResourceManager.GetString("Field_Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Password.
         /// </summary>
         public static string Field_Password {
@@ -225,15 +216,6 @@ namespace Identity.Core.Resources {
         public static string Field_Role {
             get {
                 return ResourceManager.GetString("Field_Role", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Last name.
-        /// </summary>
-        public static string Field_Surname {
-            get {
-                return ResourceManager.GetString("Field_Surname", resourceCulture);
             }
         }
         
@@ -279,15 +261,6 @@ namespace Identity.Core.Resources {
         public static string InvalidAction {
             get {
                 return ResourceManager.GetString("InvalidAction", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Remove special characters (tabs, line breaks)..
-        /// </summary>
-        public static string InvalidCharacters {
-            get {
-                return ResourceManager.GetString("InvalidCharacters", resourceCulture);
             }
         }
         

@@ -173,14 +173,14 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
 
     public _Identity Add(string email = "anna@example.com")
     {
-        var user = new _Identity(email, "hashed:password1", "Anna", "Nowak", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
+        var user = new _Identity(email, "hashed:password1", Guid.NewGuid(), "2026-12-05", DateTime.UtcNow);
         Users.Add(user);
         return user;
     }
 
     public Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted) is { } u
-            ? new AccountDto(u.Id, u.Email, u.Name, u.Surname, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword, u.PendingEmail,
+            ? new AccountDto(u.Id, u.Email, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword, u.PendingEmail,
                 u.IsTwoFactorEnabled, u.RecoveryCodes.Count(c => c.UsedAt == null),
                 new AccountGoogleDto(u.GoogleSubject is not null, u.GoogleEmail))
             : null);

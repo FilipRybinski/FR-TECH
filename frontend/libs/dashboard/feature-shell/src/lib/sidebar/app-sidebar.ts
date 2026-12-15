@@ -31,7 +31,7 @@ import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
 import { ADMIN_LINKS, injectPanelNav } from '../nav/panel-nav';
-import { fullName, initials } from '../user-display';
+import { initials } from '../user-display';
 
 /**
  * Sidebar content: logo, "Pulpit", the modules with pins (design `Sidebar`,
@@ -100,7 +100,6 @@ export class AppSidebar {
   );
   protected readonly pinned = this.layout.pinnedKeys;
   protected readonly user = this.auth.user;
-  protected readonly fullName = computed(() => fullName(this.user()));
   protected readonly initials = computed(() => initials(this.user()));
 
   constructor() {

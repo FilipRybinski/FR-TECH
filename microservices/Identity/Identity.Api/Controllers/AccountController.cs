@@ -27,15 +27,6 @@ public sealed class AccountController : ControllerBase
         [FromServices] IQueryHandler<GetAccount, AccountDto> handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(new GetAccount(UserId), cancellationToken));
 
-    /// <summary>
-    /// Changes the first name and surname (D-U2); returns the user as after sign-in.
-    /// 400 <c>VALIDATION_FAILED</c>: <c>NotEmpty</c>, <c>MaximumLength</c> (50), <c>INVALID_CHARACTERS</c>.
-    /// </summary>
-    [HttpPost("UpdateProfile")]
-    public async Task<ActionResult<IdentityDto>> UpdateProfile(UpdateProfileRequest request,
-        [FromServices] IQueryHandler<UpdateProfile, IdentityDto> handler, CancellationToken cancellationToken) =>
-        Ok(await handler.HandleAsync(new UpdateProfile(UserId, request.Name, request.Surname), cancellationToken));
-
     // ---- Password (D-U1, D-U4) ----
 
     /// <summary>

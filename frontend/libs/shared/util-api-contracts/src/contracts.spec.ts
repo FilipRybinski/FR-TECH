@@ -5,8 +5,6 @@ import { zAccountDto, zSessionDto } from './generated/identity/zod.gen';
 const account: AccountDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'anna@example.com',
-  name: 'Anna',
-  surname: 'Nowak',
   createdAt: '2026-11-12T10:00:00Z',
   emailConfirmedAt: null,
   hasPassword: true,

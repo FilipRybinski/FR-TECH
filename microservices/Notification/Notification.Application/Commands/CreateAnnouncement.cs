@@ -37,11 +37,11 @@ public sealed class CreateAnnouncementHandler(
             return null;
         }
 
-        var authorName = command.CreatedBy is { } adminId
-            ? await userDirectory.TryGetAuthorNameAsync(adminId, logger, cancellationToken)
+        var authorEmail = command.CreatedBy is { } adminId
+            ? await userDirectory.TryGetAuthorEmailAsync(adminId, logger, cancellationToken)
             : null;
         var notification = NotificationItem.CreateAnnouncement(command.Type, command.Title, command.Text, command.Link,
-            command.ExpiresAt?.ToUniversalTime(), command.CreatedBy, timeProvider.GetUtcNow().UtcDateTime, command.Id, authorName);
+            command.ExpiresAt?.ToUniversalTime(), command.CreatedBy, timeProvider.GetUtcNow().UtcDateTime, command.Id, authorEmail);
         var dto = notification.ToDto();
 
         repository.Add(notification);

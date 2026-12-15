@@ -21,14 +21,8 @@
   <data name="Field_Language" xml:space="preserve">
     <value>Language</value>
   </data>
-  <data name="Field_Name" xml:space="preserve">
-    <value>First name</value>
-  </data>
   <data name="Field_Password" xml:space="preserve">
     <value>Password</value>
-  </data>
-  <data name="Field_Surname" xml:space="preserve">
-    <value>Last name</value>
   </data>
   <data name="Field_Theme" xml:space="preserve">
     <value>Theme</value>
@@ -39,10 +33,6 @@
   <data name="InvalidAccountLink" xml:space="preserve">
     <value>The link is invalid or has expired.</value>
     <comment>Exception key.</comment>
-  </data>
-  <data name="InvalidCharacters" xml:space="preserve">
-    <value>Remove special characters (tabs, line breaks).</value>
-    <comment>Validation, code INVALID_CHARACTERS.</comment>
   </data>
   <data name="InvalidCredentials" xml:space="preserve">
     <value>Invalid e-mail or password.</value>

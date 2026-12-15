@@ -98,7 +98,7 @@ def browser_id():
 
 def signup(label):
     email = f'proof-{label}-{RUN}@example.test'
-    st, raw, _ = call('POST', '/Identity/SignUp', {'email': email, 'name': 'Ala', 'surname': 'Test', 'password': PW,
+    st, raw, _ = call('POST', '/Identity/SignUp', {'email': email, 'password': PW,
                                                     'acceptTerms': True, 'language': 'pl'})
     assert st in (200, 201, 204), (st, raw[:200])
     ident(f"update \"Identities\" set \"EmailConfirmedAt\"=now() where \"Email\"='{email}'")

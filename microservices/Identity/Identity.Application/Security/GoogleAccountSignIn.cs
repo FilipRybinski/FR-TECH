@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Application.Security;
 
-public sealed record GoogleProfile(string Subject, string Email, string? FirstName, string? LastName);
+public sealed record GoogleProfile(string Subject, string Email);
 
 /// <summary>How a Google sign-in ended: signed in, or "Aktywuj konto" with this ticket (D-U8), or failed.</summary>
 public sealed record GoogleSignInResult(bool Success, string? Reactivation = null)
@@ -54,7 +54,7 @@ public sealed class GoogleAccountSignIn(
         {
             var role = await roles.GetDefaultRoleAsync(cancellationToken);
             var newUser = new _Identity(email, passwords.Secure(Convert.ToHexString(RandomNumberGenerator.GetBytes(32))),
-                LimitName(profile.FirstName, email.Split('@')[0]), LimitName(profile.LastName, ""), role.Id, terms.Value.CurrentVersion, now);
+                role.Id, terms.Value.CurrentVersion, now);
             newUser.LinkGoogle(profile.Subject, email);
             // A random password the user does not know (D-U1): "Ustaw hasło" in the settings sends a link.
             newUser.MarkPasswordUnknown();
@@ -82,9 +82,4 @@ public sealed class GoogleAccountSignIn(
         return outcome.User is not null ? GoogleSignInResult.SignedIn : new GoogleSignInResult(false, outcome.Step?.Reactivation);
     }
 
-    private static string LimitName(string? value, string fallback)
-    {
-        var name = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
-        return name[..Math.Min(name.Length, 50)];
-    }
 }

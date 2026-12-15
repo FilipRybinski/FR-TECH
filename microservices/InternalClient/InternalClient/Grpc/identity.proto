@@ -23,8 +23,8 @@ message UsersRequest {
 message UserReply {
   string id = 1;
   string email = 2;
-  string name = 3;
-  string surname = 4;
+  reserved 3, 4;
+  reserved "name", "surname";
   bool email_notifications = 5;
   string language = 6;
   bool email_confirmed = 7;

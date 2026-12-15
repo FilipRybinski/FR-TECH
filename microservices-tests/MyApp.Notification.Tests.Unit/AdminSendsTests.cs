@@ -44,7 +44,7 @@ public class AdminSendsTests
         Assert.Equal(new[] { anna, jan }.Order(), result.Sent.Order());
         Assert.Equal(new DirectBatchFailureDto(unknown, "RECIPIENT_NOT_FOUND"), Assert.Single(result.Failed));
         var batch = Assert.Single(_repository.Batches);
-        Assert.Equal((3, 2, 1, "Admin Nowak"), (batch.Total, batch.Sent, batch.Failed, batch.CreatedByName));
+        Assert.Equal((3, 2, 1, "admin@example.com"), (batch.Total, batch.Sent, batch.Failed, batch.CreatedByEmail));
         Assert.Equal(1, _repository.Emailed[batch.Id]);
         Assert.All(_repository.Items, n => Assert.Equal(batch.Id, n.BatchId));
         Assert.Equal(2, _publisher.Published.OfType<NotificationPublished>().Count());
@@ -98,7 +98,7 @@ public class AdminSendsTests
 
         public Guid Add(string name, bool emails = true, Guid? id = null)
         {
-            var user = new DirectoryUser(id ?? Guid.NewGuid(), $"{name.ToLowerInvariant()}@example.com", name, "Nowak", emails);
+            var user = new DirectoryUser(id ?? Guid.NewGuid(), $"{name.ToLowerInvariant()}@example.com", emails);
             _users[user.Id] = user;
             return user.Id;
         }

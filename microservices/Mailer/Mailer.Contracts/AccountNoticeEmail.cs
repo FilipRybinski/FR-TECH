@@ -66,7 +66,6 @@ public enum AccountNoticeKind
 public sealed record AccountNoticeEmail(
     Guid Id,
     string Email,
-    string Name,
     AccountNoticeKind Kind,
     DateTime? BlockedUntil = null,
     string? Reason = null,
@@ -79,4 +78,5 @@ public sealed record AccountNoticeEmail(
     string? SecurityUrl = null,
     string? Browser = null,
     string? Os = null,
-    Guid? UserId = null) : ICommand;
+    Guid? UserId = null,
+    string? Code = null) : ICommand;

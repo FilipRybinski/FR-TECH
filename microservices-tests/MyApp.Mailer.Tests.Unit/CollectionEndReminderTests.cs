@@ -16,7 +16,7 @@ public class CollectionEndReminderTests
     private static readonly Guid Owner = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
     private readonly CapturingSender _sender = new();
-    private readonly FakeRecipients _recipients = new(new Recipient("anna@example.com", "Anna", "pl", true));
+    private readonly FakeRecipients _recipients = new(new Recipient("anna@example.com", "pl", true));
 
     private CollectionEndReminderEmailMailboxHandler Handler => new(
         new HandlebarsEmailTemplateRenderer(Options.Create(new EmailBrandingConfiguration { AppUrl = "https://fr-tech.pl" }),
@@ -55,7 +55,7 @@ public class CollectionEndReminderTests
     public async Task English_reminder_names_the_summer_zone_for_a_summer_deadline()
     {
         // 16:00 UTC in July = 18:00 CEST.
-        _recipients.Current = new Recipient("anna@example.com", "Anna", "en", true);
+        _recipients.Current = new Recipient("anna@example.com", "en", true);
 
         await Handler.HandleAsync(Reminder(new DateTime(2027, 7, 15, 16, 0, 0, DateTimeKind.Utc), "Wedding"), default);
 
@@ -72,7 +72,7 @@ public class CollectionEndReminderTests
     [InlineData("en", "Your collection “Wesele” ends soon – FR-TECH")]
     public async Task A_reminder_switched_on_late_does_not_promise_24_hours_in_the_subject(string language, string subject)
     {
-        _recipients.Current = new Recipient("anna@example.com", "Anna", language, true);
+        _recipients.Current = new Recipient("anna@example.com", language, true);
 
         await Handler.HandleAsync(Reminder(Now.UtcDateTime.AddHours(5), "Wesele"), default);
 
@@ -92,7 +92,7 @@ public class CollectionEndReminderTests
     [Fact]
     public async Task The_address_and_language_are_read_when_sending_not_when_the_message_was_queued()
     {
-        _recipients.Current = new Recipient("new-address@example.com", "Anna", "en", true);
+        _recipients.Current = new Recipient("new-address@example.com", "en", true);
 
         await Handler.HandleAsync(Reminder(Now.UtcDateTime.AddHours(24)), default);
 
@@ -108,7 +108,7 @@ public class CollectionEndReminderTests
     [InlineData("  ", true)]
     public async Task Nothing_is_sent_to_an_address_that_is_not_verified_or_empty(string email, bool confirmed)
     {
-        _recipients.Current = new Recipient(email, "Anna", "pl", confirmed);
+        _recipients.Current = new Recipient(email, "pl", confirmed);
 
         await Handler.HandleAsync(Reminder(Now.UtcDateTime.AddHours(24)), default);
 
@@ -163,7 +163,7 @@ public class CollectionEndReminderTests
     [Fact]
     public async Task Dynamic_values_are_html_escaped_and_the_subject_stays_on_one_line()
     {
-        _recipients.Current = new Recipient("anna@example.com", "<i>Anna</i>", "pl", true);
+        _recipients.Current = new Recipient("anna@example.com", "pl", true);
 
         await Handler.HandleAsync(Reminder(new DateTime(2026, 12, 15, 17, 0, 0, DateTimeKind.Utc), "<b>x</b>\r\nBcc: evil@example.com"), default);
 
@@ -172,7 +172,6 @@ public class CollectionEndReminderTests
         Assert.DoesNotContain('\r', message.Subject!);
         Assert.Contains("&lt;b&gt;x&lt;/b&gt; Bcc: evil@example.com", message.HtmlBody);
         Assert.DoesNotContain("<b>x</b>", message.HtmlBody);
-        Assert.DoesNotContain("<i>Anna</i>", message.HtmlBody);
         Assert.Contains("<b>x</b> Bcc: evil@example.com", message.TextBody);
         Assert.Empty(message.Bcc);
     }

@@ -20,7 +20,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
             .Where(u => u.Id == id)
             .Select(u => new
             {
-                u.Id, u.Email, u.Name, u.Surname, u.Preferences, Role = u.Role.Name,
+                u.Id, u.Email, u.Preferences, Role = u.Role.Name,
                 DeniedModules = u.DeniedModules.Select(m => m.Module).ToList(),
                 GoogleLinked = u.GoogleSubject != null,
                 u.HasPassword,
@@ -30,7 +30,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
 
         return user is null
             ? null
-            : new IdentityDto(user.Id, user.Email, user.Name, user.Surname, user.Preferences.ToDto(), user.Role,
+            : new IdentityDto(user.Id, user.Email, user.Preferences.ToDto(), user.Role,
                 user.DeniedModules.Order(StringComparer.Ordinal).ToList(), user.GoogleLinked, user.HasPassword, user.TwoFactor);
     }
 
@@ -72,7 +72,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
         var users = await dbContext.Identities
             .AsNoTracking()
             .Where(u => ids.Contains(u.Id))
-            .Select(u => new { u.Id, u.Email, u.Name, u.Surname, u.Preferences, Deactivated = u.DeactivatedAt != null, EmailConfirmed = u.EmailConfirmedAt != null })
+            .Select(u => new { u.Id, u.Email, u.Preferences, Deactivated = u.DeactivatedAt != null, EmailConfirmed = u.EmailConfirmedAt != null })
             .ToListAsync(cancellationToken);
 
         return users
@@ -80,7 +80,7 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
             {
                 var preferences = u.Preferences.ToDto();
                 // A deactivated account gets no notification e-mails (D-U8); its notifications still wait in the app.
-                return new InternalUserDto(u.Id, u.Email, u.Name, u.Surname, preferences.EmailNotifications && !u.Deactivated,
+                return new InternalUserDto(u.Id, u.Email, preferences.EmailNotifications && !u.Deactivated,
                     preferences.Language, u.EmailConfirmed);
             })
             .ToList();
@@ -131,7 +131,6 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
             {
                 u.Id,
                 u.Email,
-                u.Name,
                 u.EmailConfirmedAt,
                 u.PendingEmail,
                 Language = u.Preferences == null ? (UserLanguage?)null : u.Preferences.Language,
@@ -143,7 +142,6 @@ internal sealed class PostgresUserIdentityRepository(IdentityDbContext dbContext
             : new AccountEmailRecipient(
                 user.Id,
                 user.Email,
-                user.Name,
                 PreferenceValues.ToValue(user.Language ?? UserPreferences.DefaultLanguage),
                 user.EmailConfirmedAt is not null,
                 user.PendingEmail);

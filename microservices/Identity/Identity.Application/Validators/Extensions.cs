@@ -36,7 +36,6 @@ internal static class Extensions
         services.AddScopedValidator<BulkUserRequest, BulkUserRequestValidator>();
         services.AddScopedValidator<InternalUsersRequest, InternalUsersRequestValidator>();
         services.AddScopedValidator<SaveDashboardLayoutRequest, SaveDashboardLayoutRequestValidator>();
-        services.AddScopedValidator<UpdateProfileRequest, UpdateProfileRequestValidator>();
         services.AddScopedValidator<ChangePasswordRequest, ChangePasswordRequestValidator>();
         services.AddScopedValidator<RequestEmailChangeRequest, RequestEmailChangeRequestValidator>();
         services.AddScopedValidator<TokenRequest, TokenRequestValidator>();

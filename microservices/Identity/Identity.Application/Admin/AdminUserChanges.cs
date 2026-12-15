@@ -24,7 +24,7 @@ public sealed class AdminUserChanges(
     IOptions<AdministrationConfiguration> options)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly Dictionary<Guid, string?> _names = [];
+    private readonly Dictionary<Guid, string?> _actorEmails = [];
 
     public DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -60,14 +60,14 @@ public sealed class AdminUserChanges(
     /// <param name="details">Serialized as camelCase JSON; null for none.</param>
     public async Task AuditAsync(Guid targetId, Guid? actorId, string action, object? details, CancellationToken cancellationToken)
     {
-        string? actorName = null;
-        if (actorId is { } id && !_names.TryGetValue(id, out actorName))
+        string? actorEmail = null;
+        if (actorId is { } id && !_actorEmails.TryGetValue(id, out actorEmail))
         {
-            actorName = await repository.GetDisplayNameAsync(id, cancellationToken);
-            _names[id] = actorName;
+            actorEmail = await repository.GetEmailAsync(id, cancellationToken);
+            _actorEmails[id] = actorEmail;
         }
 
-        repository.AddAudit(new AdminAuditEntry(targetId, actorId, actorName, action,
+        repository.AddAudit(new AdminAuditEntry(targetId, actorId, actorEmail, action,
             details is null ? null : JsonSerializer.Serialize(details, JsonOptions), Now));
     }
 
@@ -79,7 +79,6 @@ public sealed class AdminUserChanges(
         publisher.PublishAsync(new AccountNoticeEmail(
             Guid.CreateVersion7(),
             user.Email,
-            user.Name,
             kind,
             BlockedUntil: kind == AccountNoticeKind.Blocked ? user.BlockedUntil : null,
             Reason: kind == AccountNoticeKind.Blocked && user.ShowBlockReason ? user.BlockReason : null,

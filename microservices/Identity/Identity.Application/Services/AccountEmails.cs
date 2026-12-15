@@ -76,7 +76,7 @@ internal sealed class AccountEmails(
                 _ => (AccountNoticeKind.AccountActionConfirm, links.Value.ConfirmAccountActionUrl, recipient.Email, (string?)"delete"),
             };
             await publisher.PublishAsync(
-                new AccountNoticeEmail(message.Id, address, recipient.Name, kind, Language: recipient.Language,
+                new AccountNoticeEmail(message.Id, address, kind, Language: recipient.Language,
                     ActionUrl: BuildLink(page, token.Token), ValidFor: token.Lifetime, Detail: detail),
                 cancellationToken);
         }
@@ -86,7 +86,6 @@ internal sealed class AccountEmails(
                 new ConfirmationEmail(
                     message.Id,
                     recipient.Email,
-                    recipient.Name,
                     BuildLink(links.Value.ConfirmEmailUrl, token.Token),
                     token.Lifetime,
                     Language: recipient.Language),
@@ -98,7 +97,6 @@ internal sealed class AccountEmails(
                 new ResetPasswordEmail(
                     message.Id,
                     recipient.Email,
-                    recipient.Name,
                     BuildLink(links.Value.ResetPasswordUrl, token.Token),
                     token.Lifetime,
                     Language: recipient.Language),

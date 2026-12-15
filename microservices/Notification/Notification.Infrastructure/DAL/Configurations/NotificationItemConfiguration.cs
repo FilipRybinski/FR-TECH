@@ -15,7 +15,7 @@ internal sealed class NotificationItemConfiguration : IEntityTypeConfiguration<N
         builder.Property(n => n.Title).HasMaxLength(NotificationItem.TitleMaxLength);
         builder.Property(n => n.Text).HasMaxLength(NotificationItem.TextMaxLength);
         builder.Property(n => n.Link).HasMaxLength(NotificationItem.LinkMaxLength);
-        builder.Property(n => n.AuthorName).HasMaxLength(NotificationItem.AuthorNameMaxLength);
+        builder.Property(n => n.AuthorEmail).HasMaxLength(NotificationItem.AuthorEmailMaxLength);
 
         // The recipients of one admin send.
         builder.HasIndex(n => n.BatchId);

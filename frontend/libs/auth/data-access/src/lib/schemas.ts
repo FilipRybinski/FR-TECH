@@ -39,12 +39,11 @@ export const validationErrorSchema = z.object({
 });
 
 /**
- * Limits of the backend's SignUpValidator (the forms use the same): name and
- * surname 1–50 characters, password at least 8 with a digit.
+ * Limits of the backend's SignUpValidator (the forms use the same): e-mail up
+ * to 254 characters, password at least 8 with a digit.
  */
 export const SIGN_UP_RULES: Readonly<{
-  nameMax: number;
   passwordMin: number;
   passwordMax: number;
   emailMax: number;
-}> = { nameMax: 50, passwordMin: 8, passwordMax: 128, emailMax: 254 };
+}> = { passwordMin: 8, passwordMax: 128, emailMax: 254 };

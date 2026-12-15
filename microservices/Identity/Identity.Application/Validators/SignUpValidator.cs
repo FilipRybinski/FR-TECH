@@ -23,9 +23,7 @@ internal sealed class SignUpValidator : AbstractValidator<Queries.SignUp.SignUp>
                     context.AddFailure(new ValidationFailure(context.PropertyPath, IdentityMessages.EmailTaken) { ErrorCode = ValidationCodes.EmailTaken });
                 }
             });
-        // BACKEND-FR-TECH § 2.1: the same rules as the registration form (and the profile form, D-U2).
-        RuleFor(p => p.Name).PersonName();
-        RuleFor(p => p.Surname).PersonName();
+        // BACKEND-FR-TECH § 2.1: the same rules as the registration form.
         RuleFor(p => p.Password).NewPassword();
         RuleFor(p => p.AcceptTerms)
             .Equal(true)

@@ -4,7 +4,7 @@ import { fieldErrorsSchema } from './schemas';
 
 /**
  * First backend error code of each field of a 400 `VALIDATION_FAILED`
- * (`{ name: 'NotEmpty', surname: 'INVALID_CHARACTERS' }`). Empty for any other
+ * (`{ email: 'EMAIL_TAKEN', password: 'NotEmpty' }`). Empty for any other
  * error; those go to the global snackbar.
  */
 export function fieldErrorCodes(error: unknown): Record<string, string> {

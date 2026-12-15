@@ -1,8 +1,8 @@
 Confirm your e-mail address
 
-Hi {{name}},
+Hi,
 
-thank you for creating an FR-TECH account. Open the link below to confirm the address {{email}}:
+Thank you for creating an FR-TECH account. Open the link below to confirm the address {{email}}:
 
 {{confirm_url}}
 

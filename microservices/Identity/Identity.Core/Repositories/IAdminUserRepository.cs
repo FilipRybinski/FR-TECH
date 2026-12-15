@@ -5,7 +5,7 @@ using Shared.Core.Access;
 
 namespace Identity.Core.Repositories;
 
-/// <param name="Text">Contained in the name, surname or e-mail, case-insensitive.</param>
+/// <param name="Text">Contained in the e-mail, case-insensitive.</param>
 /// <param name="Status">null = every account that is not deleted.</param>
 /// <param name="Role">Stored role name, or null for all roles.</param>
 public sealed record AdminUserQuery(string? Text, AdminUserStatus? Status, string? Role);
@@ -36,8 +36,8 @@ public interface IAdminUserRepository
     /// <summary>Administrators who can act now (not blocked, not deleted), other than <paramref name="exceptUserId"/>.</summary>
     Task<int> CountActiveAdministratorsAsync(Guid exceptUserId, DateTime now, CancellationToken cancellationToken);
 
-    /// <summary>"Anna Nowak" for the audit; null when the account does not exist.</summary>
-    Task<string?> GetDisplayNameAsync(Guid id, CancellationToken cancellationToken);
+    /// <summary>The address to copy into the audit; null when the account does not exist.</summary>
+    Task<string?> GetEmailAsync(Guid id, CancellationToken cancellationToken);
 
     void AddAudit(AdminAuditEntry entry);
 

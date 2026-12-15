@@ -4,22 +4,16 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type {
-  AccountDto,
-  IdentityDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+import type { AccountDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { API_BASE_URL } from '@myapp/shared/util-config';
 
 import { AccountApi } from './account-api';
-import { hasControlCharacters } from './account-rules';
 import { fieldErrorCodes } from './field-errors';
 
 // Typed with the generated contract: a backend change shows up here at compile time.
 const account: AccountDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',
   email: 'anna@example.com',
-  name: 'Anna',
-  surname: 'Nowak',
   createdAt: '2026-11-12T10:00:00Z',
   emailConfirmedAt: null,
   hasPassword: true,
@@ -49,31 +43,6 @@ describe('AccountApi', () => {
     const result = api.account();
     backend.expectOne('/Identity/Account').flush(account);
     expect(await result).toEqual(account);
-  });
-
-  it('saves the profile and returns the user', async () => {
-    const { api, backend } = setup();
-    const result = api.updateProfile({ name: 'Ola', surname: 'Nowak' });
-    const req = backend.expectOne('/Identity/UpdateProfile');
-    expect(req.request.body).toEqual({ name: 'Ola', surname: 'Nowak' });
-    req.flush({
-      id: account.id,
-      email: account.email,
-      name: 'Ola',
-      surname: 'Nowak',
-      preferences: {
-        theme: 'light',
-        language: 'pl',
-        emailNotifications: false,
-        textScale: 'md',
-      },
-      role: 'User',
-      deniedModules: [],
-      googleLinked: true,
-      hasPassword: true,
-      twoFactorEnabled: false,
-    } satisfies IdentityDto);
-    expect((await result).name).toBe('Ola');
   });
 });
 
@@ -144,27 +113,19 @@ describe('fieldErrorCodes', () => {
       error: {
         code: 'VALIDATION_FAILED',
         errors: {
-          name: [{ code: 'NotEmpty', message: 'x' }],
-          surname: [{ code: 'INVALID_CHARACTERS', message: 'y' }],
+          email: [{ code: 'NotEmpty', message: 'x' }],
+          password: [{ code: 'INVALID_CHARACTERS', message: 'y' }],
         },
       },
     });
     expect(fieldErrorCodes(error)).toEqual({
-      name: 'NotEmpty',
-      surname: 'INVALID_CHARACTERS',
+      email: 'NotEmpty',
+      password: 'INVALID_CHARACTERS',
     });
   });
 
   it('is empty for other errors', () => {
     expect(fieldErrorCodes(new HttpErrorResponse({ status: 500 }))).toEqual({});
     expect(fieldErrorCodes(new Error('x'))).toEqual({});
-  });
-});
-
-describe('hasControlCharacters', () => {
-  it('finds tabs and new lines, not accents or dashes', () => {
-    expect(hasControlCharacters(`Ann${String.fromCharCode(9)}a`)).toBe(true);
-    expect(hasControlCharacters(`Now${String.fromCharCode(10)}ak`)).toBe(true);
-    expect(hasControlCharacters("Zoë O'Brien-Łęcka")).toBe(false);
   });
 });

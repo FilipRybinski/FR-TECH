@@ -11,10 +11,10 @@
   } @else if (user.data(); as u) {
     <app-admin-page-header
       title="admin.users.title"
-      [heading]="fullName()"
+      [heading]="accountLabel()"
       crumb="admin.detail.back"
       [crumbLink]="usersPath"
-      [current]="fullName()"
+      [current]="accountLabel()"
     >
       @if (u.status !== 'deleted') {
         <button z-button zType="outline" type="button" (click)="message(u)">
@@ -96,7 +96,7 @@
             <p class="m-0 text-sm text-muted-foreground">
               {{
                 t('admin.detail.blockedBy', {
-                  name: b.blockedBy.name,
+                  name: b.blockedBy.email,
                   date: (b.blockedAt | date: t('admin.common.date')),
                 })
               }}

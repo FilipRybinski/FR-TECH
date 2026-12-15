@@ -21,14 +21,14 @@ describe('auditLine', () => {
         id: 'a1',
         action: 'role-changed',
         details: { from: 'User', to: 'Administrator' },
-        actor: { id: 'x', name: 'Anna Nowak' },
+        actor: { id: 'x', email: 'anna@example.com' },
         at: '2026-12-06T12:00:00Z',
       }),
     ).toEqual({
       id: 'a1',
       key: 'admin.audit.role-changed',
       params: { from: 'User', to: 'Administrator' },
-      actor: 'Anna Nowak',
+      actor: 'anna@example.com',
       at: '2026-12-06T12:00:00Z',
     });
   });
@@ -49,9 +49,7 @@ describe('auditLine', () => {
 
 describe('recipientsFromState', () => {
   it('takes recipients from the navigation state and ignores anything else', () => {
-    const recipients = [
-      { id: 'u1', name: 'Anna Nowak', email: 'anna@example.com' },
-    ];
+    const recipients = [{ id: 'u1', email: 'anna@example.com' }];
     expect(recipientsFromState({ recipients })).toEqual(recipients);
     expect(recipientsFromState({ recipients: 'x' })).toEqual([]);
     expect(recipientsFromState(null)).toEqual([]);

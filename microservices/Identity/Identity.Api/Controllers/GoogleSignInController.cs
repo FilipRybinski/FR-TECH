@@ -137,7 +137,7 @@ public sealed class GoogleSignInController(
         // Google is authoritative for Gmail and Workspace addresses. Third-party addresses may have changed owners.
         return profile is { Verified: true, Subject: { Length: > 0 } subject, Email: { Length: > 0 } email }
             && (email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(profile.HostedDomain))
-            ? new GoogleProfile(subject, email, profile.FirstName, profile.LastName)
+            ? new GoogleProfile(subject, email)
             : null;
     }
 
@@ -183,7 +183,5 @@ public sealed class GoogleSignInController(
         [property: JsonPropertyName("sub")] string? Subject,
         [property: JsonPropertyName("email")] string? Email,
         [property: JsonPropertyName("email_verified")] bool Verified,
-        [property: JsonPropertyName("hd")] string? HostedDomain,
-        [property: JsonPropertyName("given_name")] string? FirstName,
-        [property: JsonPropertyName("family_name")] string? LastName);
+        [property: JsonPropertyName("hd")] string? HostedDomain);
 }

@@ -211,15 +211,12 @@
         class="flex items-center gap-2.5 py-2"
         [class.px-2.5]="!collapsed()"
         [class.flex-col]="collapsed()"
-        [attr.title]="collapsed() ? fullName() : null"
+        [attr.title]="collapsed() ? u.email : null"
       >
-        <z-avatar [zFallback]="initials()" [zAlt]="fullName()" />
+        <z-avatar [zFallback]="initials()" [zAlt]="u.email" />
         @if (!collapsed()) {
           <div class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate font-semibold">{{ fullName() }}</span>
-            <span class="truncate text-xs text-muted-foreground">{{
-              u.email
-            }}</span>
+            <span class="truncate font-semibold">{{ u.email }}</span>
           </div>
         }
         <button

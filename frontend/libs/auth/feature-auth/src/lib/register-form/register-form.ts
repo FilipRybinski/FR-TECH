@@ -35,25 +35,13 @@ import {
 import { registerSchema, type RegisterModel } from '../form-schemas';
 
 type RegisterField = keyof RegisterModel;
-type NameField = 'name' | 'surname';
-
-interface TextFieldConfig {
-  name: NameField;
-  label: AuthKey;
-  autocomplete: string;
-}
-
 const SERVER_ERROR_KEYS: Readonly<Record<AuthField, AuthKey>> = {
   email: 'auth.errors.server.email',
-  name: 'auth.errors.server.name',
-  surname: 'auth.errors.server.surname',
   password: 'auth.errors.server.password',
   acceptTerms: 'auth.errors.terms',
 };
 
 const EMPTY_MODEL: RegisterModel = {
-  name: '',
-  surname: '',
   email: '',
   password: '',
   confirmPassword: '',
@@ -122,15 +110,6 @@ export class RegisterForm {
   protected readonly linkClass = LINK_CLASS;
   protected readonly termsPath = APP_PATHS.terms;
 
-  protected readonly textFields: readonly TextFieldConfig[] = [
-    { name: 'name', label: 'auth.register.name', autocomplete: 'given-name' },
-    {
-      name: 'surname',
-      label: 'auth.register.surname',
-      autocomplete: 'family-name',
-    },
-  ];
-
   /** Translation key of the field's error, or null when none is shown. */
   protected error(name: RegisterField): AuthKey | null {
     return fieldErrorKey(this.form[name](), isAuthKey, 'auth.errors.generic');
@@ -144,11 +123,9 @@ export class RegisterForm {
   /** Submit action: errors of single fields go back to the form. */
   private async signUp(): Promise<ValidationError.WithOptionalFieldTree[]> {
     this.serverError.set(null);
-    const { name, surname, email, password, terms } = this.model();
+    const { email, password, terms } = this.model();
     try {
       await this.store.register({
-        name: name.trim(),
-        surname: surname.trim(),
         email: email.trim(),
         password,
         acceptTerms: terms,

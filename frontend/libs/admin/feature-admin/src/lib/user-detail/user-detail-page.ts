@@ -108,7 +108,7 @@ export function auditLine(entry: AuditEntryDto): AuditLine {
     id: entry.id,
     key: known ? `admin.audit.${entry.action}` : 'admin.audit.other',
     params,
-    actor: entry.actor?.name ?? null,
+    actor: entry.actor?.email ?? null,
     at: entry.at,
   };
 }
@@ -157,10 +157,10 @@ export class UserDetailPage {
   protected readonly isSelf = computed(
     () => this.auth.user()?.id === this.id(),
   );
-  protected readonly fullName = computed(() => {
-    const u = this.user.data();
-    return u ? `${u.name} ${u.surname}`.trim() : '';
-  });
+  /** The e-mail address is the only identity of an account (D-U2). */
+  protected readonly accountLabel = computed(
+    () => this.user.data()?.email ?? '',
+  );
 
   protected readonly roles = ROLES;
   protected readonly role = linkedSignal<AdminUserListItemDto['role']>(
@@ -208,9 +208,7 @@ export class UserDetailPage {
   }
 
   protected message(user: AdminUserDto): void {
-    const recipients: Recipient[] = [
-      { id: user.id, name: this.fullName(), email: user.email },
-    ];
+    const recipients: Recipient[] = [{ id: user.id, email: user.email }];
     void this.router.navigate([ADMIN_PATHS.compose], {
       queryParams: { type: 'direct' },
       state: { recipients },
@@ -237,7 +235,7 @@ export class UserDetailPage {
       const ok = await this.confirm.ask({
         title: this.transloco.translate('admin.detail.grantTitle'),
         text: this.transloco.translate('admin.detail.grantText', {
-          name: this.fullName(),
+          name: this.accountLabel(),
         }),
         ok: this.transloco.translate('admin.detail.grant'),
       });
@@ -255,10 +253,10 @@ export class UserDetailPage {
   protected async block(): Promise<void> {
     const ok = await this.confirm.ask({
       title: this.transloco.translate('admin.detail.blockConfirmTitle', {
-        name: this.fullName(),
+        name: this.accountLabel(),
       }),
       text: this.transloco.translate('admin.detail.blockConfirmText', {
-        name: this.fullName(),
+        name: this.accountLabel(),
       }),
       ok: this.transloco.translate('admin.actions.blockShort'),
       destructive: true,
@@ -295,7 +293,7 @@ export class UserDetailPage {
     const ok = await this.confirm.ask({
       title: this.transloco.translate('admin.detail.disableTwoFactor'),
       text: this.transloco.translate('admin.detail.disableTwoFactorText', {
-        name: this.fullName(),
+        name: this.accountLabel(),
       }),
       ok: this.transloco.translate('admin.detail.disableTwoFactor'),
       destructive: true,

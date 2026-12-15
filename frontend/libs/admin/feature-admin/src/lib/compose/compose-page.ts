@@ -173,20 +173,11 @@ export class ComposePage {
     );
   }
 
-  protected add(user: {
-    id: string;
-    name: string;
-    surname: string;
-    email: string;
-  }): void {
+  protected add(user: { id: string; email: string }): void {
     if (this.recipients().length >= ADMIN_LIMITS.recipients) return;
     this.recipients.update((list) => [
       ...list,
-      {
-        id: user.id,
-        name: `${user.name} ${user.surname}`.trim(),
-        email: user.email,
-      },
+      { id: user.id, email: user.email },
     ]);
     this.recipientsError.set(false);
     this.onSearch('');

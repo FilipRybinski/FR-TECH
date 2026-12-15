@@ -5,8 +5,6 @@ import {
 } from './form-schemas';
 
 const valid: RegisterModel = {
-  name: 'Ala',
-  surname: 'Kowalska',
   email: 'ala@example.pl',
   password: 'haslo1234',
   confirmPassword: 'haslo1234',
@@ -39,15 +37,13 @@ describe('form schemas', () => {
   });
 
   it('applies the backend limits and the password hint', () => {
-    expect(registerSchema.safeParse({ ...valid, name: 'A' }).success).toBe(
-      true,
-    );
-    expect(
-      messages(registerSchema.safeParse({ ...valid, surname: '   ' })),
-    ).toEqual(['auth.errors.surnameRequired']);
-    expect(
-      messages(registerSchema.safeParse({ ...valid, name: 'x'.repeat(51) })),
-    ).toEqual(['auth.errors.length']);
+    // The account has no name: the e-mail is the only identity.
+    expect(Object.keys(registerSchema.shape)).toEqual([
+      'email',
+      'password',
+      'confirmPassword',
+      'terms',
+    ]);
     expect(
       messages(registerSchema.safeParse({ ...valid, password: 'bezcyfry!' })),
     ).toEqual(['auth.errors.passwordWeak']);

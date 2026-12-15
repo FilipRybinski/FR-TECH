@@ -6,7 +6,7 @@ export type ClientOptions = {
 
 export type AuthorDto = {
     id: string;
-    name: string;
+    email: string;
 };
 
 export type CreateAnnouncementRequest = {

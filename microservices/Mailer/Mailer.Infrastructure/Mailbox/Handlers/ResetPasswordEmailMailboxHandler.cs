@@ -19,13 +19,12 @@ internal sealed class ResetPasswordEmailMailboxHandler(
         var subject = language == EmailLanguage.En ? EnglishSubject : Subject;
         var email = renderer.Render(EmailTemplate.ResetPassword, language, subject, new Dictionary<string, object?>
         {
-            ["name"] = message.Name,
             ["email"] = message.Email,
             ["reset_url"] = message.ResetUrl,
             ["expires_in"] = language.FormatDuration(message.ValidFor),
             ["request_info"] = message.RequestInfo,
         });
 
-        return sender.SendAsync(composer.Compose(message.Email, message.Name, email), cancellationToken);
+        return sender.SendAsync(composer.Compose(message.Email, email), cancellationToken);
     }
 }

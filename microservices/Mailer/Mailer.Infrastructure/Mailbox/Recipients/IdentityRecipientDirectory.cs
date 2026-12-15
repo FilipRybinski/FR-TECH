@@ -13,7 +13,7 @@ internal sealed class IdentityRecipientDirectory(IdentityRpc.IdentityRpcClient c
         {
             var user = await callOptions.InvokeAsync(() => client.GetUserAsync(new UserRequest { Id = userId.ToString() },
                 callOptions.CreateHeaders(), callOptions.Deadline, cancellationToken).ResponseAsync);
-            return new Recipient(user.Email, user.Name, user.Language.Length == 0 ? "pl" : user.Language, user.EmailConfirmed);
+            return new Recipient(user.Email, user.Language.Length == 0 ? "pl" : user.Language, user.EmailConfirmed);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {

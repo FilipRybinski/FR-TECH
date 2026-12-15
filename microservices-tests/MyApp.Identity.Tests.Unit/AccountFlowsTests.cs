@@ -52,7 +52,7 @@ public class AccountFlowsTests
         var email = Assert.IsType<ConfirmationEmail>(Assert.Single(_publisher.Published));
         Assert.Equal("https://fr-tech.pl/confirm-email?token=tok%2Fen%2B1", email.ConfirmUrl);
         Assert.Equal(TimeSpan.FromHours(24), email.ValidFor);
-        Assert.Equal(("Anna", user.Email, message.Id), (email.Name, email.Email, email.Id));
+        Assert.Equal((user.Email, message.Id), (email.Email, email.Id));
         Assert.Equal((ActionTokenPurpose.EmailConfirmation, user.Id, message.Id), Assert.Single(_tokens.Issued));
     }
 

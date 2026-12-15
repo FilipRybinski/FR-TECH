@@ -37,12 +37,12 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)");
 
+                b.Property<string>("ActorEmail")
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
                 b.Property<Guid?>("ActorId")
                     .HasColumnType("uuid");
-
-                b.Property<string>("ActorName")
-                    .HasMaxLength(101)
-                    .HasColumnType("character varying(101)");
 
                 b.Property<DateTime>("At")
                     .HasColumnType("timestamp without time zone");
@@ -410,10 +410,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("LastSignInAt")
                     .HasColumnType("timestamp without time zone");
 
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasColumnType("text");
-
                 b.Property<string>("Password")
                     .IsRequired()
                     .HasColumnType("text");
@@ -433,10 +429,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("ShowBlockReason")
                     .HasColumnType("boolean");
-
-                b.Property<string>("Surname")
-                    .IsRequired()
-                    .HasColumnType("text");
 
                 b.Property<DateTime?>("TermsAcceptedAt")
                     .HasColumnType("timestamp without time zone");

@@ -1,6 +1,6 @@
 {{notification_label}}: {{notification_title}}
 
-Hi {{name}},
+Hi,
 
 {{notification_text}}
 

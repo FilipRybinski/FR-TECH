@@ -101,7 +101,7 @@
                   }
                 </td>
                 <td class="py-3 pe-3 whitespace-nowrap">
-                  {{ item.createdBy?.name || '—' }}
+                  {{ item.createdBy?.email || '—' }}
                 </td>
                 <td class="py-3 pe-3 whitespace-nowrap">
                   {{ item.createdAt | date: t('admin.common.dateTime') }}

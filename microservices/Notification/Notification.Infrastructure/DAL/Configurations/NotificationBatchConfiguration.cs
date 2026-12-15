@@ -11,7 +11,7 @@ internal sealed class NotificationBatchConfiguration : IEntityTypeConfiguration<
         builder.ToTable("NotificationBatches");
         builder.Property(b => b.Id).ValueGeneratedNever();
         builder.Property(b => b.Title).HasMaxLength(NotificationItem.TitleMaxLength);
-        builder.Property(b => b.CreatedByName).HasMaxLength(NotificationItem.AuthorNameMaxLength);
+        builder.Property(b => b.CreatedByEmail).HasMaxLength(NotificationItem.AuthorEmailMaxLength);
 
         // "Wysłane", newest first.
         builder.HasIndex(b => b.CreatedAt);

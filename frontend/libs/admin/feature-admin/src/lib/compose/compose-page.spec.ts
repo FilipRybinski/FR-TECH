@@ -18,9 +18,7 @@ describe('ComposePage', () => {
   it('sends a message to the recipients handed over by the user list', async () => {
     history.replaceState(
       {
-        recipients: [
-          { id: 'u1', name: 'Anna Nowak', email: 'anna@example.com' },
-        ],
+        recipients: [{ id: 'u1', email: 'anna@example.com' }],
       },
       '',
     );
@@ -34,7 +32,7 @@ describe('ComposePage', () => {
     const fixture = TestBed.createComponent(ComposePage);
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('Anna Nowak');
+    expect(el.textContent).toContain('anna@example.com');
 
     type(el, 'compose-title', 'Przerwa techniczna');
     type(el, 'compose-text', 'Jutro o 22:00');

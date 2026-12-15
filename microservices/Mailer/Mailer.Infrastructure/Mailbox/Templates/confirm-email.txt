@@ -1,12 +1,12 @@
 Potwierdź swój adres e-mail
 
-Cześć {{name}},
+Cześć,
 
-dziękujemy za założenie konta w FR-TECH. Otwórz poniższy link, aby potwierdzić adres {{email}}:
+Dziękujemy za założenie konta w FR-TECH. Otwórz poniższy link, aby potwierdzić adres {{email}}:
 
 {{confirm_url}}
 
-Link jest ważny przez {{expires_in}}. Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość.
+Link jest ważny przez {{expires_in}}. Jeśli konto zostało założone bez Twojej wiedzy, zignoruj tę wiadomość.
 
 --
 © {{year}} FR-TECH · {{app_url}}
