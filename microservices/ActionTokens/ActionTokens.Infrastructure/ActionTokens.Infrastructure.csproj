@@ -7,6 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="MyApp.ActionTokens.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\..\Shared\Shared.Infrastructure\Shared.Infrastructure.csproj" />
       <ProjectReference Include="..\ActionTokens.Application\ActionTokens.Application.csproj" />
       <ProjectReference Include="..\ActionTokens.Core\ActionTokens.Core.csproj" />

@@ -22,6 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\microservices\ActionTokens\ActionTokens.Application\ActionTokens.Application.csproj" />
+        <ProjectReference Include="..\..\microservices\ActionTokens\ActionTokens.Infrastructure\ActionTokens.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>
