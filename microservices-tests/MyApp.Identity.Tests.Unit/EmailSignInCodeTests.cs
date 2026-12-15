@@ -579,6 +579,32 @@ public class EmailSignInCodeTests
     }
 
     [Fact]
+    public async Task Every_reason_for_no_mail_is_logged_without_the_address_or_a_code()
+    {
+        var unconfirmed = new FakeUserRepository().AddUser("unconfirmed@example.com", confirmed: false);
+        _kit.Accounts.Users.Add(unconfirmed);
+        var blocked = new FakeUserRepository().AddUser("blocked@example.com");
+        blocked.Block(null, "x", false, Guid.NewGuid(), Now);
+        _kit.Accounts.Users.Add(blocked);
+        var expires = Now.AddMinutes(5);
+
+        foreach (var address in new[] { "nobody@example.com", unconfirmed.Email, blocked.Email })
+        {
+            Assert.Equal(SignInCodeEmailOutcome.NotEligible,
+                await _kit.CodeEmails.SendAsync(new SendSignInCode(Guid.NewGuid(), address, expires), default));
+        }
+        Assert.Equal(SignInCodeEmailOutcome.Expired,
+            await _kit.CodeEmails.SendAsync(new SendSignInCode(Guid.NewGuid(), _user.Email, Now.AddMinutes(-1)), default));
+
+        var lines = _kit.CodeEmailLog.Lines;
+        Assert.Contains(lines, line => line.EndsWith("NoAccount"));
+        Assert.Contains(lines, line => line.EndsWith("Unconfirmed"));
+        Assert.Contains(lines, line => line.EndsWith("Blocked"));
+        Assert.Contains(lines, line => line.EndsWith("Expired"));
+        Assert.DoesNotContain(lines, line => line.Contains('@') || line.Contains("example"));
+    }
+
+    [Fact]
     public async Task A_retried_request_cannot_issue_again_and_leaves_the_first_code_usable()
     {
         await _kit.RequestCode.HandleAsync(new RequestEmailCode(_user.Email), default);

@@ -3,6 +3,7 @@ using Identity.Core.Entities;
 using Identity.Core.Preferences;
 using Identity.Core.Repositories;
 using Mailer.Contracts;
+using Microsoft.Extensions.Logging;
 
 namespace Identity.Application.Services;
 
@@ -29,26 +30,32 @@ internal sealed class SignInCodeEmails(
     IAccountRepository accounts,
     IEmailSignInCodeRepository codes,
     IMessagePublisher publisher,
-    TimeProvider timeProvider) : ISignInCodeEmails
+    TimeProvider timeProvider,
+    ILogger<SignInCodeEmails> logger) : ISignInCodeEmails
 {
     public async Task<SignInCodeEmailOutcome> SendAsync(SendSignInCode message, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (message.ExpiresAt <= now)
         {
+            logger.LogInformation("Sign-in code request {RequestId} not mailed: {Reason}", message.Id, "Expired");
             return SignInCodeEmailOutcome.Expired;
         }
 
         // A deactivated account or one the user deleted themselves gets the code too: signing in is how it is restored (D-U8).
-        if (await accounts.GetForSignInAsync(message.Email, cancellationToken) is not { } user
-            || !user.IsEmailConfirmed || user.IsBlockedAt(now))
+        // The reason goes to the log with the request id only: never the address and never the code.
+        var user = await accounts.GetForSignInAsync(message.Email, cancellationToken);
+        if (user is null || !user.IsEmailConfirmed || user.IsBlockedAt(now))
         {
+            logger.LogInformation("Sign-in code request {RequestId} not mailed: {Reason}", message.Id,
+                user is null ? "NoAccount" : !user.IsEmailConfirmed ? "Unconfirmed" : "Blocked");
             return SignInCodeEmailOutcome.NotEligible;
         }
 
         // Bind the saved request and queue the notice together, in the consumer's outbox transaction.
         if (!await codes.TryBindRequestAsync(message.Id, message.Email, user.Id, user.AccessStamp, now, cancellationToken))
         {
+            logger.LogInformation("Sign-in code request {RequestId} not mailed: {Reason}", message.Id, "RequestNotBound");
             return SignInCodeEmailOutcome.NotEligible;
         }
 
@@ -58,6 +65,7 @@ internal sealed class SignInCodeEmails(
                 Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
                 UserId: user.Id, ExpiresAt: message.ExpiresAt),
             message.Id, cancellationToken);
+        logger.LogInformation("Sign-in code request {RequestId} handed to Mailer", message.Id);
         return SignInCodeEmailOutcome.Sent;
     }
 }

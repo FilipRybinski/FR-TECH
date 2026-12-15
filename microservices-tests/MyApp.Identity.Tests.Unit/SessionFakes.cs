@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Reflection;
 using Identity.Application.Account;
 using Identity.Application.Queries.SignIn;
@@ -240,7 +241,9 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public IssueSignInCodeHandler IssueCode => new(Accounts, SignInCodes, Codes, time);
 
-    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, SignInCodes, Publisher, time);
+    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, SignInCodes, Publisher, time, CodeEmailLog);
+
+    public CapturingLogger<SignInCodeEmails> CodeEmailLog { get; } = new();
 }
 
 /// <summary>
@@ -380,4 +383,17 @@ internal sealed class FakeEmailSignInCodeRepository(Func<Guid, Guid?> stampOf) :
 
     private static void Set(object target, string property, object? value) =>
         target.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public)!.SetValue(target, value);
+}
+
+/// <summary>Keeps every formatted log line so a test can check what is written, and what is not.</summary>
+internal sealed class CapturingLogger<T> : ILogger<T>
+{
+    public List<string> Lines { get; } = [];
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter) => Lines.Add(formatter(state, exception));
 }
