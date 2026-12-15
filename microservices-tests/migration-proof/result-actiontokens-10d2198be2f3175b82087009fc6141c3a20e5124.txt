@@ -1,0 +1,32 @@
+# ActionTokens SubjectStamp (28e71b7): migration Up/Down/Up and Issue/Check/Consume on real PostgreSQL
+# HEAD (full SHA): 10d2198be2f3175b82087009fc6141c3a20e5124
+# date: 2026-12-15T18:53:33Z
+# dirty files: 
+# command: dotnet test microservices-tests/MyApp.ActionTokens.Tests.Unit --filter FullyQualifiedName~PostgresActionTokenTests -v n --logger 'console;verbosity=detailed'
+# server: PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+  Trwa określanie projektów do przywrócenia...
+  Wszystkie projekty są aktualne na potrzeby przywrócenia.
+  Shared.Core -> Y:\MyApp\microservices\Shared\Shared.Core\bin\Debug\net11.0\Shared.Core.dll
+  ActionTokens.Contracts -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Contracts\bin\Debug\net11.0\ActionTokens.Contracts.dll
+  Shared.Application -> Y:\MyApp\microservices\Shared\Shared.Application\bin\Debug\net11.0\Shared.Application.dll
+  InternalClient -> Y:\MyApp\microservices\InternalClient\InternalClient\bin\Debug\net11.0\InternalClient.dll
+  ActionTokens.Core -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Core\bin\Debug\net11.0\ActionTokens.Core.dll
+  Shared.Infrastructure -> Y:\MyApp\microservices\Shared\Shared.Infrastructure\bin\Debug\net11.0\Shared.Infrastructure.dll
+  ActionTokens.Application -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Application\bin\Debug\net11.0\ActionTokens.Application.dll
+  ActionTokens.Infrastructure -> Y:\MyApp\microservices\ActionTokens\ActionTokens.Infrastructure\bin\Debug\net11.0\ActionTokens.Infrastructure.dll
+  MyApp.ActionTokens.Tests.Unit -> Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll
+Przebieg testu dla: Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll (.NETCoreApp,Version=v11.0)
+Łączna liczba plików testowych dopasowanych do określonego wzorca: 1.
+Y:\MyApp\microservices-tests\MyApp.ActionTokens.Tests.Unit\bin\Debug\net11.0\MyApp.ActionTokens.Tests.Unit.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 11.0.0)
+[xUnit.net 00:00:00.17]   Discovering: MyApp.ActionTokens.Tests.Unit
+[xUnit.net 00:00:00.34]   Discovered:  MyApp.ActionTokens.Tests.Unit
+[xUnit.net 00:00:00.37]   Starting:    MyApp.ActionTokens.Tests.Unit
+[xUnit.net 00:00:02.26]   Finished:    MyApp.ActionTokens.Tests.Unit
+  Powodzenie MyApp.ActionTokens.Tests.Unit.PostgresActionTokenTests.The_stamp_migration_keeps_old_rows_and_survives_up_down_up [1 s]
+  Powodzenie MyApp.ActionTokens.Tests.Unit.PostgresActionTokenTests.Issue_check_and_consume_carry_the_stamp_on_postgres_with_and_without_one [504 ms]
+
+Przebieg testu zakończony powodzeniem.
+Łączna liczba testów: 2
+     Zakończone pomyślnie: 2
+ Łączny czas: 2,6987 Sekundy
