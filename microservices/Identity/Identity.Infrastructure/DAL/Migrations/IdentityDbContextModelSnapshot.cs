@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215102935_BindSignInCodesToAccessStamp";
+    public override string LastMigrationId => "20261215124508_AuthorizeSignInCodeRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -134,6 +134,35 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExpiresAt");
 
                 b.ToTable("SignInCodes");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.EmailSignInCodeRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("AccessStamp")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("IssuedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("SignInCodeRequests");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>

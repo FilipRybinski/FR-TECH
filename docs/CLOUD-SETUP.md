@@ -100,7 +100,7 @@ After a configuration change: `docker compose --profile apps up -d --force-recre
    }
    ```
 
-   `KeyDirectory` = a persistent volume writable by Identity (Data Protection keys: the Google flow cookie, the TOTP secrets and the sign-in code keys; shared when there are several replicas; required in production, because with an empty value the keys stay in the Identity database next to the data they protect).
+   `KeyDirectory` = a persistent volume writable by Identity (Data Protection keys for the Google flow cookie, TOTP secrets and sign-in codes). Share it across replicas. Identity requires it to start in Production, including when Google sign-in is disabled.
 5. `featureflags/appsettings.json`: `Dashboard` and `PhotoDrop` = `"true"` (PhotoDrop can stay disabled until OAuth is ready).
 6. Reverse proxy in front of `web`: preserves the path and query of callbacks, streams SSE without buffering for `/Notification/hub`, accepts bodies ≥ 16 MB and forwards the client address in `X-Forwarded-For` (per-IP limits in the Gateway and PhotoDrop). `www` redirected to the canonical domain; `publicBaseUrl` = `appOrigin` = the same address without a trailing slash.
 

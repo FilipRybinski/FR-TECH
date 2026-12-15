@@ -5,6 +5,7 @@ using Identity.Application.Security;
 using Identity.Core.Configuration;
 using Identity.Infrastructure.Security;
 using Shared.Infrastructure;
+using Shared.Infrastructure.Authorization;
 using Shared.Infrastructure.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,7 @@ builder.Services
     .AddControllers();
 
 builder.Services.AddGrpc();
+builder.Services.AddSignInCodeIssuerAuthorization(builder.Configuration);
 
 builder.Services.AddOptions<GoogleLoginConfiguration>()
     .BindConfiguration(nameof(GoogleLoginConfiguration))
@@ -28,7 +30,7 @@ builder.Services.AddOptions<GoogleLoginConfiguration>()
         "Google login requires OAuth credentials and a valid public origin.")
     .ValidateOnStart();
 
-builder.Services.AddIdentityDataProtection(builder.Configuration);
+builder.Services.AddIdentityDataProtection(builder.Configuration, builder.Environment);
 
 builder.Services.AddHttpClient("GoogleSignIn", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<GoogleAccountSignIn>();
@@ -37,5 +39,6 @@ var app = builder.Build();
 
 app.UseSharedInfrastructure();
 app.MapGrpcService<IdentityGrpcService>();
+app.MapGrpcService<SignInCodeIssuerGrpcService>();
 
 app.Run();

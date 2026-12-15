@@ -46,7 +46,7 @@ public class EmailSignInCodeTests
         foreach (var mail in CodeMails.Where(m => !_handledByMailer.Contains(m)).ToList())
         {
             _handledByMailer.Add(mail);
-            var issued = await _kit.IssueCode.HandleAsync(new IssueSignInCode(mail.UserId!.Value, mail.Id, mail.Email, mail.ExpiresAt!.Value), default);
+            var issued = await _kit.IssueCode.HandleAsync(new IssueSignInCode(mail.UserId!.Value, mail.Id), default);
             if (issued is not null)
             {
                 _mailedCodes[mail] = issued.Code;
@@ -422,7 +422,7 @@ public class EmailSignInCodeTests
         await new ConfirmEmailChangeHandler(tokens, _kit.Accounts, _kit.Actions, _kit.SignInCodes, _kit.UnitOfWork)
             .HandleAsync(new ConfirmEmailChange("t"), default);
 
-        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(mail.UserId!.Value, mail.Id, mail.Email, mail.ExpiresAt!.Value), default));
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(mail.UserId!.Value, mail.Id), default));
         Assert.Empty(_kit.SignInCodes.Rows);
     }
 
@@ -430,12 +430,28 @@ public class EmailSignInCodeTests
     public async Task Mailer_gets_no_code_for_another_account_an_expired_request_or_a_blocked_account()
     {
         var other = _users.AddUser("other@example.com");
-        var expires = Now.AddMinutes(10);
-
-        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(other.Id, Guid.NewGuid(), _user.Email, expires), default));
-        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, Guid.NewGuid(), _user.Email, Now), default));
+        await _kit.RequestCode.HandleAsync(new RequestEmailCode(_user.Email), default);
+        var saved = Assert.Single(Published<SendSignInCode>());
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, saved.Id), default));
+        await _kit.CodeEmails.SendAsync(saved, default);
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(other.Id, saved.Id), default));
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, Guid.NewGuid()), default));
         _user.Block(null, "x", false, Guid.NewGuid(), Now);
-        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, Guid.NewGuid(), _user.Email, expires), default));
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, saved.Id), default));
+        Assert.Empty(_kit.SignInCodes.Rows);
+    }
+
+    [Fact]
+    public async Task Identity_caps_the_deadline_and_does_not_issue_after_it()
+    {
+        _kit.CodeConfiguration.CodeLifetime = TimeSpan.FromHours(1);
+        await _kit.RequestCode.HandleAsync(new RequestEmailCode(_user.Email), default);
+        var request = Assert.Single(Published<SendSignInCode>());
+        Assert.Equal(Now.AddMinutes(10), request.ExpiresAt);
+        await _kit.CodeEmails.SendAsync(request, default);
+        _time.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.Null(await _kit.IssueCode.HandleAsync(new IssueSignInCode(_user.Id, request.Id), default));
         Assert.Empty(_kit.SignInCodes.Rows);
     }
 
@@ -443,9 +459,12 @@ public class EmailSignInCodeTests
     public async Task A_code_is_not_stored_for_an_account_that_changed_since_the_state_it_was_made_for()
     {
         var stale = _user.AccessStamp;
+        await _kit.RequestCode.HandleAsync(new RequestEmailCode(_user.Email), default);
+        var request = Assert.Single(Published<SendSignInCode>());
+        await _kit.CodeEmails.SendAsync(request, default);
         _user.RenewSessions(Now);
 
-        var code = await _kit.Codes.IssueAsync(_user.Id, stale, Guid.NewGuid(), Now.AddMinutes(10), default);
+        var code = await _kit.Codes.IssueAsync(_user.Id, stale, request.Id, default);
 
         Assert.Null(code);
         Assert.Empty(_kit.SignInCodes.Rows);
@@ -461,6 +480,18 @@ public class EmailSignInCodeTests
 
         Assert.False(await _kit.Codes.TryUseAsync(_user.Id, read, code!, default));
         Assert.False(_kit.SignInCodes.Rows[_user.Id].ConsumedAt.HasValue);
+    }
+
+    [Fact]
+    public async Task A_change_after_code_verification_prevents_session_storage()
+    {
+        var code = await RequestAsync();
+        _user.RequestEmailChange("new@example.com", Now);
+        _kit.SessionsRepository.BeforeStart = () => _user.ConfirmEmailChange(Now);
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() => SignInWithAsync(code));
+        Assert.Empty(_kit.SessionsRepository.Sessions);
+        Assert.Empty(_kit.RefreshTokens.Tokens);
     }
 
     [Theory]
@@ -548,26 +579,20 @@ public class EmailSignInCodeTests
     }
 
     [Fact]
-    public async Task A_retried_request_replaces_its_own_code_and_does_not_hit_the_cooldown()
+    public async Task A_retried_request_cannot_issue_again_and_leaves_the_first_code_usable()
     {
         await _kit.RequestCode.HandleAsync(new RequestEmailCode(_user.Email), default);
         var message = Assert.Single(Published<SendSignInCode>());
         await _kit.CodeEmails.SendAsync(message, default);
         var mail = Assert.Single(CodeMails);
-        var query = new IssueSignInCode(mail.UserId!.Value, mail.Id, mail.Email, mail.ExpiresAt!.Value);
+        var query = new IssueSignInCode(mail.UserId!.Value, mail.Id);
 
         var first = await _kit.IssueCode.HandleAsync(query, default);
         var second = await _kit.IssueCode.HandleAsync(query, default);
 
         Assert.NotNull(first);
-        Assert.NotNull(second);
-        // Only the last code works: a redelivered mail does not leave two valid codes.
-        if (first.Code != second.Code)
-        {
-            await Assert.ThrowsAsync<InvalidSignInCodeException>(() => SignInWithAsync(first.Code));
-        }
-
-        Assert.NotNull((await SignInWithAsync(second.Code)).User);
+        Assert.Null(second);
+        Assert.NotNull((await SignInWithAsync(first.Code)).User);
     }
 
     [Fact]

@@ -22,19 +22,21 @@ internal sealed class FakeRecipientDirectory(Recipient? current = null) : IRecip
 internal sealed class FakeSignInCodeIssuer(string? code = "042917", string language = "pl") : ISignInCodeIssuer
 {
     public string? Code { get; set; } = code;
+    public string Email { get; set; } = "anna@example.com";
+    public DateTime ExpiresAt { get; set; } = AccountNoticeGoldenTests.Clock.UtcDateTime.AddMinutes(10);
 
     public Exception? Failure { get; set; }
 
-    public List<(Guid UserId, Guid RequestId, string Email, DateTime ExpiresAt)> Asked { get; } = [];
+    public List<(Guid UserId, Guid RequestId)> Asked { get; } = [];
 
-    public Task<IssuedSignInCode?> IssueAsync(Guid userId, Guid requestId, string email, DateTime expiresAt, CancellationToken cancellationToken)
+    public Task<IssuedSignInCode?> IssueAsync(Guid userId, Guid requestId, CancellationToken cancellationToken)
     {
-        Asked.Add((userId, requestId, email, expiresAt));
+        Asked.Add((userId, requestId));
         if (Failure is not null)
         {
             return Task.FromException<IssuedSignInCode?>(Failure);
         }
 
-        return Task.FromResult<IssuedSignInCode?>(Code is null ? null : new IssuedSignInCode(Code, language));
+        return Task.FromResult<IssuedSignInCode?>(Code is null ? null : new IssuedSignInCode(Code, Email, language, ExpiresAt));
     }
 }

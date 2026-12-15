@@ -80,6 +80,14 @@ public sealed class AccountActions(
         return await sessions.RevokeAllAsync(user.Id, current, browser, Now, cancellationToken);
     }
 
+    /// <summary>Saves the new account stamp and ends sessions in the same transaction, locking the account first.</summary>
+    public Task SaveAndEndSessionsAsync(_Identity user, bool keepCurrent, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            await EndSessionsAsync(user, keepCurrent, ct);
+        }, cancellationToken);
+
     /// <summary>
     /// Tells every service that tokens issued before now are stale (the entity's stamp was renewed): other devices are
     /// signed out at once (D-U7). With <paramref name="reissueCurrent"/> this request gets a token with the new stamp.

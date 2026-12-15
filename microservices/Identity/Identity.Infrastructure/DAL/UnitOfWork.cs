@@ -9,6 +9,12 @@ internal sealed class UnitOfWork(IdentityDbContext dbContext) : IUnitOfWork
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {
+        if (dbContext.Database.CurrentTransaction is not null)
+        {
+            await work(cancellationToken);
+            return;
+        }
+
         // No retrying execution strategy is configured, and none may be: the work calls ActionTokens,
         // which must not run twice for one request.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);

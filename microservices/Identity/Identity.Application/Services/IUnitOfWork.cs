@@ -7,7 +7,7 @@ public interface IUnitOfWork
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Runs <paramref name="work"/> in one database transaction: committed when it returns, rolled back when it throws.
+    /// Runs <paramref name="work"/> in the caller's transaction or starts one when needed. The outer caller commits or rolls back.
     /// Used to change Identity data and consume an action token as one step: the token is consumed last, inside the
     /// transaction, so a used token rolls the change back and a failed change leaves the token usable.
     /// </summary>

@@ -71,17 +71,20 @@ internal static class Extensions
     }
 
     /// <summary>
-    /// Trusts exactly the configured proxies (and loopback). A header from any other sender, private network or not, is
+    /// Trusts exactly the configured proxies. A header from any other sender is
     /// ignored; an entry that is not an address or a network stops the start instead of silently trusting nothing.
     /// </summary>
     internal static void ConfigureForwardedHeaders(ForwardedHeadersOptions options, ForwardedHeadersConfiguration configuration)
     {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        if (configuration.ForwardLimit is < 1)
+        {
+            throw new InvalidOperationException("ForwardedHeadersConfiguration:ForwardLimit must be at least one.");
+        }
+
+        options.ForwardedHeaders = ForwardedHeaders.None;
         options.ForwardLimit = configuration.ForwardLimit;
         options.KnownProxies.Clear();
         options.KnownIPNetworks.Clear();
-        options.KnownIPNetworks.Add(IPNetwork.Parse("127.0.0.0/8"));
-        options.KnownIPNetworks.Add(IPNetwork.Parse("::1/128"));
         foreach (var entry in configuration.TrustedProxies.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()))
         {
             if (entry.Contains('/') && IPNetwork.TryParse(entry, out var network))
@@ -98,6 +101,11 @@ internal static class Extensions
                     $"ForwardedHeadersConfiguration:TrustedProxies has an entry that is not an address or a network: '{entry}'.");
             }
         }
+
+        if (options.KnownProxies.Count > 0 || options.KnownIPNetworks.Count > 0)
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        }
     }
 
     private static bool IsWebSocket(HttpContext context) => context.WebSockets.IsWebSocketRequest;
@@ -105,10 +113,11 @@ internal static class Extensions
     /// <summary>Before CORS and the proxy: the client address first, then the limits.</summary>
     public static WebApplication UseEdgeSecurity(this WebApplication app)
     {
-        if (app.Configuration.GetSection(nameof(ForwardedHeadersConfiguration)).Get<ForwardedHeadersConfiguration>() is not { TrustedProxies.Length: > 0 })
+        if (app.Configuration.GetSection(nameof(ForwardedHeadersConfiguration)).Get<ForwardedHeadersConfiguration>()?.TrustedProxies
+                .Any(entry => !string.IsNullOrWhiteSpace(entry)) != true)
         {
             app.Logger.LogWarning(
-                "ForwardedHeadersConfiguration:TrustedProxies is empty: X-Forwarded-For is trusted from loopback only, so every client behind a proxy is counted as one address by the per-IP limits");
+                "ForwardedHeadersConfiguration:TrustedProxies is empty: forwarded headers are ignored. Per-IP limits use the direct peer address.");
         }
 
         app.UseForwardedHeaders();

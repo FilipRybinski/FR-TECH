@@ -22,6 +22,7 @@ public sealed class RequestEmailCodeHandler(
     SignInThrottle throttle,
     IMessagePublisher publisher,
     IUnitOfWork unitOfWork,
+    IEmailSignInCodeRepository codes,
     TimeProvider timeProvider,
     IOptions<SignInCodeConfiguration> options) : ICommandHandler<RequestEmailCode>
 {
@@ -35,7 +36,11 @@ public sealed class RequestEmailCodeHandler(
         // The same work for every address, known or not, confirmed or not: no account is looked up here. Whether the address
         // gets a code, and whether the cooldown or a limit holds it back, is decided in the background.
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        await publisher.PublishAsync(new SendSignInCode(Guid.CreateVersion7(), email, now + options.Value.CodeLifetime), cancellationToken);
+        var lifetime = options.Value.CodeLifetime <= SignInCodeConfiguration.MaximumCodeLifetime
+            ? options.Value.CodeLifetime : SignInCodeConfiguration.MaximumCodeLifetime;
+        var request = new EmailSignInCodeRequest(Guid.CreateVersion7(), email, now + lifetime);
+        codes.AddRequest(request);
+        await publisher.PublishAsync(new SendSignInCode(request.Id, request.Email, request.ExpiresAt), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
@@ -87,6 +92,15 @@ public sealed class SignInWithEmailCodeHandler(
             throw new AccountBlockedException(user.BlockedUntil, user.ShowBlockReason ? user.BlockReason : null);
         }
 
-        return await flow.ContinueAsync(user, query.RememberMe, SessionMethod.EmailCode, skipTwoFactor: false, cancellationToken);
+        try
+        {
+            return await flow.ContinueAsync(user, query.RememberMe, SessionMethod.EmailCode, skipTwoFactor: false, cancellationToken);
+        }
+        catch (AccountChangedException)
+        {
+            // The account changed (an address change, a new password) after the code was checked: the code is used up and no
+            // session was started. Same answer as for a dead code; the user asks for a new one.
+            throw new InvalidSignInCodeException();
+        }
     }
 }

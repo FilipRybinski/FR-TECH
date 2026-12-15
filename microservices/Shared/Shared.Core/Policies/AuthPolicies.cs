@@ -22,6 +22,16 @@ public static class AuthPolicies
 
     public const string InternalTokenUse = "internal";
 
+    /// <summary>
+    /// Policy of the one gRPC call that hands out a sign-in code (Identity's <c>SignInCodeIssuerRpc</c>). It accepts only a
+    /// token signed with the key of <c>SignInCodeIssuerAuthorizationConfiguration</c>, which only Mailer and Identity hold; the
+    /// general <see cref="Internal"/> token of every other service is refused there, and this token is refused everywhere else.
+    /// </summary>
+    public const string SignInCodeIssuer = "SignInCodeIssuerPolicy";
+
+    /// <summary>Value of the <see cref="TokenUseClaim"/> of a token for <see cref="SignInCodeIssuer"/>.</summary>
+    public const string SignInCodeIssuerTokenUse = "sign-in-code-issuer";
+
     /// <summary>Role name as Identity puts it in the session token.</summary>
     public const string AdministratorRole = "Administrator";
 }

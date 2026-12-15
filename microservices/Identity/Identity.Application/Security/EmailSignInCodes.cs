@@ -35,18 +35,16 @@ public sealed class EmailSignInCodes(
     }
 
     /// <summary>
-    /// Makes a code for the account in the state <paramref name="accessStamp"/>, valid until <paramref name="expiresAt"/>, and
-    /// stores it replacing the previous one. Null when the cooldown or a send limit of the account holds it back, or the
-    /// account no longer has that stamp; then nothing was stored.
+    /// Makes a code for a pending request and replaces the previous code. The request supplies the deadline.
     /// </summary>
-    public async Task<string?> IssueAsync(Guid userId, Guid accessStamp, Guid requestId, DateTime expiresAt,
+    public async Task<string?> IssueAsync(Guid userId, Guid accessStamp, Guid requestId,
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var key = RandomNumberGenerator.GetBytes(32);
         var stored = await codes.TryIssueAsync(userId, accessStamp, requestId, Hash(key, userId, code),
-            keys.Protect(key), now, expiresAt, options.Value, cancellationToken);
+            keys.Protect(key), now, options.Value, cancellationToken);
         return stored ? code : null;
     }
 

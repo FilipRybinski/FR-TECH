@@ -98,16 +98,14 @@ public sealed class IdentityGrpcTests
 
     private static IdentityGrpcService CreateService(
         IQueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>? accessChanges = null,
-        InternalUserDto? user = null,
-        IQueryHandler<IssueSignInCode, IssuedSignInCode?>? issueCode = null) =>
+        InternalUserDto? user = null) =>
         new(new QueryHandler<GetInternalUser, InternalUserDto?>(_ => user),
             new QueryHandler<GetInternalUsers, InternalUsersDto>(_ => user is null
                 ? throw new InvalidOperationException()
                 : new InternalUsersDto([user])),
             new QueryHandler<CreateUnsubscribeLink, UnsubscribeLinkDto?>(_ => throw new InvalidOperationException()),
             accessChanges ?? new QueryHandler<GetAccessChanges, IReadOnlyList<UserAccessChanged>>(
-                _ => throw new InvalidOperationException()),
-            issueCode ?? new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => throw new InvalidOperationException()));
+                _ => throw new InvalidOperationException()));
 
     [Fact]
     public async Task Issues_the_sign_in_code_only_in_the_reply_and_an_empty_reply_means_send_nothing()
@@ -117,23 +115,21 @@ public sealed class IdentityGrpcTests
         var given = new QueryHandler<IssueSignInCode, IssuedSignInCode?>(q =>
         {
             asked = q;
-            return new IssuedSignInCode("042917", "pl");
+            return new IssuedSignInCode("042917", "anna@example.com", "pl", expires);
         });
         var userId = Guid.NewGuid();
         var requestId = Guid.NewGuid();
 
-        var reply = await CreateService(issueCode: given).IssueSignInCode(new IssueSignInCodeRequest
+        var request = new IssueSignInCodeRequest
         {
-            UserId = userId.ToString(), RequestId = requestId.ToString(), Email = "anna@example.com", ExpiresAt = Timestamp.FromDateTime(expires),
-        }, _context);
+            UserId = userId.ToString(), RequestId = requestId.ToString(),
+        };
+        var reply = await new SignInCodeIssuerGrpcService(given).IssueSignInCode(request, _context);
 
-        Assert.Equal(("042917", "pl"), (reply.Code, reply.Language));
-        Assert.Equal((userId, requestId, "anna@example.com"), (asked!.UserId, asked.RequestId, asked.Email));
-        var none = await CreateService(issueCode: new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null)).IssueSignInCode(
-            new IssueSignInCodeRequest
-            {
-                UserId = userId.ToString(), RequestId = requestId.ToString(), Email = "anna@example.com", ExpiresAt = Timestamp.FromDateTime(expires),
-            }, _context);
+        Assert.Equal(("042917", "pl", "anna@example.com", expires), (reply.Code, reply.Language, reply.Email, reply.ExpiresAt.ToDateTime()));
+        Assert.Equal((userId, requestId), (asked!.UserId, asked.RequestId));
+        var none = await new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null))
+            .IssueSignInCode(request, _context);
         Assert.Equal(string.Empty, none.Code);
     }
 

@@ -7,8 +7,10 @@ namespace Identity.Core.Configuration;
 /// </summary>
 public sealed class SignInCodeConfiguration
 {
+    public static readonly TimeSpan MaximumCodeLifetime = TimeSpan.FromMinutes(10);
+
     /// <summary>How long a code works, counted from the request (a late delivery gets a shorter validity).</summary>
-    public TimeSpan CodeLifetime { get; set; } = TimeSpan.FromMinutes(10);
+    public TimeSpan CodeLifetime { get; set; } = MaximumCodeLifetime;
 
     /// <summary>Guesses per code; the code is dead after that, even when it is still inside its lifetime.</summary>
     public int MaxAttempts { get; set; } = 5;

@@ -106,7 +106,7 @@ public class AdminTests
     public async Task Administrator_cannot_block_themselves()
     {
         await Assert.ThrowsAsync<CannotModifyYourselfException>(() =>
-            new BlockUserHandler(Changes, _refreshTokens).HandleAsync(new BlockUser(_admin.Id, _admin.Id, null, null, false), default));
+            new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, _admin.Id, null, null, false), default));
     }
 
     [Fact]
@@ -116,8 +116,8 @@ public class AdminTests
         var shown = _repository.Add("shown@example.com");
         var until = Now.AddDays(7);
 
-        await new BlockUserHandler(Changes, _refreshTokens).HandleAsync(new BlockUser(_admin.Id, hidden.Id, until, "spam", false), default);
-        await new BlockUserHandler(Changes, _refreshTokens).HandleAsync(new BlockUser(_admin.Id, shown.Id, until, " spam ", true), default);
+        await new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, hidden.Id, until, "spam", false), default);
+        await new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, shown.Id, until, " spam ", true), default);
 
         var notices = _publisher.Published.OfType<AccountNoticeEmail>().ToList();
         Assert.Equal([null, "spam"], notices.Select(n => n.Reason));
@@ -162,7 +162,7 @@ public class AdminTests
     public async Task Deleting_is_soft_idempotent_and_restorable()
     {
         var user = _repository.Add("anna@example.com");
-        var handler = new DeleteUserHandler(Changes, _refreshTokens);
+        var handler = new DeleteUserHandler(Changes, _refreshTokens, new FakeUnitOfWork());
 
         await handler.HandleAsync(new DeleteUser(_admin.Id, user.Id), default);
         await handler.HandleAsync(new DeleteUser(_admin.Id, user.Id), default);
@@ -170,7 +170,7 @@ public class AdminTests
         Assert.True(user.IsDeleted);
         Assert.Single(_repository.Audit, e => e.Action == AuditActions.Deleted);
         await Assert.ThrowsAsync<UserDeletedException>(() =>
-            new BlockUserHandler(Changes, _refreshTokens).HandleAsync(new BlockUser(_admin.Id, user.Id, null, null, false), default));
+            new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, user.Id, null, null, false), default));
 
         var restored = await new RestoreUserHandler(Changes).HandleAsync(new RestoreUser(_admin.Id, user.Id), default);
         Assert.Equal("active", restored.Status);
@@ -183,7 +183,7 @@ public class AdminTests
         _admin.Block(null, null, false, other.Id, Now);
 
         await Assert.ThrowsAsync<LastAdministratorException>(() =>
-            new DeleteUserHandler(Changes, _refreshTokens).HandleAsync(new DeleteUser(_admin.Id, other.Id), default));
+            new DeleteUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new DeleteUser(_admin.Id, other.Id), default));
     }
 
     // --- e-mail confirmation ---
@@ -236,8 +236,8 @@ public class AdminTests
         var a = _repository.Add("a@example.com");
         var b = _repository.Add("b@example.com");
         var changes = Changes;
-        var handler = new BulkUserActionHandler(new ConfirmUserEmailHandler(changes), new BlockUserHandler(changes, _refreshTokens),
-            new UnblockUserHandler(changes), new DeleteUserHandler(changes, _refreshTokens), new RestoreUserHandler(changes));
+        var handler = new BulkUserActionHandler(new ConfirmUserEmailHandler(changes), new BlockUserHandler(changes, _refreshTokens, new FakeUnitOfWork()),
+            new UnblockUserHandler(changes), new DeleteUserHandler(changes, _refreshTokens, new FakeUnitOfWork()), new RestoreUserHandler(changes));
 
         var result = await handler.HandleAsync(new BulkUserAction(_admin.Id, BulkActions.Block, [a.Id, _admin.Id, b.Id, a.Id],
             new BlockUserRequest(null, null, false)), default);
@@ -259,11 +259,11 @@ public class AdminTests
                 false, Now, Now.AddDays(1), Now.AddDays(90)), default);
         }
 
-        await new BlockUserHandler(Changes, _refreshTokens).HandleAsync(new BlockUser(_admin.Id, blocked.Id, null, null, false), default);
+        await new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, blocked.Id, null, null, false), default);
         Assert.True(_refreshTokens.Tokens[0].IsRevoked);
         Assert.False(_refreshTokens.Tokens[1].IsRevoked);
 
-        await new DeleteUserHandler(Changes, _refreshTokens).HandleAsync(new DeleteUser(_admin.Id, deleted.Id), default);
+        await new DeleteUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new DeleteUser(_admin.Id, deleted.Id), default);
         Assert.True(_refreshTokens.Tokens[1].IsRevoked);
     }
 

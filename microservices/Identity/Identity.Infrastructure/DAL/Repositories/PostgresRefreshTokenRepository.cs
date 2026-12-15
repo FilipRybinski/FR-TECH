@@ -16,26 +16,52 @@ internal sealed class PostgresRefreshTokenRepository(IdentityDbContext dbContext
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> TryReplaceAsync(Guid tokenId, RefreshToken replacement, DateTime now,
+    public async Task<RefreshReplacement> TryReplaceAsync(Guid tokenId, RefreshToken replacement, Guid accessStamp, DateTime now,
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
+        // Before anything is written: the account row is locked FOR SHARE with the stamp the renewal saw. A change of the
+        // account that commits first leaves no row (refused); one that is still open waits for this transaction, and its
+        // revocation of the account's tokens runs after it, so it covers the token written here.
+        if (!await AccountStampLock.HoldsAsync(dbContext, replacement.UserId, accessStamp, cancellationToken))
+        {
+            return RefreshReplacement.AccountChanged;
+        }
+
         // The condition makes the exchange happen once: of two parallel renewals only one updates the row.
         var replaced = await dbContext.RefreshTokens
-            .Where(t => t.Id == tokenId && t.ReplacedAt == null && t.RevokedAt == null)
+            .Where(t => t.Id == tokenId && t.UserId == replacement.UserId && t.FamilyId == replacement.FamilyId
+                && t.ReplacedAt == null && t.RevokedAt == null && t.ExpiresAt > now && t.FamilyExpiresAt > now)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.ReplacedAt, now)
                 .SetProperty(t => t.ReplacedById, replacement.Id), cancellationToken);
         if (replaced == 0)
         {
-            return false;
+            return RefreshReplacement.Lost;
         }
 
         dbContext.RefreshTokens.Add(replacement);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return RefreshReplacement.Replaced;
+    }
+
+    public async Task<bool> CanRenewDuringGraceAsync(Guid tokenId, Guid userId, Guid accessStamp, DateTime now, TimeSpan grace,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (!await AccountStampLock.HoldsAsync(dbContext, userId, accessStamp, cancellationToken))
+        {
+            return false;
+        }
+
+        var cutoff = now - grace;
+        var usable = await dbContext.RefreshTokens.AnyAsync(t => t.Id == tokenId && t.UserId == userId
+            && t.RevokedAt == null && t.ReplacedAt >= cutoff && t.ExpiresAt > now && t.FamilyExpiresAt > now,
+            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return usable;
     }
 
     // The session row ends with its tokens, so the settings list never shows a signed-out device.

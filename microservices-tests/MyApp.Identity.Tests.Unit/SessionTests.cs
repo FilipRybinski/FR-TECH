@@ -92,6 +92,19 @@ public class SessionTests
     }
 
     [Fact]
+    public async Task Refresh_cannot_rotate_a_token_under_an_outdated_account_stamp()
+    {
+        await SignInAsync();
+        _user.RequestEmailChange("new@example.com", Now);
+        _kit.RefreshTokens.BeforeReplace = () => _user.ConfirmEmailChange(Now);
+
+        await Assert.ThrowsAsync<SessionExpiredException>(() => Refresh.HandleAsync(new RefreshSession(), default));
+        Assert.Single(_kit.RefreshTokens.Tokens);
+        Assert.Single(_kit.Authenticator.Issued);
+        Assert.Null(_kit.Cookies.RefreshToken);
+    }
+
+    [Fact]
     public async Task Renewal_never_goes_past_the_absolute_limit()
     {
         await SignInAsync(rememberMe: true);

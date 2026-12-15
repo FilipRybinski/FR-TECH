@@ -2,6 +2,7 @@ using System.Reflection;
 using Identity.Application.Security;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
+using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 
 namespace MyApp.Identity.Tests.Unit;
@@ -10,19 +11,27 @@ namespace MyApp.Identity.Tests.Unit;
 internal sealed class FakeUserSessionRepository(
     FakeRefreshTokenRepository refreshTokens,
     FakeKnownBrowserRepository? browsers = null,
-    Func<FakeMessagePublisher>? publisher = null) : IUserSessionRepository
+    Func<FakeMessagePublisher>? publisher = null,
+    Func<Guid, Guid?>? stampOf = null) : IUserSessionRepository
 {
     public List<UserSession> Sessions { get; } = [];
 
     /// <summary>Makes the next saves fail, as a broken database would (nothing is stored, queued messages are lost).</summary>
     public Exception? FailWith { get; set; }
+    public Action? BeforeStart { get; set; }
 
     /// <summary>Alerts counted per account in the current window (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
     public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
 
-    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
+    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
+        BeforeStart?.Invoke();
+        if (stampOf is not null && stampOf(session.UserId) != accessStamp)
+        {
+            throw new AccountChangedException();
+        }
+
         var isNew = browsers?.Rows.ContainsKey((session.UserId, browserHash)) != true;
         var remember = true;
         (DateTime, int)? slot = null;

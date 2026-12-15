@@ -117,11 +117,10 @@ public sealed class ConfirmEmailChangeHandler(
             var oldEmail = user.Email;
             user.ConfirmEmailChange(actions.Now);
             email = user.Email;
-            await actions.EndSessionsAsync(user, keepCurrent: false, ct);
             await actions.NoticeAsync(user, AccountNoticeKind.EmailChanged, ct, to: oldEmail, detail: email);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
             // The unique index on Email is the last guard against a race with a sign-up.
-            await unitOfWork.SaveChangesAsync(ct);
+            await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, ct);
             // A sign-in code made for the old address must not work any more. The new access stamp already kills it (every
             // statement on a code checks the stamp); the row is deleted as well so no trace of it is left.
             await signInCodes.DeleteForUserAsync(user.Id, ct);

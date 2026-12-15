@@ -27,6 +27,7 @@ public interface ISignInCodeEmails
 
 internal sealed class SignInCodeEmails(
     IAccountRepository accounts,
+    IEmailSignInCodeRepository codes,
     IMessagePublisher publisher,
     TimeProvider timeProvider) : ISignInCodeEmails
 {
@@ -45,8 +46,13 @@ internal sealed class SignInCodeEmails(
             return SignInCodeEmailOutcome.NotEligible;
         }
 
-        // No code here: Mailer fetches it from Identity when it sends (IssueSignInCode), so it is never queued or stored
-        // in plain text. The id is the request id, so a retry replaces its own code instead of hitting the cooldown.
+        // Bind the saved request and queue the notice together, in the consumer's outbox transaction.
+        if (!await codes.TryBindRequestAsync(message.Id, message.Email, user.Id, user.AccessStamp, now, cancellationToken))
+        {
+            return SignInCodeEmailOutcome.NotEligible;
+        }
+
+        // Mailer fetches the code from Identity at delivery. The notice carries only the request reference.
         await publisher.PublishAsync(
             new AccountNoticeEmail(message.Id, user.Email, AccountNoticeKind.SignInCode,
                 Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),

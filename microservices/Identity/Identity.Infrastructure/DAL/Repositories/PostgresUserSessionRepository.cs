@@ -1,4 +1,5 @@
 using Identity.Core.Entities;
+using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Context;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,19 @@ internal sealed class PostgresUserSessionRepository(IdentityDbContext dbContext,
     /// <summary>The insert/update pair loses only when a clean-up deletes the row in between; two losses in a row do not happen.</summary>
     private const int MaxRegisterAttempts = 3;
 
-    public async Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
+    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Before anything is written: the account row is locked FOR SHARE with the stamp the sign-in saw. A change of the
+        // account (an address change, a new password, a block) that commits first leaves no row, so no session starts; one
+        // that is still open waits for this transaction, and the revocation of sessions it runs afterwards covers this one.
+        if (!await AccountStampLock.HoldsAsync(dbContext, session.UserId, accessStamp, cancellationToken))
+        {
+            throw new AccountChangedException();
+        }
+
         var now = session.CreatedAt;
         // The first sign-in an account ever had (D-A2) only remembers the browser: no alert and no slot of the limit.
         // An account whose browsers were forgotten (password reset, "sign out everywhere") is not "first": it alerts.

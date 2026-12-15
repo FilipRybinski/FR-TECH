@@ -33,14 +33,32 @@ public class SignInCodeMailTests
     [Fact]
     public async Task The_code_comes_from_identity_and_the_mail_shows_the_time_that_is_left()
     {
-        await Handler.HandleAsync(Request(Now.UtcDateTime.AddMinutes(7)), default);
+        _issuer.ExpiresAt = Now.UtcDateTime.AddMinutes(7);
+        var request = Request(Now.UtcDateTime.AddMinutes(10));
+        await Handler.HandleAsync(request, default);
 
         var mail = Assert.Single(_sender.Sent);
         Assert.Contains("042917", mail.HtmlBody);
         Assert.Contains("7 min", mail.TextBody);
         Assert.DoesNotContain("10 min", mail.TextBody);
         var asked = Assert.Single(_issuer.Asked);
-        Assert.Equal((UserId, "anna@example.com"), (asked.UserId, asked.Email));
+        Assert.Equal((UserId, request.Id), asked);
+    }
+
+    [Fact]
+    public async Task A_code_that_expired_at_Identity_is_not_sent()
+    {
+        _issuer.ExpiresAt = Now.UtcDateTime;
+        await Handler.HandleAsync(Request(Now.UtcDateTime.AddMinutes(5)), default);
+        Assert.Empty(_sender.Sent);
+    }
+
+    [Fact]
+    public async Task A_code_addressed_to_a_different_recipient_is_not_sent()
+    {
+        _issuer.Email = "other@example.com";
+        await Handler.HandleAsync(Request(Now.UtcDateTime.AddMinutes(5)), default);
+        Assert.Empty(_sender.Sent);
     }
 
     [Fact]

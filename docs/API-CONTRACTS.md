@@ -32,6 +32,15 @@ A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensi
 - **Internal endpoints** (`…/internal/…`, `Internal` policy) are removed from the description (`HideInternalEndpointsFilter`).
 - **Mocks and fixtures** must satisfy the contract (`id` is a UUID, because in C# it is a `Guid`; all response fields, including `null`). Type them with the generated type (`const account: AccountDto = …`, in e2e `json(route, 200, { … } satisfies PhotoEventPageDto)`): `npm run check` also runs the `web-e2e` typecheck, so a backend change shows up at compile time.
 
+## Sign in with an e-mail code (Identity)
+
+| Request | Successful response | Other responses |
+| --- | --- | --- |
+| `POST /Identity/SignIn/Code/Request { email }` | 204 with no body. The account and delivery decision are checked in the background. | 400 `VALIDATION_FAILED` for invalid input. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` during the address lockout or at the Gateway's send limit. |
+| `POST /Identity/SignIn/Code { email, code, rememberMe? }` | The same session or next step as password sign-in. Two-step verification still requires completing the challenge. | 400 `VALIDATION_FAILED` for invalid input or `INVALID_SIGN_IN_CODE` for a rejected code. 429 `TOO_MANY_ATTEMPTS` with `Retry-After` during the address lockout or at the Gateway's verification limit. |
+
+Mailer obtains the code through Identity's private `SignInCodeIssuerRpc.IssueSignInCode` endpoint. The call accepts the account and request IDs and requires the dedicated Mailer credential. Identity supplies the current recipient, language and deadline from its own data. An unknown, expired, used or ineligible request returns an empty reply. A request can issue a code once.
+
 ## Example: end reminder (PhotoDrop)
 
 `PUT /PhotoDrop/events/{id}/end-reminder` takes `EndReminderRequest { enabled }` (required: a missing field is 400) and returns the whole `PhotoEventDto`, whose `endReminder` is `EndReminderDto { enabled, status: 'off' | 'scheduled' | 'sent', scheduledFor, sentAt }` (`scheduledFor` only while `scheduled`, `sentAt` only when `sent`). Errors: 409 `END_REMINDER_UNAVAILABLE` (enabling without a future end date, on a closed collection or after the reminder was sent), 409 `EVENT_ARCHIVED`, 404 for a collection of another user. Switching off after the reminder was sent is accepted and changes nothing (`status` stays `sent`). The reminder is never sent to guests and carries no address in any response.

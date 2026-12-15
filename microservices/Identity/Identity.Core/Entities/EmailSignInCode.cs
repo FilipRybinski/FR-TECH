@@ -19,7 +19,7 @@ public sealed class EmailSignInCode
 
     public Guid UserId { get; private set; }
 
-    /// <summary>Id of the queued request that made the code: a retried request replaces its own code instead of hitting the cooldown.</summary>
+    /// <summary>The authenticated delivery request that issued this code.</summary>
     public Guid RequestId { get; private set; }
 
     public byte[] CodeHash { get; private set; } = [];

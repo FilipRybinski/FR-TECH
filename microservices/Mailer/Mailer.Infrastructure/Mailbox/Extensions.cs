@@ -1,3 +1,4 @@
+using InternalClient;
 using Mailer.Contracts;
 using Mailer.Core.Abstractions;
 using Mailer.Core.Configuration;
@@ -23,6 +24,12 @@ internal static class Extensions
         services.AddSingleton<IEmailTemplateRenderer, HandlebarsEmailTemplateRenderer>();
         services.AddSingleton<IEmailComposer, EmailComposer>();
         services.AddScoped<IRecipientDirectory, IdentityRecipientDirectory>();
+        // The code is fetched with a credential of its own (key held by Mailer and Identity only), see AuthPolicies.SignInCodeIssuer.
+        if (!Shared.Infrastructure.Documentation.DocumentGeneration.IsRunning)
+        {
+            services.AddSignInCodeIssuerClient(configuration);
+        }
+
         services.AddScoped<ISignInCodeIssuer, IdentitySignInCodeIssuer>();
 
         if (string.IsNullOrWhiteSpace(mailbox[nameof(MailboxConfiguration.PickupDirectory)]))

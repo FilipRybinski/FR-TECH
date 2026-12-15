@@ -39,31 +39,40 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         }
 
         string? signInCode = null;
+        DateTime? codeExpiresAt = null;
         if (message.Kind == AccountNoticeKind.SignInCode)
         {
             // The code is fetched now, not carried by the message (never in a queue, an outbox or a dead-letter queue). Identity
-            // makes it only while the request is alive, the account has the address it was queued for and is eligible; it
-            // answers "nothing" otherwise, and then nothing is sent. The validity shown is the time left, not the full ten minutes.
+            // makes it only for a request it stored, while the request is alive and unused, and the account still has the
+            // address of that request and is eligible; it answers "nothing" otherwise, and then nothing is sent. The deadline
+            // is Identity's, not the message's: the validity shown is the time left, not the full ten minutes.
             if (message.UserId is not { } codeUserId || message.ExpiresAt is not { } expiresAt)
             {
                 throw new InvalidOperationException($"Sign-in code e-mail {message.Id} lacks its account or its expiry.");
             }
 
-            var left = expiresAt - timeProvider.GetUtcNow().UtcDateTime;
-            if (left <= TimeSpan.Zero)
+            if (expiresAt <= timeProvider.GetUtcNow().UtcDateTime)
             {
                 logger.LogInformation("Sign-in code e-mail {EmailId} dropped: the request expired", message.Id);
                 return;
             }
 
-            if (await signInCodes.IssueAsync(codeUserId, message.Id, message.Email, expiresAt, cancellationToken) is not { } issued)
+            if (await signInCodes.IssueAsync(codeUserId, message.Id, cancellationToken) is not { } issued)
             {
                 logger.LogInformation("Sign-in code e-mail {EmailId} dropped: Identity made no code for the request", message.Id);
                 return;
             }
 
+            var left = issued.ExpiresAt - timeProvider.GetUtcNow().UtcDateTime;
+            if (left <= TimeSpan.Zero || !string.Equals(message.Email, issued.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                logger.LogInformation("Sign-in code e-mail {EmailId} dropped: expired or address changed", message.Id);
+                return;
+            }
+
             signInCode = issued.Code;
-            message = message with { Language = issued.Language, ValidFor = left };
+            codeExpiresAt = issued.ExpiresAt;
+            message = message with { Email = issued.Email, Language = issued.Language, ValidFor = left };
         }
 
         var language = EmailLanguages.Parse(message.Language);
@@ -101,8 +110,10 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         {
             mime.MessageId = $"new-sign-in.{message.Id:N}@{domain}";
         }
-        // A sign-in code mail keeps the generated Message-ID: a redelivery carries a new code (the old one stops working), so
-        // the receiving side must not take it for a copy of the first mail.
+        if (codeExpiresAt <= timeProvider.GetUtcNow().UtcDateTime)
+        {
+            return;
+        }
 
         await sender.SendAsync(mime, cancellationToken);
     }

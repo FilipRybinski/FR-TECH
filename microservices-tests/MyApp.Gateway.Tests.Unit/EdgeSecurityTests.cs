@@ -68,7 +68,7 @@ public class ForwardedHeadersTrustTests
         return context.Connection.RemoteIpAddress;
     }
 
-    private static ForwardedHeadersConfiguration Chain => new() { TrustedProxies = [NginxNetwork, ExternalProxy] };
+    private static ForwardedHeadersConfiguration Chain => new() { TrustedProxies = [NginxNetwork, ExternalProxy], ForwardLimit = 2 };
 
     [Fact]
     public async Task The_real_client_is_read_through_nginx_and_the_external_proxy() =>
@@ -88,12 +88,20 @@ public class ForwardedHeadersTrustTests
     }
 
     [Fact]
-    public async Task Without_a_list_only_loopback_is_trusted()
+    public async Task Without_a_list_forwarded_headers_are_ignored_even_from_loopback()
     {
         var none = new ForwardedHeadersConfiguration();
 
         Assert.Equal(IPAddress.Parse("172.30.0.5"), await ClientSeenAsync("172.30.0.5", "1.2.3.4", none));
-        Assert.Equal(IPAddress.Parse("1.2.3.4"), await ClientSeenAsync("127.0.0.1", "1.2.3.4", none));
+        Assert.Equal(IPAddress.Parse("127.0.0.1"), await ClientSeenAsync("127.0.0.1", "1.2.3.4", none));
+    }
+
+    [Fact]
+    public async Task The_default_reads_one_hop_even_when_two_proxies_are_listed()
+    {
+        var defaults = new ForwardedHeadersConfiguration { TrustedProxies = [NginxNetwork, ExternalProxy] };
+
+        Assert.Equal(IPAddress.Parse(ExternalProxy), await ClientSeenAsync("172.30.0.5", $"203.0.113.7, {ExternalProxy}", defaults));
     }
 
     [Fact]

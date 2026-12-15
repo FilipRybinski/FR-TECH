@@ -24,10 +24,9 @@ public sealed class ChangePasswordHandler(AccountActions actions) : ICommandHand
         await actions.EnsurePasswordAsync(user, command.CurrentPassword, cancellationToken);
 
         user.SetPassword(actions.Secure(command.NewPassword), actions.Now);
-        await actions.EndSessionsAsync(user, keepCurrent: true, cancellationToken);
         await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, cancellationToken);
         await actions.PublishAccessChangedAsync(user, reissueCurrent: true, cancellationToken);
-        await actions.SaveAsync(cancellationToken);
+        await actions.SaveAndEndSessionsAsync(user, keepCurrent: true, cancellationToken);
     }
 }
 

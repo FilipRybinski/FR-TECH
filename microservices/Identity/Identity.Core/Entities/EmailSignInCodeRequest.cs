@@ -1,0 +1,12 @@
+namespace Identity.Core.Entities;
+
+/// <summary>A request recorded by Identity before it queues the work. It can issue at most one code.</summary>
+public sealed class EmailSignInCodeRequest(Guid id, string email, DateTime expiresAt)
+{
+    public Guid Id { get; private set; } = id;
+    public string Email { get; private set; } = email;
+    public DateTime ExpiresAt { get; private set; } = expiresAt;
+    public Guid? UserId { get; private set; }
+    public Guid? AccessStamp { get; private set; }
+    public DateTime? IssuedAt { get; private set; }
+}

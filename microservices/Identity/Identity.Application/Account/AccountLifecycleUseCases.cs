@@ -55,26 +55,24 @@ public sealed class AccountLifecycle(
     public async Task DeactivateAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {
         user.Deactivate(actions.Now);
-        await EndAsync(user, fromThisBrowser, cancellationToken);
         await actions.NoticeAsync(user, AccountNoticeKind.AccountDeactivated, cancellationToken);
-        await actions.SaveAsync(cancellationToken);
+        await EndAsync(user, fromThisBrowser, cancellationToken);
     }
 
     public async Task<AccountActionDto> DeleteAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {
         user.DeleteBySelf(actions.Now);
         var deletionAt = DeletionAt(user);
-        await EndAsync(user, fromThisBrowser, cancellationToken);
         await actions.NoticeAsync(user, AccountNoticeKind.AccountDeletionScheduled, cancellationToken, date: deletionAt);
-        await actions.SaveAsync(cancellationToken);
+        await EndAsync(user, fromThisBrowser, cancellationToken);
         return new AccountActionDto("delete", deletionAt);
     }
 
     private async Task EndAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {
-        await actions.EndSessionsAsync(user, keepCurrent: false, cancellationToken);
         await actions.PublishAccessChangedAsync(user, reissueCurrent: false, cancellationToken);
         await actions.PublishSuspendedAsync(user, suspended: true, cancellationToken);
+        await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, cancellationToken);
         if (fromThisBrowser)
         {
             await sessionService.EndAsync(cancellationToken);

@@ -11,8 +11,12 @@ public interface IUserSessionRepository
     /// same context before saving; over the limit the browser is not remembered, so a later sign-in alerts again.
     /// The first sign-in the account ever had (<paramref name="firstSignIn"/>) is the owner setting the account up, not a
     /// stranger: its browser is remembered silently, with no alert and without using the limit.
+    /// The first statement of the transaction locks the account row (FOR SHARE) and checks it still has
+    /// <paramref name="accessStamp"/>, the state the sign-in was decided in; a change that is committing waits for the
+    /// transaction, so it ends the new session as well, and a change that committed first refuses the session.
     /// </summary>
-    Task StartAsync(UserSession session, RefreshToken token, string browserHash, bool firstSignIn,
+    /// <exception cref="Exceptions.AccountChangedException">The account no longer has <paramref name="accessStamp"/>; nothing was saved.</exception>
+    Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
         Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
 
     /// <summary>Sessions that still work, newest activity first.</summary>

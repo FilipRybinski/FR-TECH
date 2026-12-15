@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace MyApp.Identity.Tests.Unit;
 
-internal sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
+internal sealed class FakeRefreshTokenRepository(Func<Guid, Guid?>? stampOf = null) : IRefreshTokenRepository
 {
     public List<RefreshToken> Tokens { get; } = [];
 
@@ -24,19 +24,34 @@ internal sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
         return Task.CompletedTask;
     }
 
-    public Task<bool> TryReplaceAsync(Guid tokenId, RefreshToken replacement, DateTime now, CancellationToken cancellationToken)
+    public Action? BeforeReplace { get; set; }
+
+    public Task<RefreshReplacement> TryReplaceAsync(Guid tokenId, RefreshToken replacement, Guid accessStamp, DateTime now,
+        CancellationToken cancellationToken)
     {
+        BeforeReplace?.Invoke();
+        if (stampOf is not null && stampOf(replacement.UserId) != accessStamp)
+        {
+            return Task.FromResult(RefreshReplacement.AccountChanged);
+        }
+
         var token = Tokens.Single(t => t.Id == tokenId);
         if (token.IsReplaced || token.IsRevoked)
         {
-            return Task.FromResult(false);
+            return Task.FromResult(RefreshReplacement.Lost);
         }
 
         Set(token, nameof(RefreshToken.ReplacedAt), now);
         Set(token, nameof(RefreshToken.ReplacedById), replacement.Id);
         Tokens.Add(replacement);
-        return Task.FromResult(true);
+        return Task.FromResult(RefreshReplacement.Replaced);
     }
+
+    public Task<bool> CanRenewDuringGraceAsync(Guid tokenId, Guid userId, Guid accessStamp, DateTime now, TimeSpan grace,
+        CancellationToken cancellationToken) =>
+        Task.FromResult((stampOf is null || stampOf(userId) == accessStamp)
+            && Tokens.Any(t => t.Id == tokenId && t.UserId == userId && !t.IsRevoked
+                && t.ReplacedAt >= now - grace && !t.IsExpiredAt(now)));
 
     public Task RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken cancellationToken)
     {
@@ -117,7 +132,7 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 {
     public FakeHttpContextTokenService Cookies { get; } = new();
     public FakeAuthenticator Authenticator { get; } = new();
-    public FakeRefreshTokenRepository RefreshTokens { get; } = new();
+    public FakeRefreshTokenRepository RefreshTokens { get; } = new(id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp);
     public FakeSignInAttemptRepository Attempts { get; } = new();
     public RefreshTokenConfiguration RefreshConfiguration { get; } = new();
     public SignInThrottlingConfiguration ThrottlingConfiguration { get; } = new();
@@ -136,7 +151,8 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
     public FakeKnownBrowserRepository Browsers { get; } = new();
 
     public FakeUserSessionRepository SessionsRepository =>
-        _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher);
+        _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher,
+            id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp);
     private FakeUserSessionRepository? _sessions;
 
     public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),
@@ -171,13 +187,13 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public EmailSignInCodes Codes => new(SignInCodes, Keys, time, Options.Create(CodeConfiguration));
 
-    public RequestEmailCodeHandler RequestCode => new(Throttle, Publisher, UnitOfWork, time, Options.Create(CodeConfiguration));
+    public RequestEmailCodeHandler RequestCode => new(Throttle, Publisher, UnitOfWork, SignInCodes, time, Options.Create(CodeConfiguration));
 
     public SignInWithEmailCodeHandler SignInWithCode => new(Flow, Throttle, Codes, Accounts, time);
 
-    public IssueSignInCodeHandler IssueCode => new(Accounts, Codes, time);
+    public IssueSignInCodeHandler IssueCode => new(Accounts, SignInCodes, Codes, time);
 
-    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, Publisher, time);
+    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, SignInCodes, Publisher, time);
 }
 
 /// <summary>
@@ -187,42 +203,71 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 internal sealed class FakeEmailSignInCodeRepository(Func<Guid, Guid?> stampOf) : IEmailSignInCodeRepository
 {
     public Dictionary<Guid, EmailSignInCode> Rows { get; } = [];
+    public Dictionary<Guid, EmailSignInCodeRequest> Requests { get; } = [];
 
-    public Task<bool> TryIssueAsync(Guid userId, Guid accessStamp, Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
-        DateTime expiresAt, SignInCodeConfiguration limits, CancellationToken cancellationToken)
+    public void AddRequest(EmailSignInCodeRequest request) => Requests.Add(request.Id, request);
+
+    public Task<bool> TryBindRequestAsync(Guid requestId, string email, Guid userId, Guid accessStamp, DateTime now,
+        CancellationToken cancellationToken)
     {
-        if (stampOf(userId) != accessStamp)
+        if (!Requests.TryGetValue(requestId, out var request) || request.Email != email || request.UserId is not null
+            || request.ExpiresAt <= now)
         {
             return Task.FromResult(false);
         }
 
+        Set(request, nameof(EmailSignInCodeRequest.UserId), userId);
+        Set(request, nameof(EmailSignInCodeRequest.AccessStamp), accessStamp);
+        return Task.FromResult(true);
+    }
+
+    public Task<EmailSignInCodeRequest?> GetPendingRequestAsync(Guid requestId, Guid userId, DateTime now,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Requests.TryGetValue(requestId, out var request) && request.UserId == userId
+            && request.ExpiresAt > now && request.IssuedAt is null ? request : null);
+
+    public async Task<bool> TryIssueAsync(Guid userId, Guid accessStamp, Guid requestId, byte[] codeHash, string keyProtected, DateTime now,
+        SignInCodeConfiguration limits, CancellationToken cancellationToken)
+    {
+        if (stampOf(userId) != accessStamp
+            || await GetPendingRequestAsync(requestId, userId, now, cancellationToken) is not { } request
+            || request.AccessStamp != accessStamp)
+        {
+            return false;
+        }
+
+        Set(request, nameof(EmailSignInCodeRequest.IssuedAt), now);
         var count = 1;
         var windowStart = now;
         var dailyCount = 1;
         var dailyStart = now;
         if (Rows.TryGetValue(userId, out var row))
         {
-            var sameRequest = row.RequestId == requestId;
-            var allowed = sameRequest
-                ? row.ConsumedAt is null
-                : row.CreatedAt <= now - limits.ResendCooldown
-                  && (row.IssueWindowStartedAt <= now - limits.SendWindow || row.IssuedCount < limits.MaxSendsPerWindow)
-                  && (row.DailyWindowStartedAt <= now - limits.SendDayWindow || row.DailyCount < limits.MaxSendsPerDay);
+            var allowed = row.CreatedAt <= now - limits.ResendCooldown
+                && (row.IssueWindowStartedAt <= now - limits.SendWindow || row.IssuedCount < limits.MaxSendsPerWindow)
+                && (row.DailyWindowStartedAt <= now - limits.SendDayWindow || row.DailyCount < limits.MaxSendsPerDay);
             if (!allowed)
             {
-                return Task.FromResult(false);
+                return false;
             }
 
             var windowOver = row.IssueWindowStartedAt <= now - limits.SendWindow;
             var dayOver = row.DailyWindowStartedAt <= now - limits.SendDayWindow;
-            count = sameRequest ? row.IssuedCount : windowOver ? 1 : row.IssuedCount + 1;
-            windowStart = !sameRequest && windowOver ? now : row.IssueWindowStartedAt;
-            dailyCount = sameRequest ? row.DailyCount : dayOver ? 1 : row.DailyCount + 1;
-            dailyStart = !sameRequest && dayOver ? now : row.DailyWindowStartedAt;
+            count = windowOver ? 1 : row.IssuedCount + 1;
+            windowStart = windowOver ? now : row.IssueWindowStartedAt;
+            dailyCount = dayOver ? 1 : row.DailyCount + 1;
+            dailyStart = dayOver ? now : row.DailyWindowStartedAt;
         }
 
-        Rows[userId] = Build(userId, accessStamp, requestId, codeHash, keyProtected, now, expiresAt, count, windowStart, dailyCount, dailyStart);
-        return Task.FromResult(true);
+        Rows[userId] = Build(userId, accessStamp, requestId, codeHash, keyProtected, now, request.ExpiresAt, count, windowStart, dailyCount, dailyStart);
+        return true;
+    }
+
+    public Task<int> DeleteExpiredRequestsAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        var expired = Requests.Values.Where(request => request.ExpiresAt <= now).Select(request => request.Id).ToList();
+        foreach (var id in expired) Requests.Remove(id);
+        return Task.FromResult(expired.Count);
     }
 
     public Task<EmailSignInCodeSecret?> RegisterAttemptAsync(Guid userId, Guid accessStamp, DateTime now, int maxAttempts,

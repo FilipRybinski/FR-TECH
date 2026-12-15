@@ -10,7 +10,11 @@ service IdentityRpc {
   rpc GetUsers (UsersRequest) returns (UsersReply);
   rpc CreateUnsubscribeLink (UserRequest) returns (UnsubscribeReply);
   rpc GetAccessChanges (AccessChangesRequest) returns (AccessChangesReply);
+}
 
+// Its own service with its own credential (SignInCodeIssuerAuthorizationConfiguration, held only by Mailer and Identity):
+// the general internal token of the other services is refused here, and this one is refused on IdentityRpc.
+service SignInCodeIssuerRpc {
   // Mailer asks for a sign-in code at the moment it sends the e-mail, so the code is never in a queue or an outbox.
   rpc IssueSignInCode (IssueSignInCodeRequest) returns (IssueSignInCodeReply);
 }
@@ -41,18 +45,23 @@ message UnsubscribeReply {
   string url = 1;
 }
 
+// Identity holds the request (made by the user's "send me a code"): the address and the deadline are read from it, never
+// taken from the caller. A code is made only for a stored request that is unexpired and not used up, for the account that
+// still has the request's address.
 message IssueSignInCodeRequest {
   string user_id = 1;
   string request_id = 2;
-  // The address the request was made for; the code is made only while the account still has it.
-  string email = 3;
-  google.protobuf.Timestamp expires_at = 4;
+  reserved 3, 4;
+  reserved "email", "expires_at";
 }
 
 // An empty code means "send nothing" (expired, account changed or ineligible, cooldown or a limit).
 message IssueSignInCodeReply {
   string code = 1;
   string language = 2;
+  // When the code stops working: set by Identity from the stored request, never by the caller.
+  google.protobuf.Timestamp expires_at = 3;
+  string email = 4;
 }
 
 message AccessChangesRequest {

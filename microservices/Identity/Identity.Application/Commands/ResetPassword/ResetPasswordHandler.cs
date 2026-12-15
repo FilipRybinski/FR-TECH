@@ -42,10 +42,9 @@ public sealed class ResetPasswordHandler(
             user.ConfirmEmail(now);
 
             // A new password ends every session: whoever knew the old one is signed out everywhere.
-            await actions.EndSessionsAsync(user, keepCurrent: false, ct);
             await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, ct);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
-            await unitOfWork.SaveChangesAsync(ct);
+            await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, ct);
 
             await actionTokens.ConsumeCheckedAsync(purpose, command.Token, userId, ct);
         }, cancellationToken);

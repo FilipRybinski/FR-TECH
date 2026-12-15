@@ -1,0 +1,31 @@
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using Identity.Application.Queries.SignIn;
+using InternalClient.Grpc.Identity;
+using Microsoft.AspNetCore.Authorization;
+using Shared.Core.Abstractions;
+using Shared.Core.Policies;
+
+namespace Identity.Api.Grpc;
+
+[Authorize(Policy = AuthPolicies.SignInCodeIssuer)]
+internal sealed class SignInCodeIssuerGrpcService(IQueryHandler<IssueSignInCode, IssuedSignInCode?> issueSignInCode)
+    : SignInCodeIssuerRpc.SignInCodeIssuerRpcBase
+{
+    public override async Task<IssueSignInCodeReply> IssueSignInCode(IssueSignInCodeRequest request, ServerCallContext context)
+    {
+        if (!Guid.TryParseExact(request.UserId, "D", out var userId) || !Guid.TryParseExact(request.RequestId, "D", out var requestId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid account or request ID."));
+        }
+
+        var issued = await issueSignInCode.HandleAsync(new IssueSignInCode(userId, requestId), context.CancellationToken);
+        return issued is null ? new IssueSignInCodeReply() : new IssueSignInCodeReply
+        {
+            Code = issued.Code,
+            Email = issued.Email,
+            Language = issued.Language,
+            ExpiresAt = Timestamp.FromDateTime(issued.ExpiresAt),
+        };
+    }
+}

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using InternalClient.Tokens;
+using Shared.Core.Configuration;
 
 namespace InternalClient;
 
@@ -18,6 +19,20 @@ public static class Extensions
         services.AddGrpcClient<ActionTokenRpc.ActionTokenRpcClient>(options =>
             options.Address = ReadAddress(configuration, "ActionTokensAddress"));
         services.AddGrpcClient<IdentityRpc.IdentityRpcClient>(options =>
+            options.Address = ReadAddress(configuration, "IdentityAddress"));
+        return services;
+    }
+
+    /// <summary>
+    /// Mailer only: the credential and the client of the call that fetches a sign-in code (its own key, see
+    /// <see cref="SignInCodeIssuerCallOptions"/>). Fails at start when the credential is missing or weak.
+    /// </summary>
+    public static IServiceCollection AddSignInCodeIssuerClient(this IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = SignInCodeIssuerAuthorizationConfiguration.Load(key => configuration[key]);
+        services.AddSingleton(settings);
+        services.AddSingleton<SignInCodeIssuerCallOptions>();
+        services.AddGrpcClient<SignInCodeIssuerRpc.SignInCodeIssuerRpcClient>(options =>
             options.Address = ReadAddress(configuration, "IdentityAddress"));
         return services;
     }

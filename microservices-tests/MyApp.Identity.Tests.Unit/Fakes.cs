@@ -197,6 +197,7 @@ internal sealed class FakeMessagePublisher : IMessagePublisher
 
 internal sealed class FakeUnitOfWork : IUnitOfWork
 {
+    private bool _inTransaction;
     public int Saves { get; private set; }
     public int Commits { get; private set; }
     public int Rollbacks { get; private set; }
@@ -209,6 +210,13 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 
     public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {
+        if (_inTransaction)
+        {
+            await work(cancellationToken);
+            return;
+        }
+
+        _inTransaction = true;
         try
         {
             await work(cancellationToken);
@@ -217,6 +225,10 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
         {
             Rollbacks++;
             throw;
+        }
+        finally
+        {
+            _inTransaction = false;
         }
 
         Commits++;

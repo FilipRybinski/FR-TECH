@@ -20,7 +20,7 @@ internal sealed class SessionCleanupService(
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
     private static readonly TimeSpan AttemptRetention = TimeSpan.FromDays(1);
-    private static readonly TimeSpan CodeRetention = TimeSpan.FromHours(2);
+    private static readonly TimeSpan CodeRetention = TimeSpan.FromDays(2);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -52,9 +52,10 @@ internal sealed class SessionCleanupService(
             .DeleteStaleAsync(now - KnownBrowser.Lifetime, cancellationToken);
         var attempts = await scope.ServiceProvider.GetRequiredService<ISignInAttemptRepository>()
             .DeleteStaleAsync(now - AttemptRetention, now, cancellationToken);
-        // Long after they expired: the row also holds the send counts of the account (limits reset after an hour).
-        var signInCodes = await scope.ServiceProvider.GetRequiredService<IEmailSignInCodeRepository>()
-            .DeleteStaleAsync(now - CodeRetention, cancellationToken);
+        // The code row retains the account's hourly and daily counters. Expired requests hold only delivery metadata.
+        var codes = scope.ServiceProvider.GetRequiredService<IEmailSignInCodeRepository>();
+        var signInCodes = await codes.DeleteStaleAsync(now - CodeRetention, cancellationToken)
+            + await codes.DeleteExpiredRequestsAsync(now, cancellationToken);
         if (tokens + attempts + browsers + signInCodes > 0)
         {
             logger.LogInformation(

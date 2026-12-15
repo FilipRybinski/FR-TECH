@@ -129,7 +129,7 @@ public class AccountNoticeGoldenTests
             new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
             sender,
             directory,
-            new FakeSignInCodeIssuer(language: notice.Language),
+            new FakeSignInCodeIssuer(language: notice.Language) { Email = notice.Email },
             new FakeTimeProvider(Clock),
             NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 

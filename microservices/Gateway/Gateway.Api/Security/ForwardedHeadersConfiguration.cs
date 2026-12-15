@@ -2,8 +2,7 @@ namespace Gateway.Api.Security;
 
 /// <summary>
 /// Section <c>ForwardedHeadersConfiguration</c>: which proxies may tell the Gateway the client's address. Without it only
-/// loopback is trusted, so a header sent by anyone else is ignored and every request is counted under the address it
-/// really came from (rate limits then treat all users behind one proxy as one, so set the section on every deployment).
+/// forwarded headers are ignored and rate limits count the address of the direct peer.
 /// </summary>
 public sealed class ForwardedHeadersConfiguration
 {
@@ -15,9 +14,7 @@ public sealed class ForwardedHeadersConfiguration
     public string[] TrustedProxies { get; set; } = [];
 
     /// <summary>
-    /// How many proxies are in the chain. Two by default: the external reverse proxy (which sets the header from the real
-    /// connection) and the nginx container of the web app (which appends the address it saw). A higher value would let a
-    /// client choose its address with entries of its own, a lower one counts all clients under the proxy's address.
+    /// Number of trusted hops. Set to two explicitly when both nginx and the external edge proxy are trusted.
     /// </summary>
-    public int ForwardLimit { get; set; } = 2;
+    public int ForwardLimit { get; set; } = 1;
 }

@@ -47,7 +47,9 @@ public sealed class SessionService(
 
         // Malformed, empty or foreign-shaped values are no identifier: the browser gets a fresh one and counts as new.
         var browserId = BrowserId.Validate(cookies.ReadBrowserId()) ?? BrowserId.Create();
-        await sessions.StartAsync(session, token, BrowserId.Hash(browserId), firstSignIn,
+        // Saved only while the account still has the state this sign-in was decided in (user.AccessStamp), checked in the
+        // transaction that writes the session and the refresh token.
+        await sessions.StartAsync(session, token, user.AccessStamp, BrowserId.Hash(browserId), firstSignIn,
             ct => signInAlert.QueueAsync(user, session, ct), cancellationToken);
 
         IssueAccessToken(user, familyId);
@@ -112,16 +114,30 @@ public sealed class SessionService(
         }
 
         // Within the grace period (a parallel renewal won): only a new JWT, the browser already has the newer refresh cookie.
+        var rotated = false;
         if (!token.IsReplaced)
         {
             var expiresAt = Min(now + Lifetime(token.RememberMe), token.FamilyExpiresAt);
             var newRaw = RefreshTokenValue.Create();
             var replacement = new RefreshToken(user.Id, token.FamilyId, RefreshTokenValue.Hash(newRaw), token.RememberMe,
                 now, expiresAt, token.FamilyExpiresAt);
-            if (await refreshTokens.TryReplaceAsync(token.Id, replacement, now, cancellationToken))
+            switch (await refreshTokens.TryReplaceAsync(token.Id, replacement, user.AccessStamp, now, cancellationToken))
             {
-                cookies.SetRefreshToken(newRaw, token.RememberMe ? expiresAt : null);
+                case RefreshReplacement.Replaced:
+                    cookies.SetRefreshToken(newRaw, token.RememberMe ? expiresAt : null);
+                    rotated = true;
+                    break;
+                case RefreshReplacement.AccountChanged:
+                    cookies.Remove();
+                    return null;
             }
+        }
+
+        if (!rotated && !await refreshTokens.CanRenewDuringGraceAsync(token.Id, user.Id, user.AccessStamp,
+                now, Configuration.ReuseGracePeriod, cancellationToken))
+        {
+            cookies.Remove();
+            return null;
         }
 
         await sessions.TouchAsync(token.FamilyId, now, LastSeenResolution, cancellationToken);

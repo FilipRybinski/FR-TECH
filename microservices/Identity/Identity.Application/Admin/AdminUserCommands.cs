@@ -120,7 +120,7 @@ public sealed class SetUserModulesHandler(AdminUserChanges changes) : IQueryHand
 
 public sealed record BlockUser(Guid ActorId, Guid UserId, DateTime? Until, string? Reason, bool ShowReason) : IQuery<AdminUserDto>;
 
-public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens)
+public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork)
     : IQueryHandler<BlockUser, AdminUserDto>
 {
     public async Task<AdminUserDto> HandleAsync(BlockUser command, CancellationToken cancellationToken)
@@ -130,13 +130,15 @@ public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepo
         await changes.EnsureAnotherAdministratorAsync(user, cancellationToken);
 
         user.Block(command.Until?.ToUniversalTime(), command.Reason, command.ShowReason, command.ActorId, changes.Now);
-        // Ends the sessions on every device: after the block the user signs in again.
-        await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, cancellationToken);
         await changes.AuditAsync(user.Id, command.ActorId, AuditActions.Blocked,
             new { until = user.BlockedUntil, reason = user.BlockReason, showReason = user.ShowBlockReason }, cancellationToken);
         await changes.PublishAccessChangedAsync(user, cancellationToken);
         await changes.SendNoticeAsync(user, AccountNoticeKind.Blocked, cancellationToken);
-        await changes.SaveAsync(cancellationToken);
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await changes.SaveAsync(ct);
+            await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, ct);
+        }, cancellationToken);
         return await changes.GetDetailsAsync(user.Id, cancellationToken);
     }
 }
@@ -174,7 +176,7 @@ public sealed class UnblockUserHandler(AdminUserChanges changes) : IQueryHandler
 /// </summary>
 public sealed record DeleteUser(Guid ActorId, Guid UserId) : ICommand;
 
-public sealed class DeleteUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens)
+public sealed class DeleteUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork)
     : ICommandHandler<DeleteUser>
 {
     public async Task HandleAsync(DeleteUser command, CancellationToken cancellationToken)
@@ -188,10 +190,13 @@ public sealed class DeleteUserHandler(AdminUserChanges changes, IRefreshTokenRep
 
         await changes.EnsureAnotherAdministratorAsync(user, cancellationToken);
         user.MarkDeleted(command.ActorId, changes.Now);
-        await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, cancellationToken);
         await changes.AuditAsync(user.Id, command.ActorId, AuditActions.Deleted, null, cancellationToken);
         await changes.PublishAccessChangedAsync(user, cancellationToken);
-        await changes.SaveAsync(cancellationToken);
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await changes.SaveAsync(ct);
+            await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, ct);
+        }, cancellationToken);
     }
 }
 
