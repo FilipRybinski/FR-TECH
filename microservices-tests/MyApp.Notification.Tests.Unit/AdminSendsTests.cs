@@ -163,7 +163,7 @@ public class AdminSendsTests
             DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteUserDataAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<NotificationView>> GetPublicAsync(int take, DateTime now, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> ExistsAsync(Guid notificationId, CancellationToken cancellationToken) => Task.FromResult(Items.Any(n => n.Id == notificationId));
         public Task<IReadOnlyList<Guid>> GetVisibleIdsAsync(Guid userId, NotificationFilter filter, bool unreadOnly, DateTime now,
             CancellationToken cancellationToken, int? take = null)
         {

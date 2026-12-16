@@ -14,7 +14,8 @@ namespace Notification.Application.Services;
 /// <summary>
 /// E-mail about a personal notification (template <c>notification</c> in Mailer), sent through RabbitMQ.
 /// Only when the recipient allows it, and at most once per <see cref="NotificationConfiguration.EmailInterval"/>:
-/// later notifications in that time are only in the app.
+/// later notifications in that time are only in the app. A message an administrator wrote to one person is not held back by
+/// that interval (<c>bypassInterval</c>), but the person's own switch for notification e-mails still applies.
 /// </summary>
 public sealed class NotificationEmailService(
     INotificationRepository repository,
@@ -26,7 +27,7 @@ public sealed class NotificationEmailService(
 {
     /// <returns>True when the e-mail was queued.</returns>
     public async Task<bool> TrySendAsync(DirectoryUser recipient, NotificationView view,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool bypassInterval = false)
     {
         if (!recipient.EmailNotifications)
         {
@@ -43,7 +44,8 @@ public sealed class NotificationEmailService(
         try
         {
             var now = timeProvider.GetUtcNow().UtcDateTime;
-            if (!await repository.TryClaimEmailSlotAsync(recipient.Id, now, configuration.EmailInterval, cancellationToken))
+            if (!bypassInterval
+                && !await repository.TryClaimEmailSlotAsync(recipient.Id, now, configuration.EmailInterval, cancellationToken))
             {
                 logger.LogDebug("Notification e-mail to {UserId} throttled", recipient.Id);
                 return false;

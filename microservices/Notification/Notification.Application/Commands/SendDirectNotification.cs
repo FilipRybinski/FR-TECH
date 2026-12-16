@@ -71,7 +71,9 @@ public sealed class SendDirectNotificationHandler(
         await repository.SaveChangesAsync(cancellationToken);
 
         if (command.SendEmail
-            && await emailService.TrySendAsync(recipient, notification.ToView(), cancellationToken)
+            // Written by an administrator to this one person: the 15-minute interval is for automatic mail, not for this.
+            && await emailService.TrySendAsync(recipient, notification.ToView(), cancellationToken,
+                bypassInterval: command.SenderId is not null)
             && batch is not null)
         {
             await repository.SetBatchEmailedAsync(batch.Id, 1, cancellationToken);
