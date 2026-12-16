@@ -77,7 +77,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
         foreach (var kind in new[] { "password", "code", "real-current", "real-old", "mixed" })
         {
             var email = $"c2-{Guid.NewGuid():N}@example.com";
-            var realHashes = new PasswordManager(new PasswordHasher<_Identity>());
+            var realHashes = new PasswordManager(PasswordManager.CurrentHasher());
             await SeedAsync(email, kind switch
             {
                 "real-current" or "mixed" => realHashes.Secure("synthetic-Pass-1"),
@@ -141,7 +141,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
             lines.Add($"C2 {kind}: processes=2 pids={string.Join(",", results.Select(r => $"{r.Label}:{r.Pid}"))} "
                 + $"verified={string.Join("+", results.Select(r => r.Verified))}={verified} reservations={granted} "
                 + $"plain-refusals={results.Sum(r => r.Plain)} lockout-answers={results.Sum(r => r.Locked)}");
-            Assert.Equal(kind == "real-old" ? 10 : 5, verified);
+            Assert.Equal(5, verified);
             Assert.Equal(5, granted);
             Assert.Equal(4, results.Sum(r => r.Plain));
             Assert.Equal(46, results.Sum(r => r.Locked));
@@ -166,7 +166,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
         var start = new DateTime(long.Parse(Environment.GetEnvironmentVariable("MYAPP_C2_START")!), DateTimeKind.Utc);
         var verified = 0;
         var wrong = new string('9', EmailSignInCodes.Length);
-        var hasher = new CountingHasher(new PasswordHasher<_Identity>());
+        var hasher = new CountingHasher(PasswordManager.CurrentHasher());
         var real = new PasswordManager(hasher);
         var tasks = Enumerable.Range(0, 25).Select(n => Task.Run(async () =>
         {
@@ -255,7 +255,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
         Assert.Fail("The timing measurement needs a Release build.");
 #endif
         var seed = Random.Shared.Next();
-        var current = new PasswordManager(new PasswordHasher<_Identity>());
+        var current = new PasswordManager(PasswordManager.CurrentHasher());
         var oldHasher = new PasswordHasher<_Identity>(Microsoft.Extensions.Options.Options.Create(
             new PasswordHasherOptions { CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2 }));
         var currentHash = current.Secure("synthetic-password");
@@ -279,7 +279,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
                 : [];
 
             var plan = new List<(string Group, string Email)>();
-            foreach (var group in new[] { "absent", "absent2", "current", "old", "v3sha256", "unconfirmed", "delayed" })
+            foreach (var group in new[] { "absent", "absent2", "current", "old", "v3sha256", "unconfirmedCurrent", "unconfirmedOld", "delayed" })
             {
                 for (var i = 0; i < samples; i++)
                 {
@@ -287,7 +287,8 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
                     if (group == "current") await SeedAsync(email, currentHash);
                     if (group == "old") await SeedAsync(email, oldHash);
                     if (group == "v3sha256") await SeedAsync(email, v3Hash);
-                    if (group == "unconfirmed") await SeedAsync(email, oldHash, confirmed: false);
+                    if (group == "unconfirmedCurrent") await SeedAsync(email, currentHash, confirmed: false);
+                    if (group == "unconfirmedOld") await SeedAsync(email, oldHash, confirmed: false);
                     plan.Add((group, email));
                 }
             }
@@ -316,7 +317,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
 
             var verdicts = new Dictionary<string, string>();
             lines.Add($"run load={(load ? "background" : "idle")}:");
-            foreach (var group in new[] { "absent2", "current", "old", "v3sha256", "unconfirmed", "delayed" })
+            foreach (var group in new[] { "absent2", "current", "old", "v3sha256", "unconfirmedCurrent", "unconfirmedOld", "delayed" })
             {
                 var d = Difference(times[group], times["absent"], random);
                 verdicts[group] = Verdict(d);
@@ -325,7 +326,8 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
             }
 
             failed |= verdicts["absent2"] != "inside" || verdicts["delayed"] != "outside" || verdicts["current"] != "inside"
-                      || verdicts["old"] != "inside" || verdicts["v3sha256"] != "inside" || verdicts["unconfirmed"] != "inside";
+                      || verdicts["old"] != "inside" || verdicts["v3sha256"] != "inside" || verdicts["unconfirmedCurrent"] != "inside"
+                      || verdicts["unconfirmedOld"] != "inside";
         }
 
         lines.Add(failed ? "D11 result: NOT PASSED (see the groups above)" : "D11 result: PASSED");

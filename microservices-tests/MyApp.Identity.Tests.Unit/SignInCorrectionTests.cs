@@ -155,12 +155,13 @@ internal sealed class SignInSet : IAsyncDisposable
         Password = new SignInHandler(flow, throttle, Passwords, Accounts, users, time);
         Second = new SignInTwoFactorHandler(Tickets, Accounts, new TwoFactorCodes(new FakeSecretProtector(), time), throttle, flow,
             unit, time);
-        var actions = new AccountActions(Accounts, sessionRepository, sessions, throttle, Passwords, Publisher, unit, time,
+        var actions = Actions = new AccountActions(Accounts, sessionRepository, sessions, throttle, Passwords, Publisher, unit, time,
             Options.Create(new AccountLinksConfiguration()));
         Reactivate = new ReactivateAccountHandler(Tickets, Accounts, actions, flow);
     }
 
     public IdentityDbContext Db { get; }
+    public AccountActions Actions { get; }
     public SignInCodeConfiguration Features { get; }
     public IPasswordManager Passwords { get; }
     public FakeHttpContextTokenService Cookies { get; } = new();

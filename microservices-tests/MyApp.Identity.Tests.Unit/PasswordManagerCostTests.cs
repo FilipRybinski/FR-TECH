@@ -49,16 +49,34 @@ public class PasswordManagerCostTests
 
     private static (PasswordManager Manager, CountingHasher Hasher) New()
     {
-        var hasher = new CountingHasher(new PasswordHasher<_Identity>());
+        var hasher = new CountingHasher(PasswordManager.CurrentHasher());
         return (new PasswordManager(hasher), hasher);
+    }
+
+    // The format the stored hashes have today, written out from the parameters (V3, HMACSHA256 is NOT it: HMACSHA512, 100,000
+    // iterations, 16-byte salt, 32-byte key) and not made by the hasher: red if the explicit parameters of the hasher ever change.
+    internal static string TodaysFormat(string password)
+    {
+        var salt = new byte[16];
+        for (var i = 0; i < salt.Length; i++) salt[i] = (byte)(i + 1);
+        var subkey = Rfc2898DeriveBytes.Pbkdf2(password, salt, 100_000, HashAlgorithmName.SHA512, 32);
+        var blob = new byte[13 + salt.Length + subkey.Length];
+        blob[0] = 0x01;
+        BinaryPrimitives.WriteUInt32BigEndian(blob.AsSpan(1), 2);
+        BinaryPrimitives.WriteUInt32BigEndian(blob.AsSpan(5), 100_000);
+        BinaryPrimitives.WriteUInt32BigEndian(blob.AsSpan(9), 16);
+        salt.CopyTo(blob, 13);
+        subkey.CopyTo(blob, 13 + salt.Length);
+        return Convert.ToBase64String(blob);
     }
 
     public static IEnumerable<object[]> Stored() =>
     [
-        ["none", 1],
-        ["current", 1],
-        ["identityV2", 2],
-        ["v3sha256", 2],
+        ["none"],
+        ["current"],
+        ["identityV2"],
+        ["v3sha256"],
+        ["unreadable"],
     ];
 
     private static string? Make(string kind, PasswordManager manager) => kind switch
@@ -67,43 +85,46 @@ public class PasswordManagerCostTests
         "current" => manager.Secure(Password),
         "identityV2" => OldV2(Password),
         "v3sha256" => V3Sha256(Password),
+        "unreadable" => "not-a-hash-%%%",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    // Counts: the real check, plus one dummy check when the stored hash has another cost. The dummy
-    // check on its own is the "one check at the current cost" of the other states.
+    // One derivation for every stored value and either password; only the current format with the right password succeeds. An old
+    // format is checked against the dummy, so it costs the same and gets the same answer as a wrong password.
     [Theory]
     [MemberData(nameof(Stored))]
-    public void Every_state_costs_the_same_number_of_checks_for_a_right_and_a_wrong_password(string kind, int expected)
+    public void Every_state_costs_one_derivation_and_only_a_current_hash_with_the_right_password_succeeds(string kind)
     {
         foreach (var password in new[] { Password, "wrong-" + Password })
         {
             var (manager, hasher) = New();
             var stored = Make(kind, manager);
             var before = hasher.Verifications;
-            manager.Verify(password, stored);
-            var count = hasher.Verifications - before;
-            // An old hash is one real check at its own (older, cheaper or equal) cost plus one at the current cost.
-            Assert.Equal(expected, count);
+            var result = manager.Verify(password, stored);
+            Assert.Equal(1, hasher.Verifications - before);
+            Assert.Equal(kind == "current" && password == Password ? PasswordVerification.Success : PasswordVerification.Failed, result);
         }
     }
 
     [Fact]
-    public void A_right_old_password_asks_for_a_rehash_and_a_wrong_one_does_not_succeed()
+    public void A_hash_made_with_todays_parameters_is_accepted_with_one_derivation()
     {
-        var (manager, _) = New();
-        Assert.Equal(PasswordVerification.SuccessRehashNeeded, manager.Verify(Password, OldV2(Password)));
-        Assert.Equal(PasswordVerification.SuccessRehashNeeded, manager.Verify(Password, V3Sha256(Password)));
-        Assert.Equal(PasswordVerification.Failed, manager.Verify("wrong", OldV2(Password)));
-        Assert.Equal(PasswordVerification.Failed, manager.Verify("wrong", V3Sha256(Password)));
-        Assert.Equal(PasswordVerification.Success, manager.Verify(Password, manager.Secure(Password)));
-        Assert.Equal(PasswordVerification.Failed, manager.Verify(Password, null));
+        var (manager, hasher) = New();
+        var stored = TodaysFormat(Password);
+        Assert.Equal(PasswordVerification.Success, manager.Verify(Password, stored));
+        Assert.Equal(1, hasher.Verifications);
+        Assert.Equal(PasswordVerification.Failed, manager.Verify("wrong-" + Password, stored));
+        // And what the service stores is that format too: a new hash is accepted as the fixed one, with the same cost description.
+        var made = Convert.FromBase64String(manager.Secure(Password));
+        var fixedOne = Convert.FromBase64String(stored);
+        Assert.Equal(fixedOne.Length, made.Length);
+        Assert.Equal(fixedOne[..13], made[..13]);
     }
 
     [Fact]
     public void The_dummy_hash_is_created_in_the_constructor()
     {
-        var hasher = new CountingHasher(new PasswordHasher<_Identity>());
+        var hasher = new CountingHasher(PasswordManager.CurrentHasher());
         var before = hasher.Verifications;
         _ = new PasswordManager(hasher);
         Assert.Equal(0, hasher.Verifications - before);
