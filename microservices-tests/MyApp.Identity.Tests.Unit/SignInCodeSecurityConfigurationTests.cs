@@ -60,6 +60,63 @@ public sealed class SignInCodeSecurityConfigurationTests
     }
 
     [Fact]
+    public async Task D20_both_issuing_calls_refuse_every_credential_except_the_mailers_own()
+    {
+        var mailerKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var internalKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var userKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var configuration = new ConfigurationManager();
+        configuration[$"{nameof(InternalAuthorizationConfiguration)}:SigningKey"] = internalKey;
+        var section = configuration.GetSection(SignInCodeIssuerAuthorizationConfiguration.SectionName);
+        section["Issuer"] = "test-mailer";
+        section["Audience"] = "test-identity-delivery";
+        section["SigningKey"] = mailerKey;
+        await using var provider = new ServiceCollection().AddLogging().AddSignInCodeIssuerAuthorization(configuration)
+            .BuildServiceProvider();
+
+        // Both calls sit on one service with one class-level policy, and neither opts out of it.
+        var type = typeof(SignInCodeIssuerGrpcService);
+        Assert.Equal(AuthPolicies.SignInCodeIssuer, Assert.IsType<AuthorizeAttribute>(
+            Assert.Single(type.GetCustomAttributes(typeof(AuthorizeAttribute), true))).Policy);
+        foreach (var call in new[] { "IssueSignInCode", "IssueSignUpLink" })
+        {
+            var method = type.GetMethod(call)!;
+            Assert.Empty(method.GetCustomAttributes(typeof(AllowAnonymousAttribute), true));
+            Assert.Empty(method.GetCustomAttributes(typeof(AuthorizeAttribute), true));
+        }
+
+        var use = AuthPolicies.SignInCodeIssuerTokenUse;
+        Assert.True(await AllowedAsync(mailerKey, "test-mailer", "test-identity-delivery", use), "the Mailer credential");
+        Assert.False(await AllowedAsync(internalKey, "test-mailer", "test-identity-delivery", use), "another service (internal key)");
+        Assert.False(await AllowedAsync(internalKey, "test-mailer", "test-identity-delivery", AuthPolicies.InternalTokenUse), "internal key and use");
+        Assert.False(await AllowedAsync(userKey, "test-mailer", "test-identity-delivery", use), "a user or admin key");
+        Assert.False(await AllowedAsync(mailerKey, "test-mailer", "another-audience", use), "wrong audience");
+        Assert.False(await AllowedAsync(mailerKey, "another-issuer", "test-identity-delivery", use), "wrong issuer");
+        Assert.False(await AllowedAsync(mailerKey, "test-mailer", "test-identity-delivery", AuthPolicies.InternalTokenUse), "wrong token use");
+        Assert.False(await AllowedAsync(mailerKey, "test-mailer", "test-identity-delivery", null), "no token use");
+        Assert.False(await AllowedAsync(null, "", "", null), "no token");
+
+        async Task<bool> AllowedAsync(string? key, string issuer, string audience, string? tokenUse)
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            if (key is not null)
+            {
+                var now = DateTime.UtcNow;
+                var credential = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256);
+                var claims = tokenUse is null ? [] : new[] { new Claim(AuthPolicies.TokenUseClaim, tokenUse) };
+                var token = new JwtSecurityToken(issuer, audience, claims, now.AddSeconds(-1), now.AddMinutes(1), credential);
+                context.Request.Headers.Authorization = $"Bearer {new JwtSecurityTokenHandler().WriteToken(token)}";
+            }
+
+            var auth = await context.AuthenticateAsync(AuthPolicies.SignInCodeIssuer);
+            return auth.Principal is { } principal
+                && (await scope.ServiceProvider.GetRequiredService<IAuthorizationService>()
+                    .AuthorizeAsync(principal, resource: null, AuthPolicies.SignInCodeIssuer)).Succeeded;
+        }
+    }
+
+    [Fact]
     public void Production_Identity_requires_a_persistent_key_directory()
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Production });

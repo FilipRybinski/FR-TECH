@@ -124,7 +124,7 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         var kit = new SessionKit(users, time);
         var throttle = new SignInThrottle(repository, time, Options.Create(new SignInThrottlingConfiguration()), kit.BrowserScope);
         var password = new SignInHandler(kit.Flow, throttle, kit.Passwords, kit.Accounts, users, time);
-        var code = new SignInWithEmailCodeHandler(kit.Flow, throttle, kit.Codes, kit.Accounts, time);
+        var code = kit.SignInWithCodeFor(throttle);
 
         await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
             password.HandleAsync(new SignIn(key, "fixture-password"), default));
@@ -179,7 +179,7 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
             {
                 "password" => new SignInHandler(kit.Flow, throttle, kit.Passwords, kit.Accounts, users, time)
                     .HandleAsync(new SignIn(key, FakePasswordManager.WrongPassword, false), default),
-                "code" => new SignInWithEmailCodeHandler(kit.Flow, throttle, kit.Codes, kit.Accounts, time)
+                "code" => kit.SignInWithCodeFor(throttle)
                     .HandleAsync(new SignInWithEmailCode(key, "999999"), default),
                 "settings" => new AccountActions(kit.Accounts, kit.SessionsRepository, kit.Sessions, throttle,
                         kit.Passwords, kit.Publisher, kit.UnitOfWork, time, Options.Create(kit.Links))
@@ -435,7 +435,7 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         {
             "password" => new SignInHandler(kit.Flow, throttle, kit.Passwords, kit.Accounts, users, time)
                 .HandleAsync(new SignIn(key, FakePasswordManager.WrongPassword, false), cancellation.Token),
-            "code" => new SignInWithEmailCodeHandler(kit.Flow, throttle, kit.Codes, kit.Accounts, time)
+            "code" => kit.SignInWithCodeFor(throttle)
                 .HandleAsync(new SignInWithEmailCode(key, "999999"), cancellation.Token),
             "settings" => new AccountActions(kit.Accounts, kit.SessionsRepository, kit.Sessions, throttle,
                     kit.Passwords, kit.Publisher, kit.UnitOfWork, time, Options.Create(kit.Links))

@@ -1,7 +1,10 @@
 using Identity.Application.Security;
+using Identity.Application.Services;
+using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Preferences;
 using Identity.Core.Repositories;
+using Microsoft.Extensions.Options;
 using Shared.Core.Abstractions;
 
 namespace Identity.Application.Queries.SignIn;
@@ -21,10 +24,16 @@ public sealed class IssueSignInCodeHandler(
     IAccountRepository accounts,
     IEmailSignInCodeRepository requests,
     EmailSignInCodes codes,
+    SignUpTicketSecrets signUpSecrets,
+    ISignUpTicketRepository signUpTickets,
+    IUnitOfWork unitOfWork,
+    IOptions<SignInCodeConfiguration> features,
     TimeProvider timeProvider) : IQueryHandler<IssueSignInCode, IssuedSignInCode?>
 {
     public async Task<IssuedSignInCode?> HandleAsync(IssueSignInCode query, CancellationToken cancellationToken)
     {
+        if (query.UserId == Guid.Empty) return await IssueForSignUpAsync(query.RequestId, cancellationToken);
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (await requests.GetPendingRequestAsync(query.RequestId, query.UserId, now, cancellationToken) is not { } request)
         {
@@ -45,5 +54,35 @@ public sealed class IssueSignInCodeHandler(
                 PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
                 DateTime.SpecifyKind(request.ExpiresAt, DateTimeKind.Utc))
             : null;
+    }
+
+    /// <summary>
+    /// An empty account id means "an address without an account" (plan § 1.2). A code is made only while the switch is on and
+    /// only for the current, unused code ticket of this generation; the address is checked again under the account lock and the
+    /// attempt is rolled back when it can no longer be claimed. Nothing else (no user, no admin, no other service) reaches this
+    /// path: the policy of the call is the one of <c>SignInCodeIssuer</c>.
+    /// </summary>
+    private async Task<IssuedSignInCode?> IssueForSignUpAsync(Guid requestId, CancellationToken cancellationToken)
+    {
+        if (!features.Value.SignUpEnabled) return null;
+
+        IssuedSignInCode? result = null;
+        await unitOfWork.TryExecuteInTransactionAsync(async ct =>
+        {
+            var issued = await signUpSecrets.IssueCodeAsync(requestId, ct);
+            if (issued is null) return false;
+
+            var ticket = await signUpTickets.GetAsync(issued.Email, ct);
+            if (ticket is null || ticket.RequestId != requestId
+                || !SignUpEmails.CanClaim(await accounts.GetForClaimAsync(issued.Email, ct), timeProvider.GetUtcNow().UtcDateTime))
+            {
+                return false;
+            }
+
+            result = new IssuedSignInCode(issued.Code, issued.Email, issued.Language,
+                DateTime.SpecifyKind(ticket.ExpiresAt, DateTimeKind.Utc));
+            return true;
+        }, cancellationToken);
+        return result;
     }
 }

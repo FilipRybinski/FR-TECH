@@ -77,6 +77,24 @@ public sealed class SignUpTicketSecrets(
         return CryptographicOperations.FixedTimeEquals(actual, expected) && secret is not null && keyBytes is not null;
     }
 
+    /// <summary>
+    /// <see cref="CheckCodeAsync"/> for a person who gave only the address: counts one guess against the current code ticket of
+    /// the address and compares in constant time. Returns the generation of the ticket when the code is right, else null; the
+    /// same work is done without a usable ticket.
+    /// </summary>
+    public async Task<Guid?> CheckCodeForAddressAsync(string email, string code, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var secret = await tickets.TryReserveCodeAttemptForAddressAsync(email, now, limits.Value.MaxCodeAttempts, cancellationToken);
+        var keyBytes = secret is null ? null : keys.Unprotect(secret.KeyProtected);
+        var generation = secret?.RequestId ?? Guid.Empty;
+        var actual = CodeHash(keyBytes ?? RandomNumberGenerator.GetBytes(32), generation, code);
+        var expected = secret is not null && keyBytes is not null ? secret.CodeHash : new byte[actual.Length];
+        return CryptographicOperations.FixedTimeEquals(actual, expected) && secret is not null && keyBytes is not null
+            ? secret.RequestId
+            : null;
+    }
+
     internal static bool IsLinkToken(string? token) =>
         token is { Length: 43 } && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 

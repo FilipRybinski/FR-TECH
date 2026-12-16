@@ -668,7 +668,7 @@ public class EmailSignInCodeTests
 
         var messages = Published<SendSignInCode>().ToList();
         Assert.Equal(2, messages.Count);
-        Assert.All(messages, m => Assert.Equal(["Email", "ExpiresAt", "Id"], m.GetType().GetProperties().Select(p => p.Name).Order()));
+        Assert.All(messages, m => Assert.Equal(["Admitted", "Email", "ExpiresAt", "Id", "Language"], m.GetType().GetProperties().Select(p => p.Name).Order()));
         // Known and unknown address look the same to the request path: the same type, the same lifetime.
         Assert.Equal(messages[0].ExpiresAt, messages[1].ExpiresAt);
     }

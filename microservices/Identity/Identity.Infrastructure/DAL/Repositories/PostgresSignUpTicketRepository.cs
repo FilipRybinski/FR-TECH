@@ -74,6 +74,18 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
         return secrets.SingleOrDefault() is { } row ? new SignUpCodeSecret(row.CodeHash, row.KeyProtected) : null;
     }
 
+    public async Task<SignUpAddressCodeSecret?> TryReserveCodeAttemptForAddressAsync(string email, DateTime now, int maxAttempts,
+        CancellationToken cancellationToken)
+    {
+        var secrets = await dbContext.Database.SqlQuery<AddressCodeRow>($"""
+            UPDATE "SignUpTickets" SET "Attempts" = "Attempts" + 1
+            WHERE "Email" = {email} AND "Method" = 'Code' AND "ConsumedAt" IS NULL
+              AND "CodeHash" IS NOT NULL AND "ExpiresAt" > {now} AND "Attempts" < {maxAttempts}
+            RETURNING "RequestId", "CodeHash", "KeyProtected"
+            """).ToListAsync(cancellationToken);
+        return secrets.SingleOrDefault() is { } row ? new SignUpAddressCodeSecret(row.RequestId, row.CodeHash, row.KeyProtected) : null;
+    }
+
     public async Task<bool> TryConsumeAsync(string email, Guid requestId, SignUpMethod method, int maxAttempts, DateTime now,
         CancellationToken cancellationToken)
     {
@@ -107,6 +119,8 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
     private sealed record LinkRow(string Email, string Language, Guid RequestId);
 
     private sealed record IssuedRow(string Email, string Language);
+
+    private sealed record AddressCodeRow(Guid RequestId, byte[] CodeHash, string KeyProtected);
 
     private sealed record CodeRow(byte[] CodeHash, string KeyProtected);
 }

@@ -250,13 +250,23 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public EmailSignInCodes Codes => new(SignInCodes, Keys, time, Options.Create(CodeConfiguration));
 
-    public RequestEmailCodeHandler RequestCode => new(Throttle, Publisher, UnitOfWork, SignInCodes, time, Options.Create(CodeConfiguration));
+    // The in-memory kit covers the accounts that exist. The registration by code (switch off here) is proved on PostgreSQL in
+    // SignUpByCodeTests, so these dependencies are never reached and are deliberately absent.
+    private static readonly SignUpLimitsConfiguration NoSignUpLimits = new();
 
-    public SignInWithEmailCodeHandler SignInWithCode => new(Flow, Throttle, Codes, Accounts, time);
+    public RequestEmailCodeHandler RequestCode => new(Throttle, Publisher, UnitOfWork, SignInCodes, null!, new FakeRequestClient(),
+        new FakeRequestLanguage(), time, Options.Create(CodeConfiguration), Options.Create(NoSignUpLimits));
 
-    public IssueSignInCodeHandler IssueCode => new(Accounts, SignInCodes, Codes, time);
+    public SignInWithEmailCodeHandler SignInWithCode => SignInWithCodeFor(Throttle);
 
-    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, SignInCodes, Publisher, time, CodeEmailLog);
+    public SignInWithEmailCodeHandler SignInWithCodeFor(SignInThrottle throttle) => new(Flow, throttle, Codes, Accounts, null!, null!,
+        new FakeRequestClient(), time, Options.Create(CodeConfiguration), Options.Create(new TermsConfiguration()));
+
+    public IssueSignInCodeHandler IssueCode => new(Accounts, SignInCodes, Codes, null!, null!, UnitOfWork,
+        Options.Create(CodeConfiguration), time);
+
+    public ISignInCodeEmails CodeEmails => new SignInCodeEmails(Accounts, SignInCodes, Publisher, null!, null!, UnitOfWork,
+        Options.Create(CodeConfiguration), Options.Create(NoSignUpLimits), time, CodeEmailLog);
 
     public CapturingLogger<SignInCodeEmails> CodeEmailLog { get; } = new();
 }

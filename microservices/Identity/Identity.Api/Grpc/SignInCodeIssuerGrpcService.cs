@@ -17,7 +17,10 @@ internal sealed class SignInCodeIssuerGrpcService(
 {
     public override async Task<IssueSignInCodeReply> IssueSignInCode(IssueSignInCodeRequest request, ServerCallContext context)
     {
-        if (!Guid.TryParseExact(request.UserId, "D", out var userId) || !Guid.TryParseExact(request.RequestId, "D", out var requestId))
+        // An empty account id is an address without an account (a registration code); anything else must be a valid id.
+        var userId = Guid.Empty;
+        if ((request.UserId.Length != 0 && (!Guid.TryParseExact(request.UserId, "D", out userId) || userId == Guid.Empty))
+            || !Guid.TryParseExact(request.RequestId, "D", out var requestId))
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid account or request ID."));
         }

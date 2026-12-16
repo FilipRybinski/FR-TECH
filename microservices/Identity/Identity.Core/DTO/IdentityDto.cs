@@ -8,6 +8,7 @@ namespace Identity.Core.DTO;
 /// <param name="GoogleLinked">A Google account is connected (sign-in with Google works; the settings show it instead of "Connect").</param>
 /// <param name="HasPassword">False for accounts created with Google until they set a password (docs/ARCHITECTURE.md § 3.2 D-U1).</param>
 /// <param name="TwoFactorEnabled">Two-step verification is on (D-U5).</param>
+/// <param name="IsNewAccount">True only in the answer of the sign-in with a code that created (or took over) the account; false everywhere else.</param>
 public sealed record IdentityDto(
     Guid Id,
     string Email,
@@ -16,4 +17,5 @@ public sealed record IdentityDto(
     IReadOnlyList<string> DeniedModules,
     bool GoogleLinked,
     bool HasPassword = true,
-    bool TwoFactorEnabled = false);
+    bool TwoFactorEnabled = false,
+    bool IsNewAccount = false);

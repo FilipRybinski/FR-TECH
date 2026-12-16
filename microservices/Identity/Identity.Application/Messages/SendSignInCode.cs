@@ -12,4 +12,10 @@ namespace Identity.Application.Messages;
 /// End of the code's validity (UTC). The queue retries for longer than a code lives, so a request handled after this
 /// moment is dropped instead of mailing a dead code.
 /// </param>
-public sealed record SendSignInCode(Guid Id, string Email, DateTime ExpiresAt);
+/// <param name="Admitted">
+/// The request passed the per-network and the service budget of the registration pool (plan § 3). Only an admitted request may
+/// start a registration for an address without an account; it changes nothing for an existing account. False for a message
+/// queued before the budgets existed.
+/// </param>
+/// <param name="Language">The language chosen for a registration e-mail (<c>pl</c> or <c>en</c>); null = the default.</param>
+public sealed record SendSignInCode(Guid Id, string Email, DateTime ExpiresAt, bool Admitted = false, string? Language = null);
