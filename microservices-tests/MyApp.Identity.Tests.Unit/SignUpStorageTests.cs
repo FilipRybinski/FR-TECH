@@ -58,6 +58,22 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
 
     // D12: N pass, N+1 fails; a new UTC day starts again.
     [PostgresFact]
+    public async Task Reserving_returns_the_count_of_the_day_and_zero_when_refused()
+    {
+        await using var db = database.NewContext();
+        var counters = new PostgresSignUpCounterRepository(db);
+        var key = CounterKey();
+        for (var i = 1; i <= 3; i++)
+        {
+            Assert.Equal(i, await counters.ReserveAsync(key, 3, Now, default));
+        }
+
+        Assert.Equal(0, await counters.ReserveAsync(key, 3, Now, default));
+        Assert.Equal(0, await counters.ReserveAsync(key, 0, Now, default));
+        Assert.Equal(1, await counters.ReserveAsync(key, 3, Now.Date.AddDays(1).AddMinutes(1), default));
+    }
+
+    [PostgresFact]
     public async Task A_counter_passes_exactly_its_limit_and_starts_again_the_next_day()
     {
         await using var db = database.NewContext();

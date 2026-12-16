@@ -8,6 +8,12 @@ public interface ISignUpCounterRepository
     /// </summary>
     Task<bool> TryReserveAsync(string key, int limit, DateTime now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The same reservation as <see cref="TryReserveAsync"/>, but it returns the count of the day including this unit, or 0 when
+    /// the limit was reached. The number belongs to the caller's transaction: it is final only after the commit.
+    /// </summary>
+    Task<int> ReserveAsync(string key, int limit, DateTime now, CancellationToken cancellationToken);
+
     /// <summary>Takes one address slot only if the previous delivery was at least one cooldown ago, even across midnight.</summary>
     Task<bool> TryReserveCooldownAsync(string key, TimeSpan cooldown, DateTime now, CancellationToken cancellationToken);
 

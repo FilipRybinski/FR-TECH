@@ -7,6 +7,7 @@ using Identity.Core.Entities;
 using Identity.Core.Preferences;
 using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Shared.Core.Abstractions;
 
@@ -29,7 +30,8 @@ public sealed class RequestEmailCodeHandler(
     IRequestLanguage requestLanguage,
     TimeProvider timeProvider,
     IOptions<SignInCodeConfiguration> options,
-    IOptions<SignUpLimitsConfiguration> limits) : ICommandHandler<RequestEmailCode>
+    IOptions<SignUpLimitsConfiguration> limits,
+    ILogger<RequestEmailCodeHandler>? logger = null) : ICommandHandler<RequestEmailCode>
 {
     public async Task HandleAsync(RequestEmailCode command, CancellationToken cancellationToken)
     {
@@ -60,16 +62,21 @@ public sealed class RequestEmailCodeHandler(
         var language = PreferenceValues.TryParseLanguage(command.Language, out var chosen) ? chosen : requestLanguage.Get();
         var languageValue = PreferenceValues.ToValue(language ?? UserPreferences.DefaultLanguage);
         var clientKey = SignUpNetwork.Key(client.IpAddress);
+        var poolCount = 0;
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
+            poolCount = 0;
             var admitted = await counters.TryReserveAsync($"ip:{clientKey}", limits.Value.PerIpPerDay, now, ct)
-                           && await counters.TryReserveAsync("global", limits.Value.GlobalPerDay, now, ct);
+                           && (poolCount = await counters.ReserveAsync("global", limits.Value.GlobalPerDay, now, ct)) > 0;
             var request = new EmailSignInCodeRequest(Guid.CreateVersion7(), email, now + lifetime, admitted, languageValue);
             codes.AddRequest(request);
             await publisher.PublishAsync(
                 new SendSignInCode(request.Id, request.Email, request.ExpiresAt, admitted, languageValue), ct);
             await unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
+
+        // After the commit: a count from a transaction that rolled back would warn about a unit that was returned.
+        MailPoolWarning.Report(logger, poolCount, limits.Value.GlobalPerDay);
     }
 }
 
