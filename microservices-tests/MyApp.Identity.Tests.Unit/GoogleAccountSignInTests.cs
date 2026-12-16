@@ -176,9 +176,9 @@ public sealed class GoogleAccountSignInTests
             return Task.FromResult(user);
         }
 
-        public Task<bool> LinkAsync(Guid userId, string subject, string email, CancellationToken cancellationToken)
+        public Task<bool> LinkAsync(Guid userId, string subject, string email, DateTime now, CancellationToken cancellationToken)
         {
-            users.Users.Single(user => user.Id == userId).LinkGoogle(subject, email);
+            users.Users.Single(user => user.Id == userId).LinkGoogle(subject, email, now);
             return Task.FromResult(true);
         }
     }

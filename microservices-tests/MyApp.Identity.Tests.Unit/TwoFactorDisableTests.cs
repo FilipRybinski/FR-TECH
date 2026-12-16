@@ -497,4 +497,146 @@ public class TwoFactorDisableTests
         Assert.False(c.Enabled);
         Assert.Equal((TimeSpan.FromHours(72), TimeSpan.FromDays(14)), (c.TrustedDelay, c.UntrustedDelay));
     }
+
+    // ----- "To nie ja" (N3, N4, P4) ---------------------------------------------------------------------------------------
+
+    private ConfirmTwoFactorDisableNotMeHandler NotMe() =>
+        new(Requests, _kit.Accounts, _kit.SessionsRepository, _kit.Passwords, _kit.Publisher, _kit.UnitOfWork, _time,
+            NullLogger<ConfirmTwoFactorDisableNotMeHandler>.Instance);
+
+    private ValidateTwoFactorDisableNotMeHandler Check() => new(Requests, _time);
+
+    /// <summary>The secret of the "To nie ja" link of a mail, asked from Identity the way Mailer does when it sends.</summary>
+    private async Task<string> NotMeTokenAsync(AccountNoticeKind kind = AccountNoticeKind.TwoFactorDisableStarted)
+    {
+        var mail = Notices(kind).Last();
+        var delivery = await Issuer().HandleAsync(new IssueTwoFactorDisableLink(mail.Id), default);
+        Assert.StartsWith("https://fr-tech.pl/not-me#token=", delivery!.Url);
+        return delivery.Url[(delivery.Url.IndexOf('=') + 1)..];
+    }
+
+    [Fact]
+    public async Task Opening_the_not_me_link_changes_nothing_however_often()
+    {
+        await TrustThisBrowserAsync();
+        await StartAsync();
+        var token = await NotMeTokenAsync();
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(Now + TimeSpan.FromDays(7), (await Check().HandleAsync(new ValidateTwoFactorDisableNotMe(token), default)).ExpiresAt);
+        }
+
+        Assert.True(Requests.Requests.Single().IsPending);
+        Assert.Null(Requests.Links.Single(l => l.Kind == TwoFactorDisableLinkKind.NotMe).UsedAt);
+        Assert.NotEmpty(_kit.Browsers.TrustRows);
+        Assert.Contains(_kit.SessionsRepository.Sessions, s => s.RevokedAt is null);
+        Assert.True(_user.HasPassword);
+    }
+
+    [Fact]
+    public async Task The_click_cancels_and_secures_the_account()
+    {
+        await TrustThisBrowserAsync();
+        await StartAsync();
+        var token = await NotMeTokenAsync();
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(token), default);
+
+        var request = Requests.Requests.Single();
+        Assert.Equal((TwoFactorDisableState.Cancelled, TwoFactorDisableRequest.Reasons.NotMe), (request.State, request.CancelReason));
+        Assert.Empty(_kit.Browsers.TrustRows);
+        Assert.All(_kit.SessionsRepository.Sessions.Where(s => s.UserId == _user.Id), s => Assert.NotNull(s.RevokedAt));
+        Assert.False(_user.HasPassword); // forced new password: the old one no longer works
+        Assert.NotEqual("hashed:password", _user.Password);
+        Assert.Contains(_kit.Publisher.Published, m => m is global::Identity.Application.Messages.SendAccountEmail
+            { Kind: global::Identity.Application.Messages.AccountEmailKind.SetPassword });
+        Assert.Contains(_kit.Publisher.Published, m => m is UserAccessChanged c && c.UserId == _user.Id);
+        Assert.True(_user.IsTwoFactorEnabled); // the intruder's request is gone, two-step verification stays
+    }
+
+    [Fact]
+    public async Task A_second_use_of_the_link_is_refused()
+    {
+        await EnableTwoFactorAsync();
+        await StartAsync();
+        var token = await NotMeTokenAsync();
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(token), default);
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(token), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => Check().HandleAsync(new ValidateTwoFactorDisableNotMe(token), default));
+    }
+
+    [Fact]
+    public async Task The_link_works_through_day_7_and_not_on_day_8()
+    {
+        await EnableTwoFactorAsync();
+        await StartAsync();
+        var token = await NotMeTokenAsync();
+        _time.Advance(TimeSpan.FromDays(7) - TimeSpan.FromSeconds(1));
+        await Check().HandleAsync(new ValidateTwoFactorDisableNotMe(token), default);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => Check().HandleAsync(new ValidateTwoFactorDisableNotMe(token), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(token), default));
+        Assert.True(Requests.Requests.Single().IsPending);
+    }
+
+    [Fact]
+    public async Task The_link_still_works_after_a_password_change()
+    {
+        await EnableTwoFactorAsync();
+        await StartAsync();
+        var token = await NotMeTokenAsync();
+        var stamp = _user.AccessStamp;
+        _user.SetPassword("hashed:new-password", Now); // renews the access stamp
+        Assert.NotEqual(stamp, _user.AccessStamp);
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(token), default);
+        Assert.Equal(TwoFactorDisableState.Cancelled, Requests.Requests.Single().State);
+    }
+
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(8, true)]
+    public async Task Google_connected_within_7_days_is_disconnected_and_an_older_one_stays(int daysAgo, bool stays)
+    {
+        await EnableTwoFactorAsync();
+        _user.LinkGoogle("google-1", "anna@gmail.com", Now.AddDays(-daysAgo));
+        await StartAsync();
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(await NotMeTokenAsync()), default);
+        Assert.Equal(stays, _user.GoogleSubject is not null);
+    }
+
+    [Fact]
+    public async Task Google_of_unknown_age_stays()
+    {
+        await EnableTwoFactorAsync();
+        _user.LinkGoogle("google-1", "anna@gmail.com"); // linked before the time was recorded
+        await StartAsync();
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(await NotMeTokenAsync()), default);
+        Assert.NotNull(_user.GoogleSubject);
+    }
+
+    [Fact]
+    public async Task Every_mail_has_its_own_link_and_using_one_leaves_the_others()
+    {
+        await EnableTwoFactorAsync();
+        var pending = await StartAsync(password: null);
+        var started = await NotMeTokenAsync();
+        _time.Advance(TimeSpan.FromDays(7));
+        await Executor().RunAsync(default);
+        var half = await NotMeTokenAsync(AccountNoticeKind.TwoFactorDisableReminderHalf);
+        Assert.NotEqual(started, half);
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(half), default);
+        Assert.Equal(TwoFactorDisableState.Cancelled, Requests.Requests.Single(r => r.Id == pending.Id).State);
+        // The link of the first mail is still unused, valid and, being a link of its own, not consumed by the other one.
+        Assert.Null(Requests.Links.Single(l => l.Id == Notices(AccountNoticeKind.TwoFactorDisableStarted).Single().Id).UsedAt);
+    }
+
+    [Fact]
+    public async Task A_mailbox_link_is_not_a_not_me_link_and_garbage_is_refused()
+    {
+        await EnableTwoFactorAsync();
+        var proof = await ProofTokenAsync();
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(proof), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe("nonsense"), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+            NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(TwoFactorDisableSecrets.NewToken()), default));
+    }
 }

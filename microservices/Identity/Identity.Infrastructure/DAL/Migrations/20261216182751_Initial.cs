@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216182237_Initial : Migration
+public partial class _20261216182751_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -200,6 +200,7 @@ public partial class _20261216182237_Initial : Migration
                 Email = table.Column<string>(type: "text", nullable: false),
                 GoogleSubject = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                 GoogleEmail = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
+                GoogleLinkedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 HasPassword = table.Column<bool>(type: "boolean", nullable: false),
                 PasswordChangedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 PendingEmail = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),

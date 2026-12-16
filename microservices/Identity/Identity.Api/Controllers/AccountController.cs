@@ -150,6 +150,30 @@ public sealed class AccountController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// "To nie ja", step 1 (anonymous): the page of the mail link asks whether the token works. Read only, nothing changes:
+    /// 200 <c>{ expiresAt }</c> or 400 <c>INVALID_ACCOUNT_LINK</c> (unknown, used or older than 7 days).
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("TwoFactor/DisableRequest/NotMe/Check")]
+    public async Task<ActionResult<TwoFactorDisableNotMeDto>> CheckTwoFactorDisableNotMe(ValidateTwoFactorDisableNotMe request,
+        [FromServices] IQueryHandler<ValidateTwoFactorDisableNotMe, TwoFactorDisableNotMeDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(request, cancellationToken));
+
+    /// <summary>
+    /// "To nie ja", step 2 (anonymous): the click. Cancels the request, disconnects a Google account connected within the last 7
+    /// days, ends all sessions, withdraws trusted browsers and forces a new password (a set-password mail is sent). 204;
+    /// 400 <c>INVALID_ACCOUNT_LINK</c> on the second use and after 7 days.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("TwoFactor/DisableRequest/NotMe")]
+    public async Task<IActionResult> ConfirmTwoFactorDisableNotMe(ConfirmTwoFactorDisableNotMe request,
+        [FromServices] ICommandHandler<ConfirmTwoFactorDisableNotMe> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Browsers trusted after the second step (D1): 200 <c>[{ id, label, trustedAt, lastUsedAt, expiresAt, current }]</c>.</summary>
     [HttpGet("TwoFactor/TrustedBrowsers")]
     public async Task<ActionResult<IReadOnlyList<TrustedBrowserDto>>> TrustedBrowsers(

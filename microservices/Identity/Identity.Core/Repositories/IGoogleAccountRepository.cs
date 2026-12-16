@@ -8,5 +8,5 @@ public interface IGoogleAccountRepository
     Task<_Identity?> FindAsync(string subject, CancellationToken cancellationToken);
 
     /// <summary>Connects the Google id (and remembers its address, D-U6); false when it belongs to another account.</summary>
-    Task<bool> LinkAsync(Guid userId, string subject, string email, CancellationToken cancellationToken);
+    Task<bool> LinkAsync(Guid userId, string subject, string email, DateTime now, CancellationToken cancellationToken);
 }

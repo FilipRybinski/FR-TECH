@@ -46,6 +46,8 @@ public sealed class RateLimitingConfiguration
         // D1 (anonymous): asking sends an e-mail; the second call checks a password.
         ["/Identity/TwoFactor/DisableRequest/Link"] = 5,
         ["/Identity/TwoFactor/DisableRequest"] = 10,
+        ["/Identity/TwoFactor/DisableRequest/NotMe"] = 10,
+        ["/Identity/TwoFactor/DisableRequest/NotMe/Check"] = 20,
         ["/Identity/Google/Unlink"] = 10,
         ["/Identity/DeactivateAccount"] = 10,
         ["/Identity/DeleteAccount"] = 10,

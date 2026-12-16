@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261216182237_Initial")]
-partial class _20261216182237_Initial
+[Migration("20261216182751_Initial")]
+partial class _20261216182751_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -691,6 +691,9 @@ partial class _20261216182237_Initial
                 b.Property<string>("GoogleEmail")
                     .HasMaxLength(254)
                     .HasColumnType("character varying(254)");
+
+                b.Property<DateTime?>("GoogleLinkedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<string>("GoogleSubject")
                     .HasMaxLength(255)

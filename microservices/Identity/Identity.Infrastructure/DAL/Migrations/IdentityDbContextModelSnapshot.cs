@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216182237_Initial";
+    public override string LastMigrationId => "20261216182751_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -693,6 +693,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("GoogleEmail")
                     .HasMaxLength(254)
                     .HasColumnType("character varying(254)");
+
+                b.Property<DateTime?>("GoogleLinkedAt")
+                    .HasColumnType("timestamp without time zone");
 
                 b.Property<string>("GoogleSubject")
                     .HasMaxLength(255)

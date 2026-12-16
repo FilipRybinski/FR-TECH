@@ -47,7 +47,7 @@ public sealed class GoogleAccountSignIn(
             // The signed-in user proves both accounts, so the Google address may differ from the account's e-mail.
             var existing = await users.GetSessionUserAsync(userId, cancellationToken);
             return existing is { IsEmailConfirmed: true } && !existing.IsBlockedAt(now)
-                && await googleAccounts.LinkAsync(userId, profile.Subject, email, cancellationToken)
+                && await googleAccounts.LinkAsync(userId, profile.Subject, email, now, cancellationToken)
                 ? GoogleSignInResult.SignedIn
                 : GoogleSignInResult.Failed;
         }
@@ -58,7 +58,7 @@ public sealed class GoogleAccountSignIn(
             var role = await roles.GetDefaultRoleAsync(cancellationToken);
             var newUser = new _Identity(email, passwords.Secure(Convert.ToHexString(RandomNumberGenerator.GetBytes(32))),
                 role.Id, terms.Value.CurrentVersion, now);
-            newUser.LinkGoogle(profile.Subject, email);
+            newUser.LinkGoogle(profile.Subject, email, now);
             // A random password the user does not know (D-U1): "Ustaw hasło" in the settings sends a link.
             newUser.MarkPasswordUnknown();
             newUser.ConfirmEmail(now);

@@ -35,6 +35,9 @@ public class _Identity
     /// <summary>Address of the connected Google account, shown in the settings (D-U6); null when unknown or not connected.</summary>
     public string? GoogleEmail { get; private set; }
 
+    /// <summary>When Google was connected (D1, "To nie ja" disconnects a recent link); null for links made before it was recorded.</summary>
+    public DateTime? GoogleLinkedAt { get; private set; }
+
     public const int EmailMaxLength = 254;
 
     /// <summary>
@@ -245,16 +248,18 @@ public class _Identity
     }
 
     /// <summary>Connects a Google account (D-U6).</summary>
-    public void LinkGoogle(string subject, string? email)
+    public void LinkGoogle(string subject, string? email, DateTime? now = null)
     {
         GoogleSubject = subject;
         GoogleEmail = email;
+        GoogleLinkedAt = now;
     }
 
     public void UnlinkGoogle(DateTime now)
     {
         GoogleSubject = null;
         GoogleEmail = null;
+        GoogleLinkedAt = null;
         RenewAccessStamp(now);
     }
 

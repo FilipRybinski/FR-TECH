@@ -17,3 +17,13 @@ internal sealed class StartTwoFactorDisableValidator : AbstractValidator<StartTw
         RuleFor(p => p.Password!).MaximumLength(AccountRules.SignInPasswordMaxLength).When(p => p.Password is not null);
     }
 }
+
+internal sealed class ValidateTwoFactorDisableNotMeValidator : AbstractValidator<ValidateTwoFactorDisableNotMe>
+{
+    public ValidateTwoFactorDisableNotMeValidator() => RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
+}
+
+internal sealed class ConfirmTwoFactorDisableNotMeValidator : AbstractValidator<ConfirmTwoFactorDisableNotMe>
+{
+    public ConfirmTwoFactorDisableNotMeValidator() => RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
+}
