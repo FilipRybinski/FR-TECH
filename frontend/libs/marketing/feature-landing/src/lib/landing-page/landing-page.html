@@ -43,14 +43,6 @@
             class="h-12 rounded-[10px] px-[22px] text-[0.9375rem] font-semibold"
             >{{ t('landing.hero.ctaRegister') }}</a
           >
-          <a
-            z-button
-            zType="outline"
-            routerLink="/"
-            fragment="idea"
-            class="h-12 rounded-[10px] bg-card px-[22px] text-[0.9375rem] font-semibold dark:bg-card"
-            >{{ t('landing.hero.ctaIdea') }}</a
-          >
         </div>
         <ul
           data-reveal-item
@@ -104,14 +96,6 @@
             class="h-12 rounded-[10px] px-[22px] text-[0.9375rem] font-semibold"
             >{{ t('landing.hero.ctaRegister') }}</a
           >
-          <a
-            z-button
-            zType="outline"
-            routerLink="/"
-            fragment="idea"
-            class="h-12 rounded-[10px] bg-card px-[22px] text-[0.9375rem] font-semibold dark:bg-card"
-            >{{ t('landing.hero.ctaIdea') }}</a
-          >
         </div>
       </div>
     </section>
@@ -154,44 +138,6 @@
       data-reveal
       class="mx-auto box-border flex w-full max-w-[1160px] flex-wrap gap-5 px-4 pt-10 pb-24 sm:px-6"
     >
-      <div
-        id="idea"
-        data-reveal-item
-        class="flex flex-[1_1_420px] scroll-mt-4 flex-col gap-3.5 rounded-2xl border border-border bg-card p-[22px] shadow-card sm:p-8"
-      >
-        <span
-          class="flex size-12 items-center justify-center rounded-xl bg-accent text-brand"
-        >
-          <ng-icon name="lucideLightbulb" size="24" aria-hidden="true" />
-        </span>
-        <h2 class="m-0 text-[1.625rem] font-bold tracking-[-0.02em]">
-          {{ t('landing.idea.title') }}
-        </h2>
-        <p class="m-0 text-[0.9375rem] leading-relaxed text-muted-foreground">
-          {{ t('landing.idea.text') }}
-        </p>
-        <form class="mt-1.5 flex flex-wrap gap-2" [formRoot]="ideaForm">
-          <label for="idea-input" class="sr-only">{{
-            t('landing.idea.label')
-          }}</label>
-          <input
-            z-input
-            id="idea-input"
-            type="text"
-            [placeholder]="t('landing.idea.placeholder')"
-            [formField]="ideaForm.idea"
-            class="h-12 flex-[1_1_240px] rounded-[10px] bg-background px-3.5 text-[0.9375rem] md:text-[0.9375rem] dark:bg-background"
-          />
-          <button
-            z-button
-            type="submit"
-            class="h-12 rounded-[10px] px-[22px] text-[0.9375rem] font-semibold"
-          >
-            {{ t('landing.idea.submit') }}
-          </button>
-        </form>
-      </div>
-
       <a
         [routerLink]="paths.cv"
         data-reveal-item

@@ -6,7 +6,6 @@
     "titleAccent": "kosztować",
     "lead": "FR-TECH to zestaw darmowych aplikacji webowych z prostymi narzędziami na co dzień. Wybierz moduł i korzystaj od razu w przeglądarce — bez instalacji i bez opłat. A jeśli czegoś Ci brakuje, powiedz nam — może to będzie nasz następny moduł.",
     "ctaRegister": "Załóż darmowe konto",
-    "ctaIdea": "Zaproponuj moduł",
     "perks": {
       "free": "Całkowicie za darmo",
       "browser": "Działa w przeglądarce",
@@ -32,15 +31,6 @@
       "title": "Korzystaj i dziel się opinią",
       "text": "Używaj ile chcesz, a swoimi uwagami pomóż ulepszać kolejne wersje."
     }
-  },
-  "idea": {
-    "title": "Masz pomysł na narzędzie?",
-    "text": "Najlepsze narzędzia biorą się z codziennych problemów. Napisz, czego potrzebujesz — najczęściej zgłaszane pomysły trafiają na listę kolejnych darmowych modułów.",
-    "label": "Twój pomysł na moduł",
-    "placeholder": "Np. kalkulator domowego budżetu",
-    "submit": "Wyślij pomysł",
-    "empty": "Wpisz pomysł na moduł.",
-    "thanks": "Dziękujemy za pomysł!"
   },
   "developer": {
     "title": "Szukasz programisty?",

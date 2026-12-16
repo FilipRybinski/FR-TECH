@@ -1,13 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
-import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideArrowRight,
   lucideCheck,
   lucideLayoutGrid,
-  lucideLightbulb,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { injectScrollReveal } from '@myapp/shared/ui/motion';
@@ -15,14 +13,8 @@ import { Footer, PublicNavbar } from '@myapp/shared/ui-layout';
 import type { CommonKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
-import { ZardInputComponent } from '@zard/components/input';
-import { ZardSonnerService } from '@zard/components/sonner';
 
 import type { LandingKey } from '../landing-keys';
-
-interface IdeaModel {
-  idea: string;
-}
 
 interface Step {
   n: number;
@@ -33,22 +25,18 @@ interface Step {
 @Component({
   selector: 'app-landing-page',
   imports: [
-    FormField,
-    FormRoot,
     RouterLink,
     TranslocoDirective,
     NgIcon,
     PublicNavbar,
     Footer,
     ZardButtonComponent,
-    ZardInputComponent,
   ],
   viewProviders: [
     provideIcons({
       lucideArrowRight,
       lucideCheck,
       lucideLayoutGrid,
-      lucideLightbulb,
       lucideUsers,
     }),
   ],
@@ -56,9 +44,6 @@ interface Step {
   host: { class: 'flex min-h-dvh flex-col bg-background text-foreground' },
 })
 export class LandingPage {
-  private readonly toast = inject(ZardSonnerService);
-  private readonly transloco = inject(TranslocoService);
-
   protected readonly navLinks: readonly NavLink<CommonKey>[] = [
     { labelKey: 'nav.start', link: APP_PATHS.home, current: true },
     { labelKey: 'nav.modules', link: APP_PATHS.home, fragment: 'modules' },
@@ -99,29 +84,4 @@ export class LandingPage {
     { n: 2, title: 'landing.how.step2.title', text: 'landing.how.step2.text' },
     { n: 3, title: 'landing.how.step3.title', text: 'landing.how.step3.text' },
   ];
-
-  private readonly idea = signal<IdeaModel>({ idea: '' });
-  /** The idea form: no validators, an empty idea only shows a hint. */
-  protected readonly ideaForm = form(this.idea, {
-    submission: {
-      action: async () => {
-        this.sendIdea();
-        return undefined;
-      },
-    },
-  });
-
-  private sendIdea(): void {
-    if (!this.idea().idea.trim()) {
-      this.toast.show(this.translate('landing.idea.empty'));
-      return;
-    }
-    // No backend for ideas yet: thank the user and clear the field.
-    this.toast.success(this.translate('landing.idea.thanks'));
-    this.ideaForm().reset({ idea: '' });
-  }
-
-  private translate(key: LandingKey): string {
-    return this.transloco.translate(key);
-  }
 }

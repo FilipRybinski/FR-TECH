@@ -92,4 +92,4 @@ export const APP_PATHS: Readonly<AppPaths> = {
 
 /** In-page anchors (fragments) of the public pages. */
 export type AppFragment =
-  'modules' | 'how-it-works' | 'idea' | 'contact' | 'privacy' | 'cookies';
+  'modules' | 'how-it-works' | 'contact' | 'privacy' | 'cookies';

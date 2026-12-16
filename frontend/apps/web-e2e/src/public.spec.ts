@@ -97,6 +97,16 @@ test('unknown paths go to the landing page', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('the old idea link opens the landing page and the idea form is gone', async ({
+  page,
+}) => {
+  await page.goto('/#idea');
+  await expect(page).toHaveURL(/\/$|\/#idea$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('#idea')).toHaveCount(0);
+  await expect(page.getByText(/pomys/i)).toHaveCount(0);
+});
+
 test.describe('section links (Motion)', () => {
   test(
     'a nav link scrolls smoothly to the section and reveals it',
