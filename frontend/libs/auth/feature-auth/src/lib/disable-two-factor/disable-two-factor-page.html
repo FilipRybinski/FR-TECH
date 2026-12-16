@@ -1,0 +1,166 @@
+<app-auth-layout *transloco="let t" intro="account">
+  @switch (state()) {
+    @case ('ask') {
+      <app-screen-heading
+        icon="lucideShieldOff"
+        [title]="t('auth.disable.pageTitle')"
+        [lead]="t('auth.disable.pageLead')"
+      />
+      <div
+        class="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4"
+      >
+        <ng-icon
+          name="lucideClock"
+          size="18"
+          class="mt-0.5 flex-none"
+          aria-hidden="true"
+        />
+        <div class="flex flex-col gap-1 text-sm leading-relaxed">
+          <span class="font-semibold">{{ t('auth.disable.delayTitle') }}</span>
+          <span>{{ t('auth.disable.delayText') }}</span>
+          <span>{{ t('auth.disable.cancelsOnSignIn') }}</span>
+        </div>
+      </div>
+      <form class="flex flex-col gap-4" [formRoot]="form">
+        <div class="flex flex-col gap-1.5">
+          <label for="disable-password" [class]="labelClass">{{
+            t('auth.disable.password')
+          }}</label>
+          <div class="relative">
+            <input
+              z-input
+              id="disable-password"
+              autocomplete="current-password"
+              [formField]="form.password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [class]="fieldClass + ' pe-13'"
+              [attr.aria-invalid]="
+                serverError() === 'auth.disable.wrongPassword' ? true : null
+              "
+              aria-describedby="disable-password-hint"
+            />
+            <button
+              type="button"
+              class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              [attr.aria-label]="
+                showPassword()
+                  ? t('auth.password.hide')
+                  : t('auth.password.show')
+              "
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ng-icon
+                [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
+                size="18"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          <span
+            id="disable-password-hint"
+            class="text-[0.8125rem] text-muted-foreground"
+            >{{ t('auth.disable.passwordHint') }}</span
+          >
+        </div>
+        @if (lockout.active()) {
+          <p role="alert" class="m-0 text-sm font-medium text-destructive">
+            {{ t('auth.login.tooManyAttempts', { time: lockout.label() }) }}
+          </p>
+        }
+        @if (serverError(); as key) {
+          <p role="alert" class="m-0 text-sm font-medium text-destructive">
+            {{ t(key) }}
+          </p>
+        }
+        <button
+          z-button
+          type="submit"
+          [zLoading]="form().submitting()"
+          [disabled]="lockout.active()"
+          [class]="submitClass"
+        >
+          {{ t('auth.disable.send') }}
+        </button>
+      </form>
+      <a
+        z-button
+        zType="outline"
+        [routerLink]="loginPath"
+        class="h-11 w-full"
+        >{{ t('auth.disable.keepOn') }}</a
+      >
+      <p class="m-0 text-[0.8125rem] text-muted-foreground">
+        {{ t('auth.disable.openNote') }}
+      </p>
+    }
+    @case ('done') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideCheck"
+          tone="primary"
+          [title]="t('auth.disable.doneTitle')"
+        />
+        <p class="m-0 text-[0.9375rem] leading-relaxed">
+          {{
+            t(
+              pending()?.mode === 'trusted'
+                ? 'auth.disable.doneTrusted'
+                : 'auth.disable.doneUntrusted'
+            )
+          }}
+          <strong data-testid="disable-deadline">{{
+            pending()?.deadlineAt | date: 'medium'
+          }}</strong>.
+        </p>
+        <ul
+          class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground"
+        >
+          <li>{{ t('auth.disable.doneStillWorks') }}</li>
+          <li>{{ t('auth.disable.cancelsOnSignIn') }}</li>
+          <li>{{ t('auth.disable.doneMail') }}</li>
+          @if (pending()?.mode !== 'trusted') {
+            <li>{{ t('auth.disable.doneUntrustedWhy') }}</li>
+          }
+        </ul>
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.disable.login')
+      }}</a>
+    }
+    @case ('cooldown') {
+      <div role="alert" class="contents">
+        <app-screen-heading
+          icon="lucideClock"
+          [title]="t('auth.disable.cooldownTitle')"
+          [lead]="t('auth.disable.cooldownText')"
+        />
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.disable.login')
+      }}</a>
+    }
+    @case ('off') {
+      <div role="alert" class="contents">
+        <app-screen-heading
+          icon="lucideClock"
+          [title]="t('auth.disable.offTitle')"
+          [lead]="t('auth.disable.unavailable')"
+        />
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.disable.login')
+      }}</a>
+    }
+    @default {
+      <app-screen-heading
+        icon="lucideLink2Off"
+        [title]="t('auth.disable.deadTitle')"
+        [lead]="t('auth.disable.deadText')"
+      />
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.disable.login')
+      }}</a>
+    }
+  }
+</app-auth-layout>

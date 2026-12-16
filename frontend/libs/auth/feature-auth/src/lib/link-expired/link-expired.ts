@@ -22,6 +22,12 @@ const TEXTS: Readonly<Record<LinkKind, ExpiredTexts>> = {
     hint: 'auth.expired.reset.hint',
     sent: 'auth.expired.reset.sent',
   },
+  disableTwoFactor: {
+    heading: 'auth.disable.deadTitle',
+    lead: 'auth.disable.deadText',
+    hint: 'auth.disable.hint',
+    sent: 'auth.disable.sent',
+  },
 };
 
 /**

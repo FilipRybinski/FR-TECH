@@ -51,33 +51,13 @@ import {
   type ResetPasswordModel,
 } from '../form-schemas';
 import { AuthLayout } from '../shared/auth-layout';
+import { takeTokenFromHash } from '../shared/fragment-token';
 import { ScreenHeading } from '../shared/screen-heading';
 import { TermsReload } from '../shared/terms-reload';
 
 /** Screens 35 (password), 36 (Terms), 37 (done), 38 (link unavailable), 40 (activation failed). */
 export type CompleteSignUpState =
   'password' | 'confirm' | 'done' | 'unavailable' | 'failed';
-
-/**
- * Reads the token from the `#token=…` fragment of the e-mail link and removes
- * it from the address bar and from `history.state` at once. Never stored or
- * logged: only this variable keeps it (SPEC § 4.4c).
- */
-function takeTokenFromHash(document: Document): string | null {
-  const win = document.defaultView;
-  if (!win) return null;
-  const token = new URLSearchParams(win.location.hash.replace(/^#/, '')).get(
-    'token',
-  );
-  if (win.location.hash) {
-    win.history.replaceState(
-      null,
-      '',
-      win.location.pathname + win.location.search,
-    );
-  }
-  return token ? token : null;
-}
 
 /**
  * /complete-sign-up#token=…: step 2 (password, no request) and step 3 (Terms,

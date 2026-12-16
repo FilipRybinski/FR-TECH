@@ -129,3 +129,50 @@ describe('SignInStepPanel', () => {
     expect(el.textContent).toContain('Przywróć konto');
   });
 });
+
+describe('SignInStepPanel – no access to the second step', () => {
+  const store = {
+    completeTwoFactor: vi.fn(),
+    reactivate: vi.fn(),
+    requestTwoFactorDisableLink: vi.fn(),
+  };
+
+  beforeEach(() => {
+    store.requestTwoFactorDisableLink.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideI18nTesting({ auth: authPl }),
+        { provide: AuthStore, useValue: store },
+      ],
+    });
+  });
+
+  it('opens the request screen, prefilled, and sends the link', async () => {
+    store.requestTwoFactorDisableLink.mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(SignInStepPanel);
+    fixture.componentRef.setInput('step', {
+      code: 'TWO_FACTOR_REQUIRED',
+      challenge: 'c1',
+      reactivation: null,
+      deletionAt: null,
+    });
+    fixture.componentRef.setInput('email', 'anna@example.com');
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    [...el.querySelectorAll('button')]
+      .find(
+        (b) => b.textContent?.trim() === 'Nie mam dostępu do drugiego kroku',
+      )
+      ?.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('72 godziny');
+    const input = el.querySelector<HTMLInputElement>('input[type="email"]');
+    expect(input?.value).toBe('anna@example.com');
+    el.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(store.requestTwoFactorDisableLink).toHaveBeenCalledWith(
+      'anna@example.com',
+    );
+    expect(el.textContent).toContain('wysłaliśmy na ten adres link');
+  });
+});

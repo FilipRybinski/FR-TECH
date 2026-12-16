@@ -28,6 +28,11 @@
           >
         }
       </div>
+      @if (failure(); as key) {
+        <p role="alert" class="m-0 text-sm font-medium text-destructive">
+          {{ t(key) }}
+        </p>
+      }
       <button
         z-button
         type="submit"

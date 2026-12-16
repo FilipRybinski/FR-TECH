@@ -1,5 +1,7 @@
 <ng-container *transloco="let t">
-  @if (isTwoFactor()) {
+  @if (isTwoFactor() && noAccess()) {
+    <app-no-second-step [email]="email()" (back)="noAccess.set(false)" />
+  } @else if (isTwoFactor()) {
     <div class="flex flex-col gap-1.5">
       <h2 class="m-0 text-[1.75rem] font-bold tracking-[-0.03em]">
         {{
@@ -69,9 +71,12 @@
           {{ t(recovery() ? 'auth.step.useApp' : 'auth.step.useRecovery') }}
         </button>
       </p>
-      @if (recovery()) {
-        <p class="m-0">{{ t('auth.step.noCodes') }}</p>
-      }
+      <p class="m-0">
+        {{ t('auth.step.noCodes') }}
+        <button type="button" [class]="linkClass" (click)="noAccess.set(true)">
+          {{ t('auth.step.noAccess') }}
+        </button>
+      </p>
       <button
         type="button"
         class="self-start"

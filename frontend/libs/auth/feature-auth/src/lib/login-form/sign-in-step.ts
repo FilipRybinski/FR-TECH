@@ -26,6 +26,7 @@ import {
   SUBMIT_CLASS,
 } from '../field-classes';
 import { createCooldown } from '../shared/cooldown';
+import { NoSecondStep } from './no-second-step';
 
 /** 6 digits; spaces allowed ("123 456", as the apps show it). */
 const APP_CODE = /^\d{6}$/;
@@ -45,6 +46,7 @@ const compact = (value: string) => value.replace(/\s+/g, '');
     DatePipe,
     FormField,
     FormRoot,
+    NoSecondStep,
     TranslocoDirective,
     ZardButtonComponent,
     ZardInputComponent,
@@ -57,12 +59,16 @@ export class SignInStepPanel {
   readonly step = input.required<SignInStepDto>();
   /** Back from Google (`?reactivate=`): deactivated or deleted is not known. */
   readonly inactive = input(false);
+  /** The address typed on the sign-in form, offered to "Nie mam dostępu do drugiego kroku". */
+  readonly email = input('');
   readonly signedIn = output<void>();
   readonly back = output<void>();
 
   /** The step shown now: the 2FA answer can be a reactivation step. */
   protected readonly current = linkedSignal(() => this.step());
   protected readonly recovery = signal(false);
+  /** "Nie mam dostępu do drugiego kroku": the delayed switch-off screen replaces the code form. */
+  protected readonly noAccess = signal(false);
   protected readonly serverError = signal<AuthKey | null>(null);
   protected readonly busy = signal(false);
   protected readonly lockout = createCooldown();

@@ -3,6 +3,7 @@
     <app-sign-in-step
       [step]="current"
       [inactive]="stepFromGoogle()"
+      [email]="model().email"
       (signedIn)="stepSignedIn()"
       (back)="leaveStep()"
     />

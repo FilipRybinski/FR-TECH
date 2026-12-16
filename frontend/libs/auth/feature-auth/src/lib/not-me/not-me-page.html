@@ -1,0 +1,99 @@
+<app-auth-layout *transloco="let t" intro="account">
+  @switch (state()) {
+    @case ('checking') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideLoaderCircle"
+          [title]="t('auth.link.loadingTitle')"
+          [lead]="t('auth.link.loadingText')"
+        />
+      </div>
+    }
+    @case ('confirm') {
+      <app-screen-heading
+        icon="lucideShieldAlert"
+        tone="primary"
+        [title]="t('auth.notMe.title')"
+        [lead]="t('auth.notMe.lead')"
+      />
+      <ul
+        class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-[0.9375rem] leading-relaxed"
+      >
+        <li>{{ t('auth.notMe.effectSignOut') }}</li>
+        <li>{{ t('auth.notMe.effectTrusted') }}</li>
+        <li>{{ t('auth.notMe.effectRequests') }}</li>
+        <li>{{ t('auth.notMe.effectGoogle') }}</li>
+        <li>{{ t('auth.notMe.effectPassword') }}</li>
+      </ul>
+      <button
+        z-button
+        type="button"
+        data-testid="not-me-confirm"
+        [zLoading]="sending()"
+        [class]="submitClass"
+        (click)="secure()"
+      >
+        {{ t('auth.notMe.submit') }}
+      </button>
+      <a
+        z-button
+        zType="outline"
+        [routerLink]="loginPath"
+        class="h-11 w-full"
+        >{{ t('auth.notMe.itWasMe') }}</a
+      >
+      <p class="m-0 text-[0.8125rem] text-muted-foreground">
+        {{ t('auth.notMe.openNote') }}
+        @if (expiresAt(); as until) {
+          {{ t('auth.notMe.validUntil', { date: (until | date: 'medium') }) }}
+        }
+      </p>
+    }
+    @case ('done') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideCheck"
+          tone="primary"
+          [title]="t('auth.notMe.doneTitle')"
+        />
+        <ul
+          class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-[0.9375rem] leading-relaxed"
+        >
+          <li>{{ t('auth.notMe.doneSignedOut') }}</li>
+          <li>{{ t('auth.notMe.doneTrusted') }}</li>
+          <li>{{ t('auth.notMe.doneRequests') }}</li>
+          <li>{{ t('auth.notMe.doneGoogle') }}</li>
+          <li>{{ t('auth.notMe.donePassword') }}</li>
+        </ul>
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('auth.notMe.doneMailbox') }}
+        </p>
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.notMe.login')
+      }}</a>
+    }
+    @case ('error') {
+      <div role="alert" class="contents">
+        <app-screen-heading
+          icon="lucideCircleAlert"
+          [title]="t('auth.link.errorTitle')"
+          [lead]="t('auth.link.errorText')"
+        />
+      </div>
+      <button z-button type="button" [class]="submitClass" (click)="retry()">
+        {{ t('auth.link.retry') }}
+      </button>
+    }
+    @default {
+      <app-screen-heading
+        icon="lucideLink2Off"
+        [title]="t('auth.notMe.expiredTitle')"
+        [lead]="t('auth.notMe.expiredText')"
+      />
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.notMe.login')
+      }}</a>
+    }
+  }
+</app-auth-layout>

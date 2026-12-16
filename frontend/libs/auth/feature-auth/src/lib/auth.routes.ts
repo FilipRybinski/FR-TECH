@@ -13,7 +13,9 @@ import { AuthPage, type AuthMode } from './auth-page/auth-page';
 import { AUTH_SCOPE } from './auth-keys';
 import { AccountLinkPage } from './account-link/account-link-page';
 import { CompleteSignUpPage } from './complete-sign-up/complete-sign-up-page';
+import { DisableTwoFactorPage } from './disable-two-factor/disable-two-factor-page';
 import { ForgotPasswordPage } from './forgot-password/forgot-password-page';
+import { NotMePage } from './not-me/not-me-page';
 import { ResetPasswordPage } from './reset-password/reset-password-page';
 import { UnsubscribePage } from './unsubscribe/unsubscribe-page';
 
@@ -89,6 +91,20 @@ export const authRoutes: Route[] = [
         canMatch: [publicGuard],
         component: UnsubscribePage,
         title: 'titles.unsubscribe',
+      },
+      {
+        // Link from the "no second step" e-mail: token in the #fragment.
+        path: 'disable-two-factor',
+        canMatch: [publicGuard],
+        component: DisableTwoFactorPage,
+        title: 'titles.disableTwoFactor',
+      },
+      {
+        // "To nie ja" link from security e-mails: token in the #fragment.
+        path: 'not-me',
+        canMatch: [publicGuard],
+        component: NotMePage,
+        title: 'titles.notMe',
       },
       {
         // Account settings links (docs/ARCHITECTURE.md § 3.2 D-U3, D-U8).

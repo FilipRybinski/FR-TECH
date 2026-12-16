@@ -6,7 +6,7 @@ import {
   validateStandardSchema,
 } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore, toTwoFactorDisableFailure } from '@myapp/auth/data-access';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
@@ -23,7 +23,7 @@ import { createCooldown } from './cooldown';
 import { InboxStatus } from './inbox-status';
 
 /** Which link the form asks for. */
-export type LinkKind = 'reset';
+export type LinkKind = 'reset' | 'disableTwoFactor';
 
 /**
  * E-mail field + "Wyślij link" for a new password reset link. After sending: always the same "Sprawdź skrzynkę" (the backend
@@ -72,6 +72,8 @@ export class SendLinkForm {
 
   protected readonly sent = signal<boolean>(false);
   protected readonly sending = signal<boolean>(false);
+  /** Only `disableTwoFactor`: its failures are explained here, the reset form leaves them to the snackbar. */
+  protected readonly failure = signal<AuthKey | null>(null);
   protected readonly cooldown = createCooldown();
 
   protected readonly fieldClass = FIELD_CLASS;
@@ -92,12 +94,24 @@ export class SendLinkForm {
     if (this.sending() || this.cooldown.active()) return;
     const email = this.model().email.trim();
     this.sending.set(true);
+    this.failure.set(null);
     try {
-      await this.store.forgotPassword(email);
+      if (this.kind() === 'disableTwoFactor') {
+        await this.store.requestTwoFactorDisableLink(email);
+      } else {
+        await this.store.forgotPassword(email);
+      }
       this.sent.set(true);
       this.cooldown.start();
-    } catch {
-      // Shown by the global error snackbar; the form stays for another try.
+    } catch (error) {
+      // Reset: shown by the global error snackbar; either way the form stays for another try.
+      if (this.kind() === 'disableTwoFactor') {
+        this.failure.set(
+          toTwoFactorDisableFailure(error) === 'unavailable'
+            ? 'auth.disable.unavailable'
+            : 'auth.disable.requestFailed',
+        );
+      }
     } finally {
       this.sending.set(false);
     }
