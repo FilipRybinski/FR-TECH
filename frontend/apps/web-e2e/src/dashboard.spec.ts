@@ -120,3 +120,30 @@ test('with the panel flag off a signed-in user stays on the landing page', async
   );
   await expect(page.getByRole('link', { name: 'Zaloguj się' })).toHaveCount(0);
 });
+
+test('the welcome hint leads to "set a password", which e-mails a link', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true, newAccount: true });
+  await page.goto('/app/dashboard');
+  const hint = page.getByTestId('welcome-hint');
+  await expect(hint).toContainText('Konto jest gotowe.');
+  await hint.getByRole('button', { name: 'Ustaw hasło' }).click();
+  await expect(page).toHaveURL(/\/app\/settings\/security$/);
+  await page
+    .getByRole('button', { name: 'Wyślij link do ustawienia hasła' })
+    .click();
+  await expect(
+    page.getByText('Wysłaliśmy link na Twój adres e-mail.'),
+  ).toBeVisible();
+});
+
+test('the welcome hint can be dismissed', async ({ page }) => {
+  await mockIdentity(page, { signedIn: true, newAccount: true });
+  await page.goto('/app/dashboard');
+  await page
+    .getByTestId('welcome-hint')
+    .getByRole('button', { name: 'Zamknij' })
+    .click();
+  await expect(page.getByTestId('welcome-hint')).toHaveCount(0);
+});

@@ -50,7 +50,7 @@
     "right": "Right",
     "unpin": "Unpin from the dashboard",
     "sheetTitle": "Tile: {{ name }}",
-    "close": "Close",
+    "close": "Dismiss",
     "loadError": "Could not load the data",
     "retry": "Try again",
     "loading": "Loading…"
@@ -82,8 +82,9 @@
     "unpinned": "Unpinned {{ name }} from the dashboard."
   },
   "welcome": {
-    "title": "Welcome to FR-TECH!",
-    "text": "Your account is ready. Keep using email codes or set a password in your account settings whenever you like.",
-    "close": "Close"
+    "title": "Your account is ready.",
+    "text": "It has no password: you sign in with a code from your e-mail. You can set one in settings.",
+    "setPassword": "Set password",
+    "close": "Dismiss"
   }
 }

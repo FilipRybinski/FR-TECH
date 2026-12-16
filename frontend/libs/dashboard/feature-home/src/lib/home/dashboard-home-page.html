@@ -44,9 +44,18 @@
           {{ t('home.welcome.text') }}
         </p>
       </div>
-      <button z-button zType="outline" type="button" (click)="closeWelcome()">
-        {{ t('home.welcome.close') }}
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <a
+          z-button
+          [routerLink]="securityPath"
+          data-testid="welcome-set-password"
+        >
+          {{ t('home.welcome.setPassword') }}
+        </a>
+        <button z-button zType="outline" type="button" (click)="closeWelcome()">
+          {{ t('home.welcome.close') }}
+        </button>
+      </div>
     </section>
   }
 

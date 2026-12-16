@@ -107,6 +107,8 @@ interface MockOptions {
   updatePreferencesStatus?: number;
   /** The notification inbox (GET /Notification/inbox) has no messages. */
   emptyInbox?: boolean;
+  /** The account was just made by a code: no password, `isNewAccount` on (the welcome hint). */
+  newAccount?: boolean;
   /** Two-step verification is on for the account from the start. */
   twoFactorEnabled?: boolean;
   /** A request to turn two-step verification off is waiting from the start. */
@@ -128,6 +130,8 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   let identity: IdentityDto = {
     ...TEST_USER,
     twoFactorEnabled: options.twoFactorEnabled ?? false,
+    hasPassword: !options.newAccount,
+    isNewAccount: options.newAccount ?? false,
   };
   let disablePending: TwoFactorDisablePendingDto | null = options.disablePending
     ? { ...DISABLE_PENDING }

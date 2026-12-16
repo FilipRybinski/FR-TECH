@@ -82,8 +82,9 @@
     "unpinned": "Odpięto {{ name }} z pulpitu."
   },
   "welcome": {
-    "title": "Witaj w FR-TECH!",
-    "text": "Konto jest gotowe. Możesz nadal logować się kodem. Jeśli chcesz, ustaw hasło w ustawieniach konta.",
+    "title": "Konto jest gotowe.",
+    "text": "Nie ma hasła: logujesz się kodem z e-maila. Hasło możesz ustawić w ustawieniach.",
+    "setPassword": "Ustaw hasło",
     "close": "Zamknij"
   }
 }

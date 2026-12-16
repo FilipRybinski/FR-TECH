@@ -30,7 +30,7 @@ import {
 } from '@myapp/dashboard/util-grid';
 import { ModuleArt } from '@myapp/shared/ui';
 import { injectEnterAnimation } from '@myapp/shared/ui/motion';
-import type { TileModuleKey } from '@myapp/shared/util-models';
+import { APP_PATHS, type TileModuleKey } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
 
@@ -101,6 +101,8 @@ export class DashboardHomePage {
   protected readonly showWelcome = computed(
     () => this.auth.user()?.isNewAccount === true && !this.welcomeClosed(),
   );
+
+  protected readonly securityPath = APP_PATHS.settingsSecurity;
 
   protected readonly editing = signal(false);
   protected readonly menuFor = signal<string | null>(null);
