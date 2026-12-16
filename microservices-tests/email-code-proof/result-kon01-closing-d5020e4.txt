@@ -1,0 +1,82 @@
+KON-01 zamkniecie: koszt sprawdzania hasla i kodu, wynik na rewizji produktu d5020e4
+==================================================================================
+Dane syntetyczne. Flagi domyslnie wylaczone (SignUpEnabled itd.); flaga wlaczona tylko wewnatrz testow.
+Bez kodow, skrotow, tokenow, ciasteczek, hasel, adresow i wartosci parametrow SQL.
+
+Rewizje
+- Produkt A: 1dee3f9  fix(backend): make every password check cost the same work
+- Produkt B: d5020e4  fix(backend): check a sign-in code with one statement for every address   <- jedyna rewizja produktu dla testow, C2, D11 i badan na zywo
+- Testy pomiarowe: 75c2cad (tylko pliki w microservices-tests; produkt bez zmian wzgledem d5020e4)
+- Brak push, brak wdrozenia.
+
+1. Zgodnosc ze starymi haslami i odchylenie (dla Security)
+- Stary format hasla (IdentityV2 i V3 SHA256 10 000) nadal sie weryfikuje; poprawne stare haslo nadal prosi o ponowne zahaszowanie.
+- ODCHYLENIE od v6 ("jedno haszowanie"): stary hash kosztuje DWA wyprowadzenia (prawdziwe + jedno atrapy), zeby czas zrownac z kontem w
+  aktualnym formacie (jedno wyprowadzenie) i z brakiem konta (jedno wyprowadzenie atrapy). Aktualny format i brak konta: jedno.
+- Atrapa hasha tworzona w konstruktorze PasswordManager, nie przy zadaniu.
+
+2. Testy (Debug, pelne MyApp.sln, rewizja 75c2cad, produkt d5020e4)
+- Niepowodzenia: 0 w kazdym projekcie.
+- Identity: 570 powodzen, 4 pominiete, 0 niepowodzen. Pominiete wylacznie testy z wlaczeniem na zadanie:
+  SignInCorrectionMeasurementTests.D11_a_wrong_password_takes_the_same_time_for_every_account_state,
+  SignInCorrectionMeasurementTests.D11_a_wrong_code_takes_the_same_time_for_every_address_state,
+  SignInCorrectionMeasurementTests.C2_orchestrator, SignInCorrectionMeasurementTests.C2_worker.
+- Pozostale projekty: FeatureFlags 1, Shared 29, Gateway 49, Mailer 194, ActionTokens 20, Notification 88, PhotoDrop 114 powodzen, 0 pominietych.
+- Istniejace pokrycie "konto przejete kodem": SignUpByCodeTests.T4_an_unchanged_account_gets_one_session_for_the_activated_id_with_its_stamp_and_modules
+  (wariant claimed + denied modules); test P1 dla zakazanych modulow w kazdej sciezce logowania (haslo, kod, kod odzyskiwania, reaktywacja, Google, authenticator).
+
+3. Mutacje (tymczasowe, cofniete, diff pusty po kazdej)
+| id | zmiana | wynik (czerwone) |
+| A1 | PasswordManager: bez dodatkowego sprawdzenia dla starego formatu | 2: PasswordManagerCostTests IdentityV2 i v3sha256 (liczba sprawdzen) |
+| B1 | dla konta potwierdzonego prawdziwy adres jako klucz ticketu | 1: SignInCodeParityTests.L1 |
+| B2 | osobny UPDATE dla przypadku konta | 2: E1_with_the_flag_on_every_state_sends_the_same_statements (oba warianty ciasteczka) |
+| B3 | kod sprawdzany przed rezerwacja | 2: SignInCodeParityTests.C1_fifty_parallel (konto i ticket) |
+| C1 | brak Include(DeniedModules) w GetSessionUserAsync | 7: 6 testow P1 + SignUpByCodeTests.T4_an_unchanged_account_gets_one_session_for_the_activated_id_with_its_stamp_and_modules |
+
+4. C2 (dwa procesy, jedna baza, 50 zadan, flaga wlaczona dla kodu; MYAPP_TEST_C2=1; PASSED)
+C2 password: processes=2 verified=2+3=5 reservations=5 plain-refusals=4 lockout-answers=46
+C2 code: processes=2 verified=5+0=5 reservations=5 plain-refusals=4 lockout-answers=46
+C2 real-current: processes=2 verified=5+0=5 reservations=5 plain-refusals=4 lockout-answers=46
+C2 real-old: processes=2 verified=6+4=10 reservations=5 plain-refusals=4 lockout-answers=46   (stary hash: 2 sprawdzenia na probe, zgodnie z p.1)
+C2 mixed: processes=2 password-checks=5 code-checks=5 reservations=10 plain-refusals=4+4 lockout-answers=21+21   (25 hasel + 25 kodow)
+Pojedyncze konto: 5 rezerwacji, 5 sprawdzen, 4 zwykle odmowy, 46 odpowiedzi blokady.
+
+5. D11, wewnetrzny pomiar czasu (Release, MYAPP_TEST_TIMING=1, Windows, PostgreSQL 17 lokalny)
+Metoda: grupy mieszane losowo, ziarno zapisane, 3 przebiegi bez obciazenia + 3 z obciazeniem tla, kontrola A/A (absent2 vs absent),
+kontrola +20 ms (delayed, musi wyjsc "outside"). Progi: mediana +-5 ms, p95 +-15 ms dla CALEGO 95% przedzialu (bootstrap). Progow nie zmieniano.
+
+5a. Haslo (300 prob na grupe, ziarno 942821774). Przebiegi 1-3 bez obciazenia: wszystkie grupy inside (mediana 0,0..1,2 ms), delayed outside (29,6 / 30,2 / 29,8 ms).
+    Przebieg 4 (tlo): absent2, current, old, unconfirmed INCONCLUSIVE (przedzialy lekko ponad granice; np. current mediana -3,2 [-6,0;-0,5]); v3sha256 inside.
+    Przebiegi 5 i 6 (tlo): wszystko inside, delayed outside. Wynik: NOT PASSED, jeden przebieg niejednoznaczny; kontrola A/A tez wyszla poza granice, wiec to szum srodowiska, nie roznica miedzy stanami.
+    Jedyne dozwolone powtorzenie (ogloszone przed startem, dla niejednoznacznego wyniku): 600 prob na grupe, ziarno 63459918, po poolingu polaczen w probkach.
+    Przebiegi 1-3 bez obciazenia: wszystkie inside (mediana najwyzej 0,9 ms, p95 najwyzej 5,6 ms, gorna granica 8,1 ms), delayed outside.
+    Przebieg 4 z tlem: wszystko inside, delayed outside.
+    Przebieg 5 z tlem: old (mediana 3,1 [0,7; 5,7]), v3sha256 (2,8 [0,2; 5,7]), unconfirmed (2,9 [0,5; 5,2]) INCONCLUSIVE; estymaty punktowe i p95 w progach, tylko gorna granica mediany nieco ponad 5 ms.
+    Przebieg 6 z tlem: wszystko inside.
+    Wynik: NOT PASSED (jeden przebieg z tlem niejednoznaczny). Zadnych "outside" dla stanow kont. Zarejestrowane bez zmian; brak dalszych powtorzen.
+    Stary format (IdentityV2): przed poprawka (137bfb6) mediana okolo -41 ms bez obciazenia i -72 ms z obciazeniem (outside); po poprawce (d5020e4) punktowo w granicach we wszystkich 12 przebiegach.
+5b. Kod (300 prob na grupe, ziarno 1213709214, prawdziwe SignInCodeKeys z kluczami w pamieci). Flaga wylaczona: absent, absent2, confirmed, confirmed-active-code, delayed.
+    Flaga wlaczona: absent, absent2, absent-ticket, unconfirmed-ticket, confirmed, confirmed-active-code, delayed. 3 przebiegi bez obciazenia + 3 z tlem na flage = 12.
+    Wynik: PASSED. Wszystkie grupy inside w 12 przebiegach (najwieksza mediana 1,6 ms, najwiekszy p95 2,0 ms, gorna granica p95 2,9 ms); delayed outside w 12 przebiegach (mediana 26,1..27,4 ms).
+    Uwaga: pierwsze uruchomienie testu kodu przerwal blad srodowiska (wyczerpanie portow lokalnych przy polaczeniach bez poolingu), bez wyniku pomiarowego; naprawa tylko w tescie (pooling polaczen probek), pomiar uruchomiono od nowa.
+
+6. Badania na zywo (lokalny stos fr-tech-local, wlasne konta syntetyczne, flagi wylaczone, obrazy zbudowane z 75c2cad = produkt d5020e4)
+Obraz Identity: sha256:1135a26120454afda6d313eabc7a6bc5fba5ba96d531bedfa95c3f008055af8a (ten sam dla kontenerow replik). Konta przygotowane przez SQL (proof-lib, bez wlaczania flag).
+6a. kon01-session-check.mjs: 11/11 PASS: nieznana przegladarka 429 (blokada hasla); znana 200; kod dociera podczas blokady; kod wykorzystany (200) i ciasteczka sesji;
+    GET /Identity/Sessions z nowymi ciasteczkami 200 i biezaca sesja; haslo nadal 429 dla nieznanej przegladarki; reset hasla: 204 / tylko przegladarka resetu zostaje znana / poprzednia 429 / logowanie nowym haslem 200.
+6b. kon01-replicas-check.mjs (dwa kontenery Identity z tego samego obrazu, jedna baza; repliki uruchomione poleceniem docker run poza repozytorium, usuniete po badaniu): PASS.
+    Haslo, kod i mieszane po 50 zadan, obie repliki biora udzial (a: 75 startow/75 zakonczen, b: 75/75 po trzech seriach); 5 rezerwacji na kazdy licznik (mieszane 10), 5 sprawdzen kodu, brak sesji i ciasteczek w odpowiedziach odmownych.
+    Pierwsze uruchomienie: 2 z 3 sprawdzen liczenia zadan w logach FAIL (starts 0), bo kontenery nie mialy poziomu logow Information dla Hosting.Diagnostics; wszystkie sprawdzenia licznikow PASS.
+    Po ustawieniu poziomu logow i ponownym uruchomieniu (swieze konta): wszystkie PASS. Pierwszy przebieg zachowany tu jako odchylenie narzedzia, nie produktu.
+    Parytet przez lokalny Gateway (D10, kroki obecne/brak konta) tez PASS na lokalnym stosie; to nie zamyka D10 na produkcji (p.7).
+- "left after cleanup: Identities 5": 5 kont syntetycznych pozostalych po skrypcie czyszczacym (istnialo tez w poprzednich przebiegach), nie zwiazane z tymi kontami.
+
+7. Granice pokrycia i otwarte
+- H1 (jedno HMAC na probe) liczy uzycia klucza (Unprotect), nie bezposrednio HMAC: brak punktu pomiarowego bez zmiany produktu.
+- Zegar w testach parytetu: sztuczny, zaczyna od pelnej sekundy; pomiary D11 na prawdziwym zegarze.
+- Znane nieprzemierzone ryzyko sciezki kodu: proba trafiajaca w aktywny kod zapisuje wiersz (rejestracja proby), a grupy D11 z "confirmed-active-code" mierza ten przypadek tylko dla blednego kodu.
+- D11 przez Gateway: NIE URUCHOMIONO, wiec D11 NIE jest PASS. D10 przez Gateway produkcyjny: OTWARTE (lokalny Gateway tylko jako wskazowka).
+- Liczba replik Gateway na produkcji i liczba kont produkcyjnych ze starym hashem: nieznane, OTWARTE.
+- Flagi pozostaja wylaczone, produkcja zablokowana.
+
+Status: partial (D11 hasla poza progiem w jednym przebiegu z tlem po jednym powtorzeniu; D11 przez Gateway nie uruchomiony).
