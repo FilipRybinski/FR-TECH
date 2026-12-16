@@ -650,8 +650,10 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
     }
 
     [PostgresFact]
-    public async Task C3_google_is_not_compared_and_keeps_its_session_when_the_activation_commits_late()
+    public async Task C3_google_sign_in_does_not_start_when_the_activation_commits_late()
     {
+        // Since the second step also applies to Google, a session decided as "no second step" must not start
+        // once the two-step verification was switched on in between.
         var email = Email();
         await SeedAsync(email);
         var point = new Point("K2", false, 1);
@@ -660,11 +662,11 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         var user = (await set.Accounts.GetForSignInAsync(email, default))!;
 
         point.Arm();
-        var outcome = await set.Flow.ContinueAsync(user, false, SessionMethod.Google, skipTwoFactor: true, default);
+        await Assert.ThrowsAsync<AccountChangedException>(() =>
+            set.Flow.ContinueAsync(user, false, SessionMethod.Google, skipTwoFactor: true, default));
 
         Assert.Equal(1, point.Fired);
-        Assert.NotNull(outcome.User);
-        await AssertOneSessionAsync(set, email);
+        await AssertNothingStartedAsync(set, email);
     }
 
     [PostgresTheory]
