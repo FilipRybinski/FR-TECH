@@ -249,7 +249,7 @@ public sealed class RestoreUserHandler(AdminUserChanges changes) : IQueryHandler
 /// </summary>
 public sealed record DisableUserTwoFactor(Guid ActorId, Guid UserId) : IQuery<AdminUserDto>;
 
-public sealed class DisableUserTwoFactorHandler(AdminUserChanges changes) : IQueryHandler<DisableUserTwoFactor, AdminUserDto>
+public sealed class DisableUserTwoFactorHandler(AdminUserChanges changes, IUserSessionRepository sessions) : IQueryHandler<DisableUserTwoFactor, AdminUserDto>
 {
     public async Task<AdminUserDto> HandleAsync(DisableUserTwoFactor command, CancellationToken cancellationToken)
     {
@@ -262,6 +262,8 @@ public sealed class DisableUserTwoFactorHandler(AdminUserChanges changes) : IQue
             await changes.SaveAsync(cancellationToken);
         }
 
+        // D1: whoever disables two-step verification for the user also takes the browser trust away (idempotent, also on repeat).
+        await sessions.ClearTrustAsync(user.Id, cancellationToken);
         return await changes.GetDetailsAsync(user.Id, cancellationToken);
     }
 }

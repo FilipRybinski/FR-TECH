@@ -109,6 +109,30 @@ public sealed class AccountController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Browsers trusted after the second step (D1): 200 <c>[{ id, label, trustedAt, lastUsedAt, expiresAt, current }]</c>.</summary>
+    [HttpGet("TwoFactor/TrustedBrowsers")]
+    public async Task<ActionResult<IReadOnlyList<TrustedBrowserDto>>> TrustedBrowsers(
+        [FromServices] IQueryHandler<GetTrustedBrowsers, IReadOnlyList<TrustedBrowserDto>> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new GetTrustedBrowsers(UserId), cancellationToken));
+
+    /// <summary>"Usuń": 204; 404 <c>TRUSTED_BROWSER_NOT_FOUND</c>.</summary>
+    [HttpDelete("TwoFactor/TrustedBrowsers/{id}")]
+    public async Task<IActionResult> RemoveTrustedBrowser(string id,
+        [FromServices] ICommandHandler<RemoveTrustedBrowser> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new RemoveTrustedBrowser(UserId, id), cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>"Usuń wszystkie": 204 (also when none was trusted).</summary>
+    [HttpPost("TwoFactor/TrustedBrowsers/RemoveAll")]
+    public async Task<IActionResult> RemoveAllTrustedBrowsers(
+        [FromServices] ICommandHandler<RemoveAllTrustedBrowsers> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new RemoveAllTrustedBrowsers(UserId), cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>
     /// Password and a code from the app or an old recovery code. 200 <c>{ recoveryCodes }</c>; the old codes stop working and
     /// an e-mail says so. 400 <c>INVALID_PASSWORD</c>, <c>INVALID_TWO_FACTOR_CODE</c>, <c>TWO_FACTOR_NOT_ENABLED</c>; 429.

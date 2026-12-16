@@ -184,6 +184,7 @@ public sealed class ReactivateAccountHandler(
         }
 
         var method = SignInFlow.Method(ticket.Method);
-        return await flow.StartAsync(user, ticket.RememberMe, method, TwoFactorDecision.On(ticket.TwoFactorEnabledAt), cancellationToken);
+        return await flow.StartAsync(user, ticket.RememberMe, method, TwoFactorDecision.On(ticket.TwoFactorEnabledAt),
+            secondStepVerified: false, cancellationToken);
     }
 }

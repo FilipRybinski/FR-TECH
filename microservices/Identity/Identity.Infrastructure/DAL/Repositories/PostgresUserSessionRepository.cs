@@ -14,7 +14,8 @@ internal sealed class PostgresUserSessionRepository(
     : IUserSessionRepository
 {
     public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
-        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
+        bool firstSignIn, bool secondStepVerified, string? trustLabel, Func<CancellationToken, Task> onNewBrowser,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
@@ -45,6 +46,12 @@ internal sealed class PostgresUserSessionRepository(
                 logger.LogWarning("New sign-in alert of user {UserId} skipped: {Max} alerts in {Window} already sent",
                     session.UserId, SignInAlertLimit.MaxAlerts, SignInAlertLimit.Window);
             }
+        }
+
+        // D1: only a verified SECOND step (authenticator or backup code) trusts the browser, in the same transaction as the session.
+        if (secondStepVerified)
+        {
+            await browsers.TrustAsync(session.UserId, browserHash, trustLabel, now, cancellationToken);
         }
 
         dbContext.UserSessions.Add(session);
@@ -118,6 +125,8 @@ internal sealed class PostgresUserSessionRepository(
             .ExecuteDeleteAsync(cancellationToken);
         return revoked;
     }
+
+    public Task ClearTrustAsync(Guid userId, CancellationToken cancellationToken) => browsers.ClearTrustAsync(userId, cancellationToken);
 
     public Task<int> DeleteEndedAsync(DateTime before, CancellationToken cancellationToken) =>
         dbContext.UserSessions

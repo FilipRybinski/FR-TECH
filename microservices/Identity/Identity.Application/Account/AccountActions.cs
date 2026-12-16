@@ -81,8 +81,19 @@ public sealed class AccountActions(
     {
         var current = keepCurrent ? await CurrentSessionAsync(cancellationToken) : null;
         var browser = keepCurrent ? sessionService.CurrentBrowserHash() : null;
-        return await sessions.RevokeAllAsync(user.Id, current, browser, Now, cancellationToken);
+        var ended = await sessions.RevokeAllAsync(user.Id, current, browser, Now, cancellationToken);
+        // D1: the browser that stays known (password change keeps the current one) no longer skips anything; trust is gone for all.
+        await sessions.ClearTrustAsync(user.Id, cancellationToken);
+        return ended;
     }
+
+    /// <summary>Saves the account and withdraws every browser trust (D1) in one transaction.</summary>
+    public Task SaveAndClearTrustAsync(Guid userId, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            await sessions.ClearTrustAsync(userId, ct);
+        }, cancellationToken);
 
     /// <summary>
     /// Saves the new account stamp and ends sessions in the same transaction, locking the account first. When this

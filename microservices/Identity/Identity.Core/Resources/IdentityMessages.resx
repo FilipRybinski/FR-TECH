@@ -284,4 +284,7 @@
   <data name="TermsChanged" xml:space="preserve">
     <value>The terms have changed. Read the current version and try again.</value>
   </data>
+  <data name="TrustedBrowserNotFound" xml:space="preserve">
+    <value>This browser is no longer trusted.</value>
+  </data>
 </root>

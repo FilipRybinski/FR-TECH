@@ -725,5 +725,7 @@ namespace Identity.Core.Resources {
         public static string SignUpUnavailable => ResourceManager.GetString("SignUpUnavailable", resourceCulture);
 
         public static string TermsChanged => ResourceManager.GetString("TermsChanged", resourceCulture);
+
+        public static string TrustedBrowserNotFound => ResourceManager.GetString("TrustedBrowserNotFound", resourceCulture);
     }
 }

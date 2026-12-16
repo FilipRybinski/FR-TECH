@@ -113,7 +113,7 @@ public sealed class NewSignInAlertTests
     {
         var unconfirmed = AddUser("unconfirmed@example.com", confirmed: false);
 
-        await _kit.Sessions.StartAsync(unconfirmed, false, SessionMethod.Password, TwoFactorDecision.On(unconfirmed.TwoFactorEnabledAt), firstSignIn: false, default);
+        await _kit.Sessions.StartAsync(unconfirmed, false, SessionMethod.Password, TwoFactorDecision.On(unconfirmed.TwoFactorEnabledAt), firstSignIn: false, secondStepVerified: false, default);
 
         Assert.Single(_kit.SessionsRepository.Sessions);
         Assert.Single(_kit.Browsers.Rows);

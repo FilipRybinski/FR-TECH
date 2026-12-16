@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216142948_Initial : Migration
+public partial class _20261216180931_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -200,7 +200,7 @@ public partial class _20261216142948_Initial : Migration
                 Email = table.Column<string>(type: "text", nullable: false),
                 GoogleSubject = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                 GoogleEmail = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
-                HasPassword = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                HasPassword = table.Column<bool>(type: "boolean", nullable: false),
                 PasswordChangedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 PendingEmail = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
                 PendingEmailRequestedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
@@ -216,12 +216,12 @@ public partial class _20261216142948_Initial : Migration
                 TermsAcceptedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 TermsVersion = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
                 EmailConfirmedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
-                AccessStamp = table.Column<Guid>(type: "uuid", nullable: false, defaultValue: new Guid("00000000-0000-0000-0000-000000000000")),
+                AccessStamp = table.Column<Guid>(type: "uuid", nullable: false),
                 AccessChangedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 BlockedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 BlockedUntil = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 BlockReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                ShowBlockReason = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                ShowBlockReason = table.Column<bool>(type: "boolean", nullable: false),
                 BlockedById = table.Column<Guid>(type: "uuid", nullable: true),
                 LastSignInAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 LastSeenAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
@@ -290,7 +290,10 @@ public partial class _20261216142948_Initial : Migration
                 UserId = table.Column<Guid>(type: "uuid", nullable: false),
                 BrowserHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                 FirstSeenAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                LastSeenAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                LastSeenAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                TrustedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                TrustLastUsedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                TrustLabel = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true)
             },
             constraints: table =>
             {
@@ -336,9 +339,9 @@ public partial class _20261216142948_Initial : Migration
                 ConsumedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 IssuedCount = table.Column<int>(type: "integer", nullable: false),
                 IssueWindowStartedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                AccessStamp = table.Column<Guid>(type: "uuid", nullable: false, defaultValue: new Guid("00000000-0000-0000-0000-000000000000")),
-                DailyCount = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
-                DailyWindowStartedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false, defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified))
+                AccessStamp = table.Column<Guid>(type: "uuid", nullable: false),
+                DailyCount = table.Column<int>(type: "integer", nullable: false),
+                DailyWindowStartedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
             },
             constraints: table =>
             {
@@ -397,7 +400,7 @@ public partial class _20261216142948_Initial : Migration
                 Theme = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 Language = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 EmailNotifications = table.Column<bool>(type: "boolean", nullable: false),
-                TextScale = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, defaultValue: "md"),
+                TextScale = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
             },
             constraints: table =>

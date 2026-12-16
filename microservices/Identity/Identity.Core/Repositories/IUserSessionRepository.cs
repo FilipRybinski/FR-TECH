@@ -19,7 +19,10 @@ public interface IUserSessionRepository
     /// </summary>
     /// <exception cref="Exceptions.AccountChangedException">The account no longer has <paramref name="accessStamp"/>, or its two-step state is not <paramref name="twoFactor"/>; nothing was saved.</exception>
     Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
-        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
+        bool firstSignIn, bool secondStepVerified, string? trustLabel, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
+
+    /// <summary>Withdraws the browser trust (D1) of every browser of the account; used wherever sessions of the account end for a security reason.</summary>
+    Task ClearTrustAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>Sessions that still work, newest activity first.</summary>
     Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken);

@@ -90,7 +90,7 @@ public sealed class DisableTwoFactorHandler(AccountActions actions, TwoFactorCod
 
         user.DisableTwoFactor();
         await actions.NoticeAsync(user, AccountNoticeKind.TwoFactorDisabled, cancellationToken);
-        await actions.SaveAsync(cancellationToken);
+        await actions.SaveAndClearTrustAsync(user.Id, cancellationToken);
     }
 }
 

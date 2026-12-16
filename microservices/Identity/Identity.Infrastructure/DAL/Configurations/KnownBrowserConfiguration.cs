@@ -13,6 +13,8 @@ internal sealed class KnownBrowserConfiguration : IEntityTypeConfiguration<Known
         builder.HasKey(b => new { b.UserId, b.BrowserHash });
         builder.Property(b => b.BrowserHash).HasMaxLength(KnownBrowser.HashLength);
 
+        builder.Property(b => b.TrustLabel).HasMaxLength(KnownBrowser.TrustLabelLength);
+
         // The clean-up of browsers that were not seen for a long time.
         builder.HasIndex(b => b.LastSeenAt);
 

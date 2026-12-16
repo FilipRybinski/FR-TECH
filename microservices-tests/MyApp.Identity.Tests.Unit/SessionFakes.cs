@@ -170,6 +170,35 @@ internal sealed class FakeKnownBrowserRepository(Func<string, Guid?>? userByEmai
     public void Upsert(Guid userId, string hash, DateTime now) =>
         Rows[(userId, hash)] = Rows.TryGetValue((userId, hash), out var row) ? (row.FirstSeenAt, now) : (now, now);
 
+    /// <summary>Trust of a row, same rules as the SQL: a valid grant is kept, otherwise a new one starts.</summary>
+    public Dictionary<(Guid UserId, string Hash), (DateTime TrustedAt, DateTime LastUsedAt, string? Label)> TrustRows { get; } = [];
+
+    public void Trust(Guid userId, string hash, string? label, DateTime now)
+    {
+        var kept = TrustRows.TryGetValue((userId, hash), out var row) && KnownBrowser.IsTrusted(row.TrustedAt, row.LastUsedAt, now);
+        TrustRows[(userId, hash)] = (kept ? row.TrustedAt : now, now, label);
+    }
+
+    public Task TrustAsync(Guid userId, string browserHash, string? label, DateTime now, CancellationToken cancellationToken)
+    {
+        Upsert(userId, browserHash, now);
+        Trust(userId, browserHash, label, now);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IsTrustedAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken) =>
+        Task.FromResult(Rows.ContainsKey((userId, browserHash)) && TrustRows.TryGetValue((userId, browserHash), out var row)
+            && KnownBrowser.IsTrusted(row.TrustedAt, row.LastUsedAt, now));
+
+    public Task<IReadOnlyList<KnownBrowser>> GetTrustedAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<int> ClearTrustAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(TrustRows.Keys.Where(k => k.UserId == userId).ToList().Select(k => TrustRows.Remove(k)).Count());
+
+    public Task<bool> RemoveTrustAsync(Guid userId, string browserHash, CancellationToken cancellationToken) =>
+        Task.FromResult(TrustRows.Remove((userId, browserHash)));
+
     public Task<bool> RememberAsync(Guid userId, string browserHash, DateTime now, CancellationToken cancellationToken)
     {
         var added = !Rows.ContainsKey((userId, browserHash));
@@ -179,7 +208,11 @@ internal sealed class FakeKnownBrowserRepository(Func<string, Guid?>? userByEmai
 
     /// <summary>Forgets the browsers of the account except <paramref name="keepHash"/>.</summary>
     public void Forget(Guid userId, string? keepHash) =>
-        Rows.Keys.Where(key => key.UserId == userId && key.Hash != keepHash).ToList().ForEach(key => Rows.Remove(key));
+        Rows.Keys.Where(key => key.UserId == userId && key.Hash != keepHash).ToList().ForEach(key =>
+        {
+            Rows.Remove(key);
+            TrustRows.Remove(key);
+        });
 
     public Task<int> DeleteStaleAsync(DateTime before, CancellationToken cancellationToken)
     {

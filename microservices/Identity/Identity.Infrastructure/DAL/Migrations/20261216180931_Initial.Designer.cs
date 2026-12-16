@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261216142948_Initial")]
-partial class _20261216142948_Initial
+[Migration("20261216180931_Initial")]
+partial class _20261216180931_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -192,6 +192,16 @@ partial class _20261216142948_Initial
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("TrustLabel")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("TrustLastUsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("TrustedAt")
                     .HasColumnType("timestamp without time zone");
 
                 b.HasKey("UserId", "BrowserHash");

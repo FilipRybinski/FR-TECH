@@ -35,7 +35,7 @@ public sealed class SessionService(
     /// without the e-mail (D-A2).
     /// </summary>
     public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, TwoFactorDecision twoFactor,
-        bool firstSignIn, CancellationToken cancellationToken)
+        bool firstSignIn, bool secondStepVerified, CancellationToken cancellationToken)
     {
         var now = Now;
         var raw = RefreshTokenValue.Create();
@@ -50,12 +50,16 @@ public sealed class SessionService(
         // Saved only while the account still has the state this sign-in was decided in (user.AccessStamp), checked in the
         // transaction that writes the session and the refresh token.
         await sessions.StartAsync(session, token, user.AccessStamp, twoFactor, BrowserId.Hash(browserId), firstSignIn,
+            secondStepVerified, secondStepVerified ? TrustLabel(session) : null,
             ct => signInAlert.QueueAsync(user, session, ct), cancellationToken);
 
         IssueAccessToken(user, familyId);
         cookies.SetRefreshToken(raw, rememberMe ? token.ExpiresAt : null);
         cookies.SetBrowserId(browserId, now + KnownBrowser.Lifetime);
     }
+
+    /// <summary>"Chrome · Windows": enough to recognise the browser in the list, nothing that identifies the person.</summary>
+    private static string TrustLabel(UserSession session) => $"{session.Browser} · {session.Os}";
 
     /// <summary>The hash of this request's valid <c>browser_id</c> cookie, null when there is none.</summary>
     public string? CurrentBrowserHash() =>

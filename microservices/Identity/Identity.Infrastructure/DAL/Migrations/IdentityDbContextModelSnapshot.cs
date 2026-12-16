@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216142948_Initial";
+    public override string LastMigrationId => "20261216180931_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -194,6 +194,16 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone");
 
                 b.Property<DateTime>("LastSeenAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("TrustLabel")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime?>("TrustLastUsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("TrustedAt")
                     .HasColumnType("timestamp without time zone");
 
                 b.HasKey("UserId", "BrowserHash");

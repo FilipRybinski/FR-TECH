@@ -41,7 +41,9 @@ public sealed class SignInFlow(
         }
 
         // The state decided on is the one of the row tested above, whatever happens before the session is saved.
-        return new SignInOutcome(await StartAsync(user, rememberMe, method, DecisionOf(user), cancellationToken), null);
+        // A finished second step (skipTwoFactor) is the only thing that trusts the browser (D1).
+        return new SignInOutcome(await StartAsync(user, rememberMe, method, DecisionOf(user), secondStepVerified: skipTwoFactor,
+            cancellationToken), null);
     }
 
     /// <summary>Every method, Google included (KON-R01), is decided on the two-step state of the row it was tested on.</summary>
@@ -52,7 +54,7 @@ public sealed class SignInFlow(
     /// taken from <paramref name="user"/> (or a ticket), never from the row reloaded below: that one may already have the new state.
     /// </summary>
     public async Task<IdentityDto> StartAsync(_Identity user, bool rememberMe, SessionMethod method, TwoFactorDecision twoFactor,
-        CancellationToken cancellationToken)
+        bool secondStepVerified, CancellationToken cancellationToken)
     {
         // Read before it is written: an account that never signed in has no "last sign-in", and it stays that way
         // until this sign-in (recorded below, outside of the session transaction) has set it. Only a durable marker
@@ -69,7 +71,7 @@ public sealed class SignInFlow(
 
         var firstSignIn = current.LastSignInAt is null;
         await users.SetLastSignInAsync(current.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        await sessions.StartAsync(current, rememberMe, method, twoFactor, firstSignIn, cancellationToken);
+        await sessions.StartAsync(current, rememberMe, method, twoFactor, firstSignIn, secondStepVerified, cancellationToken);
         return current.ToDto();
     }
 

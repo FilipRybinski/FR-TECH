@@ -29,4 +29,31 @@ public sealed class KnownBrowser
     public DateTime FirstSeenAt { get; private set; }
 
     public DateTime LastSeenAt { get; private set; }
+
+    /// <summary>
+    /// D1: the browser is trusted only after the SECOND step of a sign-in (authenticator or backup code) was passed in it.
+    /// Null when it is not trusted. Trust is a property of the row, so it is deleted with the row and cleared on its own.
+    /// </summary>
+    public DateTime? TrustedAt { get; private set; }
+
+    /// <summary>The last second-step verification in this browser (renews the idle window).</summary>
+    public DateTime? TrustLastUsedAt { get; private set; }
+
+    /// <summary>A short, non-identifying description for the list of trusted browsers ("Chrome · Windows").</summary>
+    public string? TrustLabel { get; private set; }
+
+    /// <summary>Trust ends after this long without a second step in the browser.</summary>
+    public static readonly TimeSpan TrustIdleLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>Trust ends this long after it was granted, however often it was used.</summary>
+    public static readonly TimeSpan TrustAbsoluteLifetime = TimeSpan.FromDays(90);
+
+    public const int TrustLabelLength = 100;
+
+    /// <summary>Trust is valid at <paramref name="now"/>: used within 30 days and granted within 90 days (computed, no clean-up needed).</summary>
+    public static bool IsTrusted(DateTime? trustedAt, DateTime? lastUsedAt, DateTime now) =>
+        trustedAt is { } granted && lastUsedAt is { } used
+        && now - used <= TrustIdleLifetime && now - granted <= TrustAbsoluteLifetime;
+
+    public bool IsTrustedAt(DateTime now) => IsTrusted(TrustedAt, TrustLastUsedAt, now);
 }

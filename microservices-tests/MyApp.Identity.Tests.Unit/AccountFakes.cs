@@ -25,7 +25,8 @@ internal sealed class FakeUserSessionRepository(
     public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
 
     public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
-        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
+        bool firstSignIn, bool secondStepVerified, string? trustLabel, Func<CancellationToken, Task> onNewBrowser,
+        CancellationToken cancellationToken)
     {
         BeforeStart?.Invoke();
         if (stampOf is not null && stampOf(session.UserId) != accessStamp)
@@ -68,6 +69,12 @@ internal sealed class FakeUserSessionRepository(
         if (remember)
         {
             browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
+        }
+
+        if (secondStepVerified)
+        {
+            browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
+            browsers?.Trust(session.UserId, browserHash, trustLabel, session.CreatedAt);
         }
 
         if (slot is { } taken)
@@ -140,6 +147,9 @@ internal sealed class FakeUserSessionRepository(
 
         return ended.Count;
     }
+
+    public Task ClearTrustAsync(Guid userId, CancellationToken cancellationToken) =>
+        browsers?.ClearTrustAsync(userId, cancellationToken) ?? Task.CompletedTask;
 
     public Task<int> DeleteEndedAsync(DateTime before, CancellationToken cancellationToken) =>
         Task.FromResult(Sessions.RemoveAll(s => s.EndsAt < before || s.RevokedAt < before));

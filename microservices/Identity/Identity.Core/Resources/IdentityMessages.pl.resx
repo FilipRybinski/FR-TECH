@@ -251,4 +251,7 @@
   <data name="TermsChanged" xml:space="preserve">
     <value>Regulamin się zmienił. Przeczytaj aktualną wersję i spróbuj ponownie.</value>
   </data>
+  <data name="TrustedBrowserNotFound" xml:space="preserve">
+    <value>Ta przeglądarka nie jest już zaufana.</value>
+  </data>
 </root>
