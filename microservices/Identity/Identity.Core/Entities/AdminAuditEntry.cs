@@ -48,6 +48,9 @@ public static class AuditActions
     public const string ModulesChanged = "modules-changed";
     public const string Blocked = "blocked";
     public const string Unblocked = "unblocked";
+
+    /// <summary>A timed block ran out and the background job lifted it (no actor, no e-mail).</summary>
+    public const string BlockExpired = "block-expired";
     public const string Deleted = "deleted";
     public const string Restored = "restored";
 

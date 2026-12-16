@@ -63,6 +63,9 @@ public interface IAdminUserRepository
     /// <summary>Ids of accounts deleted before <paramref name="cutoff"/>.</summary>
     Task<IReadOnlyList<Guid>> GetDeletedBeforeAsync(DateTime cutoff, int take, CancellationToken cancellationToken);
 
+    /// <summary>Ids of accounts (not deleted) whose timed block ended at or before <paramref name="now"/> and was not lifted yet.</summary>
+    Task<IReadOnlyList<Guid>> GetExpiredBlocksAsync(DateTime now, int take, CancellationToken cancellationToken);
+
     /// <summary>Removes the accounts for good (preferences, modules and audit go with them).</summary>
     Task<int> PurgeAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }

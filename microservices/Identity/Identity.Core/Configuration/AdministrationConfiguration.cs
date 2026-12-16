@@ -15,6 +15,9 @@ public sealed class AdministrationConfiguration
     /// <summary>How often deleted accounts past <see cref="DeletedAccountRetention"/> are looked for.</summary>
     public TimeSpan PurgeInterval { get; set; } = TimeSpan.FromHours(1);
 
+    /// <summary>How often timed blocks that ran out are lifted (the guest pages of the account open again then).</summary>
+    public TimeSpan ExpiredBlocksInterval { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>"Last seen" is written at most this often per user, so <c>IsAuthorized</c> rarely writes.</summary>
     public TimeSpan LastSeenResolution { get; set; } = TimeSpan.FromMinutes(5);
 }

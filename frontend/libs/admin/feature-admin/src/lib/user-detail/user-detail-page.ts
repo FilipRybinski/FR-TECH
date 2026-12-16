@@ -83,6 +83,7 @@ const KNOWN_ACTIONS: ReadonlySet<string> = new Set([
   'modules-changed',
   'blocked',
   'unblocked',
+  'block-expired',
   'deleted',
   'restored',
   'two-factor-disabled',

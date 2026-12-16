@@ -85,6 +85,15 @@ public sealed class AdminUserChanges(
     public Task PublishAccessChangedAsync(_Identity user, CancellationToken cancellationToken) =>
         publisher.PublishAsync(new UserAccessChanged(user.Id, user.AccessStamp, user.AccessChangedAt ?? Now), cancellationToken);
 
+    /// <summary>
+    /// Tells other services to close (or open again) what the user shares (guest pages of photo collections). An account
+    /// that is also deactivated stays closed: "resumed" is not sent for it.
+    /// </summary>
+    public Task PublishSuspendedAsync(_Identity user, bool suspended, CancellationToken cancellationToken) =>
+        suspended || !user.IsDeactivated
+            ? publisher.PublishAsync(new Identity.Contracts.UserAccountSuspended(user.Id, suspended, Now), cancellationToken)
+            : Task.CompletedTask;
+
     public Task SendNoticeAsync(_Identity user, AccountNoticeKind kind, CancellationToken cancellationToken) =>
         publisher.PublishAsync(new AccountNoticeEmail(
             Guid.CreateVersion7(),

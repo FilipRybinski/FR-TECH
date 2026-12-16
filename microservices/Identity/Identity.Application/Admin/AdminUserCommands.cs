@@ -155,6 +155,7 @@ public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepo
         await changes.AuditAsync(user.Id, command.ActorId, AuditActions.Blocked,
             new { until = user.BlockedUntil, reason = user.BlockReason, showReason = user.ShowBlockReason }, cancellationToken);
         await changes.PublishAccessChangedAsync(user, cancellationToken);
+        await changes.PublishSuspendedAsync(user, true, cancellationToken);
         await changes.SendNoticeAsync(user, AccountNoticeKind.Blocked, cancellationToken);
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
@@ -182,6 +183,7 @@ public sealed class UnblockUserHandler(AdminUserChanges changes) : IQueryHandler
         user.Unblock(changes.Now);
         await changes.AuditAsync(user.Id, command.ActorId, AuditActions.Unblocked, null, cancellationToken);
         await changes.PublishAccessChangedAsync(user, cancellationToken);
+        await changes.PublishSuspendedAsync(user, false, cancellationToken);
         if (wasBlocked)
         {
             await changes.SendNoticeAsync(user, AccountNoticeKind.Unblocked, cancellationToken);

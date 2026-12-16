@@ -319,6 +319,7 @@
     "modules-changed": "Zmieniono dostęp do modułów",
     "blocked": "Konto zablokowane",
     "unblocked": "Konto odblokowane",
+    "block-expired": "Blokada wygasła",
     "deleted": "Konto usunięte",
     "restored": "Konto przywrócone",
     "other": "Zmiana: {{action}}",

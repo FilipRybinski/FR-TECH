@@ -1,3 +1,4 @@
+using Identity.Contracts;
 using FluentValidation;
 using Identity.Application.Admin;
 using Identity.Application.Handlers.IsAuthorized;
@@ -161,6 +162,72 @@ public class AdminTests
         Assert.Null(user.BlockedAt);
         Assert.Empty(_publisher.Published.OfType<AccountNoticeEmail>());
         Assert.Single(_publisher.Published.OfType<UserAccessChanged>());
+    }
+
+    [Fact]
+    public async Task Blocking_closes_the_users_shared_pages_and_unblocking_opens_them()
+    {
+        var user = _repository.Add("anna@example.com");
+
+        await new BlockUserHandler(Changes, _refreshTokens, new FakeUnitOfWork()).HandleAsync(new BlockUser(_admin.Id, user.Id, null, null, false), default);
+        Assert.True(Published<UserAccountSuspended>().Suspended);
+
+        _publisher.Published.Clear();
+        await new UnblockUserHandler(Changes).HandleAsync(new UnblockUser(_admin.Id, user.Id), default);
+        var resumed = Published<UserAccountSuspended>();
+        Assert.Equal((user.Id, false), (resumed.UserId, resumed.Suspended));
+    }
+
+    [Fact]
+    public async Task Unblocking_does_not_resume_an_account_that_is_also_deactivated()
+    {
+        var user = _repository.Add("anna@example.com");
+        user.Deactivate(Now);
+        user.Block(null, null, false, _admin.Id, Now);
+
+        await new UnblockUserHandler(Changes).HandleAsync(new UnblockUser(_admin.Id, user.Id), default);
+
+        Assert.Null(user.BlockedAt);
+        Assert.Empty(_publisher.Published.OfType<UserAccountSuspended>());
+    }
+
+    [Fact]
+    public async Task A_block_that_ran_out_is_lifted_once_and_the_account_resumes()
+    {
+        var user = _repository.Add("anna@example.com");
+        var still = _repository.Add("ewa@example.com");
+        var forever = _repository.Add("jan@example.com");
+        user.Block(Now.AddMinutes(5), null, false, _admin.Id, Now);
+        still.Block(Now.AddHours(2), null, false, _admin.Id, Now);
+        forever.Block(null, null, false, _admin.Id, Now);
+        _time.Advance(TimeSpan.FromMinutes(6));
+        var lifter = new ExpiredBlocksLifter(Changes, _repository, new FakeUnitOfWork());
+
+        Assert.Equal(1, await lifter.LiftAsync(default));
+        Assert.Equal(0, await lifter.LiftAsync(default));
+
+        Assert.Null(user.BlockedAt);
+        Assert.NotNull(still.BlockedAt);
+        Assert.NotNull(forever.BlockedAt);
+        var resumed = Published<UserAccountSuspended>();
+        Assert.Equal((user.Id, false), (resumed.UserId, resumed.Suspended));
+        Assert.Empty(_publisher.Published.OfType<AccountNoticeEmail>());
+        var entry = Assert.Single(_repository.Audit);
+        Assert.Equal((user.Id, AuditActions.BlockExpired, (Guid?)null), (entry.TargetUserId, entry.Action, entry.ActorId));
+    }
+
+    [Fact]
+    public async Task A_block_that_ran_out_does_not_resume_a_deactivated_account()
+    {
+        var user = _repository.Add("anna@example.com");
+        user.Deactivate(Now);
+        user.Block(Now.AddMinutes(5), null, false, _admin.Id, Now);
+        _time.Advance(TimeSpan.FromMinutes(6));
+
+        await new ExpiredBlocksLifter(Changes, _repository, new FakeUnitOfWork()).LiftAsync(default);
+
+        Assert.Null(user.BlockedAt);
+        Assert.Empty(_publisher.Published.OfType<UserAccountSuspended>());
     }
 
     // --- delete and restore ---

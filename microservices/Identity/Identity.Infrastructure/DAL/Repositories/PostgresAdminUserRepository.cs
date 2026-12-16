@@ -161,6 +161,14 @@ internal sealed class PostgresAdminUserRepository(IdentityDbContext dbContext) :
             .Take(take)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetExpiredBlocksAsync(DateTime now, int take, CancellationToken cancellationToken) =>
+        await dbContext.Identities.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => u.DeletedAt == null && u.BlockedAt != null && u.BlockedUntil != null && u.BlockedUntil <= now)
+            .OrderBy(u => u.BlockedUntil)
+            .Select(u => u.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
     public Task<int> PurgeAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         // Preferences, denied modules and audit entries are removed by their cascading foreign keys.
         dbContext.Identities.IgnoreQueryFilters()

@@ -89,6 +89,10 @@ internal sealed class FakeAdminUserRepository : IAdminUserRepository
     public Task<IReadOnlyList<Guid>> GetDeletedBeforeAsync(DateTime cutoff, int take, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Guid>>(Users.Where(u => u.DeletedAt < cutoff).Select(u => u.Id).Take(take).ToList());
 
+    public Task<IReadOnlyList<Guid>> GetExpiredBlocksAsync(DateTime now, int take, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Guid>>(Users.Where(u => !u.IsDeleted && u.BlockedAt != null && u.BlockedUntil <= now)
+            .Select(u => u.Id).Take(take).ToList());
+
     public Task<int> PurgeAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         Task.FromResult(Users.RemoveAll(u => ids.Contains(u.Id) && u.IsDeleted));
 

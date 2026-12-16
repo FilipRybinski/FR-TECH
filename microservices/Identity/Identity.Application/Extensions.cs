@@ -20,6 +20,7 @@ public static class Extensions
         services.AddScoped<ISignInCodeEmails, SignInCodeEmails>();
         services.AddScoped<Security.EmailSignInCodes>();
         services.AddScoped<Admin.AdminUserChanges>();
+        services.AddScoped<Admin.ExpiredBlocksLifter>();
         services.AddScoped<Security.SessionService>();
         services.AddScoped<Security.NewSignInAlert>();
         services.AddScoped<Security.KnownBrowserScope>();

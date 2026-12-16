@@ -30,6 +30,7 @@ public static class Extensions
         services.AddMessaging(configuration);
         services.Configure<AdministrationConfiguration>(configuration.GetSection(nameof(AdministrationConfiguration)));
         services.AddRuntimeHostedService<DeletedAccountsPurgeService>();
+        services.AddRuntimeHostedService<ExpiredBlocksService>();
         services.Configure<RefreshTokenConfiguration>(configuration.GetSection(nameof(RefreshTokenConfiguration)));
         services.Configure<TwoFactorConfiguration>(configuration.GetSection(nameof(TwoFactorConfiguration)));
         services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));

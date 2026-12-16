@@ -319,6 +319,7 @@
     "modules-changed": "Module access changed",
     "blocked": "Account blocked",
     "unblocked": "Account unblocked",
+    "block-expired": "Block expired",
     "deleted": "Account deleted",
     "restored": "Account restored",
     "other": "Change: {{action}}",
