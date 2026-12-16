@@ -41,22 +41,6 @@ export const loginSchema = z.object({
 });
 export type LoginModel = z.input<typeof loginSchema>;
 
-/**
- * Registration rules. Passwords matching is a cross-field rule of the form
- * itself (RegisterForm), so its message shows next to the other errors.
- */
-export const registerSchema = z.object({
-  email: emailField,
-  password: newPasswordField,
-  confirmPassword: z
-    .string()
-    .check(z.minLength(1, message('auth.errors.confirmRequired'))),
-  terms: z
-    .boolean()
-    .check(z.refine((accepted) => accepted, message('auth.errors.terms'))),
-});
-export type RegisterModel = z.input<typeof registerSchema>;
-
 /** "Wyślij link": only the e-mail. */
 export const emailSchema = z.object({ email: emailField });
 export type EmailModel = z.input<typeof emailSchema>;

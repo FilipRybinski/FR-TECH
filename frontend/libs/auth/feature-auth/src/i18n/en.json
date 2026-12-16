@@ -27,7 +27,6 @@
     "remember": "Remember me",
     "submit": "Sign in",
     "createAccount": "Create account",
-    "emailNotConfirmed": "Confirm your e-mail address to sign in.",
     "resend": "Send the link again",
     "blockedUntil": "Your account is blocked until {{date}}.",
     "blockedForever": "Your account is blocked indefinitely.",
@@ -65,23 +64,28 @@
         "limit": "Limit reached. Try again in a moment.",
         "ready": "The limit has passed. You can try again.",
         "resendReady": "You can send the code again now."
-      }
+      },
+      "termsBefore": "By continuing, you accept the",
+      "terms": "Terms",
+      "termsMiddle": ". Information about how we process data is in the",
+      "privacy": "Privacy Policy"
     }
   },
   "register": {
     "title": "Create account",
     "email": "E-mail",
     "emailPlaceholder": "you@example.com",
-    "password": "Password",
-    "passwordHint": "At least 8 characters, including at least one digit.",
-    "confirmPassword": "Repeat password",
+    "submit": "Send link",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "step": "Step 1 of 3 · E-mail address",
+    "lead": "Request a registration link. You will set the password after opening the link in the message.",
+    "limit": "Too many attempts from this network. Try again later.",
+    "termsChanged": "The Terms have changed. Read the new version and decide whether you accept it. Request a new link.",
     "termsBefore": "I accept the",
     "terms": "terms of service",
     "termsBetween": "and the",
-    "privacy": "privacy policy",
-    "submit": "Create account",
-    "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "privacy": "privacy policy"
   },
   "password": {
     "show": "Show password",
@@ -97,7 +101,6 @@
     "confirmRequired": "Repeat the password.",
     "mismatch": "The passwords do not match.",
     "terms": "Accept the terms of service and the privacy policy.",
-    "emailTaken": "This e-mail is already in use.",
     "invalidCredentials": "Incorrect e-mail or password.",
     "generic": "Something went wrong. Please try again later.",
     "server": {
@@ -117,12 +120,12 @@
   },
   "inbox": {
     "title": "Check your inbox",
-    "registered": "We sent a link to {{email}}. The link is valid for 24 hours.",
-    "resentConfirm": "If the account is waiting for confirmation, we sent a new link. It is valid for 24 hours.",
+    "registered": "Check the inbox of {{email}}. The message contains further instructions.",
     "spam": "No message? Check your spam folder or",
     "resend": "send it again",
     "resendIn": "send again in",
-    "resendButton": "Send again"
+    "resendButton": "Send again",
+    "requestTitle": "Request received"
   },
   "forgot": {
     "heading": "Forgot your password?",
@@ -133,12 +136,6 @@
   },
   "expired": {
     "submit": "Send a new link",
-    "confirm": {
-      "heading": "The confirmation link has expired",
-      "lead": "The e-mail confirmation link is valid for 24 hours and works only once. This one has expired or was already used – we will send you a new one.",
-      "hint": "Enter the address you signed up with.",
-      "sent": "If the account is waiting for confirmation, we sent a new link. It is valid for 24 hours."
-    },
     "reset": {
       "heading": "The password reset link has expired",
       "lead": "For security, the password change link is valid for 60 minutes and works only once. This one has expired or was already used.",
@@ -162,23 +159,6 @@
     "doneTitle": "Your password has been changed",
     "doneText": "You can now sign in with your new password.",
     "login": "Sign in"
-  },
-  "confirm": {
-    "loadingTitle": "Confirming your address…",
-    "loadingText": "This will only take a moment.",
-    "title": "E-mail address confirmed",
-    "text": "Thank you! Your account is active. Sign in to use all FR-TECH modules – for free.",
-    "next": "What's next?",
-    "steps": {
-      "one": "Open the dashboard and pick your first module.",
-      "two": "Choose light or dark mode – we will remember it.",
-      "three": "Have an idea for a tool? Suggest it from the home page."
-    },
-    "login": "Sign in",
-    "goToApp": "Go to the app",
-    "errorTitle": "We could not confirm your address",
-    "errorText": "Something went wrong. Please try again in a moment.",
-    "retry": "Try again"
   },
   "unsubscribe": {
     "heading": "Turn off e-mail notifications?",
@@ -232,5 +212,31 @@
     "login": "Sign in",
     "settings": "Go to settings",
     "home": "Home page"
+  },
+  "complete": {
+    "stepPassword": "Step 2 of 3 · Password",
+    "passwordTitle": "Set a password",
+    "passwordLead": "The account is not active yet. In the last step you will confirm creating it.",
+    "password": "Password",
+    "confirmPassword": "Repeat password",
+    "next": "Next",
+    "stepConfirm": "Step 3 of 3 · Confirmation",
+    "confirmTitle": "Finish registration",
+    "confirmLead": "Confirm creating the account under this version of the Terms.",
+    "acceptBefore": "I accept this version of the",
+    "terms": "Terms",
+    "privacyBefore": "Information about how we process data is in the",
+    "privacy": "Privacy Policy",
+    "submit": "Create account",
+    "backToPassword": "Back to password",
+    "doneTitle": "The account is active",
+    "doneText": "You can sign in now.",
+    "login": "Sign in",
+    "unavailableTitle": "The link is unavailable",
+    "unavailableText": "The link has expired, was used or was replaced. Request a new link.",
+    "backToRegister": "Back to registration",
+    "failedTitle": "Could not activate the account",
+    "failedText": "Try again later.",
+    "retry": "Try again"
   }
 }

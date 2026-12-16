@@ -27,7 +27,6 @@
     "remember": "Zapamiętaj mnie",
     "submit": "Zaloguj się",
     "createAccount": "Utwórz konto",
-    "emailNotConfirmed": "Potwierdź adres e-mail, aby się zalogować.",
     "resend": "Wyślij link ponownie",
     "blockedUntil": "Twoje konto jest zablokowane do {{date}}.",
     "blockedForever": "Twoje konto jest zablokowane bezterminowo.",
@@ -65,23 +64,28 @@
         "limit": "Limit osiągnięty. Spróbuj ponownie za chwilę.",
         "ready": "Limit minął. Możesz spróbować ponownie.",
         "resendReady": "Możesz już wysłać kod ponownie."
-      }
+      },
+      "termsBefore": "Kontynuując, akceptujesz",
+      "terms": "Regulamin",
+      "termsMiddle": ". Informacje o przetwarzaniu danych znajdziesz w",
+      "privacy": "Polityce prywatności"
     }
   },
   "register": {
     "title": "Utwórz konto",
     "email": "E-mail",
     "emailPlaceholder": "ty@przyklad.pl",
-    "password": "Hasło",
-    "passwordHint": "Minimum 8 znaków, w tym co najmniej jedna cyfra.",
-    "confirmPassword": "Powtórz hasło",
+    "submit": "Wyślij link",
+    "haveAccount": "Masz już konto?",
+    "signIn": "Zaloguj się",
+    "step": "Krok 1 z 3 · Adres e-mail",
+    "lead": "Poproś o link do rejestracji. Hasło ustawisz po otwarciu linku w wiadomości.",
+    "limit": "Za dużo prób z tej sieci. Spróbuj ponownie później.",
+    "termsChanged": "Regulamin się zmienił. Przeczytaj nową wersję i zdecyduj, czy ją akceptujesz. Poproś o nowy link.",
     "termsBefore": "Akceptuję",
     "terms": "regulamin",
     "termsBetween": "i",
-    "privacy": "politykę prywatności",
-    "submit": "Utwórz konto",
-    "haveAccount": "Masz już konto?",
-    "signIn": "Zaloguj się"
+    "privacy": "politykę prywatności"
   },
   "password": {
     "show": "Pokaż hasło",
@@ -97,7 +101,6 @@
     "confirmRequired": "Powtórz hasło.",
     "mismatch": "Hasła nie są takie same.",
     "terms": "Zaakceptuj regulamin i politykę prywatności.",
-    "emailTaken": "Ten e-mail jest już zajęty.",
     "invalidCredentials": "Nieprawidłowy e-mail lub hasło.",
     "generic": "Coś poszło nie tak. Spróbuj ponownie później.",
     "server": {
@@ -117,12 +120,12 @@
   },
   "inbox": {
     "title": "Sprawdź skrzynkę",
-    "registered": "Wysłaliśmy link na {{email}}. Link jest ważny 24 godziny.",
-    "resentConfirm": "Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Jest ważny przez 24 godziny.",
+    "registered": "Sprawdź skrzynkę {{email}}. W wiadomości znajdziesz dalsze instrukcje.",
     "spam": "Nie dostałeś wiadomości? Sprawdź folder spam albo",
     "resend": "wyślij ponownie",
     "resendIn": "wyślij ponownie za",
-    "resendButton": "Wyślij ponownie"
+    "resendButton": "Wyślij ponownie",
+    "requestTitle": "Prośba przyjęta"
   },
   "forgot": {
     "heading": "Nie pamiętasz hasła?",
@@ -133,12 +136,6 @@
   },
   "expired": {
     "submit": "Wyślij nowy link",
-    "confirm": {
-      "heading": "Link potwierdzający wygasł",
-      "lead": "Link do potwierdzenia adresu e-mail jest ważny przez 24 godziny i działa tylko raz. Ten wygasł albo został już użyty – wyślemy Ci nowy.",
-      "hint": "Podaj adres użyty przy rejestracji.",
-      "sent": "Jeśli konto czeka na potwierdzenie, wysłaliśmy nowy link. Jest ważny przez 24 godziny."
-    },
     "reset": {
       "heading": "Link do resetu hasła wygasł",
       "lead": "Ze względów bezpieczeństwa link do zmiany hasła jest ważny przez 60 minut i działa tylko raz. Ten wygasł albo został już użyty.",
@@ -162,23 +159,6 @@
     "doneTitle": "Hasło zostało zmienione",
     "doneText": "Możesz już zalogować się nowym hasłem.",
     "login": "Zaloguj się"
-  },
-  "confirm": {
-    "loadingTitle": "Potwierdzamy Twój adres…",
-    "loadingText": "To potrwa tylko chwilę.",
-    "title": "Adres e-mail potwierdzony",
-    "text": "Dziękujemy! Twoje konto jest aktywne. Zaloguj się, aby korzystać ze wszystkich modułów FR-TECH – za darmo.",
-    "next": "Co dalej?",
-    "steps": {
-      "one": "Zajrzyj do panelu i wybierz pierwszy moduł.",
-      "two": "Ustaw tryb jasny lub ciemny – zapamiętamy wybór.",
-      "three": "Masz pomysł na narzędzie? Zgłoś go ze strony głównej."
-    },
-    "login": "Zaloguj się",
-    "goToApp": "Przejdź do aplikacji",
-    "errorTitle": "Nie udało się potwierdzić adresu",
-    "errorText": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
-    "retry": "Spróbuj ponownie"
   },
   "unsubscribe": {
     "heading": "Wyłączyć powiadomienia e-mail?",
@@ -232,5 +212,31 @@
     "login": "Zaloguj się",
     "settings": "Przejdź do ustawień",
     "home": "Strona główna"
+  },
+  "complete": {
+    "stepPassword": "Krok 2 z 3 · Hasło",
+    "passwordTitle": "Ustaw hasło",
+    "passwordLead": "Konto nie jest jeszcze aktywne. W ostatnim kroku zatwierdzisz jego utworzenie.",
+    "password": "Hasło",
+    "confirmPassword": "Powtórz hasło",
+    "next": "Dalej",
+    "stepConfirm": "Krok 3 z 3 · Potwierdzenie",
+    "confirmTitle": "Dokończ rejestrację",
+    "confirmLead": "Zatwierdź utworzenie konta w tej wersji regulaminu.",
+    "acceptBefore": "Akceptuję tę wersję",
+    "terms": "regulaminu",
+    "privacyBefore": "Informacje o przetwarzaniu danych znajdziesz w",
+    "privacy": "polityce prywatności",
+    "submit": "Utwórz konto",
+    "backToPassword": "Wróć do hasła",
+    "doneTitle": "Konto jest aktywne",
+    "doneText": "Możesz się teraz zalogować.",
+    "login": "Zaloguj się",
+    "unavailableTitle": "Link jest niedostępny",
+    "unavailableText": "Link wygasł, został użyty lub zastąpiony. Poproś o nowy link.",
+    "backToRegister": "Wróć do rejestracji",
+    "failedTitle": "Nie udało się aktywować konta",
+    "failedText": "Spróbuj ponownie później.",
+    "retry": "Spróbuj ponownie"
   }
 }

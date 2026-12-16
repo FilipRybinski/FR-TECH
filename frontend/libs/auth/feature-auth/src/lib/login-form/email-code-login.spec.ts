@@ -122,6 +122,8 @@ describe('EmailCodeLogin', () => {
       email: 'ala@example.pl',
       code: '123456',
       rememberMe: false,
+      acceptTerms: true,
+      termsVersion: '2026-12-07',
     });
     expect(events.signedIn).toHaveBeenCalled();
   });
@@ -289,6 +291,8 @@ describe('EmailCodeLogin', () => {
       email: 'ala@example.pl',
       code: '184209',
       rememberMe: false,
+      acceptTerms: true,
+      termsVersion: '2026-12-07',
     });
     expect(events.signedIn).toHaveBeenCalled();
   });

@@ -3080,6 +3080,7 @@
           "googleLinked",
           "hasPassword",
           "id",
+          "isNewAccount",
           "preferences",
           "role",
           "twoFactorEnabled"
@@ -3120,6 +3121,9 @@
             "type": "boolean"
           },
           "twoFactorEnabled": {
+            "type": "boolean"
+          },
+          "isNewAccount": {
             "type": "boolean"
           }
         },
@@ -3313,6 +3317,10 @@
         "properties": {
           "email": {
             "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3519,6 +3527,7 @@
       },
       "SignInWithEmailCode": {
         "required": [
+          "acceptTerms",
           "code",
           "email",
           "rememberMe"
@@ -3533,6 +3542,17 @@
           },
           "rememberMe": {
             "type": "boolean"
+          },
+          "acceptTerms": {
+            "type": "boolean"
+          },
+          "termsVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

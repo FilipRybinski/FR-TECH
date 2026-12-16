@@ -60,6 +60,7 @@ export const TEST_USER: IdentityDto = {
   googleLinked: false,
   hasPassword: true,
   twoFactorEnabled: false,
+  isNewAccount: false,
 };
 
 /** Tokens the e-mail link pages accept; anything else is InvalidAccountLink. */

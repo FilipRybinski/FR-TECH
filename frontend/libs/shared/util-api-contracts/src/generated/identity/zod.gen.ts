@@ -154,8 +154,12 @@ export const zCodeRequest = z.object({
     code: z.string()
 });
 
-export const zConfirmEmail = z.object({
-    token: z.string()
+export const zCompleteSignUp = z.object({
+    token: z.string(),
+    password: z.string(),
+    acceptTerms: z.boolean(),
+    termsVersion: z.string(),
+    language: z.nullish(z.string())
 });
 
 export const zDeactivateAccountRequest = z.object({
@@ -224,7 +228,16 @@ export const zIdentityDto = z.object({
     deniedModules: z.array(z.string()),
     googleLinked: z.boolean(),
     hasPassword: z.boolean(),
-    twoFactorEnabled: z.boolean()
+    twoFactorEnabled: z.boolean(),
+    isNewAccount: z.boolean()
+});
+
+export const zProblemDetails = z.object({
+    type: z.nullish(z.string()),
+    title: z.nullish(z.string()),
+    status: z.nullish(z.int()),
+    detail: z.nullish(z.string()),
+    instance: z.nullish(z.string())
 });
 
 export const zReactivateAccountRequest = z.object({
@@ -241,11 +254,8 @@ export const zRequestEmailChangeRequest = z.object({
 });
 
 export const zRequestEmailCode = z.object({
-    email: z.string()
-});
-
-export const zResendConfirmationEmail = z.object({
-    email: z.string()
+    email: z.string(),
+    language: z.nullish(z.string())
 });
 
 export const zResetPassword = z.object({
@@ -307,13 +317,14 @@ export const zSignInTwoFactor = z.object({
 export const zSignInWithEmailCode = z.object({
     email: z.string(),
     code: z.string(),
-    rememberMe: z.boolean()
+    rememberMe: z.boolean(),
+    acceptTerms: z.boolean(),
+    termsVersion: z.nullish(z.string()),
+    language: z.nullish(z.string())
 });
 
 export const zSignUp = z.object({
     email: z.string(),
-    password: z.string(),
-    acceptTerms: z.boolean(),
     language: z.nullish(z.string())
 });
 
@@ -622,9 +633,16 @@ export const zGetIdentityGoogleCallbackQuery = z.object({
 export const zPostIdentitySignUpBody = zSignUp;
 
 /**
- * OK
+ * No Content
  */
-export const zPostIdentitySignUpResponse = zIdentityDto;
+export const zPostIdentitySignUpResponse = z.void();
+
+export const zPostIdentitySignUpCompleteBody = zCompleteSignUp;
+
+/**
+ * No Content
+ */
+export const zPostIdentitySignUpCompleteResponse = z.void();
 
 export const zPostIdentitySignInBody = zSignIn;
 
@@ -647,10 +665,6 @@ export const zPostIdentityLogoutResponse = z.boolean();
  * OK
  */
 export const zGetIdentityIsAuthorizedResponse = zIdentityDto;
-
-export const zPostIdentityConfirmEmailBody = zConfirmEmail;
-
-export const zPostIdentityResendConfirmationEmailBody = zResendConfirmationEmail;
 
 export const zPostIdentityForgotPasswordBody = zForgotPassword;
 

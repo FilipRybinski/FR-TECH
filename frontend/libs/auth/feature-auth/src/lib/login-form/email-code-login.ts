@@ -20,6 +20,7 @@ import {
   FormRoot,
   validateStandardSchema,
 } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -35,11 +36,13 @@ import {
 import {
   type AccountBlock,
   AuthStore,
+  isTermsChanged,
   toAuthError,
 } from '@myapp/auth/data-access';
 import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { apiErrorCode, toApiError } from '@myapp/shared/util-config';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import { APP_PATHS, TERMS_VERSION } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 
@@ -55,6 +58,7 @@ import {
 } from '../field-classes';
 import { emailSchema } from '../form-schemas';
 import { type Cooldown, createCooldown } from '../shared/cooldown';
+import { TermsReload } from '../shared/terms-reload';
 
 /** The code is 6 digits; pasted text may carry spaces or dashes ("123 456"). */
 const CODE = /^\d{6}$/;
@@ -79,6 +83,7 @@ const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, 6);
   imports: [
     FormField,
     FormRoot,
+    RouterLink,
     TranslocoDirective,
     NgIcon,
     ZardButtonComponent,
@@ -177,6 +182,8 @@ export class EmailCodeLogin {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly termsPath = APP_PATHS.terms;
+  private readonly termsReload = inject(TermsReload);
   protected readonly headingClass = HEADING_CLASS;
   protected readonly centerLinkClass = CENTER_LINK_CLASS;
   protected readonly stepClass =
@@ -321,6 +328,9 @@ export class EmailCodeLogin {
         email: this.sentTo(),
         code: this.code(),
         rememberMe: false,
+        // The fixed sentence under the button is the acceptance (decision A of the plan).
+        acceptTerms: true,
+        termsVersion: TERMS_VERSION,
       });
       if (result.kind === 'signedIn') {
         this.signedIn.emit();
@@ -355,6 +365,20 @@ export class EmailCodeLogin {
     this.serverError.set('auth.errors.generic');
   }
 
+  /**
+   * 409 TERMS_CHANGED after a right code: the new text ships with a new app
+   * version. Code and address are dropped (not carried over); the page reloads
+   * to `/register?terms=changed` (the warning). No new version: back to step 1.
+   */
+  private async reloadForNewTerms(): Promise<void> {
+    this.code.set('');
+    if (await this.termsReload.prepare()) {
+      this.termsReload.reload();
+    } else {
+      this.serverError.set('auth.errors.generic');
+    }
+  }
+
   private showVerifyError(error: unknown): void {
     const { code, retryAfter, block } = toAuthError(error);
     if (code === 'tooManyAttempts') {
@@ -367,6 +391,10 @@ export class EmailCodeLogin {
       // The Gateway limit of this network: keep the digits, wait, try again.
       this.verifyLimit.start(api.retryAfter ?? undefined);
       this.say('auth.login.code.announce.limit');
+      return;
+    }
+    if (isTermsChanged(error)) {
+      void this.reloadForNewTerms();
       return;
     }
     if (code === 'unexpected') return;

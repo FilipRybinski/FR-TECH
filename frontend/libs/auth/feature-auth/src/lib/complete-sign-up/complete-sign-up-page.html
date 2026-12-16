@@ -1,0 +1,229 @@
+<app-auth-layout *transloco="let t" intro="account">
+  @switch (state()) {
+    @case ('password') {
+      <p class="m-0 text-[0.8125rem] font-semibold text-muted-foreground">
+        {{ t('auth.complete.stepPassword') }}
+      </p>
+      <app-screen-heading
+        icon="lucideLock"
+        [title]="t('auth.complete.passwordTitle')"
+        [lead]="t('auth.complete.passwordLead')"
+      />
+      <form class="flex flex-col gap-4" [formRoot]="form" (submit)="next()">
+        <div class="flex flex-col gap-1.5">
+          <label for="complete-password" [class]="labelClass">{{
+            t('auth.complete.password')
+          }}</label>
+          <div class="relative">
+            <input
+              z-input
+              id="complete-password"
+              autocomplete="new-password"
+              [formField]="form.password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [class]="fieldClass + ' pe-13'"
+              [attr.aria-invalid]="
+                error('password') || serverPasswordError() ? true : null
+              "
+              aria-describedby="complete-password-rules"
+            />
+            <button
+              type="button"
+              class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              [attr.aria-label]="
+                showPassword()
+                  ? t('auth.password.hide')
+                  : t('auth.password.show')
+              "
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ng-icon
+                [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
+                size="18"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          <ul
+            id="complete-password-rules"
+            class="m-0 mt-1 flex list-none flex-col gap-1.5 p-0"
+            [attr.aria-label]="t('auth.reset.rulesLabel')"
+          >
+            @for (rule of rules(); track rule.label) {
+              <li class="flex items-center gap-2 text-[0.8125rem]">
+                <span
+                  aria-hidden="true"
+                  class="flex size-[18px] flex-none items-center justify-center rounded-full border"
+                  [class]="
+                    rule.met
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border text-transparent'
+                  "
+                >
+                  <ng-icon name="lucideCheck" size="12" strokeWidth="3" />
+                </span>
+                <span
+                  [class]="
+                    rule.met ? 'text-foreground' : 'text-muted-foreground'
+                  "
+                  >{{ t(rule.label) }}</span
+                >
+                <span class="sr-only"
+                  >({{
+                    rule.met
+                      ? t('auth.reset.ruleMet')
+                      : t('auth.reset.ruleNotMet')
+                  }})</span
+                >
+              </li>
+            }
+          </ul>
+          @if (error('password'); as key) {
+            <span [class]="errorClass">{{ t(key) }}</span>
+          }
+          @if (serverPasswordError()) {
+            <span role="alert" [class]="errorClass">{{
+              t('auth.errors.server.password')
+            }}</span>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="complete-confirmPassword" [class]="labelClass">{{
+            t('auth.complete.confirmPassword')
+          }}</label>
+          <input
+            z-input
+            id="complete-confirmPassword"
+            autocomplete="new-password"
+            [formField]="form.confirmPassword"
+            [type]="showPassword() ? 'text' : 'password'"
+            [class]="fieldClass"
+            [class.border-destructive]="mismatch()"
+            [attr.aria-invalid]="error('confirmPassword') ? true : null"
+            [attr.aria-describedby]="
+              error('confirmPassword') ? 'complete-confirmPassword-error' : null
+            "
+          />
+          @if (error('confirmPassword'); as key) {
+            <span id="complete-confirmPassword-error" [class]="errorClass">{{
+              t(key)
+            }}</span>
+          }
+        </div>
+
+        <button
+          z-button
+          type="submit"
+          [zDisabled]="!canContinue()"
+          [class]="submitClass"
+        >
+          {{ t('auth.complete.next') }}
+        </button>
+      </form>
+    }
+    @case ('confirm') {
+      <p class="m-0 text-[0.8125rem] font-semibold text-muted-foreground">
+        {{ t('auth.complete.stepConfirm') }}
+      </p>
+      <app-screen-heading
+        icon="lucideCheck"
+        [title]="t('auth.complete.confirmTitle')"
+        [lead]="t('auth.complete.confirmLead')"
+      />
+      <div class="flex flex-col gap-1.5">
+        <!-- Links open in a new tab, so the password and the token stay in this tab. -->
+        <z-checkbox
+          zId="complete-terms"
+          class="items-start text-sm leading-[1.45] text-muted-foreground"
+          [zInvalid]="termsError()"
+          [formField]="termsForm.terms"
+          >{{ t('auth.complete.acceptBefore') }}
+          <a
+            [routerLink]="termsPath"
+            target="_blank"
+            rel="noopener"
+            data-testid="complete-terms-link"
+            [class]="linkClass"
+            >{{ t('auth.complete.terms') }}</a>.</z-checkbox
+        >
+        @if (termsError()) {
+          <span id="complete-terms-error" role="alert" [class]="errorClass">{{
+            t('auth.errors.terms')
+          }}</span>
+        }
+      </div>
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('auth.complete.privacyBefore') }}
+        <a
+          [routerLink]="termsPath"
+          fragment="privacy"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.complete.privacy') }}</a>.
+      </p>
+      <button
+        z-button
+        type="button"
+        [zLoading]="submitting()"
+        [class]="submitClass"
+        (click)="create()"
+      >
+        {{ t('auth.complete.submit') }}
+      </button>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        [class]="submitClass"
+        (click)="back()"
+      >
+        {{ t('auth.complete.backToPassword') }}
+      </button>
+    }
+    @case ('done') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideCheck"
+          tone="primary"
+          [title]="t('auth.complete.doneTitle')"
+          [lead]="t('auth.complete.doneText')"
+        />
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.complete.login')
+      }}</a>
+    }
+    @case ('unavailable') {
+      <app-screen-heading
+        icon="lucideLink2Off"
+        [title]="t('auth.complete.unavailableTitle')"
+        [lead]="t('auth.complete.unavailableText')"
+      />
+      <a z-button [routerLink]="registerPath" [class]="submitClass">{{
+        t('auth.complete.backToRegister')
+      }}</a>
+    }
+    @case ('failed') {
+      <div role="alert" class="contents">
+        <app-screen-heading
+          icon="lucideCircleAlert"
+          [title]="t('auth.complete.failedTitle')"
+          [lead]="t('auth.complete.failedText')"
+        />
+      </div>
+      <button z-button type="button" [class]="submitClass" (click)="retry()">
+        {{ t('auth.complete.retry') }}
+      </button>
+      <a
+        z-button
+        zType="outline"
+        [routerLink]="registerPath"
+        [class]="submitClass"
+        >{{ t('auth.complete.backToRegister') }}</a
+      >
+    }
+  }
+</app-auth-layout>

@@ -1,3 +1,5 @@
+import { TERMS_VERSION } from '@myapp/shared/util-models';
+
 /**
  * Data of the service provider shown in the terms. Replace the [bracketed]
  * placeholders before publishing (as in CV_CONFIG on /cv).
@@ -24,5 +26,5 @@ export const LEGAL_CONFIG: Readonly<LegalConfig> = {
   address: '[adres]',
   email: '[adres e-mail]',
   domain: '[domena]',
-  version: '2026-12-07',
+  version: TERMS_VERSION,
 };

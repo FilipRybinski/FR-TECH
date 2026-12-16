@@ -1,15 +1,6 @@
-import {
-  loginSchema,
-  registerSchema,
-  type RegisterModel,
-} from './form-schemas';
+import { emailSchema, loginSchema, resetPasswordSchema } from './form-schemas';
 
-const valid: RegisterModel = {
-  email: 'ala@example.pl',
-  password: 'haslo1234',
-  confirmPassword: 'haslo1234',
-  terms: true,
-};
+const valid = { password: 'haslo1234', confirmPassword: 'haslo1234' };
 
 function messages(result: {
   success: boolean;
@@ -19,8 +10,11 @@ function messages(result: {
 }
 
 describe('form schemas', () => {
-  it('accepts a valid registration', () => {
-    expect(registerSchema.safeParse(valid).success).toBe(true);
+  it('accepts a valid new password and a valid address', () => {
+    expect(resetPasswordSchema.safeParse(valid).success).toBe(true);
+    expect(emailSchema.safeParse({ email: 'ala@example.pl' }).success).toBe(
+      true,
+    );
   });
 
   it('uses translation keys as messages', () => {
@@ -36,36 +30,27 @@ describe('form schemas', () => {
     ).toEqual(['auth.errors.emailInvalid']);
   });
 
-  it('applies the backend limits and the password hint', () => {
-    // The account has no name: the e-mail is the only identity.
-    expect(Object.keys(registerSchema.shape)).toEqual([
-      'email',
-      'password',
-      'confirmPassword',
-      'terms',
-    ]);
+  it('registration asks only for the address, the password has a hint', () => {
+    expect(Object.keys(emailSchema.shape)).toEqual(['email']);
     expect(
-      messages(registerSchema.safeParse({ ...valid, password: 'bezcyfry!' })),
+      messages(
+        resetPasswordSchema.safeParse({ ...valid, password: 'bezcyfry!' }),
+      ),
     ).toEqual(['auth.errors.passwordWeak']);
-    expect(
-      messages(registerSchema.safeParse({ ...valid, terms: false })),
-    ).toEqual(['auth.errors.terms']);
   });
 
   it('caps the e-mail at 254 and a new password at 128 characters', () => {
     const longPassword = '1' + 'a'.repeat(128);
     expect(
       messages(
-        registerSchema.safeParse({
-          ...valid,
+        resetPasswordSchema.safeParse({
           password: longPassword,
           confirmPassword: longPassword,
         }),
       ),
     ).toEqual(['auth.errors.passwordTooLong']);
     expect(
-      registerSchema.safeParse({
-        ...valid,
+      resetPasswordSchema.safeParse({
         password: longPassword.slice(1),
         confirmPassword: longPassword.slice(1),
       }).success,

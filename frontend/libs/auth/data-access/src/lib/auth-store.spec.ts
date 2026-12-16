@@ -33,6 +33,7 @@ const user: IdentityDto = {
   googleLinked: false,
   hasPassword: true,
   twoFactorEnabled: false,
+  isNewAccount: false,
 };
 
 const twoFactorStep = {
@@ -177,12 +178,17 @@ describe('AuthStore', () => {
       email: user.email,
       code: '184209',
       rememberMe: false,
+      acceptTerms: true,
+      termsVersion: '2026-12-07',
     });
     const req = http.expectOne('/Identity/SignIn/Code');
     expect(req.request.body).toEqual({
       email: user.email,
       code: '184209',
       rememberMe: false,
+      acceptTerms: true,
+      termsVersion: '2026-12-07',
+      language: 'pl',
     });
     req.flush(user);
     await expect(done).resolves.toEqual({ kind: 'signedIn', identity: user });
@@ -195,6 +201,8 @@ describe('AuthStore', () => {
       email: user.email,
       code: '184209',
       rememberMe: false,
+      acceptTerms: true,
+      termsVersion: '2026-12-07',
     });
     http.expectOne('/Identity/SignIn/Code').flush(twoFactorStep);
     await expect(done).resolves.toEqual({ kind: 'step', step: twoFactorStep });
@@ -240,18 +248,29 @@ describe('AuthStore', () => {
     expect(store.isAuthenticated()).toBe(false);
   });
 
-  it('registers without signing in, with the language of the e-mails', async () => {
+  it('requests a registration link: only the address and the language, 204, no session', async () => {
+    await signedOut();
+    const done = store.register({ email: user.email });
+    const req = http.expectOne('/Identity/SignUp');
+    expect(req.request.body).toEqual({ email: user.email, language: 'pl' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(done).resolves.toBeUndefined();
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('completes the registration with the token, password and the Terms version', async () => {
     await signedOut();
     const request = {
-      email: user.email,
+      token: 't',
       password: 'haslo1234',
       acceptTerms: true,
+      termsVersion: '2026-12-07',
     };
-    const done = store.register(request);
-    const req = http.expectOne('/Identity/SignUp');
+    const done = store.completeSignUp(request);
+    const req = http.expectOne('/Identity/SignUp/Complete');
     expect(req.request.body).toEqual({ ...request, language: 'pl' });
-    req.flush(user);
-    await done;
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(done).resolves.toBeUndefined();
     expect(store.isAuthenticated()).toBe(false);
   });
 
@@ -276,16 +295,8 @@ describe('AuthStore', () => {
     expect(signedOutEvents).toBe(1);
   });
 
-  type LinkMethod =
-    'confirmEmail' | 'resendConfirmationEmail' | 'forgotPassword';
+  type LinkMethod = 'forgotPassword';
   const linkCases: [LinkMethod, string, string, Record<string, string>][] = [
-    ['confirmEmail', 'abc', '/Identity/ConfirmEmail', { token: 'abc' }],
-    [
-      'resendConfirmationEmail',
-      'a@b.pl',
-      '/Identity/ResendConfirmationEmail',
-      { email: 'a@b.pl' },
-    ],
     [
       'forgotPassword',
       'a@b.pl',

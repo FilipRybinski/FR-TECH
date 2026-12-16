@@ -1,5 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { isInvalidAccountLink, toAuthError } from './auth-errors';
+import {
+  isInvalidAccountLink,
+  isTermsChanged,
+  toAuthError,
+} from './auth-errors';
 
 const badRequest = (error: unknown) =>
   new HttpErrorResponse({ status: 400, error });
@@ -67,12 +71,14 @@ describe('toAuthError', () => {
     expect(toAuthError(badRequest({ code: 'Other' })).code).toBe('generic');
   });
 
-  it('maps an unconfirmed e-mail', () => {
-    const error = new HttpErrorResponse({
-      status: 403,
-      error: { code: 'EmailNotConfirmed', reason: 'x' },
+  it('recognises the changed Terms (409 TERMS_CHANGED)', () => {
+    const changed = new HttpErrorResponse({
+      status: 409,
+      error: { code: 'TERMS_CHANGED', reason: 'x' },
     });
-    expect(toAuthError(error).code).toBe('emailNotConfirmed');
+    expect(isTermsChanged(changed)).toBe(true);
+    expect(isTermsChanged(new HttpErrorResponse({ status: 409 }))).toBe(false);
+    expect(isTermsChanged(new HttpErrorResponse({ status: 400 }))).toBe(false);
   });
 
   it('maps a blocked account with its end and reason', () => {

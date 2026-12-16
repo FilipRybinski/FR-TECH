@@ -16,12 +16,6 @@ interface ExpiredTexts {
 }
 
 const TEXTS: Readonly<Record<LinkKind, ExpiredTexts>> = {
-  confirm: {
-    heading: 'auth.expired.confirm.heading',
-    lead: 'auth.expired.confirm.lead',
-    hint: 'auth.expired.confirm.hint',
-    sent: 'auth.expired.confirm.sent',
-  },
   reset: {
     heading: 'auth.expired.reset.heading',
     lead: 'auth.expired.reset.lead',

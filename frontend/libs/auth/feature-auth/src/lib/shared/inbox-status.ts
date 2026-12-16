@@ -3,6 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMailCheck } from '@ng-icons/lucide';
 
+import type { AuthKey } from '../auth-keys';
 import type { Cooldown } from './cooldown';
 import { LINK_CLASS } from '../field-classes';
 
@@ -26,7 +27,7 @@ import { LINK_CLASS } from '../field-classes';
           <ng-icon name="lucideMailCheck" size="18" aria-hidden="true" />
         </span>
         <div class="flex flex-col gap-1">
-          <span class="font-semibold">{{ t('auth.inbox.title') }}</span>
+          <span class="font-semibold">{{ t(heading()) }}</span>
           <span class="text-sm leading-relaxed text-muted-foreground">{{
             text()
           }}</span>
@@ -56,6 +57,8 @@ import { LINK_CLASS } from '../field-classes';
   host: { class: 'flex flex-col gap-4' },
 })
 export class InboxStatus {
+  /** Title of the box: "Sprawdź skrzynkę" (reset) or "Prośba przyjęta" (registration). */
+  readonly heading = input<AuthKey>('auth.inbox.title');
   /** The (translated) sentence under "Sprawdź skrzynkę". */
   readonly text = input.required<string>();
   readonly cooldown = input.required<Cooldown>();

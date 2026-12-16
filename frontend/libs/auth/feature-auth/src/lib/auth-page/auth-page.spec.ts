@@ -35,8 +35,7 @@ describe('AuthPage', () => {
           provide: AuthStore,
           useValue: {
             login: vi.fn(),
-            register: vi.fn(async () => ({})),
-            resendConfirmationEmail: vi.fn(async () => undefined),
+            register: vi.fn(async () => undefined),
           },
         },
       ],
@@ -85,35 +84,54 @@ describe('AuthPage after registration', () => {
         provideI18nTesting({ auth: authPl }),
         {
           provide: AuthStore,
-          useValue: { register: vi.fn(async () => ({})) },
+          useValue: { register: vi.fn(async () => undefined) },
         },
       ],
     });
   });
 
-  it('shows "Sprawdź skrzynkę" instead of signing in', async () => {
+  it('shows "Prośba przyjęta" instead of signing in', async () => {
     const harness = await RouterTestingHarness.create('/register');
     const el = routeElement(harness);
-    const fill = (id: string, value: string) => {
-      const input = el.querySelector<HTMLInputElement>(`#register-${id}`);
-      if (input) {
-        input.value = value;
-        input.dispatchEvent(new Event('input'));
-      }
-    };
-    fill('email', 'ala@example.pl');
-    fill('password', 'haslo1234');
-    fill('confirmPassword', 'haslo1234');
-    el.querySelector<HTMLInputElement>('#register-terms')?.click();
+    const input = el.querySelector<HTMLInputElement>('#register-email');
+    if (input) {
+      input.value = 'ala@example.pl';
+      input.dispatchEvent(new Event('input'));
+    }
     el.querySelector('form')?.dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
 
     const status = el.querySelector('[role="status"]');
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('Prośba przyjęta');
     expect(status?.textContent).toContain(
-      'Wysłaliśmy link na ala@example.pl. Link jest ważny 24 godziny.',
+      'Sprawdź skrzynkę ala@example.pl. W wiadomości znajdziesz dalsze instrukcje.',
     );
     expect(el.textContent).toContain('wyślij ponownie za');
     expect(el.querySelector('[role="tablist"]')).toBeNull();
+  });
+});
+
+describe('AuthPage after the Terms changed', () => {
+  it('shows the warning and removes the marker from the address', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ matcher: authMatcher, component: AuthPage }],
+          withComponentInputBinding(),
+        ),
+        provideI18nTesting({ auth: authPl }),
+        { provide: AuthStore, useValue: { register: vi.fn() } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create(
+      '/register?terms=changed',
+    );
+    await harness.fixture.whenStable();
+    const el = routeElement(harness);
+    expect(
+      el.querySelector('[data-testid="terms-changed-warning"]'),
+    ).not.toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/register');
   });
 });
 

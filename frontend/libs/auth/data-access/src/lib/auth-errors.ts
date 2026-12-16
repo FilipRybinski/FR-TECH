@@ -20,7 +20,6 @@ export type AuthField = 'email' | 'password' | 'acceptTerms';
  */
 type AuthErrorCode =
   | 'invalidCredentials'
-  | 'emailNotConfirmed'
   | 'accountBlocked'
   | 'tooManyAttempts'
   | 'unexpected'
@@ -71,7 +70,6 @@ export const AUTH_FIELDS: readonly AuthField[] = [
  * Maps an Identity API error to codes:
  * - 400 `{ code, reason }` (domain error, e.g. InvalidCredentials),
  * - 400 ProblemDetails `{ errors: { Email: [...] } }` (validation),
- * - 403 `EmailNotConfirmed` (sign-in before confirming the address),
  * - 403 `ACCOUNT_BLOCKED` (blocked by an administrator, with end and reason),
  * - 429 `TOO_MANY_ATTEMPTS` (5 failed sign-ins: locked for Retry-After seconds),
  * - network / 5xx / other 429 to `unexpected` (the snackbar shows them),
@@ -91,9 +89,6 @@ export function toAuthError(error: unknown): AuthError {
   }
   if (isUnexpectedError(error)) {
     return { code: 'unexpected', fields: {} };
-  }
-  if (error.status === 403 && apiErrorCode(error) === 'EmailNotConfirmed') {
-    return { code: 'emailNotConfirmed', fields: {} };
   }
   const blocked = accountBlock(error);
   if (blocked) {
@@ -141,6 +136,15 @@ export function isInvalidAccountLink(error: unknown): boolean {
     error instanceof HttpErrorResponse &&
     error.status === 400 &&
     apiErrorCode(error) === 'InvalidAccountLink'
+  );
+}
+
+/** 409 TERMS_CHANGED: the Terms text shown is not the current version; nothing was used. */
+export function isTermsChanged(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 409 &&
+    apiErrorCode(error) === 'TERMS_CHANGED'
   );
 }
 

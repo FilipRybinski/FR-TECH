@@ -23,6 +23,7 @@ const user: IdentityDto = {
   googleLinked: false,
   hasPassword: true,
   twoFactorEnabled: false,
+  isNewAccount: false,
 };
 
 describe('GearMenu', () => {

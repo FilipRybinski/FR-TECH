@@ -6,6 +6,7 @@ import type {
   IdentityDto,
   PreferencesDto,
   RequestEmailCode,
+  CompleteSignUp,
   ResetPassword,
   SignIn,
   SignInTwoFactor,
@@ -150,14 +151,30 @@ export class AuthApi {
     }
   }
 
-  /** Creates an account. Does not sign in; the backend sends a confirmation e-mail. */
-  async signUp(request: SignUp): Promise<IdentityDto> {
-    const body = await firstValueFrom(
+  /**
+   * Asks for the registration link. 204 whatever the address (the answer does
+   * not tell whether an account exists); 400 for a malformed address, 429 at the
+   * limit, 503 when registration is off. Sending it again is the same request.
+   */
+  async signUp(request: SignUp): Promise<void> {
+    await firstValueFrom(
       this.http.post<unknown>(this.url('Identity/SignUp'), request, {
         context: FORM_ERRORS,
       }),
     );
-    return zIdentityDto.parse(body);
+  }
+
+  /**
+   * Creates the account from the registration link: password, Terms and the
+   * displayed terms version in one request. 204, no session. 400
+   * InvalidAccountLink, 409 TERMS_CHANGED (the token is not used), 429.
+   */
+  async completeSignUp(request: CompleteSignUp): Promise<void> {
+    await firstValueFrom(
+      this.http.post<unknown>(this.url('Identity/SignUp/Complete'), request, {
+        context: FORM_ERRORS,
+      }),
+    );
   }
 
   /**
@@ -216,26 +233,6 @@ export class AuthApi {
     await firstValueFrom(
       this.http.post<unknown>(this.url('Identity/Logout'), null, {
         context: SILENT,
-      }),
-    );
-  }
-
-  /** Confirms the address from the e-mail link. 400 InvalidAccountLink when expired or used. */
-  async confirmEmail(token: string): Promise<void> {
-    await firstValueFrom(
-      this.http.post<unknown>(
-        this.url('Identity/ConfirmEmail'),
-        { token },
-        { context: FORM_ERRORS },
-      ),
-    );
-  }
-
-  /** New confirmation link. Always 204 (does not reveal whether the account exists). */
-  async resendConfirmationEmail(email: string): Promise<void> {
-    await firstValueFrom(
-      this.http.post<unknown>(this.url('Identity/ResendConfirmationEmail'), {
-        email,
       }),
     );
   }

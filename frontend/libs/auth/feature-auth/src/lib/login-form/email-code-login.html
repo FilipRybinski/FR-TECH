@@ -76,6 +76,27 @@
         </p>
       }
 
+      <p
+        class="m-0 text-[0.8125rem] text-muted-foreground"
+        data-testid="code-terms-note"
+      >
+        {{ t('auth.login.code.termsBefore') }}
+        <a
+          [routerLink]="termsPath"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.login.code.terms') }}</a>{{
+          t('auth.login.code.termsMiddle')
+        }}
+        <a
+          [routerLink]="termsPath"
+          fragment="privacy"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.login.code.privacy') }}</a>.
+      </p>
       <button
         z-button
         type="submit"
@@ -179,6 +200,27 @@
         </p>
       }
 
+      <p
+        class="m-0 text-[0.8125rem] text-muted-foreground"
+        data-testid="code-terms-note"
+      >
+        {{ t('auth.login.code.termsBefore') }}
+        <a
+          [routerLink]="termsPath"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.login.code.terms') }}</a>{{
+          t('auth.login.code.termsMiddle')
+        }}
+        <a
+          [routerLink]="termsPath"
+          fragment="privacy"
+          target="_blank"
+          rel="noopener"
+          [class]="linkClass"
+          >{{ t('auth.login.code.privacy') }}</a>.
+      </p>
       <button
         z-button
         type="submit"

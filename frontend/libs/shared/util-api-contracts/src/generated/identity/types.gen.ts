@@ -144,8 +144,12 @@ export type CodeRequest = {
     code: string;
 };
 
-export type ConfirmEmail = {
+export type CompleteSignUp = {
     token: string;
+    password: string;
+    acceptTerms: boolean;
+    termsVersion: string;
+    language?: string | null;
 };
 
 export type DashboardLayoutDto = {
@@ -186,6 +190,7 @@ export type IdentityDto = {
     googleLinked: boolean;
     hasPassword: boolean;
     twoFactorEnabled: boolean;
+    isNewAccount: boolean;
 };
 
 export type InternalUserDto = {
@@ -215,6 +220,15 @@ export type PreferencesDto = {
     textScale: 'sm' | 'md' | 'lg' | 'xl';
 };
 
+export type ProblemDetails = {
+    type?: string | null;
+    title?: string | null;
+    status?: number | null;
+    detail?: string | null;
+    instance?: string | null;
+    [key: string]: unknown;
+};
+
 export type ReactivateAccountRequest = {
     reactivation: string;
 };
@@ -230,10 +244,7 @@ export type RequestEmailChangeRequest = {
 
 export type RequestEmailCode = {
     email: string;
-};
-
-export type ResendConfirmationEmail = {
-    email: string;
+    language?: string | null;
 };
 
 export type ResetPassword = {
@@ -290,12 +301,13 @@ export type SignInWithEmailCode = {
     email: string;
     code: string;
     rememberMe: boolean;
+    acceptTerms: boolean;
+    termsVersion?: string | null;
+    language?: string | null;
 };
 
 export type SignUp = {
     email: string;
-    password: string;
-    acceptTerms: boolean;
     language?: string | null;
 };
 
@@ -1025,14 +1037,64 @@ export type PostIdentitySignUpData = {
     url: '/Identity/SignUp';
 };
 
+export type PostIdentitySignUpErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type PostIdentitySignUpError = PostIdentitySignUpErrors[keyof PostIdentitySignUpErrors];
+
 export type PostIdentitySignUpResponses = {
     /**
-     * OK
+     * No Content
      */
-    200: IdentityDto;
+    204: void;
 };
 
 export type PostIdentitySignUpResponse = PostIdentitySignUpResponses[keyof PostIdentitySignUpResponses];
+
+export type PostIdentitySignUpCompleteData = {
+    body?: CompleteSignUp;
+    path?: never;
+    query?: never;
+    url: '/Identity/SignUp/Complete';
+};
+
+export type PostIdentitySignUpCompleteErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Conflict
+     */
+    409: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+};
+
+export type PostIdentitySignUpCompleteError = PostIdentitySignUpCompleteErrors[keyof PostIdentitySignUpCompleteErrors];
+
+export type PostIdentitySignUpCompleteResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostIdentitySignUpCompleteResponse = PostIdentitySignUpCompleteResponses[keyof PostIdentitySignUpCompleteResponses];
 
 export type PostIdentitySignInData = {
     body?: SignIn;
@@ -1097,34 +1159,6 @@ export type GetIdentityIsAuthorizedResponses = {
 };
 
 export type GetIdentityIsAuthorizedResponse = GetIdentityIsAuthorizedResponses[keyof GetIdentityIsAuthorizedResponses];
-
-export type PostIdentityConfirmEmailData = {
-    body?: ConfirmEmail;
-    path?: never;
-    query?: never;
-    url: '/Identity/ConfirmEmail';
-};
-
-export type PostIdentityConfirmEmailResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
-
-export type PostIdentityResendConfirmationEmailData = {
-    body?: ResendConfirmationEmail;
-    path?: never;
-    query?: never;
-    url: '/Identity/ResendConfirmationEmail';
-};
-
-export type PostIdentityResendConfirmationEmailResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
 
 export type PostIdentityForgotPasswordData = {
     body?: ForgotPassword;

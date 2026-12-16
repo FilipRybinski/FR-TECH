@@ -6,7 +6,7 @@ type AppPath =
   | '/login'
   | '/register'
   | '/forgot-password'
-  | '/confirm-email'
+  | '/complete-sign-up'
   | '/reset-password'
   | '/unsubscribe'
   | '/confirm-email-change'
@@ -32,8 +32,8 @@ export interface AppPaths {
   login: AppPath;
   register: AppPath;
   forgotPassword: AppPath;
-  /** Target of the link in the confirmation e-mail: keep in sync with the backend (AccountLinksConfiguration). */
-  confirmEmail: AppPath;
+  /** Target of the link in the registration e-mail (token in `#token=`): keep in sync with the backend (AccountLinksConfiguration). */
+  completeSignUp: AppPath;
   /** Target of the link in the password reset e-mail: keep in sync with the backend. */
   resetPassword: AppPath;
   /** Target of the link in notification e-mails: keep in sync with the backend. */
@@ -71,7 +71,7 @@ export const APP_PATHS: Readonly<AppPaths> = {
   login: '/login',
   register: '/register',
   forgotPassword: '/forgot-password',
-  confirmEmail: '/confirm-email',
+  completeSignUp: '/complete-sign-up',
   resetPassword: '/reset-password',
   unsubscribe: '/unsubscribe',
   confirmEmailChange: '/confirm-email-change',

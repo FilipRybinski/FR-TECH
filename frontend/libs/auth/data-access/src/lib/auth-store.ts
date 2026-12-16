@@ -12,6 +12,7 @@ import { featureFlagsQueryKey } from '@myapp/shared/data-access-feature-flags';
 import { PreferencesStore } from '@myapp/shared/state';
 import type {
   AccountActionDto,
+  CompleteSignUp,
   IdentityDto,
   ResetPassword,
   SignIn,
@@ -124,8 +125,15 @@ export const AuthStore = signalStore(
       },
 
       /** Signs in with the code from the e-mail, or returns the next step (2FA, reactivation). */
-      async loginWithCode(request: SignInWithEmailCode): Promise<SignInResult> {
-        return signedIn(await _api.signInWithCode(request));
+      async loginWithCode(
+        request: Omit<SignInWithEmailCode, 'language'>,
+      ): Promise<SignInResult> {
+        return signedIn(
+          await _api.signInWithCode({
+            ...request,
+            language: _preferences.language(),
+          }),
+        );
       },
 
       /** Second step of a sign-in with 2FA (D-U5). */
@@ -150,26 +158,24 @@ export const AuthStore = signalStore(
       },
 
       /**
-       * Creates the account; the user still has to sign in afterwards. The
-       * e-mails come in the language picked in the top bar.
+       * Asks for the registration link (the same request again resends it).
+       * The e-mail comes in the language picked in the top bar.
        */
-      register(request: SignUp): Promise<IdentityDto> {
+      register(request: Omit<SignUp, 'language'>): Promise<void> {
         return _api.signUp({ language: _preferences.language(), ...request });
+      },
+
+      /** Creates the account from the link; does not sign in. */
+      completeSignUp(request: Omit<CompleteSignUp, 'language'>): Promise<void> {
+        return _api.completeSignUp({
+          language: _preferences.language(),
+          ...request,
+        });
       },
 
       /** Turns off notification e-mails (link from the e-mail); the masked address. */
       unsubscribe(token: string): Promise<string> {
         return _api.unsubscribe(token);
-      },
-
-      /** Confirms the e-mail address (link from the e-mail). Does not sign in. */
-      confirmEmail(token: string): Promise<void> {
-        return _api.confirmEmail(token);
-      },
-
-      /** Sends a new confirmation link; always succeeds for any address. */
-      resendConfirmationEmail(email: string): Promise<void> {
-        return _api.resendConfirmationEmail(email);
       },
 
       /** Sends a password reset link; always succeeds for any address. */

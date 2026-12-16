@@ -72,7 +72,6 @@
     "register": "Rejestracja | FR-TECH",
     "dashboard": "Pulpit | FR-TECH",
     "forgotPassword": "Nie pamiętasz hasła? | FR-TECH",
-    "confirmEmail": "Potwierdzenie adresu e-mail | FR-TECH",
     "resetPassword": "Nowe hasło | FR-TECH",
     "preferences": "Preferencje | FR-TECH",
     "notifications": "Skrzynka powiadomień | FR-TECH",
@@ -93,7 +92,8 @@
     "guestUpload": "Dodaj zdjęcia | FR-TECH",
     "terms": "Regulamin i polityka cookies | FR-TECH",
     "confirmEmailChange": "Zmiana adresu e-mail | FR-TECH",
-    "confirmAccountAction": "Potwierdzenie | FR-TECH"
+    "confirmAccountAction": "Potwierdzenie | FR-TECH",
+    "completeSignUp": "Dokończ rejestrację | FR-TECH"
   },
   "loading": {
     "label": "Wczytywanie…",

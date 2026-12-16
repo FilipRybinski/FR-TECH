@@ -23,11 +23,10 @@ import { createCooldown } from './cooldown';
 import { InboxStatus } from './inbox-status';
 
 /** Which link the form asks for. */
-export type LinkKind = 'confirm' | 'reset';
+export type LinkKind = 'reset';
 
 /**
- * E-mail field + "Wyślij link" for a new confirmation or password reset
- * link. After sending: always the same "Sprawdź skrzynkę" (the backend
+ * E-mail field + "Wyślij link" for a new password reset link. After sending: always the same "Sprawdź skrzynkę" (the backend
  * answers 204 whether the account exists or not) and "wyślij ponownie"
  * after 60 s.
  */
@@ -94,11 +93,7 @@ export class SendLinkForm {
     const email = this.model().email.trim();
     this.sending.set(true);
     try {
-      if (this.kind() === 'confirm') {
-        await this.store.resendConfirmationEmail(email);
-      } else {
-        await this.store.forgotPassword(email);
-      }
+      await this.store.forgotPassword(email);
       this.sent.set(true);
       this.cooldown.start();
     } catch {

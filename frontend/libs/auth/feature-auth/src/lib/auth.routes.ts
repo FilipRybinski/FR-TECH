@@ -1,8 +1,10 @@
-import type {
-  ResolveFn,
-  Route,
-  UrlMatchResult,
-  UrlSegment,
+import { inject } from '@angular/core';
+import {
+  Router,
+  type ResolveFn,
+  type Route,
+  type UrlMatchResult,
+  type UrlSegment,
 } from '@angular/router';
 import { guestGuard, publicGuard } from '@myapp/auth/data-access';
 import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
@@ -10,7 +12,7 @@ import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
 import { AuthPage, type AuthMode } from './auth-page/auth-page';
 import { AUTH_SCOPE } from './auth-keys';
 import { AccountLinkPage } from './account-link/account-link-page';
-import { ConfirmEmailPage } from './confirm-email/confirm-email-page';
+import { CompleteSignUpPage } from './complete-sign-up/complete-sign-up-page';
 import { ForgotPasswordPage } from './forgot-password/forgot-password-page';
 import { ResetPasswordPage } from './reset-password/reset-password-page';
 import { UnsubscribePage } from './unsubscribe/unsubscribe-page';
@@ -65,11 +67,17 @@ export const authRoutes: Route[] = [
         title: 'titles.forgotPassword',
       },
       {
-        // E-mail links: open whether signed in or not.
+        // Link from the registration e-mail: the token is in the #fragment (SPEC § 4.4c).
+        path: 'complete-sign-up',
+        canMatch: [publicGuard],
+        component: CompleteSignUpPage,
+        title: 'titles.completeSignUp',
+      },
+      {
+        // The old confirmation link (before the three-step registration): a readable return.
         path: 'confirm-email',
         canMatch: [publicGuard],
-        component: ConfirmEmailPage,
-        title: 'titles.confirmEmail',
+        redirectTo: () => inject(Router).parseUrl('/complete-sign-up'),
       },
       {
         path: 'reset-password',

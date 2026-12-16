@@ -4,8 +4,9 @@
   </h1>
 
   @if (registeredEmail(); as email) {
-    <h2 [class]="headingClass">{{ t('auth.inbox.title') }}</h2>
+    <h2 [class]="headingClass">{{ t('auth.inbox.requestTitle') }}</h2>
     <app-inbox-status
+      heading="auth.inbox.requestTitle"
       [text]="registeredText(email)"
       [cooldown]="cooldown"
       [sending]="resending()"
@@ -31,6 +32,7 @@
     } @else {
       <app-register-form
         class="contents"
+        [termsChanged]="termsChanged()"
         (registered)="onRegistered($event)"
         (switchToLogin)="show('login')"
       />

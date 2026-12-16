@@ -72,7 +72,6 @@
     "register": "Sign up | FR-TECH",
     "dashboard": "Dashboard | FR-TECH",
     "forgotPassword": "Forgot your password? | FR-TECH",
-    "confirmEmail": "E-mail confirmation | FR-TECH",
     "resetPassword": "New password | FR-TECH",
     "preferences": "Preferences | FR-TECH",
     "notifications": "Notification inbox | FR-TECH",
@@ -93,7 +92,8 @@
     "guestUpload": "Add photos | FR-TECH",
     "terms": "Terms and cookie policy | FR-TECH",
     "confirmEmailChange": "E-mail change | FR-TECH",
-    "confirmAccountAction": "Confirmation | FR-TECH"
+    "confirmAccountAction": "Confirmation | FR-TECH",
+    "completeSignUp": "Finish registration | FR-TECH"
   },
   "loading": {
     "label": "Loading…",

@@ -178,11 +178,11 @@ export class LoginForm {
 
   protected readonly showPassword = signal<boolean>(false);
   protected readonly serverError = signal<AuthKey | null>(null);
-  /** 403 EmailNotConfirmed: the address to send a new confirmation link to. */
+  /** After a refused sign-in: the typed address a new registration link can go to (state 32). */
   protected readonly unconfirmedEmail = signal<string | null>(null);
   /** 403 ACCOUNT_BLOCKED: until when and why (if the administrator shows it). */
   protected readonly block = signal<AccountBlock | null>(null);
-  /** A new confirmation link was sent ("Sprawdź skrzynkę"). */
+  /** A new registration link was requested ("Sprawdź skrzynkę", state 34). */
   protected readonly confirmationSent = signal<boolean>(false);
   protected readonly resending = signal<boolean>(false);
   protected readonly cooldown = createCooldown();
@@ -212,16 +212,18 @@ export class LoginForm {
   }
 
   protected inboxText(): string {
-    return this.transloco.translate('auth.inbox.resentConfirm');
+    return this.transloco.translate('auth.inbox.registered', {
+      email: this.unconfirmedEmail() ?? '',
+    });
   }
 
-  /** "Wyślij link ponownie" after a 403 EmailNotConfirmed. */
+  /** "Wyślij link ponownie": a new registration link to the typed address (`SignUp`, answer always the same). */
   protected async resendConfirmation(): Promise<void> {
     const email = this.unconfirmedEmail();
     if (!email || this.resending()) return;
     this.resending.set(true);
     try {
-      await this.store.resendConfirmationEmail(email);
+      await this.store.register({ email });
       this.confirmationSent.set(true);
       this.cooldown.start();
     } catch {
@@ -295,8 +297,6 @@ export class LoginForm {
           break;
         case 'invalidCredentials':
           this.serverError.set('auth.errors.invalidCredentials');
-          break;
-        case 'emailNotConfirmed':
           this.unconfirmedEmail.set(email.trim());
           break;
         case 'unexpected':

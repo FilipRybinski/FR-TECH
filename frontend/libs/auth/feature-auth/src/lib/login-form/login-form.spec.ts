@@ -9,13 +9,13 @@ import { LoginForm, REMEMBERED_LOGIN_EMAIL } from './login-form';
 
 describe('LoginForm', () => {
   const googleAvailable = vi.fn(async () => false);
-  const store = { login: vi.fn(), resendConfirmationEmail: vi.fn() };
+  const store = { login: vi.fn(), register: vi.fn() };
 
   beforeEach(() => {
     localStorage.removeItem(REMEMBERED_LOGIN_EMAIL);
     googleAvailable.mockResolvedValue(false);
     store.login.mockReset();
-    store.resendConfirmationEmail.mockReset();
+    store.register.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -211,31 +211,30 @@ describe('LoginForm', () => {
     expect(toggle?.getAttribute('aria-label')).toBe('Ukryj hasło');
   });
 
-  it('offers a new confirmation link for an unconfirmed e-mail', async () => {
+  it('after a refusal offers a new registration link to the typed address (state 34)', async () => {
     store.login.mockRejectedValue(
       new HttpErrorResponse({
-        status: 403,
-        error: { code: 'EmailNotConfirmed', reason: 'x' },
+        status: 400,
+        error: { code: 'InvalidCredentials', reason: 'x' },
       }),
     );
-    store.resendConfirmationEmail.mockResolvedValue(undefined);
+    store.register.mockResolvedValue(undefined);
     const { fixture, el, fill, submit } = await render();
     fill('login-email', 'ala@example.pl');
     fill('login-password', 'haslo1234');
     await submit();
+    // One neutral message: it does not tell whether the account exists.
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
-      'Potwierdź adres e-mail, aby się zalogować.',
+      'Nieprawidłowy e-mail lub hasło.',
     );
 
     [...el.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => b.textContent?.trim() === 'Wyślij link ponownie')
       ?.click();
     await fixture.whenStable();
-    expect(store.resendConfirmationEmail).toHaveBeenCalledWith(
-      'ala@example.pl',
-    );
+    expect(store.register).toHaveBeenCalledWith({ email: 'ala@example.pl' });
     expect(el.querySelector('[role="status"]')?.textContent).toContain(
-      'Sprawdź skrzynkę',
+      'Sprawdź skrzynkę ala@example.pl',
     );
   });
 
