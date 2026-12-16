@@ -82,9 +82,10 @@ export class AccountApi {
     return this.send('Identity/TwoFactor/Disable', { password, code });
   }
 
-  async newRecoveryCodes(password: string): Promise<string[]> {
+  /** Needs the password and a code from the app or an old recovery code; an e-mail tells the user (KON-05). */
+  async newRecoveryCodes(password: string, code: string): Promise<string[]> {
     return zRecoveryCodesDto.parse(
-      await this.post('Identity/TwoFactor/RecoveryCodes', { password }),
+      await this.post('Identity/TwoFactor/RecoveryCodes', { password, code }),
     ).recoveryCodes;
   }
 

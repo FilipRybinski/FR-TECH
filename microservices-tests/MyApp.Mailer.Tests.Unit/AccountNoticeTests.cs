@@ -68,6 +68,7 @@ public class AccountNoticeTests
     [InlineData(AccountNoticeKind.PasswordChanged, "Hasło zostało zmienione – FR-TECH")]
     [InlineData(AccountNoticeKind.TwoFactorEnabled, "Weryfikacja dwuetapowa włączona – FR-TECH")]
     [InlineData(AccountNoticeKind.TwoFactorDisabled, "Weryfikacja dwuetapowa wyłączona – FR-TECH")]
+    [InlineData(AccountNoticeKind.RecoveryCodesRenewed, "Utworzono nowe kody zapasowe – FR-TECH")]
     [InlineData(AccountNoticeKind.AccountDeactivated, "Konto dezaktywowane – FR-TECH")]
     public async Task Security_notices_say_what_to_do_when_it_was_not_you(AccountNoticeKind kind, string subject)
     {

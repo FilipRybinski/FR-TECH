@@ -87,6 +87,15 @@ internal sealed class DisableTwoFactorRequestValidator : AbstractValidator<Disab
     }
 }
 
+internal sealed class RegenerateRecoveryCodesRequestValidator : AbstractValidator<RegenerateRecoveryCodesRequest>
+{
+    public RegenerateRecoveryCodesRequestValidator()
+    {
+        RuleFor(r => r.Password).CurrentPassword();
+        RuleFor(r => r.Code).AnyTwoFactorCode();
+    }
+}
+
 internal sealed class SignInTwoFactorValidator : AbstractValidator<SignInTwoFactor>
 {
     public SignInTwoFactorValidator()

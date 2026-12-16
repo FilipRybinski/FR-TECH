@@ -86,10 +86,10 @@ export class SettingsDialog {
           : undefined,
       );
       validate(path.code, ({ value }) =>
-        (this.actions.action() === 'disable' ||
+        (this.asksForAnyCode() ||
           (this.actions.action() === 'setup' && this.step() === 3)) &&
         !isAppCode(value()) &&
-        !(this.actions.action() === 'disable' && isRecoveryCode(value()))
+        !(this.asksForAnyCode() && isRecoveryCode(value()))
           ? { kind: 'code' }
           : undefined,
       );
@@ -113,6 +113,12 @@ export class SettingsDialog {
         this.copied.set(false);
       }
     });
+  }
+
+  /** Switching off 2FA and creating new recovery codes take a code from the app or a recovery code (KON-05). */
+  protected asksForAnyCode(): boolean {
+    const action = this.actions.action();
+    return action === 'disable' || action === 'codes';
   }
 
   protected visibility(visible: boolean): void {
@@ -184,7 +190,7 @@ export class SettingsDialog {
 
     if (action === 'codes') {
       const result = await this.actions.run(() =>
-        api.newRecoveryCodes(password),
+        api.newRecoveryCodes(password, compactCode(code)),
       );
       if (result) {
         this.codes.set(result.value);

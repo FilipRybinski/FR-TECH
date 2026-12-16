@@ -60,6 +60,7 @@ public class AccountNoticeGoldenTests
                 detail: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv@example.com", securityUrl: ForgotUrl),
             ["TwoFactorEnabled"] = l => Notice(AccountNoticeKind.TwoFactorEnabled, l, securityUrl: ForgotUrl),
             ["TwoFactorDisabled"] = l => Notice(AccountNoticeKind.TwoFactorDisabled, l, securityUrl: ForgotUrl),
+            ["RecoveryCodesRenewed"] = l => Notice(AccountNoticeKind.RecoveryCodesRenewed, l, securityUrl: ForgotUrl),
             ["AccountDeactivated"] = l => Notice(AccountNoticeKind.AccountDeactivated, l, securityUrl: ForgotUrl),
             ["AccountDeletionScheduled"] = l => Notice(AccountNoticeKind.AccountDeletionScheduled, l,
                 date: new DateTime(2027, 1, 14, 23, 30, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),

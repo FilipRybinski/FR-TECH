@@ -126,6 +126,15 @@
   <data name="TwoFactorDisabled_P1" xml:space="preserve">
     <value>Signing in no longer asks for a code from your authenticator app.</value>
   </data>
+  <data name="RecoveryCodesRenewed_Title" xml:space="preserve">
+    <value>New recovery codes created</value>
+  </data>
+  <data name="RecoveryCodesRenewed_P1" xml:space="preserve">
+    <value>New recovery codes were created for your account. The old ones no longer work.</value>
+  </data>
+  <data name="RecoveryCodesRenewed_P2" xml:space="preserve">
+    <value>The codes themselves are never sent by e-mail. Keep the new ones in a safe place.</value>
+  </data>
   <data name="AccountDeactivated_Title" xml:space="preserve">
     <value>Account deactivated</value>
   </data>

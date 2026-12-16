@@ -248,6 +248,11 @@ export const zRecoveryCodesDto = z.object({
     recoveryCodes: z.array(z.string())
 });
 
+export const zRegenerateRecoveryCodesRequest = z.object({
+    password: z.string(),
+    code: z.string()
+});
+
 export const zRequestEmailChangeRequest = z.object({
     newEmail: z.string(),
     password: z.string()
@@ -416,7 +421,7 @@ export const zPostIdentityTwoFactorEnableResponse = zRecoveryCodesDto;
 
 export const zPostIdentityTwoFactorDisableBody = zDisableTwoFactorRequest;
 
-export const zPostIdentityTwoFactorRecoveryCodesBody = zPasswordRequest;
+export const zPostIdentityTwoFactorRecoveryCodesBody = zRegenerateRecoveryCodesRequest;
 
 /**
  * OK

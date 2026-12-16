@@ -58,6 +58,9 @@ public enum AccountNoticeKind
 
     /// <summary>A registration ticket waiting for delivery. Mailer asks Identity for the URL; <c>ActionUrl</c> stays empty.</summary>
     SignUpLink = 24,
+
+    /// <summary>New recovery codes were created and the old ones stopped working (KON-05). The message never carries the codes.</summary>
+    RecoveryCodesRenewed = 25,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>

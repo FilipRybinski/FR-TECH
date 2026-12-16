@@ -45,6 +45,16 @@ test('enables two-step verification and revokes other sessions', async ({
     page.getByRole('button', { name: 'Nowe kody zapasowe' }),
   ).toBeVisible();
 
+  await page.getByRole('button', { name: 'Nowe kody zapasowe' }).click();
+  await dialog.getByLabel('Obecne hasło').fill(TEST_PASSWORD);
+  await dialog.getByLabel('Kod z aplikacji lub kod zapasowy').fill('000000');
+  await dialog.getByRole('button', { name: 'Potwierdź' }).click();
+  await expect(dialog.getByText('ABCD-EFGH')).toHaveCount(0);
+  await dialog.getByLabel('Kod z aplikacji lub kod zapasowy').fill('123456');
+  await dialog.getByRole('button', { name: 'Potwierdź' }).click();
+  await expect(dialog.getByText('ABCD-EFGH')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Zapisałem kody' }).click();
+
   await page.getByRole('button', { name: 'Wyloguj wszystkie inne' }).click();
   await dialog.getByRole('button', { name: 'Potwierdź' }).click();
   await expect(page.getByText('Firefox')).toHaveCount(0);

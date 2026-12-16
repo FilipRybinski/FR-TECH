@@ -19,7 +19,6 @@ const account: AccountDto = {
   hasPassword: true,
   pendingEmail: null,
   twoFactorEnabled: false,
-  isNewAccount: false,
   recoveryCodesLeft: 0,
   google: { linked: true, email: null },
 };
@@ -77,6 +76,18 @@ describe('AccountApi security and account actions', () => {
     const codes = api.enableTwoFactor('123456');
     const request = backend.expectOne('/Identity/TwoFactor/Enable');
     expect(request.request.body).toEqual({ code: '123456' });
+    request.flush({ recoveryCodes: ['ABCD-EFGH'] });
+    expect(await codes).toEqual(['ABCD-EFGH']);
+  });
+
+  it('asks for new recovery codes with the password and a code', async () => {
+    const { api, backend } = setup();
+    const codes = api.newRecoveryCodes('password1', '123456');
+    const request = backend.expectOne('/Identity/TwoFactor/RecoveryCodes');
+    expect(request.request.body).toEqual({
+      password: 'password1',
+      code: '123456',
+    });
     request.flush({ recoveryCodes: ['ABCD-EFGH'] });
     expect(await codes).toEqual(['ABCD-EFGH']);
   });

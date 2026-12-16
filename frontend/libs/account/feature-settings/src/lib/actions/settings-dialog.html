@@ -176,11 +176,11 @@
               </span>
             </div>
           }
-          @if (action === 'disable' || (action === 'setup' && step() === 3)) {
+          @if (asksForAnyCode() || (action === 'setup' && step() === 3)) {
             <div class="flex flex-col gap-1">
               <label for="settings-code">{{
                 t(
-                  action === 'disable'
+                  asksForAnyCode()
                     ? 'settings.dialog.disableCode'
                     : 'settings.dialog.code'
                 )
@@ -201,7 +201,7 @@
                 @if (form.code().touched() && form.code().invalid()) {
                   {{
                     t(
-                      action === 'disable'
+                      asksForAnyCode()
                         ? 'settings.validation.disableCode'
                         : 'settings.validation.code'
                     )

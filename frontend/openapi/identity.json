@@ -390,7 +390,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/PasswordRequest"
+                    "$ref": "#/components/schemas/RegenerateRecoveryCodesRequest"
                   }
                 ]
               }
@@ -399,7 +399,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/PasswordRequest"
+                    "$ref": "#/components/schemas/RegenerateRecoveryCodesRequest"
                   }
                 ]
               }
@@ -408,7 +408,7 @@
               "schema": {
                 "allOf": [
                   {
-                    "$ref": "#/components/schemas/PasswordRequest"
+                    "$ref": "#/components/schemas/RegenerateRecoveryCodesRequest"
                   }
                 ]
               }
@@ -3296,6 +3296,22 @@
             "items": {
               "type": "string"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegenerateRecoveryCodesRequest": {
+        "required": [
+          "code",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
           }
         },
         "additionalProperties": false

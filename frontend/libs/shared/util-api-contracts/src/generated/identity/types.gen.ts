@@ -237,6 +237,11 @@ export type RecoveryCodesDto = {
     recoveryCodes: Array<string>;
 };
 
+export type RegenerateRecoveryCodesRequest = {
+    password: string;
+    code: string;
+};
+
 export type RequestEmailChangeRequest = {
     newEmail: string;
     password: string;
@@ -503,7 +508,7 @@ export type PostIdentityTwoFactorDisableResponses = {
 };
 
 export type PostIdentityTwoFactorRecoveryCodesData = {
-    body?: PasswordRequest;
+    body?: RegenerateRecoveryCodesRequest;
     path?: never;
     query?: never;
     url: '/Identity/TwoFactor/RecoveryCodes';

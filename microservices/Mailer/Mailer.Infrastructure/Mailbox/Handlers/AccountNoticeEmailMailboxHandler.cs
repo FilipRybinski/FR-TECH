@@ -225,6 +225,8 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 return new(T("TwoFactorEnabled_Title"), [T("TwoFactorEnabled_P1"), T("TwoFactorEnabled_P2")], null, Security: true);
             case AccountNoticeKind.TwoFactorDisabled:
                 return new(T("TwoFactorDisabled_Title"), [T("TwoFactorDisabled_P1")], null, Security: true);
+            case AccountNoticeKind.RecoveryCodesRenewed:
+                return new(T("RecoveryCodesRenewed_Title"), [T("RecoveryCodesRenewed_P1"), T("RecoveryCodesRenewed_P2")], null, Security: true);
             case AccountNoticeKind.AccountDeactivated:
                 return new(T("AccountDeactivated_Title"), [T("AccountDeactivated_P1"), T("AccountDeactivated_P2")], null, Security: true);
             case AccountNoticeKind.AccountDeletionScheduled:

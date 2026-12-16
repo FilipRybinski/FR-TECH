@@ -360,17 +360,99 @@ public class AccountSettingsTests
         Assert.Equal(AccountNoticeKind.TwoFactorDisabled, Assert.Single(Published<AccountNoticeEmail>()).Kind);
     }
 
-    [Fact]
-    public async Task New_recovery_codes_replace_the_old_ones()
-    {
-        var (_, old) = await EnableTwoFactorAsync();
+    private RegenerateRecoveryCodesHandler Regenerate => new(Actions, Codes);
 
-        var fresh = await new RegenerateRecoveryCodesHandler(Actions).HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password"), default);
+    [Fact]
+    public async Task New_recovery_codes_need_a_code_from_the_app_and_replace_the_old_ones()
+    {
+        var (secret, old) = await EnableTwoFactorAsync();
+
+        var fresh = await Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", Totp.CodeAt(secret, Now)), default);
 
         var hashes = _user.RecoveryCodes.Select(c => c.CodeHash).ToHashSet();
         Assert.All(fresh.RecoveryCodes, code => Assert.Contains(RecoveryCodes.Hash(code), hashes));
         Assert.DoesNotContain(RecoveryCodes.Hash(old[0]), hashes);
+        Assert.Equal(fresh.RecoveryCodes.Count, _user.RecoveryCodes.Count);
     }
+
+    [Fact]
+    public async Task New_recovery_codes_can_be_asked_for_with_an_old_recovery_code()
+    {
+        var (_, old) = await EnableTwoFactorAsync();
+
+        var fresh = await Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", old[0]), default);
+
+        Assert.DoesNotContain(RecoveryCodes.Hash(old[0]), _user.RecoveryCodes.Select(c => c.CodeHash));
+        Assert.All(fresh.RecoveryCodes, code => Assert.Contains(RecoveryCodes.Hash(code), _user.RecoveryCodes.Select(c => c.CodeHash)));
+    }
+
+    [Fact]
+    public async Task A_wrong_code_leaves_the_old_recovery_codes_working_and_counts_an_attempt()
+    {
+        var (_, old) = await EnableTwoFactorAsync();
+        var before = _user.RecoveryCodes.Select(c => (c.CodeHash, c.UsedAt)).ToList();
+
+        await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
+            Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", "000000"), default));
+
+        Assert.Equal(before, _user.RecoveryCodes.Select(c => (c.CodeHash, c.UsedAt)).ToList());
+        Assert.Contains(RecoveryCodes.Hash(old[0]), _user.RecoveryCodes.Where(c => c.UsedAt is null).Select(c => c.CodeHash));
+        Assert.DoesNotContain(Published<AccountNoticeEmail>(), n => n.Kind == AccountNoticeKind.RecoveryCodesRenewed);
+        Assert.Contains(_kit.Attempts.Rows, row => row.Key == SignInThrottle.KeyFor(SignInCounter.Settings, _user.Email) && row.Value.Count == 1);
+    }
+
+    [Fact]
+    public async Task A_wrong_password_refuses_even_with_a_good_code()
+    {
+        var (secret, _) = await EnableTwoFactorAsync();
+
+        await Assert.ThrowsAnyAsync<CustomException>(() =>
+            Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, FakePasswordManager.WrongPassword, Totp.CodeAt(secret, Now)), default));
+
+        Assert.DoesNotContain(Published<AccountNoticeEmail>(), n => n.Kind == AccountNoticeKind.RecoveryCodesRenewed);
+    }
+
+    [Fact]
+    public async Task Renewing_recovery_codes_sends_one_notice_without_the_codes()
+    {
+        var (secret, _) = await EnableTwoFactorAsync();
+
+        var fresh = await Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", Totp.CodeAt(secret, Now)), default);
+
+        var notice = Assert.Single(Published<AccountNoticeEmail>(), n => n.Kind == AccountNoticeKind.RecoveryCodesRenewed);
+        Assert.Equal(_user.Email, notice.Email);
+        var text = System.Text.Json.JsonSerializer.Serialize(notice);
+        Assert.All(fresh.RecoveryCodes, code => Assert.DoesNotContain(code, text));
+    }
+
+    [Fact]
+    public async Task Failed_attempts_to_renew_share_the_limit_and_lock_even_a_good_code()
+    {
+        var (secret, _) = await EnableTwoFactorAsync();
+        var failures = 0;
+        CustomException? locked = null;
+        for (var i = 0; i < 20 && locked is null; i++)
+        {
+            var failure = await Assert.ThrowsAnyAsync<CustomException>(() =>
+                Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", "000000"), default));
+            failures++;
+            if (failure.Code == "TOO_MANY_ATTEMPTS") locked = failure;
+        }
+
+        Assert.NotNull(locked);
+        Assert.InRange(failures, 2, 10);
+        var again = await Assert.ThrowsAnyAsync<CustomException>(() =>
+            Regenerate.HandleAsync(new RegenerateRecoveryCodes(_user.Id, "password", Totp.CodeAt(secret, Now)), default));
+        Assert.Equal("TOO_MANY_ATTEMPTS", again.Code);
+    }
+
+    [Theory]
+    [InlineData("123456", true)]
+    [InlineData("abcd-1234", true)]
+    [InlineData("", false)]
+    [InlineData("12345", false)]
+    public void Renewing_recovery_codes_validation_needs_a_code(string code, bool valid) =>
+        Assert.Equal(valid, new RegenerateRecoveryCodesRequestValidator().Validate(new RegenerateRecoveryCodesRequest("password-1", code)).IsValid);
 
     [Fact]
     public async Task Google_sign_in_skips_the_second_step()

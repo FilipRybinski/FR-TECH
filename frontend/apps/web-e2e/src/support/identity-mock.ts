@@ -209,11 +209,19 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     identity = { ...identity, twoFactorEnabled: false };
     return route.fulfill({ status: 204 });
   });
-  await page.route('**/Identity/TwoFactor/RecoveryCodes', (route) =>
-    credential.parse(route.request().postDataJSON()).password === password
+  // New recovery codes need the password and a code (KON-05); the (synthetic) code of the mock is 123456.
+  await page.route('**/Identity/TwoFactor/RecoveryCodes', (route) => {
+    const body = z
+      .object({ password: z.string(), code: z.nullish(z.string()) })
+      .parse(route.request().postDataJSON());
+    if (body.password !== password) return wrongPassword(route);
+    return body.code === '123456'
       ? json(route, 200, { recoveryCodes } satisfies RecoveryCodesDto)
-      : wrongPassword(route),
-  );
+      : json(route, 400, {
+          code: 'INVALID_TWO_FACTOR_CODE',
+          reason: 'Nieprawidłowy kod.',
+        });
+  });
   await page.route('**/Identity/Sessions', (route) =>
     json(route, 200, sessions),
   );
