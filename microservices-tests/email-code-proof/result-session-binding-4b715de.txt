@@ -1,0 +1,27 @@
+STAGE 8, WIAZANIE PIERWSZEJ SESJI Z AKTYWOWANYM KONTEM, kod 4b715de (baza 1c63e0a)
+Dane: wylacznie syntetyczne obiekty i baza tymczasowa Postgres. Brak kodow, hashy, tokenow, cookies, hasel i adresow. SignUpEnabled bez zmian (false).
+
+ZMIANA
+- SignUpWithCodeAsync: drugi odczyt konta jest przyjety tylko, gdy Id i AccessStamp sa takie jak aktywowane konto; inaczej INVALID_SIGN_IN_CODE, bez cookies i sesji.
+- Nie zmieniono SessionService, blokady stempla, MailboxSignUp ani PostgresUserSessionRepository.
+- Wczesniejsze robocze wylaczenie HoldsAsync w PostgresUserSessionRepository.cs bylo moja mutacja testowa (M3); przywrocona, git diff tego pliku pusty, linia 24 zawiera sprawdzenie. Nie ma go w rewizji.
+
+TESTY (SignUpByCodeTests, prawdziwy Postgres, haki DbTransactionInterceptor bez sleepow)
+- T1 (10 przypadkow): zmiana po commicie aktywacji: blokada, nowe haslo, zablokowany modul, zmiana adresu, zakonczenie sesji; dla konta utworzonego i przejetego. Odmowa, 0 wierszy UserSessions/RefreshTokens/KnownBrowsers, brak 3 cookies, bilet zuzyty, hak odpalil sie raz, zmiana widoczna w bazie.
+- T2: wiersz zastapiony kontem o tym samym adresie i tym samym stemplu: odmowa.
+- T3 (2): blokada miedzy drugim odczytem a transakcja sesji: odmowa przez HoldsAsync.
+- T4 (2): bez zmian, konto utworzone i przejete (z zablokowanym modulem): jedna sesja dla aktywowanego Id, token ze stemplem konta, moduly w tokenie i w zwroconym uzytkowniku, IsNewAccount true.
+- T5 (SignUpStorageTests): zuzyty bilet nie daje sekretu (kontrola pozytywna, Attempts=1, CodeHash ustawiony, nie wygasl, ponizej limitu; wyjasnia to tylko ConsumedAt).
+- Pelny MyApp.sln: 0 niezaliczonych, 0 pominietych: Identity 500, Mailer 194, PhotoDrop 114, Notification 88, Gateway 49, Shared 29, ActionTokens 20, FeatureFlags 1 = 995.
+
+CZERWONE PRZED POPRAWKA I MUTACJE (kazda przywrocona, drzewo czyste)
+- Stan sprzed poprawki (bez porownania, odpowiada 6f98221): 9 czerwonych: T1 8 z 10 (block, denied-module, ended-sessions, password; dla obu typow kont) i T2. Przypadek "address" zielony takze przed poprawka: zmiana adresu przenosi konto, wiec odczyt po adresie nic nie znajduje i odmawia.
+- Bez porownania stempla: 8 czerwonych (T1).
+- Bez porownania Id: 1 czerwony (T2).
+- Bez HoldsAsync: 2 czerwone (T3).
+- Bez "ConsumedAt IS NULL" w TryReserveCodeAttemptForAddressAsync: 1 czerwony (T5).
+
+NIE SPRAWDZONO
+- Zywy stos Docker i HTTP.
+- Wlaczenie 2FA miedzy drugim odczytem a transakcja sesji (nie odnawia stempla; to samo dla logowania haslem). Osobny punkt dla Security, poprawka planowana jako P2.
+- Frontend (etap 9), D20/D21 na stosie.
