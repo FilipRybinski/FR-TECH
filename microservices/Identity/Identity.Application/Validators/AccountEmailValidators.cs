@@ -42,6 +42,7 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPassword>
     {
         RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
         RuleFor(p => p.Password).NewPassword();
+        RuleFor(p => p.Code!).AnyTwoFactorCode().When(p => !string.IsNullOrWhiteSpace(p.Code));
     }
 }
 

@@ -133,7 +133,7 @@ internal sealed class SignInSet : IAsyncDisposable
         var flow = new SignInFlow(sessions, Tickets, users, time, Options.Create(new TwoFactorConfiguration()),
             Options.Create(new AdministrationConfiguration()));
         Flow = flow;
-        var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(Db), time,
+        var throttle = Throttle = new SignInThrottle(new PostgresSignInAttemptRepository(Db), time,
             Options.Create(new SignInThrottlingConfiguration()), new KnownBrowserScope(Cookies, browsers, time));
         var keys = Keys.Value ?? new FakeSignInCodeKeys();
         var options = Options.Create(Features);
@@ -153,7 +153,8 @@ internal sealed class SignInSet : IAsyncDisposable
         SignInCode = new SignInWithEmailCodeHandler(flow, throttle, codes, Accounts, new SignInCodeCheck(tickets, keys, time, options, limits), signUp, client, time, options,
             Options.Create(new TermsConfiguration()));
         Password = new SignInHandler(flow, throttle, Passwords, Accounts, users, time);
-        Second = new SignInTwoFactorHandler(Tickets, Accounts, new TwoFactorCodes(new FakeSecretProtector(), time), throttle, flow,
+        TwoFactor = new TwoFactorCodes(new FakeSecretProtector(), time);
+        Second = new SignInTwoFactorHandler(Tickets, Accounts, TwoFactor, throttle, flow,
             unit, time);
         var actions = Actions = new AccountActions(Accounts, sessionRepository, sessions, throttle, Passwords, Publisher, unit, time,
             Options.Create(new AccountLinksConfiguration()));
@@ -161,6 +162,8 @@ internal sealed class SignInSet : IAsyncDisposable
     }
 
     public IdentityDbContext Db { get; }
+    public SignInThrottle Throttle { get; }
+    public TwoFactorCodes TwoFactor { get; }
     public AccountActions Actions { get; }
     public SignInCodeConfiguration Features { get; }
     public IPasswordManager Passwords { get; }

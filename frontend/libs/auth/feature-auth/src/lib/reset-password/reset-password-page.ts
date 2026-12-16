@@ -19,8 +19,10 @@ import {
 import {
   AuthStore,
   isInvalidAccountLink,
+  isTwoFactorRequired,
   toAuthError,
 } from '@myapp/auth/data-access';
+import { apiErrorCode } from '@myapp/shared/util-config';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
@@ -31,6 +33,7 @@ import {
   ERROR_CLASS,
   FIELD_CLASS,
   LABEL_CLASS,
+  LINK_CLASS,
   SUBMIT_CLASS,
 } from '../field-classes';
 import {
@@ -38,6 +41,7 @@ import {
   resetPasswordSchema,
   type ResetPasswordModel,
 } from '../form-schemas';
+import { createCooldown } from '../shared/cooldown';
 import { LinkExpired } from '../link-expired/link-expired';
 import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
@@ -111,11 +115,25 @@ export class ResetPasswordPage {
     const { password, confirmPassword } = this.model();
     return confirmPassword !== '' && confirmPassword !== password;
   });
+
+  /**
+   * An account with two-step verification: the backend answers TWO_FACTOR_REQUIRED to a good link without a code and
+   * changes nothing (KON-R02); the form then asks for a code from the app or a recovery code.
+   */
+  protected readonly needsCode = signal<boolean>(false);
+  protected readonly recovery = signal<boolean>(false);
+  protected readonly code = signal<string>('');
+  protected readonly codeError = signal<AuthKey | null>(null);
+  /** 429 TOO_MANY_ATTEMPTS: the code cannot be tried until the countdown ends. */
+  protected readonly lockout = createCooldown();
+
   protected readonly canSubmit = computed(
     () =>
       this.rules().every((rule) => rule.met) &&
       !this.mismatch() &&
-      this.model().confirmPassword !== '',
+      this.model().confirmPassword !== '' &&
+      (!this.needsCode() || this.code().trim() !== '') &&
+      !this.lockout.active(),
   );
 
   protected readonly loginPath = APP_PATHS.login;
@@ -123,6 +141,7 @@ export class ResetPasswordPage {
   protected readonly labelClass = LABEL_CLASS;
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
+  protected readonly linkClass = LINK_CLASS;
 
   protected error(name: ResetField): AuthKey | null {
     if (name === 'confirmPassword' && this.mismatch()) {
@@ -131,22 +150,49 @@ export class ResetPasswordPage {
     return fieldErrorKey(this.form[name](), isAuthKey, 'auth.errors.generic');
   }
 
+  protected setCode(value: string): void {
+    this.code.set(value);
+    this.codeError.set(null);
+  }
+
+  protected toggleRecovery(): void {
+    this.recovery.update((on) => !on);
+    this.code.set('');
+    this.codeError.set(null);
+  }
+
   private async save(): Promise<ValidationError.WithOptionalFieldTree[]> {
     const token = this.token();
     if (!token) {
       this.saved.set('expired');
       return [];
     }
+    if (this.lockout.active()) return [];
+    this.codeError.set(null);
     try {
       await this.store.resetPassword({
         token,
         password: this.model().password,
+        ...(this.needsCode() ? { code: this.code().trim() } : {}),
       });
       this.saved.set('done');
       return [];
     } catch (error) {
       if (isInvalidAccountLink(error)) {
         this.saved.set('expired');
+        return [];
+      }
+      if (isTwoFactorRequired(error)) {
+        this.needsCode.set(true);
+        return [];
+      }
+      const failure = toAuthError(error);
+      if (failure.code === 'tooManyAttempts') {
+        this.lockout.start(failure.retryAfter);
+        return [];
+      }
+      if (apiErrorCode(error) === 'INVALID_TWO_FACTOR_CODE') {
+        this.codeError.set('auth.errors.wrongCode');
         return [];
       }
       const { fields } = toAuthError(error);

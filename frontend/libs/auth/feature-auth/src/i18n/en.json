@@ -146,6 +146,9 @@
   "reset": {
     "heading": "Set a new password",
     "lead": "Enter a new password for your FR-TECH account.",
+    "codeTitle": "Confirm with a code",
+    "codeText": "Your account has two-step verification. Enter the 6-digit code from your app to set the new password.",
+    "recoveryText": "Enter one of your recovery codes (xxxx-xxxx). Each code works only once.",
     "password": "New password",
     "confirmPassword": "Repeat the new password",
     "rulesLabel": "Password requirements",

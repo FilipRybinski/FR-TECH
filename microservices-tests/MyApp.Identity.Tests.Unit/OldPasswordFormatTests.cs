@@ -134,7 +134,7 @@ public sealed class OldPasswordFormatTests(PostgresDatabase database) : IClassFi
             tokens.Valid[key] = id;
             tokens.Stamps[key] = stamp;
             var handler = new ResetPasswordHandler(tokens, set.Accounts, set.Actions, manager, new UnitOfWork(set.Db),
-                new KnownBrowserScope(set.Cookies, new PostgresKnownBrowserRepository(set.Db), TimeProvider.System));
+                new KnownBrowserScope(set.Cookies, new PostgresKnownBrowserRepository(set.Db), TimeProvider.System), set.TwoFactor, set.Throttle);
             await handler.HandleAsync(new ResetPassword("reset-token", "New-Synthetic-1!"), default);
         }
 

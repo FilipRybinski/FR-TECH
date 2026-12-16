@@ -250,6 +250,7 @@ export type RequestEmailCode = {
 export type ResetPassword = {
     token: string;
     password: string;
+    code?: string | null;
 };
 
 export type RevokedSessionsDto = {

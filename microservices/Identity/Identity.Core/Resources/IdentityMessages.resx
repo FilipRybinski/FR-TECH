@@ -214,6 +214,10 @@
     <value>The setup took too long. Start again.</value>
     <comment>Exception key.</comment>
   </data>
+  <data name="TwoFactorStepRequired" xml:space="preserve">
+    <value>A code from your authenticator app or a recovery code is required.</value>
+    <comment>Exception key.</comment>
+  </data>
   <data name="InvalidTwoFactorCode" xml:space="preserve">
     <value>The code is incorrect or has expired.</value>
     <comment>Exception key.</comment>

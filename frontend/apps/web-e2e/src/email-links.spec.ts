@@ -5,6 +5,8 @@ import {
   TEST_PASSWORD,
   TEST_USER,
   TERMS_CHANGED_TOKEN,
+  TWO_FACTOR_CODE,
+  TWO_FACTOR_TOKEN,
   VALID_TOKEN,
 } from './support/identity-mock';
 
@@ -92,6 +94,24 @@ test('the reset link sets a new password', async ({ page }) => {
   await page.goto(`/reset-password?token=${VALID_TOKEN}`);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Hasło zostało zmienione',
+  );
+});
+
+test('the reset link of a two-step account asks for a code and keeps the form on a wrong one', async ({
+  page,
+}) => {
+  await page.goto(`/reset-password?token=${TWO_FACTOR_TOKEN}`);
+  await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await expect(page.getByTestId('reset-code')).toBeVisible();
+  await page.getByTestId('reset-code').fill('000000');
+  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await expect(page.getByText('Nieprawidłowy kod.')).toBeVisible();
+  await page.getByTestId('reset-code').fill(TWO_FACTOR_CODE);
   await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Hasło zostało zmienione',

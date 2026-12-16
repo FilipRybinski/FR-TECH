@@ -139,6 +139,15 @@ export function isInvalidAccountLink(error: unknown): boolean {
   );
 }
 
+/** 400 TWO_FACTOR_REQUIRED: a reset link of an account with two-step verification came without a code; nothing changed. */
+export function isTwoFactorRequired(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 400 &&
+    apiErrorCode(error) === 'TWO_FACTOR_REQUIRED'
+  );
+}
+
 /** 409 TERMS_CHANGED: the Terms text shown is not the current version; nothing was used. */
 export function isTermsChanged(error: unknown): boolean {
   return (

@@ -33,7 +33,8 @@ public class AccountFlowsTests
     private FakeRefreshTokenRepository _refreshTokens => Kit.RefreshTokens;
 
     private ResetPasswordHandler ResetHandler =>
-        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, Kit.BrowserScope);
+        new(_tokens, Kit.Accounts, Kit.Actions, new FakePasswordManager(), _unitOfWork, Kit.BrowserScope,
+            new TwoFactorCodes(new FakeSecretProtector(), _time), Kit.Throttle);
 
     // --- background sending (SendAccountEmail consumer) ---
 
@@ -243,19 +244,104 @@ public class AccountFlowsTests
         Assert.Null(Kit.Cookies.RefreshToken);
     }
 
-    [Fact]
-    public async Task A_reset_with_only_mailbox_proof_does_not_remember_a_browser_on_a_two_factor_account()
+    private (_Identity User, string Recovery) TwoFactorUser()
     {
         var user = _users.AddUser();
         var now = _time.GetUtcNow().UtcDateTime;
+        var recovery = RecoveryCodes.Generate().First();
         user.StartTwoFactorSetup("fixture", now);
-        user.EnableTwoFactor(0, [], now);
+        user.EnableTwoFactor(0, [RecoveryCodes.Hash(recovery)], now);
+        ResetToken(user);
+        return (user, recovery);
+    }
+
+    private string CounterKey(_Identity user) => SignInThrottle.KeyFor(SignInCounter.TwoFactor, user.Email);
+
+    [Fact]
+    public async Task A_good_link_without_a_code_changes_nothing_on_a_two_factor_account()
+    {
+        var (user, _) = TwoFactorUser();
+        var stamp = user.AccessStamp;
+        var password = user.Password;
+
+        await Assert.ThrowsAsync<TwoFactorStepRequiredException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
+        await Assert.ThrowsAsync<TwoFactorStepRequiredException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1", " "), default));
+
+        Assert.Equal(password, user.Password);
+        Assert.Equal(stamp, user.AccessStamp);
+        Assert.Equal(0, _unitOfWork.Commits);
+        Assert.DoesNotContain(CounterKey(user), Kit.Attempts.Rows.Keys);
+        Assert.Empty(_publisher.Published);
+        Assert.Equal(0, Kit.Cookies.BrowserIdSets);
+    }
+
+    [Fact]
+    public async Task A_bad_link_does_not_say_that_the_account_has_two_steps()
+    {
+        var (user, _) = TwoFactorUser();
+        _tokens.Stamps[(ActionTokenPurpose.PasswordReset, "t")] = Guid.NewGuid();
+
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => ResetHandler.HandleAsync(new ResetPassword("nope", "newpassword1"), default));
+        Assert.DoesNotContain(CounterKey(user), Kit.Attempts.Rows.Keys);
+    }
+
+    [Fact]
+    public async Task A_wrong_code_changes_nothing_and_counts_as_an_attempt()
+    {
+        var (user, _) = TwoFactorUser();
+        var stamp = user.AccessStamp;
+        var password = user.Password;
+
+        await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
+            ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1", "ABCD-EFGH"), default));
+
+        Assert.Equal(password, user.Password);
+        Assert.Equal(stamp, user.AccessStamp);
+        Assert.Equal(1, Kit.Attempts.Rows[CounterKey(user)].Count);
+    }
+
+    [Fact]
+    public async Task A_locked_counter_answers_429_even_with_the_right_code()
+    {
+        var (user, recovery) = TwoFactorUser();
+        var now = _time.GetUtcNow().UtcDateTime;
+        Kit.Attempts.Rows[CounterKey(user)] = (0, now, now.AddMinutes(5));
+
+        await Assert.ThrowsAsync<TooManySignInAttemptsException>(() =>
+            ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1", recovery), default));
+
+        Assert.NotEqual("hashed:newpassword1", user.Password);
+        Assert.All(user.RecoveryCodes, c => Assert.Null(c.UsedAt));
+    }
+
+    [Fact]
+    public async Task A_recovery_code_resets_once_and_does_not_remember_the_browser()
+    {
+        var (user, recovery) = TwoFactorUser();
+
+        await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1", recovery), default);
+
+        Assert.Equal("hashed:newpassword1", user.Password);
+        Assert.All(user.RecoveryCodes, c => Assert.NotNull(c.UsedAt));
+        Assert.Equal(0, Kit.Cookies.BrowserIdSets);
+        Assert.Empty(Kit.Browsers.Rows);
+
+        // The same code on a second reset (a new link) is spent.
+        ResetToken(user, "t2");
+        await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
+            ResetHandler.HandleAsync(new ResetPassword("t2", "another-password1", recovery), default));
+    }
+
+    [Fact]
+    public async Task A_code_is_not_asked_on_an_account_without_two_steps()
+    {
+        var user = _users.AddUser();
         ResetToken(user);
 
         await ResetHandler.HandleAsync(new ResetPassword("t", "newpassword1"), default);
 
-        Assert.Equal(0, Kit.Cookies.BrowserIdSets);
-        Assert.Empty(Kit.Browsers.Rows);
+        Assert.DoesNotContain(CounterKey(user), Kit.Attempts.Rows.Keys);
     }
 
     [Fact]

@@ -146,6 +146,9 @@
   "reset": {
     "heading": "Ustaw nowe hasło",
     "lead": "Wpisz nowe hasło do swojego konta FR-TECH.",
+    "codeTitle": "Potwierdź kodem",
+    "codeText": "Twoje konto ma weryfikację dwuetapową. Wpisz 6-cyfrowy kod z aplikacji, aby ustawić nowe hasło.",
+    "recoveryText": "Wpisz jeden z kodów zapasowych (xxxx-xxxx). Każdy kod działa tylko raz.",
     "password": "Nowe hasło",
     "confirmPassword": "Powtórz nowe hasło",
     "rulesLabel": "Wymagania dotyczące hasła",

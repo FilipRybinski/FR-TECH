@@ -15,6 +15,10 @@ namespace Identity.Application.Commands.ResetPassword;
 /// issued for (plan §4.2): a token without a stamp, or one whose stamp is no longer the account's, is refused, and the account row
 /// is locked before anything is read, so a takeover or any other change that renews the stamp cannot interleave. Only a confirmed
 /// account can reset: a reset never confirms the address.
+/// An account with two-step verification also needs a code from the app or a recovery code (KON-R02). Order: link checked →
+/// attempt reserved in the two-step counter <b>outside</b> the transaction (so a failed reset, which rolls back, still counts) →
+/// transaction: account locked, code checked on the locked row (a recovery code works once), password set, code and link used
+/// → attempt released after success.
 /// </summary>
 public sealed class ResetPasswordHandler(
     IActionTokensClient actionTokens,
@@ -22,7 +26,9 @@ public sealed class ResetPasswordHandler(
     AccountActions actions,
     IPasswordManager passwordManager,
     IUnitOfWork unitOfWork,
-    KnownBrowserScope browsers) : ICommandHandler<ResetPassword>
+    KnownBrowserScope browsers,
+    TwoFactorCodes codes,
+    SignInThrottle throttle) : ICommandHandler<ResetPassword>
 {
     public async Task HandleAsync(ResetPassword command, CancellationToken cancellationToken)
     {
@@ -36,18 +42,68 @@ public sealed class ResetPasswordHandler(
 
         var userId = checkedToken.SubjectId;
 
+        // The first send of a two-step account has no code: it only says so and changes nothing, not even a counter.
+        // Read without a lock; the locked row below decides.
+        var account = await accounts.GetAccountByStampAsync(userId, stamp, cancellationToken) ?? throw new InvalidAccountLinkException();
+        var needsCode = account.TwoFactorEnabled;
+        if (needsCode && string.IsNullOrWhiteSpace(command.Code))
+        {
+            throw new TwoFactorStepRequiredException();
+        }
+
+        // Reserved before the transaction and kept when it rolls back: wrong codes cannot be guessed without a limit.
+        var attempt = needsCode
+            ? await throttle.ReserveAsync(SignInCounter.TwoFactor, account.Email, cancellationToken)
+            : null;
+
         // Hash outside the transaction: it is slow on purpose and must not hold the row lock.
         var securedPassword = passwordManager.Secure(command.Password);
         (string Id, DateTime RememberedAt)? browser = null;
 
         // Lock first, change, consume last, in one transaction: two requests with the same link both pass the check,
         // but the second one's consume fails, rolling its change back.
-        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        try
+        {
+            await ResetAsync();
+        }
+        catch (InvalidTwoFactorCodeException) when (attempt is not null)
+        {
+            // The reservation already counts; when it started the lockout the answer is 429.
+            throttle.ThrowIfLocked(attempt);
+            throw;
+        }
+
+        if (attempt is not null)
+        {
+            await throttle.ReleaseAsync(attempt, clearEarlier: true, cancellationToken);
+        }
+
+        if (browser is { } remembered)
+        {
+            browsers.SetCookie(remembered.Id, remembered.RememberedAt);
+        }
+
+        Task ResetAsync() => unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var user = await accounts.GetForUpdateByStampAsync(userId, stamp, ct) ?? throw new InvalidAccountLinkException();
             if (!user.IsEmailConfirmed)
             {
                 throw new InvalidAccountLinkException();
+            }
+
+            // On the locked row: two resets with the same recovery code cannot both pass.
+            if (user.IsTwoFactorEnabled)
+            {
+                if (attempt is null)
+                {
+                    // Two-step verification was switched on after the first read: ask for the code.
+                    throw new TwoFactorStepRequiredException();
+                }
+
+                if (!codes.TryUse(user, command.Code, null))
+                {
+                    throw new InvalidTwoFactorCodeException();
+                }
             }
 
             var now = actions.Now;
@@ -70,10 +126,5 @@ public sealed class ResetPasswordHandler(
                 throw new InvalidAccountLinkException();
             }
         }, cancellationToken);
-
-        if (browser is { } remembered)
-        {
-            browsers.SetCookie(remembered.Id, remembered.RememberedAt);
-        }
     }
 }

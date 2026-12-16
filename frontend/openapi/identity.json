@@ -3344,6 +3344,10 @@
           },
           "password": {
             "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

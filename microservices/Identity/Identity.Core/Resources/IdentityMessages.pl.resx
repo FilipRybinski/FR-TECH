@@ -181,6 +181,10 @@
     <value>Konfiguracja trwała zbyt długo. Zacznij od nowa.</value>
     <comment>Exception key.</comment>
   </data>
+  <data name="TwoFactorStepRequired" xml:space="preserve">
+    <value>Wymagany jest kod z aplikacji lub kod zapasowy.</value>
+    <comment>Exception key.</comment>
+  </data>
   <data name="InvalidTwoFactorCode" xml:space="preserve">
     <value>Kod jest nieprawidłowy lub wygasł.</value>
     <comment>Exception key.</comment>

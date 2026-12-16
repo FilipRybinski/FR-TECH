@@ -749,7 +749,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
 
     private ResetPasswordHandler ResetFor(PostgresRequest reset, IActionTokensClient tokens) =>
         new(tokens, new PostgresAccountRepository(reset.Db), reset.Actions, new FakePasswordManager(),
-            new UnitOfWork(reset.Db), reset.BrowserScope);
+            new UnitOfWork(reset.Db), reset.BrowserScope, reset.TwoFactor, reset.Throttle);
 
     [PostgresTheory]
     [MemberData(nameof(Methods))]

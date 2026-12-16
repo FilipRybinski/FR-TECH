@@ -260,7 +260,8 @@ export const zRequestEmailCode = z.object({
 
 export const zResetPassword = z.object({
     token: z.string(),
-    password: z.string()
+    password: z.string(),
+    code: z.nullish(z.string())
 });
 
 export const zRevokedSessionsDto = z.object({

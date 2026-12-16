@@ -433,6 +433,23 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   for (const path of ['ResetPassword']) {
     await page.route(`**/Identity/${path}`, (route) => {
       const body = tokenBodySchema.parse(route.request().postDataJSON());
+      if (body.token === TWO_FACTOR_TOKEN) {
+        // An account with two-step verification: a code is needed, and nothing changes without it (KON-R02).
+        const { code } = z
+          .object({ code: z.nullish(z.string()) })
+          .parse(route.request().postDataJSON());
+        if (!code)
+          return json(route, 400, {
+            code: 'TWO_FACTOR_REQUIRED',
+            reason: 'Wymagany jest kod.',
+          });
+        return code === TWO_FACTOR_CODE
+          ? route.fulfill({ status: 204 })
+          : json(route, 400, {
+              code: 'INVALID_TWO_FACTOR_CODE',
+              reason: 'Nieprawidłowy kod.',
+            });
+      }
       return body.token === VALID_TOKEN
         ? route.fulfill({ status: 204 })
         : json(route, 400, invalidLink);
@@ -462,6 +479,9 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
 export const SIGN_IN_CODE = '123456';
 /** Link whose Terms version is no longer the current one (SignUp/Complete → 409). */
 export const TERMS_CHANGED_TOKEN = 'terms-changed';
+/** A reset link of an account with two-step verification, and its (synthetic) code. */
+export const TWO_FACTOR_TOKEN = 'two-factor-reset';
+export const TWO_FACTOR_CODE = '123456';
 
 /** E-mail locked after too many failed sign-ins (SignIn → 429 TOO_MANY_ATTEMPTS). */
 export const LOCKED_EMAIL = 'zablokowana@example.pl';

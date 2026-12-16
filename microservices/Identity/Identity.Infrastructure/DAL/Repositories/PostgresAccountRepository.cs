@@ -8,10 +8,15 @@ namespace Identity.Infrastructure.DAL.Repositories;
 
 internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : IAccountRepository
 {
-    public Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken) =>
+    public Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken) => AccountOf(u => u.Id == id, cancellationToken);
+
+    public Task<AccountDto?> GetAccountByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
+        AccountOf(u => u.Id == id && u.AccessStamp == accessStamp, cancellationToken);
+
+    private Task<AccountDto?> AccountOf(System.Linq.Expressions.Expression<Func<_Identity, bool>> filter, CancellationToken cancellationToken) =>
         dbContext.Identities
             .AsNoTracking()
-            .Where(u => u.Id == id)
+            .Where(filter)
             .Select(u => new AccountDto(u.Id, u.Email, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword,
                 u.PendingEmail, u.TwoFactorEnabledAt != null && u.TwoFactorSecret != null,
                 u.TwoFactorEnabledAt == null ? 0 : u.RecoveryCodes.Count(c => c.UsedAt == null),

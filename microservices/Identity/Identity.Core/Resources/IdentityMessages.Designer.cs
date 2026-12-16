@@ -561,6 +561,15 @@ namespace Identity.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A code from your authenticator app or a recovery code is required..
+        /// </summary>
+        public static string TwoFactorStepRequired {
+            get {
+                return ResourceManager.GetString("TwoFactorStepRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The code is incorrect or has expired..
         /// </summary>
         public static string InvalidTwoFactorCode {

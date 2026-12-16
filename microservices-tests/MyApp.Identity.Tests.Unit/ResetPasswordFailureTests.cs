@@ -43,7 +43,7 @@ public sealed class ResetPasswordFailureTests(PostgresDatabase database) : IClas
 
     private static ResetPasswordHandler Handler(PostgresRequest request, FakeActionTokensClient tokens) =>
         new(tokens, new PostgresAccountRepository(request.Db), request.Actions, new FakePasswordManager(),
-            new UnitOfWork(request.Db), request.BrowserScope);
+            new UnitOfWork(request.Db), request.BrowserScope, request.TwoFactor, request.Throttle);
 
     private async Task AssertUntouchedAsync(Guid userId, Guid stamp, TestDevice a, TestDevice b, string password, int outbox)
     {

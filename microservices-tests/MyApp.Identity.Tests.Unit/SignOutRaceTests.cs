@@ -615,6 +615,9 @@ public sealed class PostgresRequest : IAsyncDisposable
     internal CommitGate Gate { get; }
     internal FakeHttpContextTokenService Cookies { get; } = new();
     internal KnownBrowserScope BrowserScope { get; }
+    internal SignInThrottle Throttle => new(new PostgresSignInAttemptRepository(Db), TimeProvider.System,
+        Options.Create(new SignInThrottlingConfiguration()), BrowserScope);
+    internal TwoFactorCodes TwoFactor { get; } = new(new FakeSecretProtector(), TimeProvider.System);
     internal FakeMessagePublisher Publisher { get; } = new();
     public SessionService Sessions { get; }
     public AccountActions Actions { get; }

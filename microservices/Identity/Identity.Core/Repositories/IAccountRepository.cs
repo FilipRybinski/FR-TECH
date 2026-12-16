@@ -9,6 +9,9 @@ public interface IAccountRepository
     /// <summary>Settings view of a live (not deleted) account, or null.</summary>
     Task<AccountDto?> GetAccountAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Like <see cref="GetAccountAsync"/>, but null also when the access stamp is not <paramref name="accessStamp"/> (no lock).</summary>
+    Task<AccountDto?> GetAccountByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken);
+
     /// <summary>
     /// Tracked account with its role, preferences, denied modules and recovery codes (enough for <c>IdentityDto</c>), or
     /// null when it does not exist or is deleted (with <paramref name="includeDeletedBySelf"/>: deleted by the user

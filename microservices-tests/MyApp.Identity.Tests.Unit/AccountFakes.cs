@@ -209,6 +209,9 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
                 new AccountGoogleDto(u.GoogleSubject is not null, u.GoogleEmail))
             : null);
 
+    public async Task<AccountDto?> GetAccountByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
+        Users.Any(u => u.Id == id && u.AccessStamp == accessStamp) ? await GetAccountAsync(id, cancellationToken) : null;
+
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && (!u.IsDeleted || (includeDeletedBySelf && u.IsDeletedBySelf))));
 
