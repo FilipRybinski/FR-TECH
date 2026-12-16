@@ -19,6 +19,7 @@ public sealed class RateLimitingConfiguration
     public Dictionary<string, int> AccountPerIpPerHour { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Identity/SignIn/Code/Request"] = 30,
+        ["/Identity/TwoFactor/DisableRequest/Link"] = 10,
     };
 
     /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
@@ -42,6 +43,9 @@ public sealed class RateLimitingConfiguration
         ["/Identity/TwoFactor/Enable"] = 10,
         ["/Identity/TwoFactor/Disable"] = 10,
         ["/Identity/TwoFactor/RecoveryCodes"] = 10,
+        // D1 (anonymous): asking sends an e-mail; the second call checks a password.
+        ["/Identity/TwoFactor/DisableRequest/Link"] = 5,
+        ["/Identity/TwoFactor/DisableRequest"] = 10,
         ["/Identity/Google/Unlink"] = 10,
         ["/Identity/DeactivateAccount"] = 10,
         ["/Identity/DeleteAccount"] = 10,

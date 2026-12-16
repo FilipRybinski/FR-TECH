@@ -52,6 +52,14 @@ internal sealed class PostgresUserSessionRepository(
         if (secondStepVerified)
         {
             await browsers.TrustAsync(session.UserId, browserHash, trustLabel, now, cancellationToken);
+
+            // D1 (W2): a sign-in that verified the second step cancels a waiting request to switch two-step verification off,
+            // in the same transaction as the session (a password or an e-mailed code alone never gets here).
+            await dbContext.Database.ExecuteSqlAsync($"""
+                UPDATE "TwoFactorDisableRequests"
+                SET "State" = 'Cancelled', "CancelledAt" = {now}, "CancelReason" = {TwoFactorDisableRequest.Reasons.SecondStep}
+                WHERE "UserId" = {session.UserId} AND "State" = 'Pending'
+                """, cancellationToken);
         }
 
         dbContext.UserSessions.Add(session);

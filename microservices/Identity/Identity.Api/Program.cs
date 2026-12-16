@@ -30,6 +30,14 @@ builder.Services.AddOptions<GoogleLoginConfiguration>()
         "Google login requires OAuth credentials and a valid public origin.")
     .ValidateOnStart();
 
+// D1 (Z4): the delays of the switch-off of two-step verification have floors (72 hours trusted, 7 days otherwise). Checked
+// whether or not the feature is on, so a wrong value is found when the service starts, not when the flag is turned on.
+builder.Services.AddOptions<TwoFactorDisableConfiguration>()
+    .BindConfiguration(nameof(TwoFactorDisableConfiguration))
+    .Validate(TwoFactorDisableConfiguration.Validate,
+        "TwoFactorDisableConfiguration: TrustedDelay must be at least 72 hours, UntrustedDelay at least 7 days (and not shorter than TrustedDelay).")
+    .ValidateOnStart();
+
 builder.Services.AddIdentityDataProtection(builder.Configuration, builder.Environment);
 
 builder.Services.AddHttpClient("GoogleSignIn", client => client.Timeout = TimeSpan.FromSeconds(15));

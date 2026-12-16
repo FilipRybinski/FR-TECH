@@ -38,6 +38,7 @@ public sealed class AccountLifecycle(
     AccountActions actions,
     IAdminUserRepository admins,
     SessionService sessionService,
+    ITwoFactorDisableRepository disableRequests,
     IOptions<AdministrationConfiguration> administration)
 {
     public DateTime DeletionAt(_Identity user) => (user.DeletedAt ?? actions.Now) + administration.Value.DeletedAccountRetention;
@@ -55,6 +56,7 @@ public sealed class AccountLifecycle(
     public async Task DeactivateAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {
         user.Deactivate(actions.Now);
+        await CancelDisableAsync(user, cancellationToken);
         await actions.NoticeAsync(user, AccountNoticeKind.AccountDeactivated, cancellationToken);
         await EndAsync(user, fromThisBrowser, cancellationToken);
     }
@@ -62,11 +64,16 @@ public sealed class AccountLifecycle(
     public async Task<AccountActionDto> DeleteAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {
         user.DeleteBySelf(actions.Now);
+        await CancelDisableAsync(user, cancellationToken);
         var deletionAt = DeletionAt(user);
         await actions.NoticeAsync(user, AccountNoticeKind.AccountDeletionScheduled, cancellationToken, date: deletionAt);
         await EndAsync(user, fromThisBrowser, cancellationToken);
         return new AccountActionDto("delete", deletionAt);
     }
+
+    /// <summary>D1 (W2): deactivating or deleting the account cancels a waiting request to switch two-step verification off.</summary>
+    private Task CancelDisableAsync(_Identity user, CancellationToken cancellationToken) =>
+        disableRequests.CancelPendingAsync(user.Id, TwoFactorDisableRequest.Reasons.AccountChanged, actions.Now, cancellationToken);
 
     private async Task EndAsync(_Identity user, bool fromThisBrowser, CancellationToken cancellationToken)
     {

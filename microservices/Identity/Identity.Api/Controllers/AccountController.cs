@@ -109,6 +109,47 @@ public sealed class AccountController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// D1, step 1 (anonymous): "send me the link that switches two-step verification off". 204 for every well-formed address
+    /// (no hint whether the account exists or the mail was held back); 503 <c>TWO_FACTOR_DISABLE_UNAVAILABLE</c> while the
+    /// feature is off. The mail carries a link to <c>DisableTwoFactorUrl#token=...</c>, valid 15 minutes.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("TwoFactor/DisableRequest/Link")]
+    public async Task<IActionResult> RequestTwoFactorDisableLink(RequestTwoFactorDisableLink request,
+        [FromServices] ICommandHandler<RequestTwoFactorDisableLink> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// D1, step 2 (anonymous): the token of the link and, when the user knows it, the password. 200 <c>{ pending: { id, mode,
+    /// requestedAt, deadlineAt } }</c>; mode <c>trusted</c> (password and a trusted browser) or <c>untrusted</c>. A request that
+    /// already waits is returned unchanged. 400 <c>INVALID_ACCOUNT_LINK</c>, <c>INVALID_PASSWORD</c>; 429
+    /// <c>TWO_FACTOR_DISABLE_COOLDOWN</c> / <c>TOO_MANY_ATTEMPTS</c>; 503 <c>TWO_FACTOR_DISABLE_UNAVAILABLE</c>.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("TwoFactor/DisableRequest")]
+    public async Task<ActionResult<TwoFactorDisableStatusDto>> StartTwoFactorDisable(StartTwoFactorDisable request,
+        [FromServices] IQueryHandler<StartTwoFactorDisable, TwoFactorDisableStatusDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(request, cancellationToken));
+
+    /// <summary>The banner (N2): 200 <c>{ pending: null | { id, mode, requestedAt, deadlineAt } }</c>; the same is in <c>Account.twoFactorDisable</c>.</summary>
+    [HttpGet("TwoFactor/DisableRequest")]
+    public async Task<ActionResult<TwoFactorDisableStatusDto>> TwoFactorDisableStatus(
+        [FromServices] IQueryHandler<GetTwoFactorDisable, TwoFactorDisableStatusDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new GetTwoFactorDisable(UserId), cancellationToken));
+
+    /// <summary>"Anuluj": 204, also when nothing waits.</summary>
+    [HttpDelete("TwoFactor/DisableRequest")]
+    public async Task<IActionResult> CancelTwoFactorDisable(
+        [FromServices] ICommandHandler<CancelTwoFactorDisable> handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new CancelTwoFactorDisable(UserId), cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Browsers trusted after the second step (D1): 200 <c>[{ id, label, trustedAt, lastUsedAt, expiresAt, current }]</c>.</summary>
     [HttpGet("TwoFactor/TrustedBrowsers")]
     public async Task<ActionResult<IReadOnlyList<TrustedBrowserDto>>> TrustedBrowsers(

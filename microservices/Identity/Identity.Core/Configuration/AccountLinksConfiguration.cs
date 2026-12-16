@@ -34,4 +34,13 @@ public sealed class AccountLinksConfiguration
     /// so the alert never goes out without a working link and never with a foreign one.
     /// </summary>
     public string SessionsUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// E.g. https://fr-tech.pl/disable-two-factor (D1): the page the one-time mailbox link opens. The token is in the fragment
+    /// (<c>#token=…</c>). Optional; checked when set (<c>AccountLinksValidator</c>), and the link is not issued while it is empty.
+    /// </summary>
+    public string DisableTwoFactorUrl { get; set; } = string.Empty;
+
+    /// <summary>E.g. https://fr-tech.pl/not-me (D1): the "To nie ja" page; the token is in the fragment. Optional like <see cref="DisableTwoFactorUrl"/>.</summary>
+    public string NotMeUrl { get; set; } = string.Empty;
 }

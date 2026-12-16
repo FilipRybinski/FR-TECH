@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216180931_Initial : Migration
+public partial class _20261216182237_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -355,6 +355,60 @@ public partial class _20261216180931_Initial : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "TwoFactorDisableLinks",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                Kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                RequestId = table.Column<Guid>(type: "uuid", nullable: true),
+                SecretHash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                IssuedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                ExpiresAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                UsedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TwoFactorDisableLinks", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_TwoFactorDisableLinks_Identities_UserId",
+                    column: x => x.UserId,
+                    principalTable: "Identities",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "TwoFactorDisableRequests",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                Mode = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                State = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                DeadlineAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                HalfReminderAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                FinalReminderAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                HalfReminderSentAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                FinalReminderSentAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                CancelledAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                CancelReason = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
+                ExecutedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TwoFactorDisableRequests", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_TwoFactorDisableRequests_Identities_UserId",
+                    column: x => x.UserId,
+                    principalTable: "Identities",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "TwoFactorRecoveryCodes",
             columns: table => new
             {
@@ -614,6 +668,40 @@ public partial class _20261216180931_Initial : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_TwoFactorDisableLinks_ExpiresAt",
+            table: "TwoFactorDisableLinks",
+            column: "ExpiresAt");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TwoFactorDisableLinks_SecretHash",
+            table: "TwoFactorDisableLinks",
+            column: "SecretHash",
+            unique: true,
+            filter: "\"SecretHash\" IS NOT NULL");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TwoFactorDisableLinks_UserId_Kind_CreatedAt",
+            table: "TwoFactorDisableLinks",
+            columns: new[] { "UserId", "Kind", "CreatedAt" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TwoFactorDisableRequests_State_DeadlineAt",
+            table: "TwoFactorDisableRequests",
+            columns: new[] { "State", "DeadlineAt" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TwoFactorDisableRequests_UserId_CreatedAt",
+            table: "TwoFactorDisableRequests",
+            columns: new[] { "UserId", "CreatedAt" });
+
+        migrationBuilder.CreateIndex(
+            name: "UX_TwoFactorDisableRequests_Pending",
+            table: "TwoFactorDisableRequests",
+            column: "UserId",
+            unique: true,
+            filter: "\"State\" = 'Pending'");
+
+        migrationBuilder.CreateIndex(
             name: "IX_TwoFactorRecoveryCodes_UserId",
             table: "TwoFactorRecoveryCodes",
             column: "UserId");
@@ -667,6 +755,12 @@ public partial class _20261216180931_Initial : Migration
 
         migrationBuilder.DropTable(
             name: "SignUpTickets");
+
+        migrationBuilder.DropTable(
+            name: "TwoFactorDisableLinks");
+
+        migrationBuilder.DropTable(
+            name: "TwoFactorDisableRequests");
 
         migrationBuilder.DropTable(
             name: "TwoFactorRecoveryCodes");

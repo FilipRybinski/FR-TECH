@@ -28,7 +28,8 @@ public sealed class ResetPasswordHandler(
     IUnitOfWork unitOfWork,
     KnownBrowserScope browsers,
     TwoFactorCodes codes,
-    SignInThrottle throttle) : ICommandHandler<ResetPassword>
+    SignInThrottle throttle,
+    ITwoFactorDisableRepository? disableRequests = null) : ICommandHandler<ResetPassword>
 {
     public async Task HandleAsync(ResetPassword command, CancellationToken cancellationToken)
     {
@@ -103,6 +104,12 @@ public sealed class ResetPasswordHandler(
                 if (!codes.TryUse(user, command.Code, null))
                 {
                     throw new InvalidTwoFactorCodeException();
+                }
+
+                // D1 (W2): a reset that verified the second step cancels a waiting request to switch two-step verification off.
+                if (disableRequests is not null)
+                {
+                    await disableRequests.CancelPendingAsync(user.Id, Identity.Core.Entities.TwoFactorDisableRequest.Reasons.SecondStep, actions.Now, ct);
                 }
             }
 

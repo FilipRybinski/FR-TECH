@@ -32,6 +32,8 @@ public static class Extensions
         services.AddScoped<Services.SignUpEmails>();
         services.AddScoped<Security.TwoFactorCodes>();
         services.AddScoped<Account.AccountActions>();
+        services.AddScoped<Account.TwoFactorDisableLinkMails>();
+        services.AddScoped<Account.TwoFactorDisableExecutor>();
         services.AddScoped<Account.AccountLifecycle>();
         return services;
     }

@@ -28,6 +28,8 @@ public sealed class AccountLinksValidator(IHostEnvironment? environment = null) 
 
     public const string CompleteSignUpPath = "/complete-sign-up";
     public const string SignInPath = "/login";
+    public const string DisableTwoFactorPath = "/disable-two-factor";
+    public const string NotMePath = "/not-me";
 
     public ValidateOptionsResult Validate(string? name, AccountLinksConfiguration options)
     {
@@ -43,8 +45,14 @@ public sealed class AccountLinksValidator(IHostEnvironment? environment = null) 
                 allowLocalHttp: environment?.IsProduction() == false)
             ?? Check(nameof(AccountLinksConfiguration.SignInUrl), options.SignInUrl, out _, app, SignInPath,
                 allowLocalHttp: environment?.IsProduction() == false)
+            ?? CheckOptional(nameof(AccountLinksConfiguration.DisableTwoFactorUrl), options.DisableTwoFactorUrl, app, DisableTwoFactorPath)
+            ?? CheckOptional(nameof(AccountLinksConfiguration.NotMeUrl), options.NotMeUrl, app, NotMePath)
             ?? ValidateOptionsResult.Success;
     }
+
+    /// <summary>The D1 links are optional while the feature is off: an empty value passes, a set one is checked like the others.</summary>
+    private ValidateOptionsResult? CheckOptional(string key, string? url, Uri? app, string path) =>
+        string.IsNullOrWhiteSpace(url) ? null : Check(key, url, out _, app, path, allowLocalHttp: environment?.IsProduction() == false);
 
     /// <summary>The error of a value, or null when it is fine. <paramref name="uri"/> is the parsed value.</summary>
     private static ValidateOptionsResult? Check(string key, string? url, out Uri? uri, Uri? appOrigin, string? path, bool allowLocalHttp = true)

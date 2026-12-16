@@ -21,6 +21,9 @@ internal sealed class FakeUserSessionRepository(
     public Exception? FailWith { get; set; }
     public Action? BeforeStart { get; set; }
 
+    /// <summary>Called inside a start that passed the second step (the SQL cancels a waiting switch-off request there).</summary>
+    public Action<Guid>? OnSecondStep { get; set; }
+
     /// <summary>Alerts counted per account in the current window (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
     public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
 
@@ -73,6 +76,7 @@ internal sealed class FakeUserSessionRepository(
 
         if (secondStepVerified)
         {
+            OnSecondStep?.Invoke(session.UserId);
             browsers?.Upsert(session.UserId, browserHash, session.CreatedAt);
             browsers?.Trust(session.UserId, browserHash, trustLabel, session.CreatedAt);
         }
@@ -224,6 +228,12 @@ internal sealed class FakeAccountRepository(List<_Identity>? users = null) : IAc
 
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && (!u.IsDeleted || (includeDeletedBySelf && u.IsDeletedBySelf))));
+
+    public Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted));
+
+    public Task<_Identity?> GetUntrackedAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted));
 
     public Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
         Task.FromResult(Users.FirstOrDefault(u => u.Id == id && !u.IsDeleted && u.AccessStamp == accessStamp));

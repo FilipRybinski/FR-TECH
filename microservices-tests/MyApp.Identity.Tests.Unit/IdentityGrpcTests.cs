@@ -125,16 +125,18 @@ public sealed class IdentityGrpcTests
         {
             UserId = userId.ToString(), RequestId = requestId.ToString(),
         };
-        var reply = await new SignInCodeIssuerGrpcService(given, NoSignUpLink).IssueSignInCode(request, _context);
+        var reply = await new SignInCodeIssuerGrpcService(given, NoSignUpLink, NoDisableLink).IssueSignInCode(request, _context);
 
         Assert.Equal(("042917", "pl", "anna@example.com", expires), (reply.Code, reply.Language, reply.Email, reply.ExpiresAt.ToDateTime()));
         Assert.Equal((userId, requestId), (asked!.UserId, asked.RequestId));
-        var none = await new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null), NoSignUpLink)
+        var none = await new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null), NoSignUpLink, NoDisableLink)
             .IssueSignInCode(request, _context);
         Assert.Equal(string.Empty, none.Code);
     }
 
     private static QueryHandler<IssueSignUpLink, SignUpLinkDelivery?> NoSignUpLink => new(_ => null);
+
+    private static QueryHandler<global::Identity.Application.Account.IssueTwoFactorDisableLink, global::Identity.Application.Account.TwoFactorDisableLinkDelivery?> NoDisableLink => new(_ => null);
 
     [Fact]
     public async Task Private_registration_reply_contains_the_link_only_for_the_requested_ticket()
@@ -143,7 +145,7 @@ public sealed class IdentityGrpcTests
         const string url = "https://fr-tech.pl/complete-sign-up#token=fixture-only";
         var service = new SignInCodeIssuerGrpcService(new QueryHandler<IssueSignInCode, IssuedSignInCode?>(_ => null),
             new QueryHandler<IssueSignUpLink, SignUpLinkDelivery?>(q => q.RequestId == id
-                ? new SignUpLinkDelivery(url, "anna@example.com", "en") : null));
+                ? new SignUpLinkDelivery(url, "anna@example.com", "en") : null), NoDisableLink);
 
         var reply = await service.IssueSignUpLink(new IssueSignUpLinkRequest { RequestId = id.ToString() }, _context);
         Assert.Equal((url, "anna@example.com", "en"), (reply.Url, reply.Email, reply.Language));

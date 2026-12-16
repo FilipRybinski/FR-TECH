@@ -287,4 +287,10 @@
   <data name="TrustedBrowserNotFound" xml:space="preserve">
     <value>This browser is no longer trusted.</value>
   </data>
+  <data name="TwoFactorDisableUnavailable" xml:space="preserve">
+    <value>Switching off two-step verification is temporarily unavailable.</value>
+  </data>
+  <data name="TwoFactorDisableCooldown" xml:space="preserve">
+    <value>A new request is not possible yet. Try again later.</value>
+  </data>
 </root>

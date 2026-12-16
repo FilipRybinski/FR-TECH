@@ -9,6 +9,7 @@ namespace Identity.Core.DTO;
 /// <param name="HasPassword">False for accounts created with Google until they set a password (D-U1).</param>
 /// <param name="PendingEmail">New address waiting for confirmation (D-U3), or null.</param>
 /// <param name="RecoveryCodesLeft">Unused recovery codes of two-step verification (0 when it is off).</param>
+/// <param name="TwoFactorDisable">D1: the pending request to switch two-step verification off (the banner), or null.</param>
 public sealed record AccountDto(
     Guid Id,
     string Email,
@@ -18,7 +19,8 @@ public sealed record AccountDto(
     string? PendingEmail,
     bool TwoFactorEnabled,
     int RecoveryCodesLeft,
-    AccountGoogleDto Google);
+    AccountGoogleDto Google,
+    TwoFactorDisablePendingDto? TwoFactorDisable = null);
 
 /// <param name="Linked">A Google account is connected.</param>
 /// <param name="Email">Address of the connected Google account, when known (accounts linked before it was recorded: null).</param>

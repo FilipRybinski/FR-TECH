@@ -254,4 +254,10 @@
   <data name="TrustedBrowserNotFound" xml:space="preserve">
     <value>Ta przeglądarka nie jest już zaufana.</value>
   </data>
+  <data name="TwoFactorDisableUnavailable" xml:space="preserve">
+    <value>Wyłączanie weryfikacji dwuetapowej jest chwilowo niedostępne.</value>
+  </data>
+  <data name="TwoFactorDisableCooldown" xml:space="preserve">
+    <value>Nowy wniosek nie jest jeszcze możliwy. Spróbuj później.</value>
+  </data>
 </root>

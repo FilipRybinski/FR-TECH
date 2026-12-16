@@ -27,6 +27,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     public DbSet<KnownBrowser> KnownBrowsers { get; set; }
     public DbSet<SignInAlertLimit> SignInAlertLimits { get; set; }
     public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes { get; set; }
+    public DbSet<TwoFactorDisableRequest> TwoFactorDisableRequests { get; set; }
+    public DbSet<TwoFactorDisableLink> TwoFactorDisableLinks { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

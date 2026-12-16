@@ -40,7 +40,8 @@ public class AccountSettingsTests
     private AccountActions Actions => _kit.Actions;
     private TwoFactorCodes Codes => new(_protector, _time);
 
-    private AccountLifecycle Lifecycle => new(Actions, _admins, _kit.Sessions, Options.Create(new AdministrationConfiguration()));
+    private AccountLifecycle Lifecycle => new(Actions, _admins, _kit.Sessions, _kit.DisableRequests,
+        Options.Create(new AdministrationConfiguration()));
 
     private async Task<SignInOutcome> SignInAsync(string password = "password") =>
         await _kit.SignIn.HandleAsync(new SignIn(_user.Email, password), default);

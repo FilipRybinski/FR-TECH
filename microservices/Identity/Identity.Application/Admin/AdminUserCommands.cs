@@ -142,8 +142,11 @@ public sealed class SetUserModulesHandler(AdminUserChanges changes) : IQueryHand
 
 public sealed record BlockUser(Guid ActorId, Guid UserId, DateTime? Until, string? Reason, bool ShowReason) : IQuery<AdminUserDto>;
 
-public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork)
-    : IQueryHandler<BlockUser, AdminUserDto>
+public sealed class BlockUserHandler(
+    AdminUserChanges changes,
+    IRefreshTokenRepository refreshTokens,
+    IUnitOfWork unitOfWork,
+    ITwoFactorDisableRepository? disableRequests = null) : IQueryHandler<BlockUser, AdminUserDto>
 {
     public async Task<AdminUserDto> HandleAsync(BlockUser command, CancellationToken cancellationToken)
     {
@@ -161,6 +164,11 @@ public sealed class BlockUserHandler(AdminUserChanges changes, IRefreshTokenRepo
         {
             await changes.SaveAsync(ct);
             await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, ct);
+            // D1 (W2): a blocked account cannot have a waiting request to switch two-step verification off.
+            if (disableRequests is not null)
+            {
+                await disableRequests.CancelPendingAsync(user.Id, TwoFactorDisableRequest.Reasons.AccountChanged, changes.Now, ct);
+            }
         }, cancellationToken);
         return await changes.GetDetailsAsync(user.Id, cancellationToken);
     }
@@ -200,8 +208,11 @@ public sealed class UnblockUserHandler(AdminUserChanges changes) : IQueryHandler
 /// </summary>
 public sealed record DeleteUser(Guid ActorId, Guid UserId) : ICommand;
 
-public sealed class DeleteUserHandler(AdminUserChanges changes, IRefreshTokenRepository refreshTokens, IUnitOfWork unitOfWork)
-    : ICommandHandler<DeleteUser>
+public sealed class DeleteUserHandler(
+    AdminUserChanges changes,
+    IRefreshTokenRepository refreshTokens,
+    IUnitOfWork unitOfWork,
+    ITwoFactorDisableRepository? disableRequests = null) : ICommandHandler<DeleteUser>
 {
     public async Task HandleAsync(DeleteUser command, CancellationToken cancellationToken)
     {
@@ -220,6 +231,10 @@ public sealed class DeleteUserHandler(AdminUserChanges changes, IRefreshTokenRep
         {
             await changes.SaveAsync(ct);
             await refreshTokens.RevokeAllForUserAsync(user.Id, changes.Now, ct);
+            if (disableRequests is not null)
+            {
+                await disableRequests.CancelPendingAsync(user.Id, TwoFactorDisableRequest.Reasons.AccountChanged, changes.Now, ct);
+            }
         }, cancellationToken);
     }
 }

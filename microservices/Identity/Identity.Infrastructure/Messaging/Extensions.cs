@@ -39,6 +39,7 @@ internal static class Extensions
             config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(EndpointPrefix, false));
             config.AddConsumer<SendAccountEmailConsumer>();
             config.AddConsumer<SendSignInCodeConsumer>();
+            config.AddConsumer<SendTwoFactorDisableLinkConsumer>();
             config.AddAccessRevocationConsumer();
 
             config.AddEntityFrameworkOutbox<IdentityDbContext>(outbox =>

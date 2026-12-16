@@ -92,7 +92,8 @@ public sealed class ConfirmEmailChangeHandler(
     IAccountRepository accounts,
     AccountActions actions,
     IEmailSignInCodeRepository signInCodes,
-    IUnitOfWork unitOfWork) : IQueryHandler<ConfirmEmailChange, EmailChangedDto>
+    IUnitOfWork unitOfWork,
+    ITwoFactorDisableRepository? disableRequests = null) : IQueryHandler<ConfirmEmailChange, EmailChangedDto>
 {
     public async Task<EmailChangedDto> HandleAsync(ConfirmEmailChange query, CancellationToken cancellationToken)
     {
@@ -116,6 +117,8 @@ public sealed class ConfirmEmailChangeHandler(
 
             var oldEmail = user.Email;
             user.ConfirmEmailChange(actions.Now);
+            // D1 (W2): a changed address cancels a waiting request to switch two-step verification off.
+            await CancelDisableAsync(user.Id, actions.Now, ct);
             email = user.Email;
             await actions.NoticeAsync(user, AccountNoticeKind.EmailChanged, ct, to: oldEmail, detail: email);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
@@ -129,4 +132,8 @@ public sealed class ConfirmEmailChangeHandler(
 
         return new EmailChangedDto(email);
     }
+
+    private Task CancelDisableAsync(Guid userId, DateTime now, CancellationToken cancellationToken) =>
+        disableRequests?.CancelPendingAsync(userId, Identity.Core.Entities.TwoFactorDisableRequest.Reasons.AccountChanged, now, cancellationToken)
+        ?? Task.CompletedTask;
 }

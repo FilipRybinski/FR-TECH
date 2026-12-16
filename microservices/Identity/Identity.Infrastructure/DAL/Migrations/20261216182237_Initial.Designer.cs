@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261216180931_Initial")]
-partial class _20261216180931_Initial
+[Migration("20261216182237_Initial")]
+partial class _20261216182237_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -400,6 +400,111 @@ partial class _20261216180931_Initial
                     {
                         t.HasCheckConstraint("CK_SignUpTickets_Method_Material", "(\"Method\" = 'Code' AND \"SecretHash\" IS NULL AND (\"CodeHash\" IS NULL) = (\"KeyProtected\" IS NULL)) OR (\"Method\" = 'Link' AND \"CodeHash\" IS NULL AND \"KeyProtected\" IS NULL)");
                     });
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorDisableLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("IssuedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<Guid?>("RequestId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("SecretHash")
+                    .HasMaxLength(32)
+                    .HasColumnType("bytea");
+
+                b.Property<DateTime?>("UsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("SecretHash")
+                    .IsUnique()
+                    .HasFilter("\"SecretHash\" IS NOT NULL");
+
+                b.HasIndex("UserId", "Kind", "CreatedAt");
+
+                b.ToTable("TwoFactorDisableLinks");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorDisableRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CancelReason")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("CancelledAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("DeadlineAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("ExecutedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("FinalReminderAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("FinalReminderSentAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime>("HalfReminderAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<DateTime?>("HalfReminderSentAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_TwoFactorDisableRequests_Pending")
+                    .HasFilter("\"State\" = 'Pending'");
+
+                b.HasIndex("State", "DeadlineAt");
+
+                b.HasIndex("UserId", "CreatedAt");
+
+                b.ToTable("TwoFactorDisableRequests");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.TwoFactorRecoveryCode", b =>
@@ -904,6 +1009,24 @@ partial class _20261216180931_Initial
             });
 
         modelBuilder.Entity("Identity.Core.Entities.SignInAlertLimit", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorDisableLink", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.TwoFactorDisableRequest", b =>
             {
                 b.HasOne("Identity.Core.Entities._Identity", null)
                     .WithMany()

@@ -245,10 +245,15 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public FakeKnownBrowserRepository Browsers { get; } = new(email => users.Users.FirstOrDefault(u => u.Email == email)?.Id);
 
+    public FakeTwoFactorDisableRepository DisableRequests { get; } = new();
+
     public FakeUserSessionRepository SessionsRepository =>
         _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher,
             id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp,
-            id => users.Users.FirstOrDefault(u => u.Id == id)?.TwoFactorEnabledAt);
+            id => users.Users.FirstOrDefault(u => u.Id == id)?.TwoFactorEnabledAt)
+        {
+            OnSecondStep = id => DisableRequests.CancelPendingAsync(id, TwoFactorDisableRequest.Reasons.SecondStep, time.GetUtcNow().UtcDateTime, default),
+        };
     private FakeUserSessionRepository? _sessions;
 
     public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),

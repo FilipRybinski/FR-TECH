@@ -1,0 +1,392 @@
+using Identity.Application.Messages;
+using Identity.Application.Security;
+using Identity.Application.Services;
+using Identity.Core.Configuration;
+using Identity.Core.DTO;
+using Identity.Core.Entities;
+using Identity.Core.Exceptions;
+using Identity.Core.Preferences;
+using Identity.Core.Repositories;
+using Mailer.Contracts;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Shared.Core.Abstractions;
+
+namespace Identity.Application.Account;
+
+/// <summary>
+/// D1, self-service switch-off of two-step verification after a delay (docs/ARCHITECTURE.md). Every handler here refuses with
+/// <see cref="TwoFactorDisableUnavailableException"/> while <see cref="TwoFactorDisableConfiguration.Enabled"/> is false, except
+/// reading the state and cancelling (a request made while the feature was on can always be seen and cancelled).
+/// </summary>
+internal static class TwoFactorDisableRules
+{
+    public static string Language(_Identity user) =>
+        PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage);
+
+    /// <summary>An account that may have a request: confirmed, live, active, not blocked and with two-step verification on.</summary>
+    public static bool CanRequest(_Identity user, DateTime now) =>
+        user.IsEmailConfirmed && !user.IsDeleted && !user.IsDeactivated && !user.IsBlockedAt(now) && user.IsTwoFactorEnabled;
+
+    public static TwoFactorDisablePendingDto ToDto(TwoFactorDisableRequest request) => new(
+        request.Id,
+        request.Mode == TwoFactorDisableMode.Trusted ? TwoFactorDisablePendingDto.Trusted : TwoFactorDisablePendingDto.Untrusted,
+        request.CreatedAt,
+        request.DeadlineAt);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Step 1: the mailbox proof link (anonymous: the user may not be able to sign in).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// <summary>Anonymous: "send me the link that switches two-step verification off". Always answered the same way.</summary>
+public sealed record RequestTwoFactorDisableLink(string Email) : ICommand;
+
+public sealed class RequestTwoFactorDisableLinkHandler(
+    IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    IOptions<TwoFactorDisableConfiguration> options) : ICommandHandler<RequestTwoFactorDisableLink>
+{
+    public async Task HandleAsync(RequestTwoFactorDisableLink command, CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled)
+        {
+            throw new TwoFactorDisableUnavailableException();
+        }
+
+        // Queued for every address alike: the answer and the work before it do not tell a known address from an unknown one.
+        await publisher.PublishAsync(
+            new SendTwoFactorDisableLink(Guid.CreateVersion7(), _Identity.NormalizeEmail(command.Email)), cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Decides in the background whether an address gets the mailbox-proof mail; runs in a queue consumer.</summary>
+public sealed class TwoFactorDisableLinkMails(
+    IAccountRepository accounts,
+    ITwoFactorDisableRepository requests,
+    IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    IOptions<TwoFactorDisableConfiguration> options,
+    TimeProvider timeProvider,
+    ILogger<TwoFactorDisableLinkMails> logger)
+{
+    /// <returns>True when a mail was queued.</returns>
+    public async Task<bool> SendAsync(SendTwoFactorDisableLink message, CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var queued = false;
+        string reason = "NotEligible";
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            if (!settings.Enabled)
+            {
+                reason = "Disabled";
+                return;
+            }
+
+            // A retry of the same message: the row exists, nothing is added.
+            if (await requests.GetLinkAsync(message.Id, ct) is not null)
+            {
+                reason = "Repeated";
+                return;
+            }
+
+            var found = await accounts.GetForSignInAsync(message.Email, ct);
+            if (found is null)
+            {
+                return;
+            }
+
+            // Locked like every other writer of the account, so a request that is being made at the same moment is seen.
+            var user = await accounts.GetForUpdateLockedAsync(found.Id, ct);
+            if (user is null || !TwoFactorDisableRules.CanRequest(user, now))
+            {
+                return;
+            }
+
+            if (await requests.PeekPendingAsync(user.Id, ct) is not null)
+            {
+                reason = "Pending";
+                return;
+            }
+
+            if (await requests.LastProofLinkAtAsync(user.Id, ct) is { } last && now - last < settings.LinkRequestCooldown)
+            {
+                reason = "TooSoon";
+                return;
+            }
+
+            requests.Add(new TwoFactorDisableLink(message.Id, user.Id, TwoFactorDisableLinkKind.MailboxProof, null, now));
+            await publisher.PublishAsync(
+                new AccountNoticeEmail(message.Id, user.Email, AccountNoticeKind.TwoFactorDisableLink,
+                    Language: TwoFactorDisableRules.Language(user), UserId: user.Id),
+                message.Id, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+            queued = true;
+        }, cancellationToken);
+
+        // The reason goes to the log with the request id only: never the address.
+        logger.LogInformation("Two-step switch-off link request {RequestId}: {Outcome}", message.Id, queued ? "Queued" : reason);
+        return queued;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Step 2: the request itself (anonymous: the link is the proof of the mailbox).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// <summary>
+/// The mailbox link (and the password, when the account has one and the user knows it) starts the delay. Without a correct
+/// password, or from a browser that is not trusted for the account, the long delay applies.
+/// </summary>
+public sealed record StartTwoFactorDisable(string Token, string? Password) : IQuery<TwoFactorDisableStatusDto>;
+
+public sealed class StartTwoFactorDisableHandler(
+    ITwoFactorDisableRepository requests,
+    IAccountRepository accounts,
+    IKnownBrowserRepository browsers,
+    SessionService sessionService,
+    SignInThrottle throttle,
+    IPasswordManager passwords,
+    IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    IOptions<TwoFactorDisableConfiguration> options,
+    TimeProvider timeProvider) : IQueryHandler<StartTwoFactorDisable, TwoFactorDisableStatusDto>
+{
+    public async Task<TwoFactorDisableStatusDto> HandleAsync(StartTwoFactorDisable command, CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        if (!settings.Enabled)
+        {
+            throw new TwoFactorDisableUnavailableException();
+        }
+
+        if (!TwoFactorDisableSecrets.IsToken(command.Token))
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var hash = TwoFactorDisableSecrets.Hash(command.Token);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Read without a lock first: the password is checked outside the transaction (a wrong one counts and must not roll back).
+        var link = await requests.PeekLinkByHashAsync(hash, cancellationToken);
+        if (link is not { Kind: TwoFactorDisableLinkKind.MailboxProof } || !link.IsUsableAt(now))
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var peek = await accounts.GetUntrackedAsync(link.UserId, cancellationToken) ?? throw new InvalidAccountLinkException();
+        var passwordOk = false;
+        if (peek.HasPassword && !string.IsNullOrEmpty(command.Password))
+        {
+            await VerifyPasswordAsync(peek, command.Password, cancellationToken);
+            passwordOk = true;
+        }
+
+        // Short delay only for the password AND a browser that is trusted for the account: its own browser_id cookie.
+        var trustedBrowser = false;
+        if (passwordOk && sessionService.CurrentBrowserHash() is { } browserHash)
+        {
+            trustedBrowser = await browsers.IsTrustedAsync(peek.Id, browserHash, now, cancellationToken);
+        }
+
+        TwoFactorDisablePendingDto? result = null;
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var user = await accounts.GetForUpdateLockedAsync(link.UserId, ct) ?? throw new InvalidAccountLinkException();
+            var tracked = await requests.GetLinkAsync(link.Id, ct);
+            if (tracked is not { Kind: TwoFactorDisableLinkKind.MailboxProof } || !tracked.IsUsableAt(now)
+                || !TwoFactorDisableRules.CanRequest(user, now))
+            {
+                throw new InvalidAccountLinkException();
+            }
+
+            // The password changed after it was checked: it has to be checked again, nothing is decided on the old state.
+            if (passwordOk && user.AccessStamp != peek.AccessStamp)
+            {
+                throw new InvalidAccountLinkException();
+            }
+
+            // A request that is already waiting stays exactly as it was: the same deadline, no second mail.
+            if (await requests.GetPendingAsync(user.Id, ct) is { } existing)
+            {
+                tracked.MarkUsed(now);
+                await unitOfWork.SaveChangesAsync(ct);
+                result = TwoFactorDisableRules.ToDto(existing);
+                return;
+            }
+
+            await EnsureAllowedAsync(user.Id, now, settings, ct);
+
+            var mode = passwordOk && trustedBrowser ? TwoFactorDisableMode.Trusted : TwoFactorDisableMode.Untrusted;
+            var delay = mode == TwoFactorDisableMode.Trusted ? settings.TrustedDelay : settings.UntrustedDelay;
+            var request = new TwoFactorDisableRequest(user.Id, mode, delay, now);
+            var notMe = new TwoFactorDisableLink(Guid.CreateVersion7(), user.Id, TwoFactorDisableLinkKind.NotMe, request.Id, now);
+            requests.Add(request);
+            requests.Add(notMe);
+            tracked.MarkUsed(now);
+
+            // The request and its "started" mail are written by the same save: both or neither (the outbox).
+            await publisher.PublishAsync(
+                new AccountNoticeEmail(notMe.Id, user.Email, AccountNoticeKind.TwoFactorDisableStarted,
+                    Date: request.DeadlineAt, Language: TwoFactorDisableRules.Language(user), UserId: user.Id),
+                notMe.Id, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+            result = TwoFactorDisableRules.ToDto(request);
+        }, cancellationToken);
+
+        return new TwoFactorDisableStatusDto(result);
+    }
+
+    /// <summary>P2: a new request waits 24 hours after a cancelled one, and there are at most three in 30 days.</summary>
+    private async Task EnsureAllowedAsync(Guid userId, DateTime now, TwoFactorDisableConfiguration settings, CancellationToken ct)
+    {
+        if (await requests.LastCancelledAtAsync(userId, ct) is { } cancelled && now - cancelled < settings.CooldownAfterCancel)
+        {
+            throw new TwoFactorDisableCooldownException(cancelled + settings.CooldownAfterCancel - now);
+        }
+
+        var recent = await requests.CreatedSinceAsync(userId, now - settings.Window, ct);
+        if (recent.Count >= settings.MaxRequestsInWindow)
+        {
+            throw new TwoFactorDisableCooldownException(recent[recent.Count - settings.MaxRequestsInWindow] + settings.Window - now);
+        }
+    }
+
+    private async Task VerifyPasswordAsync(_Identity user, string password, CancellationToken cancellationToken)
+    {
+        // Same counter as the confirming dialogs of the settings: the form cannot be used to guess a password.
+        var attempt = await throttle.ReserveAsync(SignInCounter.Settings, user.Email, cancellationToken);
+        if (passwords.Verify(password, user.Password) is PasswordVerification.Failed)
+        {
+            throttle.ThrowIfLocked(attempt);
+            throw new InvalidPasswordException();
+        }
+
+        await throttle.ReleaseAsync(attempt, clearEarlier: false, cancellationToken);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Banner and cancel (signed in).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+public sealed record GetTwoFactorDisable(Guid UserId) : IQuery<TwoFactorDisableStatusDto>;
+
+public sealed class GetTwoFactorDisableHandler(ITwoFactorDisableRepository requests)
+    : IQueryHandler<GetTwoFactorDisable, TwoFactorDisableStatusDto>
+{
+    public async Task<TwoFactorDisableStatusDto> HandleAsync(GetTwoFactorDisable query, CancellationToken cancellationToken) =>
+        new(await requests.PeekPendingAsync(query.UserId, cancellationToken) is { } pending ? TwoFactorDisableRules.ToDto(pending) : null);
+}
+
+/// <summary>The signed-in user cancels their own request; nothing waiting is not an error.</summary>
+public sealed record CancelTwoFactorDisable(Guid UserId) : ICommand;
+
+public sealed class CancelTwoFactorDisableHandler(
+    ITwoFactorDisableRepository requests,
+    IAccountRepository accounts,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider) : ICommandHandler<CancelTwoFactorDisable>
+{
+    public Task HandleAsync(CancelTwoFactorDisable command, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            // The account row is locked first, so a request being executed at this moment is either done or sees the cancel.
+            if (await accounts.GetForUpdateLockedAsync(command.UserId, ct) is null)
+            {
+                throw new UserNotFoundException();
+            }
+
+            await requests.CancelPendingAsync(command.UserId, TwoFactorDisableRequest.Reasons.User, timeProvider.GetUtcNow().UtcDateTime, ct);
+        }, cancellationToken);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Links of the mails (asked by Mailer when it sends).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// <summary>Mailer's request for the link of the mail with this id; null when the mail must not be sent.</summary>
+public sealed record IssueTwoFactorDisableLink(Guid LinkId) : IQuery<TwoFactorDisableLinkDelivery?>;
+
+/// <summary>The private delivery response, used only in memory by Identity and Mailer.</summary>
+public sealed class TwoFactorDisableLinkDelivery(string url, string email, string language, DateTime expiresAt)
+{
+    public string Url { get; } = url;
+    public string Email { get; } = email;
+    public string Language { get; } = language;
+    public DateTime ExpiresAt { get; } = expiresAt;
+}
+
+public sealed class IssueTwoFactorDisableLinkHandler(
+    ITwoFactorDisableRepository requests,
+    IAccountRepository accounts,
+    IUnitOfWork unitOfWork,
+    IOptions<TwoFactorDisableConfiguration> options,
+    IOptions<AccountLinksConfiguration> links,
+    TimeProvider timeProvider) : IQueryHandler<IssueTwoFactorDisableLink, TwoFactorDisableLinkDelivery?>
+{
+    /// <summary>Mailer may ask for a mailbox-proof link only this long after the request was made.</summary>
+    public static readonly TimeSpan ProofIssueWindow = TimeSpan.FromMinutes(30);
+
+    public async Task<TwoFactorDisableLinkDelivery?> HandleAsync(IssueTwoFactorDisableLink query, CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        TwoFactorDisableLinkDelivery? result = null;
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var link = await requests.GetLinkAsync(query.LinkId, ct);
+            if (link is null || link.UsedAt is not null)
+            {
+                return;
+            }
+
+            var user = await accounts.GetForUpdateLockedAsync(link.UserId, ct);
+            if (user is null)
+            {
+                return;
+            }
+
+            string page;
+            TimeSpan lifetime;
+            if (link.Kind == TwoFactorDisableLinkKind.MailboxProof)
+            {
+                if (!settings.Enabled || !TwoFactorDisableRules.CanRequest(user, now) || now - link.CreatedAt > ProofIssueWindow
+                    || await requests.PeekPendingAsync(user.Id, ct) is not null)
+                {
+                    return;
+                }
+
+                page = links.Value.DisableTwoFactorUrl;
+                lifetime = settings.ProofLifetime;
+            }
+            else
+            {
+                // "To nie ja" belongs to a request that still waits; a mail for a cancelled or finished one is not sent.
+                var request = link.RequestId is { } id ? await requests.GetAsync(id, ct) : null;
+                if (request is not { IsPending: true } || !TwoFactorDisableRules.CanRequest(user, now))
+                {
+                    return;
+                }
+
+                page = links.Value.NotMeUrl;
+                lifetime = settings.NotMeLifetime;
+            }
+
+            if (string.IsNullOrWhiteSpace(page))
+            {
+                return;
+            }
+
+            var token = TwoFactorDisableSecrets.NewToken();
+            link.Issue(TwoFactorDisableSecrets.Hash(token), now, lifetime);
+            await unitOfWork.SaveChangesAsync(ct);
+            result = new TwoFactorDisableLinkDelivery($"{page}#token={token}", user.Email, TwoFactorDisableRules.Language(user), link.ExpiresAt!.Value);
+        }, cancellationToken);
+        return result;
+    }
+}

@@ -20,7 +20,11 @@ internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : I
             .Select(u => new AccountDto(u.Id, u.Email, u.CreatedAt, u.EmailConfirmedAt, u.HasPassword,
                 u.PendingEmail, u.TwoFactorEnabledAt != null && u.TwoFactorSecret != null,
                 u.TwoFactorEnabledAt == null ? 0 : u.RecoveryCodes.Count(c => c.UsedAt == null),
-                new AccountGoogleDto(u.GoogleSubject != null, u.GoogleEmail)))
+                new AccountGoogleDto(u.GoogleSubject != null, u.GoogleEmail),
+                dbContext.TwoFactorDisableRequests
+                    .Where(r => r.UserId == u.Id && r.State == TwoFactorDisableState.Pending)
+                    .Select(r => new TwoFactorDisablePendingDto(r.Id, r.Mode == TwoFactorDisableMode.Trusted ? TwoFactorDisablePendingDto.Trusted : TwoFactorDisablePendingDto.Untrusted, r.CreatedAt, r.DeadlineAt))
+                    .FirstOrDefault()))
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<_Identity?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken, bool includeDeletedBySelf = false) =>
@@ -34,6 +38,15 @@ internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : I
 
     public async Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken) =>
         await AccountStampLock.LockForUpdateAsync(dbContext, id, accessStamp, cancellationToken)
+            ? await GetForUpdateAsync(id, cancellationToken)
+            : null;
+
+    public Task<_Identity?> GetUntrackedAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Identities.AsNoTracking().Include(u => u.Role).Include(u => u.Preferences)
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public async Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken) =>
+        await AccountStampLock.LockByIdAsync(dbContext, id, cancellationToken)
             ? await GetForUpdateAsync(id, cancellationToken)
             : null;
 

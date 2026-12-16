@@ -30,6 +30,7 @@ internal static class Extensions
         services.AddScoped<ISignUpTicketRepository, PostgresSignUpTicketRepository>();
         services.AddScoped<ISignUpCounterRepository, PostgresSignUpCounterRepository>();
         services.AddScoped<IEmailSignInCodeRepository, PostgresEmailSignInCodeRepository>();
+        services.AddScoped<ITwoFactorDisableRepository, PostgresTwoFactorDisableRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }

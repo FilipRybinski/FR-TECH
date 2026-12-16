@@ -31,8 +31,10 @@ public static class Extensions
         services.Configure<AdministrationConfiguration>(configuration.GetSection(nameof(AdministrationConfiguration)));
         services.AddRuntimeHostedService<DeletedAccountsPurgeService>();
         services.AddRuntimeHostedService<ExpiredBlocksService>();
+        services.AddRuntimeHostedService<TwoFactorDisableService>();
         services.Configure<RefreshTokenConfiguration>(configuration.GetSection(nameof(RefreshTokenConfiguration)));
         services.Configure<TwoFactorConfiguration>(configuration.GetSection(nameof(TwoFactorConfiguration)));
+        services.Configure<TwoFactorDisableConfiguration>(configuration.GetSection(nameof(TwoFactorDisableConfiguration)));
         services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));
         services.Configure<SignInCodeConfiguration>(configuration.GetSection(nameof(SignInCodeConfiguration)));
         services.Configure<SignUpLimitsConfiguration>(configuration.GetSection(nameof(SignUpLimitsConfiguration)));

@@ -26,6 +26,15 @@ public interface IAccountRepository
     /// </summary>
     Task<_Identity?> GetForUpdateByStampAsync(Guid id, Guid accessStamp, CancellationToken cancellationToken);
 
+    /// <summary>The live account without tracking or a lock (role and preferences loaded), or null; for checks done outside a transaction.</summary>
+    Task<_Identity?> GetUntrackedAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks the row of a live account by id (<c>FOR UPDATE</c>, until the end of the transaction) and returns it tracked, like
+    /// <see cref="GetForUpdateAsync"/>; null when it does not exist or is deleted. Call it inside a transaction.
+    /// </summary>
+    Task<_Identity?> GetForUpdateLockedAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>
     /// Locks the row of an address (<c>FOR UPDATE</c>, until the end of the transaction) and returns the tracked account,
     /// deleted and blocked ones too; null when the address has no account. <paramref name="email"/> must be normalized.
