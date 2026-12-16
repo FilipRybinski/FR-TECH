@@ -32,7 +32,9 @@ public interface IAccountRepository
 
     /// <summary>
     /// Untracked account for a sign-in by e-mail, including one the user deleted themselves (signing in restores it).
-    /// <paramref name="email"/> must be normalized.
+    /// <paramref name="email"/> must be normalized. One statement for an existing and for an unknown address: the denied
+    /// modules are NOT loaded (<c>DeniedModules</c> is empty here, not "nothing denied"); the session start reads them with the
+    /// account it saves (<c>SignInFlow.StartAsync</c>).
     /// </summary>
     Task<_Identity?> GetForSignInAsync(string email, CancellationToken cancellationToken);
 

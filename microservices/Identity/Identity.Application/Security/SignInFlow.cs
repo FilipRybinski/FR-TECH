@@ -2,6 +2,7 @@ using Identity.Application.Mapping;
 using Identity.Core.Configuration;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
+using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 using Microsoft.Extensions.Options;
 
@@ -49,10 +50,20 @@ public sealed class SignInFlow(
         // Read before it is written: an account that never signed in has no "last sign-in", and it stays that way
         // until this sign-in (recorded below, outside of the session transaction) has set it. Only a durable marker
         // counts, so an account whose browsers were forgotten later is not "first" again (D-A2).
-        var firstSignIn = user.LastSignInAt is null;
-        await users.SetLastSignInAsync(user.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        await sessions.StartAsync(user, rememberMe, method, firstSignIn, cancellationToken);
-        return user.ToDto();
+        //
+        // The row the credential was checked on does not carry the denied modules (loading them there made an existing account
+        // visible by one more statement). The session is started from the row read here, by id, with the modules; it must
+        // still be the account that was checked: the same access stamp, or nothing is written.
+        var current = await users.GetSessionUserAsync(user.Id, cancellationToken);
+        if (current is null || current.AccessStamp != user.AccessStamp)
+        {
+            throw new AccountChangedException();
+        }
+
+        var firstSignIn = current.LastSignInAt is null;
+        await users.SetLastSignInAsync(current.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        await sessions.StartAsync(current, rememberMe, method, firstSignIn, cancellationToken);
+        return current.ToDto();
     }
 
     /// <summary>The ticket's and the API's name of the method; one place, so a new method cannot silently become <c>password</c>.</summary>

@@ -54,8 +54,6 @@ internal sealed class PostgresAccountRepository(IdentityDbContext dbContext) : I
             .AsNoTracking()
             .Include(u => u.Role)
             .Include(u => u.Preferences)
-            .Include(u => u.DeniedModules)
-            .AsSplitQuery()
             .SingleOrDefaultAsync(u => u.Email == email, cancellationToken);
 
     public Task<bool> IsEmailTakenAsync(string email, Guid exceptUserId, CancellationToken cancellationToken) =>

@@ -391,7 +391,7 @@ public sealed class PostgresDatabase : IAsyncLifetime
     /// <summary>Why the tests cannot run, or null when a server answers.</summary>
     public static string? Unavailable => Probe.Value;
 
-    private string ConnectionString => new NpgsqlConnectionStringBuilder(Server) { Database = _name, Pooling = false }.ConnectionString;
+    internal string ConnectionString => new NpgsqlConnectionStringBuilder(Server) { Database = _name, Pooling = false }.ConnectionString;
 
     public async Task InitializeAsync()
     {
