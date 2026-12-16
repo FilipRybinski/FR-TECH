@@ -92,7 +92,7 @@ internal sealed class AccountEmails(
             };
             await publisher.PublishAsync(
                 new AccountNoticeEmail(message.Id, address, kind, Language: recipient.Language,
-                    ActionUrl: BuildLink(page, token.Token), ValidFor: token.Lifetime, Detail: detail),
+                    ActionUrl: BuildLink(page, token.Token, inFragment: kind == AccountNoticeKind.PasswordSetLink), ValidFor: token.Lifetime, Detail: detail),
                 cancellationToken);
         }
         else
@@ -101,7 +101,7 @@ internal sealed class AccountEmails(
                 new ResetPasswordEmail(
                     message.Id,
                     recipient.Email,
-                    BuildLink(links.Value.ResetPasswordUrl, token.Token),
+                    BuildLink(links.Value.ResetPasswordUrl, token.Token, inFragment: true),
                     token.Lifetime,
                     Language: recipient.Language),
                 cancellationToken);
@@ -110,8 +110,14 @@ internal sealed class AccountEmails(
         return AccountEmailOutcome.Sent;
     }
 
-    internal static string BuildLink(string pageUrl, string token)
+    /// <summary>The reset and set-password pages read the token from the fragment (<c>#token=</c>, like /not-me), so it never reaches a server log.</summary>
+    internal static string BuildLink(string pageUrl, string token, bool inFragment = false)
     {
+        if (inFragment)
+        {
+            return $"{pageUrl}#token={Uri.EscapeDataString(token)}";
+        }
+
         var separator = pageUrl.Contains('?') ? '&' : '?';
         return $"{pageUrl}{separator}token={Uri.EscapeDataString(token)}";
     }

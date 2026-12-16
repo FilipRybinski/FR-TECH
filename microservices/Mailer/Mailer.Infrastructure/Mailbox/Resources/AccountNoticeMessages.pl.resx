@@ -27,6 +27,9 @@
   <data name="Common_MistakeNote" xml:space="preserve">
     <value>Jeśli uważasz, że to pomyłka, odpowiedz na tę wiadomość.</value>
   </data>
+  <data name="Common_IgnoreNote" xml:space="preserve">
+    <value>Jeśli to nie Ty, zignoruj tę wiadomość.</value>
+  </data>
   <data name="Role_Administrator" xml:space="preserve">
     <value>Administrator</value>
   </data>
@@ -223,7 +226,7 @@
     <value>Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.</value>
   </data>
   <data name="RegistrationCode_Title" xml:space="preserve">
-    <value>Twój kod FR-TECH</value>
+    <value>Twój kod logowania</value>
   </data>
   <data name="RegistrationCode_P1" xml:space="preserve">
     <value>Wpisz ten kod na ekranie logowania FR-TECH. Jeśli nie masz konta, założymy je po wpisaniu kodu.</value>

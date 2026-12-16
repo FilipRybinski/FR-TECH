@@ -46,7 +46,7 @@ public class AccountFlowsTests
         await AccountEmails.SendAsync(new SendAccountEmail(Guid.NewGuid(), user.Id, AccountEmailKind.PasswordReset), default);
 
         var email = Assert.IsType<ResetPasswordEmail>(Assert.Single(_publisher.Published));
-        Assert.StartsWith("https://fr-tech.pl/reset-password?token=", email.ResetUrl);
+        Assert.StartsWith("https://fr-tech.pl/reset-password#token=", email.ResetUrl);
         Assert.Equal(ActionTokenPurpose.PasswordReset, Assert.Single(_tokens.Issued).Purpose);
     }
 
@@ -78,6 +78,10 @@ public class AccountFlowsTests
     [Fact]
     public void Link_builder_appends_to_an_existing_query() =>
         Assert.Equal("https://x/p?lang=pl&token=a", AccountEmails.BuildLink("https://x/p?lang=pl", "a"));
+
+    [Fact]
+    public void Link_builder_can_put_the_token_in_the_fragment() =>
+        Assert.Equal("https://x/reset-password#token=a%2Bb", AccountEmails.BuildLink("https://x/reset-password", "a+b", inFragment: true));
 
     // --- requests that queue an e-mail ---
 

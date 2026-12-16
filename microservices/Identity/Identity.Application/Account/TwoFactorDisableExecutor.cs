@@ -3,6 +3,7 @@ using Identity.Core.Configuration;
 using Identity.Core.Entities;
 using Identity.Core.Repositories;
 using Mailer.Contracts;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Shared.Core.Access;
 
@@ -20,8 +21,12 @@ public sealed class TwoFactorDisableExecutor(
     IMessagePublisher publisher,
     IUnitOfWork unitOfWork,
     IOptions<TwoFactorDisableConfiguration> options,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<TwoFactorDisableExecutor> logger)
 {
+    /// <summary>The least time between the final reminder and the switch-off (N1).</summary>
+    private static readonly TimeSpan FinalReminderGrace = TimeSpan.FromHours(24);
+
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
     /// <summary>One pass over what is due; returns how many accounts it touched.</summary>
@@ -37,7 +42,17 @@ public sealed class TwoFactorDisableExecutor(
         foreach (var userId in await requests.GetDueUserIdsAsync(Now, settings.ExecutorBatchSize, cancellationToken))
         {
             var changed = false;
-            await unitOfWork.ExecuteInTransactionAsync(async ct => changed = await HandleAsync(userId, ct), cancellationToken);
+            try
+            {
+                await unitOfWork.ExecuteInTransactionAsync(async ct => changed = await HandleAsync(userId, ct), cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One failing account must not hold back the next ones; no account data in the log (the id is not personal data).
+                logger.LogWarning(exception, "Two-factor switch-off could not be processed for one account; going on with the next ones");
+                continue;
+            }
+
             if (changed)
             {
                 touched++;
@@ -73,25 +88,27 @@ public sealed class TwoFactorDisableExecutor(
             return true;
         }
 
-        if (request.DeadlineAt <= now)
-        {
-            await ExecuteAsync(user, request, now, cancellationToken);
-            return true;
-        }
-
         var sent = false;
-        if (request.HalfReminderSentAt is null && request.HalfReminderAt <= now)
+        if (request.HalfReminderSentAt is null && (request.HalfReminderAt <= now || request.DeadlineAt <= now))
         {
             await RemindAsync(user, request, AccountNoticeKind.TwoFactorDisableReminderHalf, now, cancellationToken);
             request.MarkHalfReminderSent(now);
             sent = true;
         }
 
-        if (request.FinalReminderSentAt is null && request.FinalReminderAt <= now)
+        if (request.FinalReminderSentAt is null && (request.FinalReminderAt <= now || request.DeadlineAt <= now))
         {
             await RemindAsync(user, request, AccountNoticeKind.TwoFactorDisableReminderFinal, now, cancellationToken);
             request.MarkFinalReminderSent(now);
             sent = true;
+        }
+
+        // N1: the switch-off waits until the user has had the final reminder for a full day, so a long outage of the service or
+        // a flag turned off and on again can never skip the warnings; missing reminders go out first and execution is postponed.
+        if (request.DeadlineAt <= now && !sent && request.FinalReminderSentAt <= now - FinalReminderGrace)
+        {
+            await ExecuteAsync(user, request, now, cancellationToken);
+            return true;
         }
 
         if (sent)

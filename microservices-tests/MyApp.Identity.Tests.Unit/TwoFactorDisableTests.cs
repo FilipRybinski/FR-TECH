@@ -2,6 +2,7 @@ using Identity.Application.Account;
 using Identity.Application.Messages;
 using Identity.Application.Queries.SignIn;
 using Identity.Application.Security;
+using Identity.Application.Services;
 using Identity.Core.Configuration;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
@@ -72,8 +73,31 @@ public class TwoFactorDisableTests
     private StartTwoFactorDisableHandler Starter() =>
         new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, _kit.Throttle, _kit.Passwords, _kit.Publisher, _kit.UnitOfWork, Options_, _time);
 
-    private TwoFactorDisableExecutor Executor() =>
-        new(Requests, _kit.Accounts, _kit.SessionsRepository, _kit.Publisher, _kit.UnitOfWork, Options_, _time);
+    private TwoFactorDisableExecutor Executor(IUnitOfWork? unitOfWork = null) =>
+        new(Requests, _kit.Accounts, _kit.SessionsRepository, _kit.Publisher, unitOfWork ?? _kit.UnitOfWork, Options_, _time,
+            NullLogger<TwoFactorDisableExecutor>.Instance);
+
+    /// <summary>Fails the first transaction it is asked for with a made-up error, then behaves like the real one.</summary>
+    private sealed class FailsOnceUnitOfWork(IUnitOfWork inner) : IUnitOfWork
+    {
+        private bool _failed;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => inner.SaveChangesAsync(cancellationToken);
+
+        public Task<bool> TryExecuteInTransactionAsync(Func<CancellationToken, Task<bool>> work, CancellationToken cancellationToken) =>
+            inner.TryExecuteInTransactionAsync(work, cancellationToken);
+
+        public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
+        {
+            if (_failed)
+            {
+                return inner.ExecuteInTransactionAsync(work, cancellationToken);
+            }
+
+            _failed = true;
+            throw new InvalidOperationException("made-up database failure");
+        }
+    }
 
     /// <summary>The mailbox mail as Mailer would send it: the link row, then the secret asked from Identity.</summary>
     private async Task<string> ProofTokenAsync()
@@ -397,7 +421,9 @@ public class TwoFactorDisableTests
     {
         await TrustThisBrowserAsync();
         var pending = await StartAsync();
-        _time.Advance(TimeSpan.FromHours(72) - TimeSpan.FromSeconds(1));
+        _time.Advance(TimeSpan.FromHours(48)); // the final reminder goes out
+        await Executor().RunAsync(default);
+        _time.Advance(TimeSpan.FromHours(24) - TimeSpan.FromSeconds(1));
         await Executor().RunAsync(default);
         Assert.True(_user.IsTwoFactorEnabled, "not before the deadline");
 
@@ -417,6 +443,59 @@ public class TwoFactorDisableTests
     }
 
     // ----- N1, N2 --------------------------------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(true, "", "https://fr-tech.pl/not-me", true)]
+    [InlineData(true, "https://fr-tech.pl/disable-two-factor", " ", true)]
+    [InlineData(true, "https://fr-tech.pl/disable-two-factor", "https://fr-tech.pl/not-me", false)]
+    [InlineData(false, "", "", false)]
+    public void With_the_flag_on_both_pages_must_be_set_and_with_it_off_the_service_still_starts(
+        bool enabled, string disableUrl, string notMeUrl, bool fails)
+    {
+        var validator = new TwoFactorDisableLinksValidator(Options.Create(new TwoFactorDisableConfiguration { Enabled = enabled }));
+        var links = new AccountLinksConfiguration { DisableTwoFactorUrl = disableUrl, NotMeUrl = notMeUrl };
+        Assert.Equal(fails, validator.Validate(null, links).Failed);
+    }
+
+    [Fact]
+    public async Task A_deadline_that_passed_without_reminders_sends_them_first_and_executes_24_hours_later()
+    {
+        await TrustThisBrowserAsync();
+        var pending = await StartAsync();
+        _time.Advance(pending.DeadlineAt - Now + TimeSpan.FromDays(2)); // the service was down: no reminder went out
+
+        await Executor().RunAsync(default);
+        Assert.True(_user.IsTwoFactorEnabled, "not executed without reminders");
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableReminderHalf));
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableReminderFinal));
+        Assert.Empty(Notices(AccountNoticeKind.TwoFactorDisableExecuted));
+
+        _time.Advance(TimeSpan.FromHours(24) - TimeSpan.FromSeconds(1));
+        await Executor().RunAsync(default);
+        Assert.True(_user.IsTwoFactorEnabled, "the reminder must be a full day old");
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableReminderFinal));
+
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await Executor().RunAsync(default);
+        Assert.False(_user.IsTwoFactorEnabled);
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableExecuted));
+    }
+
+    [Fact]
+    public async Task A_failing_account_does_not_stop_the_next_ones()
+    {
+        await EnableTwoFactorAsync();
+        var pending = await StartAsync(password: null);
+        var other = _users.AddUser("other@example.com");
+        Requests.Add(new TwoFactorDisableRequest(other.Id, TwoFactorDisableMode.Untrusted, TimeSpan.FromDays(14), Now));
+        _time.Advance(pending.DeadlineAt - Now + TimeSpan.FromSeconds(1));
+
+        var touched = await Executor(new FailsOnceUnitOfWork(_kit.UnitOfWork)).RunAsync(default);
+
+        Assert.Equal(1, touched); // the first account failed, the second one (not eligible any more) was cancelled
+        Assert.Equal(TwoFactorDisableState.Cancelled, Requests.Requests.Single(r => r.UserId == other.Id).State);
+        Assert.True(Requests.Requests.Single(r => r.Id == pending.Id).IsPending, "the failed one is tried again on the next pass");
+    }
 
     [Fact]
     public async Task Each_reminder_is_sent_exactly_once_at_half_and_a_day_before_the_end()

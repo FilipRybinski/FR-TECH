@@ -27,7 +27,7 @@ internal static class RegistrationEmailTemplates
             ["secondary_cta_url"] = secondaryUrl,
             ["secondary_cta_label"] = secondaryUrl is null ? null : Text("SecondaryCta"),
             ["note"] = secondaryUrl is null ? Text("Validity") : null,
-            ["footer_reason"] = AccountNoticeMessages.Get(language, "Common_MistakeNote"),
+            ["footer_reason"] = AccountNoticeMessages.Get(language, secondaryUrl is null ? "Common_IgnoreNote" : "Common_MistakeNote"),
         });
     }
 

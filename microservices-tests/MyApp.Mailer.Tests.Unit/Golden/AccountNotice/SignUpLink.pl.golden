@@ -38,7 +38,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
             </tr></table>
         </td></tr>
         <tr><td style="padding:24px 16px 8px;text-align:center">
-          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">Jeśli uważasz, że to pomyłka, odpowiedz na tę wiadomość.
+          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">Jeśli to nie Ty, zignoruj tę wiadomość.
             </p>
           <p class="mu" style="margin:10px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">© 2026 FR-TECH · Proste narzędzia dla każdego<br><a href="https://fr-tech.pl" class="mu" style="color:#52607A;text-decoration:underline">fr-tech.pl</a></p>
         </td></tr>
@@ -58,5 +58,5 @@ Ustaw hasło: https://fr-tech.pl/complete-sign-up#token=fixture-not-a-real-token
 Link jest jednorazowy i ważny przez 60 minut.
 
 --
-Jeśli uważasz, że to pomyłka, odpowiedz na tę wiadomość.
+Jeśli to nie Ty, zignoruj tę wiadomość.
 © 2026 FR-TECH · https://fr-tech.pl

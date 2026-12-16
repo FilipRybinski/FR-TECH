@@ -15,6 +15,7 @@ internal static class Extensions
             .Bind(configuration.GetRequiredSection(nameof(AccountLinksConfiguration)))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<AccountLinksConfiguration>, AccountLinksValidator>();
+        services.AddSingleton<IValidateOptions<AccountLinksConfiguration>, TwoFactorDisableLinksValidator>();
         // Optional: without the section the default version from TermsConfiguration is saved.
         services.Configure<TermsConfiguration>(configuration.GetSection(nameof(TermsConfiguration)));
         services.AddScoped<IActionTokensClient, ActionTokensClient>();
