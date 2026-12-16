@@ -282,10 +282,12 @@ internal sealed class FakeAuthenticator : IAuthenticator
 {
     public List<(Guid Id, string Role, Guid Stamp)> Issued { get; } = [];
     public List<Guid?> SessionIds { get; } = [];
+    public List<string[]> DeniedModules { get; } = [];
 
     public JwtDto CreateToken(Guid id, string role, Guid accessStamp, IEnumerable<string> deniedModules, Guid? sessionId)
     {
         Issued.Add((id, role, accessStamp));
+        DeniedModules.Add(deniedModules.OrderBy(m => m, StringComparer.Ordinal).ToArray());
         SessionIds.Add(sessionId);
         return new JwtDto { AccessToken = $"jwt:{accessStamp}" };
     }

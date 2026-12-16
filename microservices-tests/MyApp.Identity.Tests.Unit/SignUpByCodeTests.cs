@@ -9,7 +9,9 @@ using Identity.Infrastructure.DAL;
 using Identity.Infrastructure.DAL.Context;
 using Identity.Infrastructure.DAL.Repositories;
 using Mailer.Contracts;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -41,9 +43,10 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
 
     private sealed class Rig : IAsyncDisposable
     {
-        public Rig(PostgresDatabase database, bool enabled, SignUpLimitsConfiguration? limits = null, string? network = null)
+        public Rig(PostgresDatabase database, bool enabled, SignUpLimitsConfiguration? limits = null, string? network = null,
+            params IInterceptor[] interceptors)
         {
-            Db = database.NewContext();
+            Db = database.NewContext(interceptors);
             Features = new SignInCodeConfiguration { SignUpEnabled = enabled };
             Limits = limits ?? Unlimited;
             Network = network ?? SignUpByCodeTests.Network();
@@ -56,10 +59,10 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
             Requests = new PostgresEmailSignInCodeRepository(Db);
             var browsers = new PostgresKnownBrowserRepository(Db);
             var sessionRepository = new PostgresUserSessionRepository(Db, browsers, NullLogger<PostgresUserSessionRepository>.Instance);
-            var cookies = new FakeHttpContextTokenService();
+            var cookies = Cookies;
             var client = new FakeRequestClient { IpAddress = Network };
             var sessions = new SessionService(new PostgresRefreshTokenRepository(Db), sessionRepository,
-                new NewSignInAlert(Publisher, Options.Create(new AccountLinksConfiguration())), client, users, new FakeAuthenticator(),
+                new NewSignInAlert(Publisher, Options.Create(new AccountLinksConfiguration())), client, users, Authenticator,
                 cookies, time, Options.Create(new RefreshTokenConfiguration()), NullLogger<SessionService>.Instance);
             var flow = new SignInFlow(sessions, new FakeSignInTickets(time), users, time, Options.Create(new TwoFactorConfiguration()),
                 Options.Create(new AdministrationConfiguration()));
@@ -83,6 +86,8 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
         }
 
         public IdentityDbContext Db { get; }
+        public FakeHttpContextTokenService Cookies { get; } = new();
+        public FakeAuthenticator Authenticator { get; } = new();
         public SignInCodeConfiguration Features { get; }
         public SignUpLimitsConfiguration Limits { get; }
         public string Network { get; }
@@ -129,6 +134,145 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
         await using var db = database.NewContext();
         return await new PostgresSignUpTicketRepository(db).GetAsync(email, default);
     }
+
+    /// <summary>
+    /// Runs one change on a separate connection at a fixed point of the final sign-in, without sleeps or races: point A is the commit
+    /// of the activation transaction (the one that consumes the ticket), point B the start of the next transaction after the second
+    /// read of the account (the session). The change is awaited to its commit before the sign-in goes on.
+    /// </summary>
+    private sealed class SessionHook(bool beforeSession, Func<Task> change)
+    {
+        private bool _activation;
+        private bool _committed;
+        private bool _read;
+
+        public bool BeforeSession => beforeSession;
+        public int Fired { get; private set; }
+        public List<string> Transactions { get; } = [];
+        public IInterceptor[] Interceptors => [new Commands(this), new Transactions_(this)];
+
+        private sealed class Commands(SessionHook hook) : DbCommandInterceptor
+        {
+            public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+                CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+            {
+                hook.Seen(command.CommandText);
+                return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+            }
+
+            public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+                InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            {
+                hook.Seen(command.CommandText);
+                return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+            }
+        }
+
+        private sealed class Transactions_(SessionHook hook) : DbTransactionInterceptor
+        {
+            public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData,
+                CancellationToken cancellationToken = default)
+            {
+                await base.TransactionCommittedAsync(transaction, eventData, cancellationToken);
+                if (hook._activation && !hook._committed)
+                {
+                    hook._committed = true;
+                    if (!hook.BeforeSession) await hook.RunAsync();
+                }
+            }
+
+            public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection,
+                TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result,
+                CancellationToken cancellationToken = default)
+            {
+                if (hook.BeforeSession && hook._committed && hook._read && hook.Fired == 0) await hook.RunAsync();
+                return await base.TransactionStartingAsync(connection, eventData, result, cancellationToken);
+            }
+        }
+
+        private void Seen(string sql)
+        {
+            if (sql.Contains("SET \"ConsumedAt\"", StringComparison.Ordinal)) _activation = true;
+            else if (_committed && sql.Contains("FROM \"Identities\"", StringComparison.Ordinal)) _read = true;
+        }
+
+        private async Task RunAsync()
+        {
+            Fired++;
+            await change();
+        }
+    }
+
+    /// <summary>The state before the final sign-in: a code was mailed for an address with no account or with one unconfirmed row.</summary>
+    private async Task<(string Email, string Code, Guid? OldId)> PrepareAsync(Rig rig, bool claimed)
+    {
+        var email = Email();
+        Guid? oldId = null;
+        if (claimed)
+        {
+            await using var seed = database.NewContext();
+            var role = await seed.Roles.AsNoTracking().SingleAsync(r => r.Name == "User");
+            var row = new _Identity(email, "hashed:someone-else", role.Id, "1", DateTime.UtcNow);
+            seed.Identities.Add(row);
+            await seed.SaveChangesAsync();
+            oldId = row.Id;
+        }
+
+        return (email, (await MailedCodeAsync(rig, email))!, oldId);
+    }
+
+    /// <summary>Applies the change to the account of the address (as the activation left it) and returns its Id.</summary>
+    private async Task<Guid> ChangeAccountAsync(string email, Action<_Identity> change)
+    {
+        await using var db = database.NewContext();
+        var account = await db.Identities.IgnoreQueryFilters().Include(i => i.DeniedModules).SingleAsync(i => i.Email == email);
+        change(account);
+        await db.SaveChangesAsync();
+        return account.Id;
+    }
+
+    private async Task AssertNoSessionAsync(Rig rig, string email, Guid accountId)
+    {
+        await using var db = database.NewContext();
+        Assert.Equal(0, await db.UserSessions.CountAsync(s => s.UserId == accountId));
+        Assert.Equal(0, await db.RefreshTokens.CountAsync(t => t.UserId == accountId));
+        Assert.Equal(0, await db.KnownBrowsers.CountAsync(b => b.UserId == accountId));
+        Assert.Null(rig.Cookies.Cookie);
+        Assert.Null(rig.Cookies.RefreshToken);
+        Assert.Null(rig.Cookies.BrowserId);
+        Assert.Equal(0, rig.Cookies.RefreshSets);
+        Assert.Equal(0, rig.Cookies.BrowserIdSets);
+        Assert.Empty(rig.Authenticator.Issued);
+        Assert.NotNull((await TicketAsync(email))!.ConsumedAt);
+    }
+
+    public static TheoryData<string, bool> ChangesAfterTheActivation()
+    {
+        var data = new TheoryData<string, bool>();
+        foreach (var claimed in new[] { false, true })
+        {
+            foreach (var change in new[] { "block", "password", "denied-module", "address", "ended-sessions" })
+            {
+                data.Add(change, claimed);
+            }
+        }
+
+        return data;
+    }
+
+    private static Action<_Identity> Change(string name, DateTime now) => name switch
+    {
+        "block" => a => a.Block(null, null, true, Guid.NewGuid(), now),
+        "password" => a => a.SetPassword("hashed:new-password", now),
+        "denied-module" => a => a.SetDeniedModules(["photodrop"], now),
+        "address" => a =>
+        {
+            a.RequestEmailChange($"moved-{Guid.NewGuid():N}@example.com", now);
+            a.ConfirmEmailChange(now);
+        },
+        "ended-sessions" => a => a.RenewSessions(now),
+        _ => throw new ArgumentOutOfRangeException(nameof(name)),
+    };
 
     [PostgresFact]
     public async Task With_the_default_switch_off_nothing_of_the_registration_by_code_runs()
@@ -368,4 +512,127 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
         rig.Features.SignUpEnabled = false;
         Assert.Null(await rig.Issue.HandleAsync(new IssueSignInCode(Guid.Empty, message.Id), default));
     }
+
+    [PostgresTheory]
+    [MemberData(nameof(ChangesAfterTheActivation))]
+    public async Task T1_a_change_between_the_activation_and_the_second_read_starts_no_session(string change, bool claimed)
+    {
+        var email = "";
+        Guid? changed = null;
+        var hook = new SessionHook(beforeSession: false, async () => changed = await ChangeAccountAsync(email, Change(change, DateTime.UtcNow)));
+        await using var rig = new Rig(database, enabled: true, null, null, hook.Interceptors);
+        (email, var code, var oldId) = await PrepareAsync(rig, claimed);
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() =>
+            rig.SignIn.HandleAsync(new SignInWithEmailCode(email, code, false, true, CurrentTerms), default));
+
+        Assert.Equal(1, hook.Fired);
+        Assert.NotNull(changed);
+        if (claimed) Assert.Equal(oldId, changed);
+        await AssertChangeVisibleAsync(change, changed!.Value);
+        await AssertNoSessionAsync(rig, email, changed.Value);
+    }
+
+    [PostgresFact]
+    public async Task T2_another_account_with_the_same_address_and_the_same_stamp_starts_no_session()
+    {
+        var email = "";
+        Guid? replaced = null;
+        Guid? replacement = null;
+        var hook = new SessionHook(beforeSession: false, async () =>
+        {
+            await using var db = database.NewContext();
+            var old = await db.Identities.IgnoreQueryFilters().SingleAsync(i => i.Email == email);
+            var stamp = old.AccessStamp;
+            replaced = old.Id;
+            db.Identities.Remove(old);
+            await db.SaveChangesAsync();
+            var role = await db.Roles.AsNoTracking().SingleAsync(r => r.Name == "User");
+            var other = new _Identity(email, "hashed:another", role.Id, "1", DateTime.UtcNow);
+            other.ConfirmEmail(DateTime.UtcNow);
+            db.Identities.Add(other);
+            db.Entry(other).Property(nameof(_Identity.AccessStamp)).CurrentValue = stamp;
+            await db.SaveChangesAsync();
+            replacement = other.Id;
+        });
+        await using var rig = new Rig(database, enabled: true, null, null, hook.Interceptors);
+        (email, var code, _) = await PrepareAsync(rig, claimed: false);
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() =>
+            rig.SignIn.HandleAsync(new SignInWithEmailCode(email, code, false, true, CurrentTerms), default));
+
+        Assert.Equal(1, hook.Fired);
+        Assert.NotEqual(replaced, replacement);
+        await using (var db = database.NewContext())
+        {
+            var now = await db.Identities.IgnoreQueryFilters().AsNoTracking().SingleAsync(i => i.Email == email);
+            Assert.Equal(replacement, now.Id);
+        }
+
+        await AssertNoSessionAsync(rig, email, replacement!.Value);
+        await AssertNoSessionAsync(rig, email, replaced!.Value);
+    }
+
+    [PostgresTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task T3_a_block_between_the_second_read_and_the_session_transaction_starts_no_session(bool claimed)
+    {
+        var email = "";
+        Guid? changed = null;
+        var hook = new SessionHook(beforeSession: true,
+            async () => changed = await ChangeAccountAsync(email, Change("block", DateTime.UtcNow)));
+        await using var rig = new Rig(database, enabled: true, null, null, hook.Interceptors);
+        (email, var code, _) = await PrepareAsync(rig, claimed);
+
+        await Assert.ThrowsAsync<InvalidSignInCodeException>(() =>
+            rig.SignIn.HandleAsync(new SignInWithEmailCode(email, code, false, true, CurrentTerms), default));
+
+        Assert.Equal(1, hook.Fired);
+        await AssertChangeVisibleAsync("block", changed!.Value);
+        await AssertNoSessionAsync(rig, email, changed.Value);
+    }
+
+    [PostgresTheory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task T4_an_unchanged_account_gets_one_session_for_the_activated_id_with_its_stamp_and_modules(bool claimed, bool denied)
+    {
+        var email = "";
+        var hook = new SessionHook(beforeSession: false, () => Task.CompletedTask);
+        await using var rig = new Rig(database, enabled: true, null, null, [.. hook.Interceptors]);
+        (email, var code, var oldId) = await PrepareAsync(rig, claimed);
+        if (denied)
+        {
+            await ChangeAccountAsync(email, a => a.SetDeniedModules(["photodrop"], DateTime.UtcNow));
+        }
+
+        var outcome = await rig.SignIn.HandleAsync(new SignInWithEmailCode(email, code, false, true, CurrentTerms), default);
+
+        Assert.Equal(1, hook.Fired);
+        Assert.True(outcome.User!.IsNewAccount);
+        await using var db = database.NewContext();
+        var account = await db.Identities.AsNoTracking().SingleAsync(i => i.Email == email);
+        if (claimed) Assert.Equal(oldId, account.Id);
+        Assert.Equal(1, await db.UserSessions.CountAsync(s => s.UserId == account.Id));
+        var issued = Assert.Single(rig.Authenticator.Issued);
+        Assert.Equal((account.Id, account.AccessStamp), (issued.Id, issued.Stamp));
+        Assert.Equal(denied ? ["photodrop"] : [], Assert.Single(rig.Authenticator.DeniedModules));
+        Assert.Equal(denied ? ["photodrop"] : [], outcome.User.DeniedModules.OrderBy(m => m));
+    }
+
+    private async Task AssertChangeVisibleAsync(string change, Guid id)
+    {
+        await using var db = database.NewContext();
+        var account = await db.Identities.IgnoreQueryFilters().AsNoTracking().Include(i => i.DeniedModules).SingleAsync(i => i.Id == id);
+        switch (change)
+        {
+            case "block": Assert.NotNull(account.BlockedAt); break;
+            case "password": Assert.NotNull(account.PasswordChangedAt); break;
+            case "denied-module": Assert.Single(account.DeniedModules); break;
+            case "address": Assert.StartsWith("moved-", account.Email); break;
+            default: Assert.NotNull(account.AccessChangedAt); break;
+        }
+    }
+
 }

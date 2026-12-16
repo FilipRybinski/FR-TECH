@@ -181,8 +181,17 @@ public sealed class SignInWithEmailCodeHandler(
         await throttle.ReleaseAsync(attempt, clearEarlier: true, cancellationToken);
         try
         {
-            // The activation returns the row it wrote; the session needs the role and denied modules, as for a password.
-            var fresh = await accounts.GetForSignInAsync(email, cancellationToken) ?? throw new InvalidSignInCodeException();
+            // The activation committed before this read. The session needs the row as the sign-in flow loads it (role, preferences),
+            // but only if it is still the account the activation wrote: same Id and the same access stamp. Any change in between
+            // (block, password, address, role, modules, ended sessions) renews the stamp or replaces the row, and then the code
+            // that was used for the old state starts no session. A change after this read is refused by the stamp check under
+            // the row lock in the session transaction (SessionService.StartAsync).
+            var fresh = await accounts.GetForSignInAsync(email, cancellationToken);
+            if (fresh is null || fresh.Id != activated.User.Id || fresh.AccessStamp != activated.User.AccessStamp)
+            {
+                throw new InvalidSignInCodeException();
+            }
+
             var outcome = await flow.ContinueAsync(fresh, query.RememberMe, SessionMethod.EmailCode, skipTwoFactor: false,
                 cancellationToken);
             return outcome.User is { } identity ? outcome with { User = identity with { IsNewAccount = true } } : outcome;
