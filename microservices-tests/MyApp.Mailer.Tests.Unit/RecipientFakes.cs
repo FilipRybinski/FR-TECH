@@ -30,6 +30,16 @@ internal sealed class FakeSignInCodeIssuer(string? code = "042917", string langu
         return Task.FromResult(RegistrationLink);
     }
 
+    /// <summary>The link Identity "issues" for the message of the delayed switch-off (null = nothing); asked ids are recorded.</summary>
+    public IssuedDisableLink? DisableLink { get; set; }
+    public List<Guid> DisableLinkRequests { get; } = [];
+
+    public Task<IssuedDisableLink?> IssueTwoFactorDisableLinkAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        DisableLinkRequests.Add(messageId);
+        return Task.FromResult(DisableLink);
+    }
+
     public string? Code { get; set; } = code;
     public string Email { get; set; } = "anna@example.com";
     public DateTime ExpiresAt { get; set; } = AccountNoticeGoldenTests.Clock.UtcDateTime.AddMinutes(10);

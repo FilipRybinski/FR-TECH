@@ -61,6 +61,24 @@ public enum AccountNoticeKind
 
     /// <summary>New recovery codes were created and the old ones stopped working (KON-05). The message never carries the codes.</summary>
     RecoveryCodesRenewed = 25,
+
+    /// <summary>
+    /// D1: the one-time mailbox proof for a request to switch two-step verification off. Mailer asks Identity for the link when it
+    /// sends (<see cref="AccountNoticeEmail.Id"/> identifies it); <c>ActionUrl</c> stays empty in the queue.
+    /// </summary>
+    TwoFactorDisableLink = 26,
+
+    /// <summary>D1 (start): the request was accepted; <see cref="AccountNoticeEmail.Date"/> is when two-step verification will be off. Carries "To nie ja" (link asked from Identity at send time).</summary>
+    TwoFactorDisableStarted = 27,
+
+    /// <summary>D1: reminder at half of the delay, with "To nie ja".</summary>
+    TwoFactorDisableReminderHalf = 28,
+
+    /// <summary>D1: reminder 24 hours before the end, with "To nie ja".</summary>
+    TwoFactorDisableReminderFinal = 29,
+
+    /// <summary>D2: two-step verification was switched off after the delay. No link; sessions, trusted browsers and backup codes are gone.</summary>
+    TwoFactorDisableExecuted = 30,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>

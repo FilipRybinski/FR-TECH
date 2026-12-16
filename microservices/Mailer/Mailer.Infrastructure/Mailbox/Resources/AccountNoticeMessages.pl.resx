@@ -258,4 +258,52 @@
   <data name="SignUpLink_Validity" xml:space="preserve">
     <value>Link jest jednorazowy i ważny przez 60 minut.</value>
   </data>
+  <data name="TwoFactorDisableLink_Title" xml:space="preserve">
+    <value>Potwierdź wyłączenie weryfikacji dwuetapowej</value>
+  </data>
+  <data name="TwoFactorDisableLink_P1" xml:space="preserve">
+    <value>Ktoś poprosił o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Otwórz link, aby przejść dalej.</value>
+  </data>
+  <data name="TwoFactorDisableLink_P2" xml:space="preserve">
+    <value>Samo otwarcie linku niczego nie zmienia: prośbę potwierdzasz na następnej stronie, a wyłączenie i tak poczeka kilka dni.</value>
+  </data>
+  <data name="TwoFactorDisableLink_Cta" xml:space="preserve">
+    <value>Przejdź dalej</value>
+  </data>
+  <data name="TwoFactorDisableStarted_Title" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa zostanie wyłączona</value>
+  </data>
+  <data name="TwoFactorDisableStarted_P1" xml:space="preserve">
+    <value>Przyjęliśmy prośbę o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Zostanie wyłączona {0}, chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</value>
+  </data>
+  <data name="TwoFactorDisableReminderHalf_Title" xml:space="preserve">
+    <value>Przypomnienie: weryfikacja dwuetapowa zostanie wyłączona</value>
+  </data>
+  <data name="TwoFactorDisableReminderHalf_P1" xml:space="preserve">
+    <value>Minęła połowa czasu oczekiwania. Weryfikacja dwuetapowa na Twoim koncie zostanie wyłączona {0}, chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</value>
+  </data>
+  <data name="TwoFactorDisableReminderFinal_Title" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa zostanie wyłączona w ciągu 24 godzin</value>
+  </data>
+  <data name="TwoFactorDisableReminderFinal_P1" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa na Twoim koncie zostanie wyłączona {0}, chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</value>
+  </data>
+  <data name="TwoFactorDisableNotMe_P2" xml:space="preserve">
+    <value>Jeśli to nie Ty, użyj przycisku poniżej i potwierdź na następnej stronie. Prośba zostanie anulowana, a Ty ustawisz nowe hasło.</value>
+  </data>
+  <data name="TwoFactorDisableNotMe_Cta" xml:space="preserve">
+    <value>To nie ja</value>
+  </data>
+  <data name="TwoFactorDisableExecuted_Title" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa wyłączona</value>
+  </data>
+  <data name="TwoFactorDisableExecuted_P1" xml:space="preserve">
+    <value>Weryfikacja dwuetapowa na Twoim koncie została wyłączona zgodnie z prośbą. Wszystkie sesje zakończono, zaufane przeglądarki usunięto, a kody zapasowe przestały działać.</value>
+  </data>
+  <data name="TwoFactorDisableExecuted_P2" xml:space="preserve">
+    <value>Zaloguj się ponownie. Weryfikację dwuetapową możesz włączyć ponownie w ustawieniach konta.</value>
+  </data>
+  <data name="TwoFactorDisableNotMe_Note" xml:space="preserve">
+    <value>Link działa przez {0} i tylko raz. Jeśli to Ty, nie musisz nic robić.</value>
+  </data>
 </root>

@@ -89,6 +89,22 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             message = message with { Email = issued.Email, Language = issued.Language, ValidFor = left };
         }
 
+        var carriesDisableLink = IsDisableLink(message.Kind);
+        if (carriesDisableLink)
+        {
+            // D1: the one-time link is made now (Identity keeps only its hash), never carried by the queue or the outbox. Identity
+            // answers "nothing" once the request is no longer pending, and then nothing is sent.
+            var link = await signInCodes.IssueTwoFactorDisableLinkAsync(message.Id, cancellationToken);
+            var left = link is null ? TimeSpan.Zero : link.ExpiresAt - timeProvider.GetUtcNow().UtcDateTime;
+            if (link is null || !string.Equals(message.Email, link.Email, StringComparison.OrdinalIgnoreCase) || left <= TimeSpan.Zero)
+            {
+                logger.LogInformation("Two-step switch-off e-mail {EmailId} dropped: Identity made no link for it", message.Id);
+                return;
+            }
+
+            message = message with { ActionUrl = link.Url.AbsoluteUri, ValidFor = left, Language = link.Language };
+        }
+
         var language = EmailLanguages.Parse(message.Language);
         var notice = Content(message, language, signInCode);
 
@@ -118,6 +134,12 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         });
 
         var mime = composer.Compose(message.Email, email);
+        if (carriesDisableLink)
+        {
+            // The link carries a secret: the provider must not rewrite it through its own tracking address.
+            mime.Headers.Add("X-Mailgun-Track-Clicks", "no");
+        }
+
         // A sign-in alert has a Message-ID of its own, stable per session: a redelivery after the provider accepted the
         // message carries the same one, so the receiving side can recognise the copy (docs/ARCHITECTURE.md § 3.2 D-U10).
         if (message.Kind == AccountNoticeKind.NewSignIn && mime.From.Mailboxes.FirstOrDefault()?.Domain is { Length: > 0 } domain)
@@ -131,6 +153,10 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 
         await sender.SendAsync(mime, cancellationToken);
     }
+
+    private static bool IsDisableLink(AccountNoticeKind kind) => kind is AccountNoticeKind.TwoFactorDisableLink
+        or AccountNoticeKind.TwoFactorDisableStarted or AccountNoticeKind.TwoFactorDisableReminderHalf
+        or AccountNoticeKind.TwoFactorDisableReminderFinal;
 
     private async Task SendRegistrationLinkAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
@@ -261,6 +287,32 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                     Preheader: T("NewSignIn_Preheader"),
                     Footer: T("NewSignIn_Footer"));
             }
+            case AccountNoticeKind.TwoFactorDisableLink:
+                return new(T("TwoFactorDisableLink_Title"), [T("TwoFactorDisableLink_P1"), T("TwoFactorDisableLink_P2")], linkNote,
+                    T("TwoFactorDisableLink_Cta"));
+            case AccountNoticeKind.TwoFactorDisableStarted:
+            case AccountNoticeKind.TwoFactorDisableReminderHalf:
+            case AccountNoticeKind.TwoFactorDisableReminderFinal:
+            {
+                // Without the deadline the mail would not say when it happens: fail loudly (retry, then the error queue).
+                if (message.Date is not { } at)
+                {
+                    throw new InvalidOperationException($"Two-step switch-off e-mail {message.Id} lacks its deadline.");
+                }
+
+                var kind = message.Kind switch
+                {
+                    AccountNoticeKind.TwoFactorDisableStarted => "TwoFactorDisableStarted",
+                    AccountNoticeKind.TwoFactorDisableReminderHalf => "TwoFactorDisableReminderHalf",
+                    _ => "TwoFactorDisableReminderFinal",
+                };
+                return new(T($"{kind}_Title"), [T($"{kind}_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableNotMe_P2")],
+                    message.ValidFor is { } valid ? T("TwoFactorDisableNotMe_Note", language.FormatDuration(valid)) : null,
+                    T("TwoFactorDisableNotMe_Cta"));
+            }
+            case AccountNoticeKind.TwoFactorDisableExecuted:
+                return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],
+                    null, Security: true);
             case AccountNoticeKind.SignInCode:
             {
                 // A code mail without its code or validity would be useless: fail loudly (retry, then the error queue).

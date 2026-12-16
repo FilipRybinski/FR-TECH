@@ -78,6 +78,15 @@ public class AccountNoticeGoldenTests
             ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, userId: UserId, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
             // A code for an address with no account: the same message without an account id (registration wording).
             ["SignInCode-registration"] = l => Notice(AccountNoticeKind.SignInCode, l, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
+            // D1: the links come from Identity at send time (the fake issuer answers a fixed one); the deadline is the message's.
+            ["TwoFactorDisableLink"] = l => Notice(AccountNoticeKind.TwoFactorDisableLink, l),
+            ["TwoFactorDisableStarted"] = l => Notice(AccountNoticeKind.TwoFactorDisableStarted, l, date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc),
+                securityUrl: ForgotUrl),
+            ["TwoFactorDisableReminderHalf"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderHalf, l,
+                date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),
+            ["TwoFactorDisableReminderFinal"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderFinal, l,
+                date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),
+            ["TwoFactorDisableExecuted"] = l => Notice(AccountNoticeKind.TwoFactorDisableExecuted, l, securityUrl: ForgotUrl),
             // Both links are ordinary pages, never a token.
             ["AccountExists"] = l => Notice(AccountNoticeKind.AccountExists, l, actionUrl: "https://fr-tech.pl/login",
                 securityUrl: ForgotUrl),
@@ -137,7 +146,12 @@ public class AccountNoticeGoldenTests
             new EmailComposer(Options.Create(new MailboxConfiguration { SenderName = "FR-TECH", SenderAddress = "no-reply@fr-tech.pl" })),
             sender,
             directory,
-            new FakeSignInCodeIssuer(language: notice.Language) { Email = notice.Email },
+            new FakeSignInCodeIssuer(language: notice.Language)
+            {
+                Email = notice.Email,
+                DisableLink = new IssuedDisableLink(new Uri("https://fr-tech.pl/not-me#token=" + new string('A', 43)), notice.Email,
+                    notice.Language, Clock.UtcDateTime.AddDays(7)),
+            },
             new FakeTimeProvider(Clock),
             NullLogger<AccountNoticeEmailMailboxHandler>.Instance);
 

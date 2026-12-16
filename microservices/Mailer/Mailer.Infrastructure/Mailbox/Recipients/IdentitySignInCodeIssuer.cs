@@ -17,6 +17,28 @@ internal sealed class IdentitySignInCodeIssuer(SignInCodeIssuerRpc.SignInCodeIss
             : new IssuedSignInCode(reply.Code, reply.Email, reply.Language.Length == 0 ? "pl" : reply.Language, reply.ExpiresAt.ToDateTime());
     }
 
+    /// <summary>The pages the links of the delayed switch-off may point to; Identity's answer is checked, never trusted.</summary>
+    private static readonly string[] DisableLinkPaths = ["/disable-two-factor", "/not-me"];
+
+    public async Task<IssuedDisableLink?> IssueTwoFactorDisableLinkAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        var request = new IssueTwoFactorDisableLinkRequest { RequestId = messageId.ToString() };
+        var reply = await callOptions.InvokeAsync(() => client.IssueTwoFactorDisableLinkAsync(request, callOptions.CreateHeaders(),
+            callOptions.Deadline, cancellationToken).ResponseAsync);
+        if (reply.Url.Length == 0) return null;
+
+        if (!Uri.TryCreate(reply.Url, UriKind.Absolute, out var url)
+            || (url.Scheme != Uri.UriSchemeHttps && !(url.IsLoopback && url.Scheme == Uri.UriSchemeHttp))
+            || !DisableLinkPaths.Contains(url.AbsolutePath) || url.Query.Length != 0 || url.UserInfo.Length != 0
+            || !url.Fragment.StartsWith("#token=", StringComparison.Ordinal) || url.Fragment.Length != 50
+            || reply.Email.Length == 0 || reply.ExpiresAt is null)
+        {
+            throw new InvalidOperationException("Identity returned an invalid two-step switch-off delivery.");
+        }
+
+        return new IssuedDisableLink(url, reply.Email, reply.Language.Length == 0 ? "pl" : reply.Language, reply.ExpiresAt.ToDateTime());
+    }
+
     public async Task<IssuedRegistrationLink?> IssueSignUpLinkAsync(Guid requestId, CancellationToken cancellationToken)
     {
         var request = new IssueSignUpLinkRequest { RequestId = requestId.ToString() };

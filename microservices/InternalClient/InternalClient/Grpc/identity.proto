@@ -19,6 +19,9 @@ service SignInCodeIssuerRpc {
   rpc IssueSignInCode (IssueSignInCodeRequest) returns (IssueSignInCodeReply);
   // Only for the current unused registration ticket. The link never travels in a queue.
   rpc IssueSignUpLink (IssueSignUpLinkRequest) returns (IssueSignUpLinkReply);
+  // D1: the one-time links of the delayed two-step switch-off (mailbox proof, "To nie ja"). Identity makes the secret when the
+  // e-mail is sent and keeps only its hash; request_id is the id of the notice message.
+  rpc IssueTwoFactorDisableLink (IssueTwoFactorDisableLinkRequest) returns (IssueTwoFactorDisableLinkReply);
 }
 
 message UserRequest {
@@ -75,6 +78,19 @@ message IssueSignUpLinkReply {
   string url = 1;
   string email = 2;
   string language = 3;
+}
+
+message IssueTwoFactorDisableLinkRequest {
+  string request_id = 1;
+}
+
+// An empty URL means "send nothing" (unknown id, the request is no longer pending, the account changed).
+message IssueTwoFactorDisableLinkReply {
+  string url = 1;
+  string email = 2;
+  string language = 3;
+  // When the link stops working: set by Identity.
+  google.protobuf.Timestamp expires_at = 4;
 }
 
 message AccessChangesRequest {
