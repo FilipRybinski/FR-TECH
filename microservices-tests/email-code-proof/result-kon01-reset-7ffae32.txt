@@ -1,0 +1,78 @@
+KON-01 §4 "jednorazowy reset": wyniki. Produkt 7ffae32, testy a4a91f3 (seria pomiarowa na a4a91f3). Dane syntetyczne, bez adresow, kodow, hashy, tokenow, ciasteczek i wartosci parametrow SQL. Flagi bez zmian (domyslnie wylaczone). Bez push, bez zmian kont na produkcji, bez wysylek.
+
+1. ZMIANA PRODUKTU (7ffae32)
+- PasswordManager.Verify: dokladnie JEDNA derywacja dla kazdej przechowywanej wartosci. Hash z opisem kosztu biezacego formatu jest sprawdzany; brak, stary format (IdentityV2, V3 SHA256 10 000) lub nieczytelna wartosc sa sprawdzane z hashem-wabikiem i dają Failed.
+- Hasher zarejestrowany z jawnymi parametrami rownymi dzisiejszym: V3, 100 000 iteracji (PasswordManager.CurrentHasher()).
+- Usunieto wynik SuccessRehashNeeded i jego galaz w SignInHandler (zostala aktualizacja dla !HasPassword).
+- Ta sama odpowiedz (InvalidCredentials), ten sam licznik i te same instrukcje SQL co przy kazdym blednym hasle; brak osobnego komunikatu, wpisu logu i maila o starym formacie.
+- Odzyskanie dostepu: istniejacy reset e-mailem (Secure zapisuje biezacy format).
+
+2. TESTY (a4a91f3), Identity 590 zaliczonych, 4 pominiete opt-in (D11 haslo, D11 kod, C2 x2); pelne MyApp.sln: 0 niepowodzen
+- PasswordManagerCostTests: none/current/IdentityV2/V3 SHA256/unreadable x haslo dobre i zle = 1 derywacja kazde; tylko current + dobre haslo = Success. Hash z dzisiejszych parametrow zbudowany w tescie (stala sól, HMACSHA512, 100 000): przyjety, 1 derywacja, ten sam opis kosztu co Secure.
+- OldPasswordFormatTests (PostgreSQL): dobre haslo na starym hashu daje ta sama odpowiedz, ta sama rezerwacje (1) i te same instrukcje SQL co zle haslo na hashu biezacym (3 formaty); hash nie zostaje przepisany.
+- Reset e-mailem dla konta ze starym hashem, potem logowanie: loguje, w bazie format biezacy, stare haslo nie dziala (3 formaty).
+- Zmiana hasla, odlaczenie Google, wylaczenie 2FA ze starym hashem: odmowa InvalidPassword, 1 derywacja kazda, konto bez zmian (3 formaty).
+- C2 real-old (dwa procesy, 50 zadan, MYAPP_TEST_C2=1): PASSED; 5 derywacji na 5 rezerwacji, 4 odmowy, 46 blokad (poprzednio 10 derywacji).
+- Mutacje (tymczasowe, cofniete, drzewo czyste): B1 druga derywacja z powrotem: 12 czerwonych (test kosztu + 3 testy obslugi); B2 stary hash sprawdzany wlasnym kosztem: 12 czerwonych (w tym test starego hasla); B3 parametry zmienione na 100 001: 1 czerwony (test parametrow dzisiejszych).
+
+3. SERIA POMIAROWA (jedna, bez powtorki, ustalona przed wynikami): 1 200 probek na grupe, 3 uruchomienia bez obciazenia + 3 z obciazeniem, Release, seed 86674749, progi mediana ±5 ms, p95 ±15 ms, caly przedzial 95%. Czas trwania 1 h 4 min.
+Grupy: absent, absent2 (A/A), current, old (IdentityV2), v3sha256, unconfirmedCurrent (niepotwierdzone, hash biezacy), unconfirmedOld (niepotwierdzone, hash stary), delayed (+20 ms, kontrola dodatnia).
+Wynik: D11 PASSED. A/A w limicie we wszystkich 6 uruchomieniach, wszystkie grupy "inside", kontrola +20 ms "outside" (mediana 26 do 31 ms). Brak uruchomien niejednoznacznych.
+Pelna tabela:
+D11 seed=86674749 samples=1200 per group per run; thresholds median ±5 ms, p95 ±15 ms; Release
+run load=idle:
+  absent2 vs absent: median -0,0 ms [-0,1; 0,1], p95 -1,7 ms [-4,6; 1,2] => inside
+  current vs absent: median 0,0 ms [-0,1; 0,1], p95 -0,4 ms [-3,9; 2,3] => inside
+  old vs absent: median -0,0 ms [-0,1; 0,1], p95 -0,9 ms [-4,9; 2,1] => inside
+  v3sha256 vs absent: median 0,0 ms [-0,0; 0,1], p95 -2,7 ms [-5,7; -0,3] => inside
+  unconfirmedCurrent vs absent: median 0,0 ms [-0,1; 0,1], p95 -3,1 ms [-5,9; -0,5] => inside
+  unconfirmedOld vs absent: median 0,0 ms [-0,1; 0,1], p95 -3,0 ms [-5,8; -0,3] => inside
+  delayed vs absent: median 30,2 ms [29,5; 30,8], p95 33,6 ms [30,3; 36,4] => outside
+run load=idle:
+  absent2 vs absent: median 0,1 ms [0,0; 0,2], p95 0,6 ms [-1,1; 4,1] => inside
+  current vs absent: median 0,2 ms [0,1; 0,2], p95 0,8 ms [-0,8; 2,5] => inside
+  old vs absent: median 0,1 ms [0,0; 0,2], p95 0,7 ms [-0,8; 4,0] => inside
+  v3sha256 vs absent: median 0,1 ms [0,1; 0,2], p95 0,2 ms [-1,2; 2,8] => inside
+  unconfirmedCurrent vs absent: median 0,1 ms [0,0; 0,2], p95 1,1 ms [-0,4; 3,8] => inside
+  unconfirmedOld vs absent: median 0,1 ms [0,0; 0,2], p95 0,5 ms [-0,9; 3,7] => inside
+  delayed vs absent: median 31,4 ms [30,9; 31,7], p95 33,1 ms [31,5; 34,4] => outside
+run load=idle:
+  absent2 vs absent: median 0,1 ms [-0,0; 0,2], p95 0,4 ms [-2,5; 2,9] => inside
+  current vs absent: median 0,0 ms [-0,1; 0,1], p95 0,0 ms [-3,1; 2,4] => inside
+  old vs absent: median 0,0 ms [-0,0; 0,1], p95 -0,3 ms [-3,0; 2,0] => inside
+  v3sha256 vs absent: median 0,0 ms [-0,0; 0,1], p95 0,3 ms [-2,2; 3,9] => inside
+  unconfirmedCurrent vs absent: median 0,0 ms [-0,0; 0,1], p95 -1,3 ms [-3,9; 0,8] => inside
+  unconfirmedOld vs absent: median 0,0 ms [-0,1; 0,1], p95 1,6 ms [-1,0; 4,1] => inside
+  delayed vs absent: median 30,3 ms [29,8; 31,1], p95 33,8 ms [30,9; 35,7] => outside
+run load=background:
+  absent2 vs absent: median -0,3 ms [-1,6; 0,8], p95 -1,2 ms [-3,6; 0,7] => inside
+  current vs absent: median 0,8 ms [-0,3; 2,0], p95 0,4 ms [-0,7; 1,9] => inside
+  old vs absent: median 0,4 ms [-0,9; 1,5], p95 0,4 ms [-1,0; 1,8] => inside
+  v3sha256 vs absent: median 0,2 ms [-1,0; 1,3], p95 0,0 ms [-1,8; 1,5] => inside
+  unconfirmedCurrent vs absent: median 0,7 ms [-0,4; 2,1], p95 0,1 ms [-1,3; 1,4] => inside
+  unconfirmedOld vs absent: median 0,6 ms [-0,6; 1,8], p95 0,5 ms [-0,8; 2,2] => inside
+  delayed vs absent: median 26,3 ms [25,3; 27,4], p95 24,2 ms [22,1; 28,9] => outside
+run load=background:
+  absent2 vs absent: median -0,0 ms [-1,3; 1,4], p95 -0,0 ms [-1,0; 1,5] => inside
+  current vs absent: median -0,4 ms [-1,7; 0,9], p95 -0,1 ms [-1,2; 0,9] => inside
+  old vs absent: median -0,1 ms [-1,2; 1,0], p95 -0,2 ms [-1,2; 1,0] => inside
+  v3sha256 vs absent: median -1,2 ms [-2,2; 0,0], p95 0,4 ms [-0,8; 1,3] => inside
+  unconfirmedCurrent vs absent: median -0,0 ms [-1,2; 1,4], p95 0,6 ms [-0,5; 1,4] => inside
+  unconfirmedOld vs absent: median -0,2 ms [-1,6; 1,0], p95 -0,2 ms [-1,7; 0,8] => inside
+  delayed vs absent: median 26,3 ms [25,2; 27,6], p95 23,4 ms [21,1; 25,6] => outside
+run load=background:
+  absent2 vs absent: median 0,4 ms [-0,7; 1,5], p95 0,0 ms [-0,9; 1,4] => inside
+  current vs absent: median -0,8 ms [-1,9; 0,5], p95 -0,4 ms [-1,3; 1,1] => inside
+  old vs absent: median -0,4 ms [-1,8; 0,9], p95 -0,9 ms [-2,1; 0,9] => inside
+  v3sha256 vs absent: median -0,2 ms [-1,5; 1,0], p95 -0,9 ms [-2,2; 0,6] => inside
+  unconfirmedCurrent vs absent: median 0,5 ms [-0,9; 2,0], p95 -0,7 ms [-1,9; 0,6] => inside
+  unconfirmedOld vs absent: median -0,4 ms [-1,3; 0,9], p95 -0,7 ms [-1,8; 0,8] => inside
+  delayed vs absent: median 26,4 ms [25,3; 27,5], p95 23,1 ms [21,8; 26,8] => outside
+D11 result: PASSED
+
+4. OTWARTE (niezaleznie od wyniku)
+- D11 przez Gateway nie uruchomione: D11 nie jest PASS na pelnej sciezce. D10 PASS tylko lokalnie.
+- Liczba replik Gateway i liczba kont ze starym hashem w produkcji NIEZNANE. Zbiorcza liczba dotknietych kont (bez adresow) pozostaje warunkiem przed wdrozeniem; nie zlecono mi jej zebrania i nie zbudowano narzedzia do sondowania kont.
+- Konta ze starym hashem nie zalogują sie haslem, dopoki nie uzyja resetu e-mailem (jednorazowy reset). Brak wysylek do uzytkownikow i zmian kont w produkcji.
+- Flagi wylaczone, produkcja zablokowana, bez push.
+- Ograniczony przeglad bezpieczenstwa PasswordManager (do wykonania przez Security): jedna derywacja, brak galezi zalezej od formatu poza wyborem hasha-wabika, brak logowania formatu, wyjatek nieczytelnej wartosci obslugiwany jak stary format.
