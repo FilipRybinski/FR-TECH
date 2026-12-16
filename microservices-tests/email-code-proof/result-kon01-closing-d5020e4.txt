@@ -47,13 +47,13 @@ kontrola +20 ms (delayed, musi wyjsc "outside"). Progi: mediana +-5 ms, p95 +-15
 
 5a. Haslo (300 prob na grupe, ziarno 942821774). Przebiegi 1-3 bez obciazenia: wszystkie grupy inside (mediana 0,0..1,2 ms), delayed outside (29,6 / 30,2 / 29,8 ms).
     Przebieg 4 (tlo): absent2, current, old, unconfirmed INCONCLUSIVE (przedzialy lekko ponad granice; np. current mediana -3,2 [-6,0;-0,5]); v3sha256 inside.
-    Przebiegi 5 i 6 (tlo): wszystko inside, delayed outside. Wynik: NOT PASSED, jeden przebieg niejednoznaczny; kontrola A/A tez wyszla poza granice, wiec to szum srodowiska, nie roznica miedzy stanami.
+    Przebiegi 5 i 6 (tlo): wszystko inside, delayed outside. Wynik serii 1: NOT PASSED. Tylko w przebiegu 4 tej serii kontrola A/A i aktualny format tez wyszly poza granice, wiec ten przebieg nic nie mowi o stanach kont (KOREKTA ponizej: to zdanie nie dotyczy serii 2).
     Jedyne dozwolone powtorzenie (ogloszone przed startem, dla niejednoznacznego wyniku): 600 prob na grupe, ziarno 63459918, po poolingu polaczen w probkach.
     Przebiegi 1-3 bez obciazenia: wszystkie inside (mediana najwyzej 0,9 ms, p95 najwyzej 5,6 ms, gorna granica 8,1 ms), delayed outside.
     Przebieg 4 z tlem: wszystko inside, delayed outside.
     Przebieg 5 z tlem: old (mediana 3,1 [0,7; 5,7]), v3sha256 (2,8 [0,2; 5,7]), unconfirmed (2,9 [0,5; 5,2]) INCONCLUSIVE; estymaty punktowe i p95 w progach, tylko gorna granica mediany nieco ponad 5 ms.
     Przebieg 6 z tlem: wszystko inside.
-    Wynik: NOT PASSED (jeden przebieg z tlem niejednoznaczny). Zadnych "outside" dla stanow kont. Zarejestrowane bez zmian; brak dalszych powtorzen.
+    Wynik serii 2: NOT PASSED (jeden przebieg z tlem niejednoznaczny). Zadnych "outside" dla stanow kont. W przebiegu 5 kontrola A/A (0,5 [-1,3; 2,6]) i aktualny format (0,8 [-0,9; 3,0]) sa WEWNATRZ granic; poza granice wychodza trzy grupy z dwiema pochodnymi (patrz KOREKTA). Zarejestrowane bez zmian; brak dalszych powtorzen.
     Stary format (IdentityV2): przed poprawka (137bfb6) mediana okolo -41 ms bez obciazenia i -72 ms z obciazeniem (outside); po poprawce (d5020e4) punktowo w granicach we wszystkich 12 przebiegach.
 5b. Kod (300 prob na grupe, ziarno 1213709214, prawdziwe SignInCodeKeys z kluczami w pamieci). Flaga wylaczona: absent, absent2, confirmed, confirmed-active-code, delayed.
     Flaga wlaczona: absent, absent2, absent-ticket, unconfirmed-ticket, confirmed, confirmed-active-code, delayed. 3 przebiegi bez obciazenia + 3 z tlem na flage = 12.
@@ -80,3 +80,16 @@ Obraz Identity: sha256:1135a26120454afda6d313eabc7a6bc5fba5ba96d531bedfa95c3f008
 - Flagi pozostaja wylaczone, produkcja zablokowana.
 
 Status: partial (D11 hasla poza progiem w jednym przebiegu z tlem po jednym powtorzeniu; D11 przez Gateway nie uruchomiony).
+
+KOREKTA opisu (osobny zapis, tresc pomiarow bez zmian; wg KON-01-PASSWORD-TIMING-DECISION.md par. 2)
+1. Zdanie "szum srodowiska, nie roznica miedzy stanami" dotyczy WYLACZNIE przebiegu 4 serii 1. W serii 2, przebieg 5, kontrola A/A i aktualny format sa
+   wewnatrz granic, a poza granicami sa old, v3sha256 i unconfirmed (mediana ok. +3 ms, dolna granica przedzialu powyzej 0). Nie mozna tego nazwac szumem.
+2. W tescie grupa "unconfirmed" jest zasiana STARYM hashem (IdentityV2). Trzy grupy poza granicami (old, v3sha256, unconfirmed) to dokladnie grupy z dwiema
+   pochodnymi; obie grupy z jedna pochodna (current, absent2) sa wewnatrz. Zgodne z drobnym realnym kosztem drugiej pochodnej pod obciazeniem, ale nie dowodzi tego:
+   jeden przebieg, a wszystkie grupy porownywane z ta sama probka "absent". Konto niepotwierdzone z AKTUALNYM hashem nie bylo mierzone.
+3. Test byl pod obciazeniem zbyt gruby: polowa przedzialu ok. 2,5 ms przy 600 probach, wiec nawet bez roznicy jedna grupa przekracza granice w ok. 5% przebiegow;
+   przy 15 porownaniach pod obciazeniem gorna ocena to ok. 50% dla co najmniej jednej grupy. Ani "zaliczone", ani "niezaliczone" nie byloby uczciwe.
+4. Status D11 hasla na d5020e4: NIEJEDNOZNACZNY, czyli nie PASS. Pomiary tej rewizji sa ZAMKNIETE: bez dalszych powtorzen i bez nowych pomiarow.
+5. Obu serii nie wolno laczyc (obsluga polaczen probek sie rrozni: seria 1 bez poolingu, seria 2 z poolingiem) ani pomijac zadnej. Pelne tabele obu serii
+   zapisane w result-kon01-d11-password-tables-d5020e4.txt (oryginalne wyniki testu, bez zmian).
+6. Stary wpis "Status: partial" zostaje; zmiana kodu hasla tylko po decyzji wlasciciela (osobne zlecenie).
