@@ -36,7 +36,11 @@ public interface ISignInCodeKeys
 /// The access stamp of the account when the first step was done. The second step is refused when the account changed in
 /// between (address, password, block, deletion, role, a device signed out): a ticket cannot outlive such a change.
 /// </param>
-public sealed record SignInTicket(Guid UserId, bool RememberMe, string Method, Guid AccessStamp);
+/// <param name="TwoFactorEnabledAt">
+/// The activation time of two-step verification when the first step was done (null = off; also for tickets issued before the
+/// field existed). A reactivation is refused when it differs: switching it on does not renew the stamp.
+/// </param>
+public sealed record SignInTicket(Guid UserId, bool RememberMe, string Method, Guid AccessStamp, DateTime? TwoFactorEnabledAt = null);
 
 /// <summary>Encrypted, time-limited tickets between the steps of a sign-in; nothing is stored on the server.</summary>
 public interface ISignInTickets

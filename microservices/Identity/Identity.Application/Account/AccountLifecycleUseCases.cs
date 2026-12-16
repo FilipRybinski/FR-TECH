@@ -168,7 +168,9 @@ public sealed class ReactivateAccountHandler(
             || await accounts.GetForUpdateAsync(ticket.UserId, cancellationToken, includeDeletedBySelf: true) is not { } user
             || user.IsBlockedAt(actions.Now)
             // The account changed since the sign-in that issued the ticket (address, password, role, a device signed out).
-            || user.AccessStamp != ticket.AccessStamp)
+            || user.AccessStamp != ticket.AccessStamp
+            // Two-step verification was switched on (that does not renew the stamp) after the ticket: sign in again, with the second step.
+            || (SignInFlow.Method(ticket.Method) != SessionMethod.Google && user.TwoFactorEnabledAt != ticket.TwoFactorEnabledAt))
         {
             throw new ReactivationExpiredException();
         }
@@ -181,6 +183,9 @@ public sealed class ReactivateAccountHandler(
             await actions.SaveAsync(cancellationToken);
         }
 
-        return await flow.StartAsync(user, ticket.RememberMe, SignInFlow.Method(ticket.Method), cancellationToken);
+        var method = SignInFlow.Method(ticket.Method);
+        return await flow.StartAsync(user, ticket.RememberMe, method, method == SessionMethod.Google
+            ? TwoFactorDecision.NotApplicable
+            : TwoFactorDecision.On(ticket.TwoFactorEnabledAt), cancellationToken);
     }
 }

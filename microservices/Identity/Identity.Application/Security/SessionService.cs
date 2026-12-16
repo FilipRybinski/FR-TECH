@@ -34,8 +34,8 @@ public sealed class SessionService(
     /// after that succeeded. The very first sign-in of an account (<paramref name="firstSignIn"/>) saves its browser
     /// without the e-mail (D-A2).
     /// </summary>
-    public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, bool firstSignIn,
-        CancellationToken cancellationToken)
+    public async Task StartAsync(_Identity user, bool rememberMe, SessionMethod method, TwoFactorDecision twoFactor,
+        bool firstSignIn, CancellationToken cancellationToken)
     {
         var now = Now;
         var raw = RefreshTokenValue.Create();
@@ -49,7 +49,7 @@ public sealed class SessionService(
         var browserId = BrowserId.Validate(cookies.ReadBrowserId()) ?? BrowserId.Create();
         // Saved only while the account still has the state this sign-in was decided in (user.AccessStamp), checked in the
         // transaction that writes the session and the refresh token.
-        await sessions.StartAsync(session, token, user.AccessStamp, BrowserId.Hash(browserId), firstSignIn,
+        await sessions.StartAsync(session, token, user.AccessStamp, twoFactor, BrowserId.Hash(browserId), firstSignIn,
             ct => signInAlert.QueueAsync(user, session, ct), cancellationToken);
 
         IssueAccessToken(user, familyId);

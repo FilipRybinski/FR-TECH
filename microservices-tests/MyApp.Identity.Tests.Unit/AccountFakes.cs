@@ -12,7 +12,8 @@ internal sealed class FakeUserSessionRepository(
     FakeRefreshTokenRepository refreshTokens,
     FakeKnownBrowserRepository? browsers = null,
     Func<FakeMessagePublisher>? publisher = null,
-    Func<Guid, Guid?>? stampOf = null) : IUserSessionRepository
+    Func<Guid, Guid?>? stampOf = null,
+    Func<Guid, DateTime?>? twoFactorOf = null) : IUserSessionRepository
 {
     public List<UserSession> Sessions { get; } = [];
 
@@ -23,11 +24,17 @@ internal sealed class FakeUserSessionRepository(
     /// <summary>Alerts counted per account in the current window (same rules as the SQL of <c>PostgresUserSessionRepository</c>).</summary>
     public Dictionary<Guid, (DateTime WindowStartedAt, int SentCount)> AlertLimits { get; } = [];
 
-    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
-        Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
+    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
+        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
         BeforeStart?.Invoke();
         if (stampOf is not null && stampOf(session.UserId) != accessStamp)
+        {
+            throw new AccountChangedException();
+        }
+
+        // The same rule as AccountStampLock.HoldsForSignInAsync: the activation time must still be the decided one.
+        if (twoFactor.IsChecked && twoFactorOf is not null && twoFactorOf(session.UserId) != twoFactor.EnabledAt)
         {
             throw new AccountChangedException();
         }

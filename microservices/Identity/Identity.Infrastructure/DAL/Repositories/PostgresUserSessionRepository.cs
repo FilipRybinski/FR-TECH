@@ -13,15 +13,15 @@ internal sealed class PostgresUserSessionRepository(
     ILogger<PostgresUserSessionRepository> logger)
     : IUserSessionRepository
 {
-    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
-        Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
+    public async Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
+        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // Before anything is written: the account row is locked FOR SHARE with the stamp the sign-in saw. A change of the
+        // Before anything is written: the account row is locked FOR SHARE with the stamp and the two-step state the sign-in saw. A change of the
         // account (an address change, a new password, a block) that commits first leaves no row, so no session starts; one
         // that is still open waits for this transaction, and the revocation of sessions it runs afterwards covers this one.
-        if (!await AccountStampLock.HoldsAsync(dbContext, session.UserId, accessStamp, cancellationToken))
+        if (!await AccountStampLock.HoldsForSignInAsync(dbContext, session.UserId, accessStamp, twoFactor, cancellationToken))
         {
             throw new AccountChangedException();
         }

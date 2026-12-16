@@ -214,7 +214,8 @@ internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 
     public FakeUserSessionRepository SessionsRepository =>
         _sessions ??= new FakeUserSessionRepository(RefreshTokens, Browsers, () => Publisher,
-            id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp);
+            id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp,
+            id => users.Users.FirstOrDefault(u => u.Id == id)?.TwoFactorEnabledAt);
     private FakeUserSessionRepository? _sessions;
 
     public SignInFlow Flow => new(Sessions, Tickets, users, time, Options.Create(TwoFactorConfiguration),

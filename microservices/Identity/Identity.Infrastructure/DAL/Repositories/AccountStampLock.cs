@@ -1,3 +1,4 @@
+using Identity.Core.Entities;
 using Identity.Infrastructure.DAL.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,7 +6,7 @@ namespace Identity.Infrastructure.DAL.Repositories;
 
 /// <summary>
 /// Locks an account row against a concurrent change for the rest of the current transaction and tells whether the account
-/// still has the access stamp the caller decided on. Every writer of a session or a refresh token starts with this, so a
+/// still has the access stamp the caller decided on (a session start also checks the two-step state, see <see cref="HoldsForSignInAsync"/>). Every writer of a session or a refresh token starts with this, so a
 /// change of the account (which renews the stamp and then ends every session) is ordered against it: it either committed
 /// first, and the writer is refused, or it waits for the writer, and ends the new session as well.
 /// </summary>
@@ -16,6 +17,27 @@ internal static class AccountStampLock
     {
         var rows = await dbContext.Database.SqlQuery<Guid>($"""
             SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp} FOR SHARE
+            """).ToListAsync(cancellationToken);
+        return rows.Count == 1;
+    }
+
+    /// <summary>
+    /// Like <see cref="HoldsAsync"/>, and in the same statement the two-step state must still be the one the sign-in was decided
+    /// on (<see cref="TwoFactorDecision"/>): switching two-step verification on does not renew the stamp, so it is compared by
+    /// its activation time. A change that is committing is waited for and the condition is evaluated on the new row. Used only
+    /// to start a session; renewals of existing sessions keep using <see cref="HoldsAsync"/>.
+    /// </summary>
+    public static async Task<bool> HoldsForSignInAsync(IdentityDbContext dbContext, Guid userId, Guid accessStamp,
+        TwoFactorDecision twoFactor, CancellationToken cancellationToken)
+    {
+        // The column is "timestamp without time zone": the value is sent as such, so no session time zone is involved.
+        var enabledAt = twoFactor.EnabledAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Unspecified) : (DateTime?)null;
+        var isChecked = twoFactor.IsChecked;
+        var rows = await dbContext.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Identities"
+            WHERE "Id" = {userId} AND "AccessStamp" = {accessStamp}
+              AND (NOT {isChecked} OR "TwoFactorEnabledAt" IS NOT DISTINCT FROM {enabledAt}::timestamp)
+            FOR SHARE
             """).ToListAsync(cancellationToken);
         return rows.Count == 1;
     }

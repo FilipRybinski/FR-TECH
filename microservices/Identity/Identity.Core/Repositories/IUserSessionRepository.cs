@@ -12,12 +12,14 @@ public interface IUserSessionRepository
     /// The first sign-in the account ever had (<paramref name="firstSignIn"/>) is the owner setting the account up, not a
     /// stranger: its browser is remembered silently, with no alert and without using the limit.
     /// The first statement of the transaction locks the account row (FOR SHARE) and checks it still has
-    /// <paramref name="accessStamp"/>, the state the sign-in was decided in; a change that is committing waits for the
-    /// transaction, so it ends the new session as well, and a change that committed first refuses the session.
+    /// <paramref name="accessStamp"/>, the state the sign-in was decided in, and, unless <paramref name="twoFactor"/> is not applicable
+    /// (Google), the same two-step state: its activation time is compared, because switching two-step verification on does not renew
+    /// the stamp. A change that is committing waits for the transaction, so it ends the new session as well (an access change), or
+    /// is the activation itself, which this session survives like any existing one; a change that committed first refuses the session.
     /// </summary>
-    /// <exception cref="Exceptions.AccountChangedException">The account no longer has <paramref name="accessStamp"/>; nothing was saved.</exception>
-    Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, string browserHash, bool firstSignIn,
-        Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
+    /// <exception cref="Exceptions.AccountChangedException">The account no longer has <paramref name="accessStamp"/>, or its two-step state is not <paramref name="twoFactor"/>; nothing was saved.</exception>
+    Task StartAsync(UserSession session, RefreshToken token, Guid accessStamp, TwoFactorDecision twoFactor, string browserHash,
+        bool firstSignIn, Func<CancellationToken, Task> onNewBrowser, CancellationToken cancellationToken);
 
     /// <summary>Sessions that still work, newest activity first.</summary>
     Task<IReadOnlyList<UserSession>> GetActiveAsync(Guid userId, DateTime now, CancellationToken cancellationToken);

@@ -482,7 +482,7 @@ public sealed class PostgresDatabase : IAsyncLifetime
     {
         await using var request = NewRequest();
         var user = (await new PostgresUserIdentityRepository(request.Db).GetSessionUserAsync(userId, default))!;
-        await request.Sessions.StartAsync(user, rememberMe: false, SessionMethod.Password, firstSignIn: true, default);
+        await request.Sessions.StartAsync(user, rememberMe: false, SessionMethod.Password, TwoFactorDecision.On(user.TwoFactorEnabledAt), firstSignIn: true, default);
         var raw = request.Cookies.RefreshToken!;
         var session = await request.Db.RefreshTokens.AsNoTracking()
             .SingleAsync(t => t.TokenHash == RefreshTokenValue.Hash(raw));
