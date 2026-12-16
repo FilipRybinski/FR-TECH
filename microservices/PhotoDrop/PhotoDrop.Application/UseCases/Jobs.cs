@@ -296,7 +296,18 @@ public sealed class CheckConnectionsHealthHandler(IPhotoEventRepository events, 
                     continue;
                 }
 
-                var result = await tester.RunServerOnlyAsync(storage, storage.Scopes, storage.FolderId, storage.FolderName, cancellationToken);
+                ConnectionTestResult result;
+                try
+                {
+                    result = await tester.RunServerOnlyAsync(storage, storage.Scopes, storage.FolderId, storage.FolderName, cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // A token that cannot be read (lost key) must not stop the check of the events behind it.
+                    logger.LogWarning(exception, "Health check of event {EventId} could not run", photoEvent.Id);
+                    continue;
+                }
+
                 storage.Tested(result);
                 if (!result.Ok && result.Steps.FirstOrDefault(s => s.Status == TestStepStatus.Fail) is { Code: { } code })
                 {

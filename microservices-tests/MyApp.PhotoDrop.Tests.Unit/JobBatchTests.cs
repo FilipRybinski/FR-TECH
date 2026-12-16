@@ -30,6 +30,22 @@ public class JobBatchTests
     }
 
     [Fact]
+    public async Task Health_check_goes_on_after_a_token_that_cannot_be_read()
+    {
+        var env = new TestEnvironment();
+        await env.CreateEventAsync();
+        await env.CreateEventAsync();
+        env.Time.Advance(TimeSpan.FromHours(5));
+        env.Storage.RefreshThrows = new System.Security.Cryptography.CryptographicException("key");
+        var before = env.Storage.Refreshes;
+
+        await new CheckConnectionsHealthHandler(env.Events, env.Tester, NullLogger<CheckConnectionsHealthHandler>.Instance)
+            .HandleAsync(new CheckConnectionsHealth(), None);
+
+        Assert.Equal(before + 2, env.Storage.Refreshes);
+    }
+
+    [Fact]
     public async Task Photo_summary_reaches_the_last_of_many_waiting_collections()
     {
         var env = new TestEnvironment();

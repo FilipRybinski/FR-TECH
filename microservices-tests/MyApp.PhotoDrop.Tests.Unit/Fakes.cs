@@ -28,6 +28,8 @@ internal sealed class ScriptedStorage(StorageProviderKey key = StorageProviderKe
     public string AccessToken { get; set; } = "access-token-secret";
     public string SessionUrl { get; set; } = "https://upload.example/session-secret";
     public bool RefreshFails { get; set; }
+    /// <summary>Thrown by a refresh as is (a token that cannot be read, a broken key): not a storage verdict.</summary>
+    public Exception? RefreshThrows { get; set; }
     public StorageErrorKind? FolderFails { get; set; }
     public StorageErrorKind? WriteFails { get; set; }
     public StorageErrorKind? BeginFails { get; set; }
@@ -49,6 +51,11 @@ internal sealed class ScriptedStorage(StorageProviderKey key = StorageProviderKe
     public Task<AccessGrant> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
         Refreshes++;
+        if (RefreshThrows is not null)
+        {
+            throw RefreshThrows;
+        }
+
         return RefreshFails || Revoked.Contains(refreshToken)
             ? throw new StorageException(StorageErrorKind.TokenInvalid, "revoked")
             : Task.FromResult(new AccessGrant(AccessToken, DateTime.UtcNow.AddHours(1)));
