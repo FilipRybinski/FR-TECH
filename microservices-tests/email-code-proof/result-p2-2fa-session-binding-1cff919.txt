@@ -1,0 +1,22 @@
+P2 2FA session binding: evidence for product commit 1cff919 (develop, not pushed)
+Flags: untouched (default off). Synthetic data only. No live browser check.
+
+Tests (real PostgreSQL, TwoFactorSessionTests, 32 cases): 32 pass.
+Full MyApp.sln: 0 failed. Identity: 550 pass, 3 skipped (opt-in: D11 timing, C2 orchestrator, C2 worker).
+
+Mutations (each applied, built, run, reverted; tree clean afterwards):
+M1 lock statement without the two-step condition : red R2 x3, R3 x3, R4 x3, V1, V3 (11 red)
+   (equals "R2-R4 against the parent behaviour": the fix removed)
+M2 decision taken from the reloaded account      : red R2, R4 (4 cases); R3 stays green
+M3 stamp+state check before the transaction      : red R5 only (3 cases); R4 stays green
+M4 compare only on/off                           : red V1
+M5 ignore the value carried by the ticket        : red V2
+M6 check Google sign-in too                      : red C3
+M7 stamp renewed on enabling                     : red C3, E1, E2, R1 (6)
+Deviations from the expected sets: M2 did not turn R3 red; M3 turned R5 red, not R4.
+
+Coverage limits:
+- a session that commits before the activation survives it (by design)
+- V3: the account is reactivated but not signed in
+- LastSignInAt is written before the session transaction
+- no live browser or Gateway check
