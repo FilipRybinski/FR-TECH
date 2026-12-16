@@ -7,3 +7,6 @@ mail-pickup/
 
 # Rider per-user settings
 *.DotSettings.user
+
+__pycache__/
+*.pyc
