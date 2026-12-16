@@ -80,5 +80,10 @@
     "resized": "Resized tile {{ name }}: {{ size }}.",
     "pinned": "Pinned {{ name }} to the dashboard.",
     "unpinned": "Unpinned {{ name }} from the dashboard."
+  },
+  "welcome": {
+    "title": "Welcome to FR-TECH!",
+    "text": "Your account is ready. Keep using email codes or set a password in your account settings whenever you like.",
+    "close": "Close"
   }
 }

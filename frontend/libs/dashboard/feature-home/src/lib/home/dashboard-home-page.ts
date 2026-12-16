@@ -96,6 +96,12 @@ export class DashboardHomePage {
   );
   protected readonly touch = computed(() => this.touchQuery().matches);
 
+  private readonly welcomeClosed = signal(false);
+  /** Hint 7: shown only right after the account is created, until closed. */
+  protected readonly showWelcome = computed(
+    () => this.auth.user()?.isNewAccount === true && !this.welcomeClosed(),
+  );
+
   protected readonly editing = signal(false);
   protected readonly menuFor = signal<string | null>(null);
   protected readonly addOpen = signal(false);
@@ -175,6 +181,10 @@ export class DashboardHomePage {
 
   protected tone(tone: TileTone): string {
     return TONES[tone];
+  }
+
+  protected closeWelcome(): void {
+    this.welcomeClosed.set(true);
   }
 
   protected toggleEditing(): void {

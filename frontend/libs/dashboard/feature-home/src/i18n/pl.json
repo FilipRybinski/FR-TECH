@@ -80,5 +80,10 @@
     "resized": "Zmieniono rozmiar kafelka {{ name }}: {{ size }}.",
     "pinned": "Przypięto {{ name }} do pulpitu.",
     "unpinned": "Odpięto {{ name }} z pulpitu."
+  },
+  "welcome": {
+    "title": "Witaj w FR-TECH!",
+    "text": "Konto jest gotowe. Możesz nadal logować się kodem. Jeśli chcesz, ustaw hasło w ustawieniach konta.",
+    "close": "Zamknij"
   }
 }

@@ -32,6 +32,23 @@
       </div>
     }
   </header>
+  @if (showWelcome()) {
+    <section
+      role="status"
+      data-testid="welcome-hint"
+      class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-success/30 bg-success/10 p-4"
+    >
+      <div class="flex max-w-[640px] flex-col gap-1">
+        <strong>{{ t('home.welcome.title') }}</strong>
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('home.welcome.text') }}
+        </p>
+      </div>
+      <button z-button zType="outline" type="button" (click)="closeWelcome()">
+        {{ t('home.welcome.close') }}
+      </button>
+    </section>
+  }
 
   @if (editing()) {
     <p
