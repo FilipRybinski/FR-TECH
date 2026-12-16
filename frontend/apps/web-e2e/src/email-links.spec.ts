@@ -44,7 +44,9 @@ async function finishSignUp(page: Page) {
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Dalej' }).click();
-  await page.getByText('Akceptuję tę wersję').click();
+  await page
+    .getByRole('checkbox', { name: 'Akceptuję tę wersję regulaminu.' })
+    .check();
   await page.getByRole('button', { name: 'Utwórz konto' }).click();
 }
 
@@ -77,6 +79,10 @@ test('a sign-up link without a token is unavailable', async ({ page }) => {
 test('a changed Terms version returns to registration with the warning and no token', async ({
   page,
 }) => {
+  // No service worker (as in dev): the page reloads at once instead of waiting for a new app version.
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
+  });
   await page.goto(`/complete-sign-up#token=${TERMS_CHANGED_TOKEN}`);
   await finishSignUp(page);
   await expect(page.getByTestId('terms-changed-warning')).toBeVisible();
