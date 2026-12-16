@@ -1,0 +1,44 @@
+KON-01 (4d) evidence gaps for 50d15bd: SQL sequence, hash invocations, D11
+Synthetic data only. No SQL parameter value, address, credential or token is recorded. Passed results of
+KON-01-4D-DOWODY-50D15BD.md (criterion 1) are unchanged.
+
+1. Revision and images
+Product SHA under test: 50d15bd (later commits touch only tests and the registration link path; local stack images
+unchanged since 50d15bd): identity sha256:efa0165409ff..., actiontokens 01b40ce5..., gateway d80705c9..., mailer 2811714f...
+Stack: local Docker Compose (fr-tech-local), Postgres 17. Statement log: log_statement=all, log_parameter_max_length=0
+(parameter values never logged), enabled for the capture and reset afterwards (log_statement is "none" again).
+Harness: one script per capture (kept outside the repo), markers before and after every request.
+
+2. SQL sequence (criterion 3, parity) - RESULT: DIFFERS
+HTTP: 400/400 for wrong password and wrong code in rounds 1-4; 429/429 in rounds 5-6. One rerun (code round 5) differed in
+Retry-After between the two responses; the earlier capture of the same round was equal. Not explained: unverified.
+Normalized statements (fingerprint = sha256[:8] of the text with literals removed):
+  b20c5315 known-browser lookup by address            922fa7a2 reservation upsert in SignInAttempts
+  5c881931 full Identity row by address               5c610e6d UserDeniedModules join over a LIMIT 1 Identities lookup by address
+  1516ef0e UPDATE SignInCodes attempts                12e2b565 read of SignInAttempts lock
+Failed password, rounds 1-5:  present b20c5315 922fa7a2 5c881931 5c610e6d   absent b20c5315 922fa7a2 5c881931
+Failed code, rounds 1-4, 6:   present b20c5315 922fa7a2 5c881931 5c610e6d 1516ef0e   absent ... 5c881931 1516ef0e
+Early refusal (round 6 password): both b20c5315 922fa7a2 (equal).
+Finding: an existing confirmed account causes ONE extra read (5c610e6d, denied modules) on every failed password or code
+check that is not refused early; the absent address does not. Same finding on the code request path (present 18 statements,
+absent 11; the rest is asynchronous consumers). The reservation (b20c5315 -> 922fa7a2) precedes the account read in both.
+Criterion 3 therefore stays NOT MET at SQL level. Not changed here (out of scope: only evidence was requested).
+
+3. Real password-hash invocations per process (criterion 2) - NOT MEASURED
+Cause: Identity has no meter, counter or log of PasswordManager.VerifyHashedPassword calls, and the tested images contain no
+such telemetry. Adding it would change the product code under test and produce a different image than 50d15bd.
+Missing scope: the number of real verifications in each of the two replicas during the shared-limit run. What exists instead:
+HTTP counts per replica (earlier report) and in-process counts in SignInReservationTests / EmailSignInCodeTests (81/81 passed).
+
+4. D11 timing - NOT RUN
+Cause: the plan needs at least 150 samples x 3 repeats x idle/loaded x A/A and positive controls per endpoint, plus a
+held-out full-budget series (1,440/day per credential, up to 2,880 combined: about 230k responses per group for SignIn and
+SignIn/Code, 32k for SignUp, 1.15M x repeats for the code request). A pilot below that size cannot satisfy the four D11 rules
+and was not run, to avoid a result that looks like evidence. The existing timing_probe.mjs covers only the code request,
+forgot-password and resend endpoints (150+150), not SignIn or SignIn/Code, and each failed sign-in consumes the per-credential
+budget (5 failures lock the credential), so the series needs a dedicated seeded harness.
+Missing scope: all D11 series for SignIn, SignIn/Code, SignUp and the code request, medians, p95 and intervals, controls.
+
+5. Summary
+Criterion 1: PASS (unchanged). Criterion 2: still partial (per-process hash counts not measurable without product telemetry).
+Criterion 3: SQL sequence now recorded and it DIFFERS (one extra read for existing accounts); D11 not run.
