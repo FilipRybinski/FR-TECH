@@ -20,8 +20,8 @@ public sealed record SignUpLinkClaim(string Email, string Language, Guid Request
 public sealed record SignUpCodeSecret(byte[] CodeHash, string KeyProtected);
 
 /// <summary>The address and language of the generation that got its secret.</summary>
-/// <summary>The secret of the current code ticket of an address, with its generation (the HMAC is bound to it).</summary>
-public sealed record SignUpAddressCodeSecret(Guid RequestId, byte[] CodeHash, string KeyProtected);
+/// <summary>One row of the combined guess: which table it came from ("account" or "ticket") and what is needed to check it.</summary>
+public sealed record CombinedCodeSecret(string Source, Guid RequestId, byte[] CodeHash, string KeyProtected);
 
 public sealed record SignUpIssued(string Email, string Language);
 
@@ -62,12 +62,12 @@ public interface ISignUpTicketRepository
     /// For a code, the reserved guesses may equal <paramref name="maxAttempts"/> (the last guess can be the right one).
     /// </summary>
     /// <summary>
-    /// The same conditional UPDATE as <see cref="TryReserveCodeAttemptAsync"/>, for a person who typed only the address and the
-    /// code: the generation is not known to them, so the statement finds the current one. Counts one guess; null when there is
-    /// no usable code ticket for the address.
+    /// With registration by code on: ONE statement, always the same text, that counts one guess in each table but can only
+    /// match one row. A confirmed account passes its Id and stamp and an empty ticket address; an address without a confirmed
+    /// account passes empty Id and stamp and the address of the ticket. Null when no usable code exists.
     /// </summary>
-    Task<SignUpAddressCodeSecret?> TryReserveCodeAttemptForAddressAsync(string email, DateTime now, int maxAttempts,
-        CancellationToken cancellationToken);
+    Task<CombinedCodeSecret?> TryReserveCombinedCodeAttemptAsync(Guid userId, Guid accessStamp, string ticketEmail, DateTime now,
+        int maxAccountAttempts, int maxTicketAttempts, CancellationToken cancellationToken);
 
     Task<bool> TryConsumeAsync(string email, Guid requestId, SignUpMethod method, int maxAttempts, DateTime now,
         CancellationToken cancellationToken);

@@ -448,14 +448,14 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         Assert.Equal(SignUpTicketIssue.Issued, await IssueCode(tickets, email, request, Now));
 
         // Positive control: the same call gives the secret of the generation while the ticket is unused.
-        var secret = await tickets.TryReserveCodeAttemptForAddressAsync(email, Now, 5, default);
+        var secret = await tickets.TryReserveCombinedCodeAttemptAsync(Guid.Empty, Guid.Empty, email, Now, 5, 5, default);
         Assert.NotNull(secret);
         Assert.Equal(request, secret.RequestId);
         Assert.Equal(1, (await tickets.GetAsync(email, default))!.Attempts);
 
         Assert.True(await tickets.TryConsumeAsync(email, request, SignUpMethod.Code, 5, Now, default));
 
-        Assert.Null(await tickets.TryReserveCodeAttemptForAddressAsync(email, Now, 5, default));
+        Assert.Null(await tickets.TryReserveCombinedCodeAttemptAsync(Guid.Empty, Guid.Empty, email, Now, 5, 5, default));
         var after = (await tickets.GetAsync(email, default))!;
         Assert.Equal(1, after.Attempts);
         // Every other condition of the statement still holds, so only the use of the ticket can explain the refusal.

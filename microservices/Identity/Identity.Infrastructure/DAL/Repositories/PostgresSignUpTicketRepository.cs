@@ -74,16 +74,27 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
         return secrets.SingleOrDefault() is { } row ? new SignUpCodeSecret(row.CodeHash, row.KeyProtected) : null;
     }
 
-    public async Task<SignUpAddressCodeSecret?> TryReserveCodeAttemptForAddressAsync(string email, DateTime now, int maxAttempts,
-        CancellationToken cancellationToken)
+    public async Task<CombinedCodeSecret?> TryReserveCombinedCodeAttemptAsync(Guid userId, Guid accessStamp, string ticketEmail,
+        DateTime now, int maxAccountAttempts, int maxTicketAttempts, CancellationToken cancellationToken)
     {
-        var secrets = await dbContext.Database.SqlQuery<AddressCodeRow>($"""
-            UPDATE "SignUpTickets" SET "Attempts" = "Attempts" + 1
-            WHERE "Email" = {email} AND "Method" = 'Code' AND "ConsumedAt" IS NULL
-              AND "CodeHash" IS NOT NULL AND "ExpiresAt" > {now} AND "Attempts" < {maxAttempts}
-            RETURNING "RequestId", "CodeHash", "KeyProtected"
+        // Both updates run in every case; the keys decide which one can match (at most one row is written).
+        var rows = await dbContext.Database.SqlQuery<CombinedRow>($"""
+            WITH account AS (
+                UPDATE "SignInCodes" AS c SET "Attempts" = c."Attempts" + 1
+                FROM "Identities" AS u
+                WHERE c."UserId" = {userId} AND u."Id" = c."UserId" AND u."AccessStamp" = {accessStamp} AND c."AccessStamp" = {accessStamp}
+                  AND c."ConsumedAt" IS NULL AND c."Attempts" < {maxAccountAttempts} AND c."ExpiresAt" > {now}
+                RETURNING c."RequestId", c."CodeHash", c."KeyProtected"),
+            ticket AS (
+                UPDATE "SignUpTickets" SET "Attempts" = "Attempts" + 1
+                WHERE "Email" = {ticketEmail} AND "Method" = 'Code' AND "ConsumedAt" IS NULL
+                  AND "CodeHash" IS NOT NULL AND "ExpiresAt" > {now} AND "Attempts" < {maxTicketAttempts}
+                RETURNING "RequestId", "CodeHash", "KeyProtected")
+            SELECT 'account' AS "Source", "RequestId", "CodeHash", "KeyProtected" FROM account
+            UNION ALL
+            SELECT 'ticket' AS "Source", "RequestId", "CodeHash", "KeyProtected" FROM ticket
             """).ToListAsync(cancellationToken);
-        return secrets.SingleOrDefault() is { } row ? new SignUpAddressCodeSecret(row.RequestId, row.CodeHash, row.KeyProtected) : null;
+        return rows.SingleOrDefault() is { } row ? new CombinedCodeSecret(row.Source, row.RequestId, row.CodeHash, row.KeyProtected) : null;
     }
 
     public async Task<bool> TryConsumeAsync(string email, Guid requestId, SignUpMethod method, int maxAttempts, DateTime now,
@@ -120,7 +131,7 @@ internal sealed class PostgresSignUpTicketRepository(IdentityDbContext dbContext
 
     private sealed record IssuedRow(string Email, string Language);
 
-    private sealed record AddressCodeRow(Guid RequestId, byte[] CodeHash, string KeyProtected);
+    private sealed record CombinedRow(string Source, Guid RequestId, byte[] CodeHash, string KeyProtected);
 
     private sealed record CodeRow(byte[] CodeHash, string KeyProtected);
 }

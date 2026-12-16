@@ -81,7 +81,7 @@ public sealed class SignUpByCodeTests(PostgresDatabase database) : IClassFixture
             Worker = new SignInCodeEmails(Accounts, Requests, Publisher, tickets, counters, unit, options, limitOptions, time,
                 NullLogger<SignInCodeEmails>.Instance);
             Issue = new IssueSignInCodeHandler(Accounts, Requests, codes, Secrets, tickets, unit, options, time);
-            SignIn = new SignInWithEmailCodeHandler(flow, throttle, codes, Accounts, Secrets, signUp, client, time, options,
+            SignIn = new SignInWithEmailCodeHandler(flow, throttle, codes, Accounts, new SignInCodeCheck(tickets, keys, time, options, limitOptions), signUp, client, time, options,
                 Options.Create(new TermsConfiguration()));
         }
 

@@ -65,6 +65,10 @@ public sealed class EmailSignInCodes(
         return match && await codes.ConsumeAsync(userId, accessStamp, secret!.RequestId, now, cancellationToken);
     }
 
-    private static byte[] Hash(byte[] key, Guid userId, string code) =>
+    /// <summary>Uses up the code a guess just matched (the conditional update; one caller wins).</summary>
+    public Task<bool> ConsumeAsync(Guid userId, Guid accessStamp, Guid requestId, CancellationToken cancellationToken) =>
+        codes.ConsumeAsync(userId, accessStamp, requestId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+
+    internal static byte[] Hash(byte[] key, Guid userId, string code) =>
         HMACSHA256.HashData(key, Encoding.UTF8.GetBytes($"{userId:N}:{code}"));
 }

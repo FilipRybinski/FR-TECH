@@ -50,7 +50,8 @@ internal sealed class SqlRecorder : DbCommandInterceptor, IDbTransactionIntercep
         {
             _entries.Add(text);
             // One statement registers one code guess (the counted verification of a code).
-            if (text.StartsWith("UPDATE \"SignInCodes\" AS c SET \"Attempts\"", StringComparison.Ordinal)) Verifications++;
+            if (text.StartsWith("UPDATE \"SignInCodes\" AS c SET \"Attempts\"", StringComparison.Ordinal)
+                || text.StartsWith("WITH account AS (", StringComparison.Ordinal)) Verifications++;
         }
     }
 
@@ -105,13 +106,17 @@ internal sealed class SqlRecorder : DbCommandInterceptor, IDbTransactionIntercep
 /// </summary>
 internal sealed class SignInSet : IAsyncDisposable
 {
-    public SignInSet(string connectionString, bool signUpEnabled, IPasswordManager? passwords = null, params IInterceptor[] interceptors)
+    /// <summary>Keys for the sets made on this async flow (a counting or a real key ring); the fake keys when unset.</summary>
+    public static readonly AsyncLocal<ISignInCodeKeys?> Keys = new();
+
+    public SignInSet(string connectionString, bool signUpEnabled, IPasswordManager? passwords = null, TimeProvider? clock = null,
+        params IInterceptor[] interceptors)
     {
         Db = new IdentityDbContext(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(connectionString)
             .AddInterceptors(interceptors).Options);
         Features = new SignInCodeConfiguration { SignUpEnabled = signUpEnabled };
         Passwords = passwords ?? new FakePasswordManager();
-        var time = TimeProvider.System;
+        var time = clock ?? TimeProvider.System;
         var unit = new UnitOfWork(Db);
         var tickets = new PostgresSignUpTicketRepository(Db);
         var counters = new PostgresSignUpCounterRepository(Db);
@@ -130,7 +135,7 @@ internal sealed class SignInSet : IAsyncDisposable
         Flow = flow;
         var throttle = new SignInThrottle(new PostgresSignInAttemptRepository(Db), time,
             Options.Create(new SignInThrottlingConfiguration()), new KnownBrowserScope(Cookies, browsers, time));
-        var keys = new FakeSignInCodeKeys();
+        var keys = Keys.Value ?? new FakeSignInCodeKeys();
         var options = Options.Create(Features);
         var limits = Options.Create(new SignUpLimitsConfiguration
         {
@@ -145,7 +150,7 @@ internal sealed class SignInSet : IAsyncDisposable
         Worker = new SignInCodeEmails(Accounts, Requests, Publisher, tickets, counters, unit, options, limits, time,
             NullLogger<SignInCodeEmails>.Instance);
         Issue = new IssueSignInCodeHandler(Accounts, Requests, codes, secrets, tickets, unit, options, time);
-        SignInCode = new SignInWithEmailCodeHandler(flow, throttle, codes, Accounts, secrets, signUp, client, time, options,
+        SignInCode = new SignInWithEmailCodeHandler(flow, throttle, codes, Accounts, new SignInCodeCheck(tickets, keys, time, options, limits), signUp, client, time, options,
             Options.Create(new TermsConfiguration()));
         Password = new SignInHandler(flow, throttle, Passwords, Accounts, users, time);
         Second = new SignInTwoFactorHandler(Tickets, Accounts, new TwoFactorCodes(new FakeSecretProtector(), time), throttle, flow,
@@ -208,11 +213,11 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
 
     private async Task<Guid?> SeedAsync(string email, string state, Action<_Identity>? more = null)
     {
-        if (state == "absent") return null;
+        if (state.StartsWith("absent", StringComparison.Ordinal)) return null;
         var now = DateTime.UtcNow;
         await using var db = database.NewContext();
         var account = new _Identity(email, "hashed:password", await RoleIdAsync(), "1", now);
-        account.ConfirmEmail(now);
+        if (!state.StartsWith("unconfirmed", StringComparison.Ordinal)) account.ConfirmEmail(now);
         switch (state)
         {
             case "confirmed-modules": account.SetDeniedModules([Module], now); break;
@@ -227,8 +232,9 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
         return account.Id;
     }
 
-    private SignInSet NewSet(bool enabled = false, IPasswordManager? passwords = null, params IInterceptor[] interceptors) =>
-        new(database.ConnectionString, enabled, passwords, interceptors);
+    private SignInSet NewSet(bool enabled = false, IPasswordManager? passwords = null, TimeProvider? clock = null,
+        params IInterceptor[] interceptors) =>
+        new(database.ConnectionString, enabled, passwords, clock, interceptors);
 
     private async Task AssertNoSessionAsync(SignInSet set, Guid id)
     {
@@ -287,6 +293,47 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
         Assert.Equal(SignInStepDto.TwoFactorRequired, first.Step!.Code);
         Assert.Empty(set.Authenticator.Issued);
         var outcome = await set.Second.HandleAsync(new SignInTwoFactor(first.Step.Challenge!, null, recovery), default);
+
+        Assert.Equal([Module], Assert.Single(set.Authenticator.DeniedModules));
+        Assert.Equal([Module], outcome.User!.DeniedModules.OrderBy(m => m));
+    }
+
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task P1_google_sign_in_carries_the_denied_modules(bool denied)
+    {
+        var email = Email();
+        var subject = $"g-{Guid.NewGuid():N}";
+        await SeedAsync(email, denied ? "confirmed-modules" : "confirmed", a => a.LinkGoogle(subject, email));
+        await using var set = NewSet();
+        var google = new GoogleAccountSignIn(new PostgresGoogleAccountRepository(set.Db), new PostgresUserIdentityRepository(set.Db),
+            new PostgresRoleRepository(set.Db), set.Passwords, new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
+            set.Flow, TimeProvider.System);
+
+        var result = await google.CompleteAsync(new GoogleProfile(subject, email), null, false, default);
+
+        Assert.True(result.Success);
+        Assert.Equal(denied ? [Module] : [], Assert.Single(set.Authenticator.DeniedModules));
+    }
+
+    [PostgresFact]
+    public async Task P1_second_step_with_an_authenticator_code_carries_the_denied_modules()
+    {
+        var email = Email();
+        var secret = Totp.NewSecret();
+        await SeedAsync(email, "confirmed-modules", a =>
+        {
+            a.StartTwoFactorSetup(new FakeSecretProtector().Protect(secret), DateTime.UtcNow);
+            a.EnableTwoFactor(0, [RecoveryCodes.Hash(RecoveryCodes.Generate().First())], DateTime.UtcNow);
+        });
+        await using var set = NewSet();
+
+        var first = await set.Password.HandleAsync(new SignIn(email, "password"), default);
+        Assert.Equal(SignInStepDto.TwoFactorRequired, first.Step!.Code);
+        Assert.Empty(set.Authenticator.Issued);
+        var outcome = await set.Second.HandleAsync(
+            new SignInTwoFactor(first.Step.Challenge!, Totp.CodeAt(secret, DateTime.UtcNow), null), default);
 
         Assert.Equal([Module], Assert.Single(set.Authenticator.DeniedModules));
         Assert.Equal([Module], outcome.User!.DeniedModules.OrderBy(m => m));
@@ -406,25 +453,49 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
     private async Task<(string[][] Statements, string[] Outcomes)> AttemptsAsync(string kind, string state, bool cookie, bool enabled)
     {
         var email = Email();
-        await SeedAsync(email, state);
+        var start = DateTime.UtcNow;
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(
+            new DateTimeOffset(start.Year, start.Month, start.Day, start.Hour, start.Minute, start.Second, TimeSpan.Zero));
+        var seeded = state.Replace("-ticket", "").Replace("-active-code", "");
+        var id = await SeedAsync(email, seeded);
         var recorder = new SqlRecorder();
         var statements = new List<string[]>();
         var outcomes = new List<string>();
         string? browser = cookie ? BrowserId.Create() : null;
         string wrongCode = new('9', EmailSignInCodes.Length);
 
-        if (kind == "code" && state is "confirmed" or "confirmed-modules")
+        // A row that holds a code exists before the attempts (and only then): a confirmed account with an active code, or a ticket.
+        var accountCode = kind == "code" && state.EndsWith("-active-code", StringComparison.Ordinal);
+        var ticket = kind == "code" && state.EndsWith("-ticket", StringComparison.Ordinal);
+        if (accountCode || ticket)
         {
-            await using var issuing = NewSet(enabled);
-            await issuing.MailedCodeAsync(email);
+            Assert.True(enabled || accountCode);
+            await using var issuing = new SignInSet(database.ConnectionString, enabled, null, clock);
+            Assert.NotNull(await issuing.MailedCodeAsync(email));
         }
+
+        async Task<(int Accounts, int Tickets, int Attempts)> RowsAsync()
+        {
+            await using var db = database.NewContext();
+            var codeRows = await db.Database.SqlQuery<int>($"""SELECT COALESCE(SUM("Attempts"), 0)::int AS "Value" FROM "SignInCodes" WHERE "UserId" = {id ?? Guid.Empty}""").SingleAsync();
+            var codeCount = await db.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "SignInCodes" WHERE "UserId" = {id ?? Guid.Empty}""").SingleAsync();
+            var ticketCount = await db.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM "SignUpTickets" WHERE "Email" = {email}""").SingleAsync();
+            var ticketAttempts = await db.Database.SqlQuery<int>($"""SELECT COALESCE(SUM("Attempts"), 0)::int AS "Value" FROM "SignUpTickets" WHERE "Email" = {email}""").SingleAsync();
+            return (codeCount, ticketCount, codeRows + ticketAttempts);
+        }
+
+        var before = await RowsAsync();
+        Assert.Equal(accountCode ? 1 : 0, before.Accounts);
+        Assert.Equal(ticket ? 1 : 0, before.Tickets);
+        Assert.Equal(0, before.Attempts);
 
         for (var attempt = 1; attempt <= 6; attempt++)
         {
-            await using var set = NewSet(enabled, null, recorder);
+            if (attempt == 6) clock.Advance(TimeSpan.FromSeconds(7));
+            await using var set = new SignInSet(database.ConnectionString, enabled, null, clock, recorder);
             set.Cookies.BrowserId = browser;
             recorder.Clear();
-            var before = set.Authenticator.Issued.Count;
+            var issued = set.Authenticator.Issued.Count;
             try
             {
                 if (kind == "password") await set.Password.HandleAsync(new SignIn(email, FakePasswordManager.WrongPassword), default);
@@ -433,7 +504,7 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
             }
             catch (TooManySignInAttemptsException e)
             {
-                outcomes.Add($"TOO_MANY retry<=300 {e.RetryAfter!.Value.TotalSeconds is > 0 and <= 300}");
+                outcomes.Add($"TOO_MANY {Math.Round(e.RetryAfter!.Value.TotalSeconds)}");
             }
             catch (CustomException e)
             {
@@ -441,9 +512,14 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
             }
 
             statements.Add(recorder.Take());
-            Assert.Equal(before, set.Authenticator.Issued.Count);
+            Assert.Equal(issued, set.Authenticator.Issued.Count);
         }
 
+        var after = await RowsAsync();
+        Assert.Equal(before.Accounts, after.Accounts);
+        Assert.Equal(before.Tickets, after.Tickets);
+        // The row that holds a code counted the five guesses that were checked; the sixth was refused before any code was read.
+        Assert.Equal(accountCode || ticket ? 5 : 0, after.Attempts);
         return ([.. statements], [.. outcomes]);
     }
 
@@ -452,22 +528,27 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
         { "password", false }, { "password", true }, { "code", false }, { "code", true },
     };
 
+    private static void AssertOutcomes(string kind, string[] outcomes)
+    {
+        var wrong = kind == "password" ? "InvalidCredentials" : outcomes[0];
+        Assert.Equal([wrong, wrong, wrong, wrong, "TOO_MANY 300", "TOO_MANY 293"], outcomes);
+    }
+
     [PostgresTheory]
     [MemberData(nameof(Kinds))]
     public async Task E1_a_failed_check_sends_the_same_statements_for_every_account_state(string kind, bool cookie)
     {
         var baseline = await AttemptsAsync(kind, "absent", cookie, enabled: false);
-        Assert.All(baseline.Outcomes.Take(4), o => Assert.Equal(kind == "password" ? "InvalidCredentials" : baseline.Outcomes[0], o));
+        AssertOutcomes(kind, baseline.Outcomes);
 
         foreach (var state in States.Skip(1).Concat(kind == "code" ? ["confirmed-active-code"] : []))
         {
-            var seeded = state == "confirmed-active-code" ? "confirmed" : state;
-            var result = await AttemptsAsync(kind, state == "confirmed-active-code" ? "confirmed" : state, cookie, enabled: false);
+            var result = await AttemptsAsync(kind, state, cookie, enabled: false);
             for (var i = 0; i < 6; i++)
             {
                 Assert.True(baseline.Statements[i].SequenceEqual(result.Statements[i]),
-                    $"{kind}/{seeded}/cookie={cookie}: attempt {i + 1} differs from an absent account:\n"
-                    + $"absent: {string.Join(" | ", baseline.Statements[i])}\n{seeded}: {string.Join(" | ", result.Statements[i])}");
+                    $"{kind}/{state}/cookie={cookie}: attempt {i + 1} differs from an absent account:\n"
+                    + $"absent: {string.Join(" | ", baseline.Statements[i])}\n{state}: {string.Join(" | ", result.Statements[i])}");
             }
 
             Assert.Equal(baseline.Outcomes, result.Outcomes);
@@ -479,36 +560,40 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
             && !s.StartsWith("SELECT i.\"Id\" FROM \"Identities\"", StringComparison.Ordinal));
         Assert.DoesNotContain(baseline.Statements[5], s => s.Contains("\"SignInCodes\"", StringComparison.Ordinal)
             || s.Contains("\"Roles\"", StringComparison.Ordinal));
-        Assert.StartsWith("TOO_MANY", baseline.Outcomes[5], StringComparison.Ordinal);
     }
 
-    /// <summary>With the registration flag on the statements differ only by the table that holds the code (SignInCodes of an
-    /// account, SignUpTickets of an address): a deviation from the plan that Security has to accept.</summary>
+    /// <summary>With the registration flag on every address, whatever its state, sends the same statements, as with the flag off
+    /// (one combined statement for the code, one comparison). Strict: the statement lists are equal, not "almost".</summary>
     [PostgresTheory]
-    [InlineData("code", false)]
-    [InlineData("code", true)]
-    public async Task E1_with_the_flag_on_only_the_code_statement_differs(string kind, bool cookie)
+    [MemberData(nameof(Kinds))]
+    public async Task E1_with_the_flag_on_every_state_sends_the_same_statements(string kind, bool cookie)
     {
-        var absent = await AttemptsAsync(kind, "absent", cookie, enabled: true);
-        var confirmed = await AttemptsAsync(kind, "confirmed", cookie, enabled: true);
+        string[] states = ["absent", "confirmed", "confirmed-modules", "blocked", "deactivated", "self-deleted", "unconfirmed"];
+        if (kind == "code") states = [.. states, "absent-ticket", "unconfirmed-ticket", "confirmed-active-code"];
 
-        bool IsCodeStatement(string x) => x.Contains("\"SignInCodes\"", StringComparison.Ordinal)
-            || x.Contains("\"SignUpTickets\"", StringComparison.Ordinal);
-        var differing = 0;
-        for (var i = 0; i < 6; i++)
+        var baseline = await AttemptsAsync(kind, "absent", cookie, enabled: true);
+        AssertOutcomes(kind, baseline.Outcomes);
+        foreach (var state in states.Skip(1))
         {
-            Assert.Equal(absent.Statements[i].Length, confirmed.Statements[i].Length);
-            foreach (var (left, right) in absent.Statements[i].Zip(confirmed.Statements[i]))
+            var result = await AttemptsAsync(kind, state, cookie, enabled: true);
+            for (var i = 0; i < 6; i++)
             {
-                if (left == right) continue;
-                differing++;
-                // The only statements that differ are the guess against the code of the address (SignUpTickets) and the one against
-                // the code of the account (SignInCodes): different SQL text, so the plan's "equal statements" is not met with the flag on.
-                Assert.True(IsCodeStatement(left) && IsCodeStatement(right), $"attempt {i + 1}: a statement other than the code check differs");
+                Assert.True(baseline.Statements[i].SequenceEqual(result.Statements[i]),
+                    $"{kind}/{state}/cookie={cookie}: attempt {i + 1} differs from an absent address:\n"
+                    + $"absent: {string.Join(" | ", baseline.Statements[i])}\n{state}: {string.Join(" | ", result.Statements[i])}");
             }
+
+            Assert.Equal(baseline.Outcomes, result.Outcomes);
         }
 
-        Assert.True(differing > 0, "the statements are the same: the deviation from the plan no longer exists");
+        if (kind == "code")
+        {
+            // Exactly one statement writes a guess per attempt, and it is the same text for every state.
+            for (var i = 0; i < 5; i++)
+            {
+                Assert.Single(baseline.Statements[i], x => x.StartsWith("WITH account AS", StringComparison.Ordinal));
+            }
+        }
     }
 
     // ---- C1: parallel wrong guesses on two sets of services ----
@@ -540,7 +625,7 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
         {
             var side = n % 2;
             var passwords = new FakePasswordManager { OnVerify = () => Interlocked.Increment(ref verified[side]) };
-            await using var set = NewSet(false, passwords, recorders[side]);
+            await using var set = NewSet(false, passwords, null, recorders[side]);
             await barrier.Task;
             try
             {

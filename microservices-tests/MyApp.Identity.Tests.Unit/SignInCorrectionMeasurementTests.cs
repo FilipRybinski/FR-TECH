@@ -142,7 +142,7 @@ public sealed class SignInCorrectionMeasurementTests(PostgresDatabase database) 
         {
             var recorder = new SqlRecorder();
             var passwords = new FakePasswordManager { OnVerify = () => Interlocked.Increment(ref verified) };
-            await using var set = new SignInSet(conn, false, passwords, recorder);
+            await using var set = new SignInSet(conn, false, passwords, null, recorder);
             while (DateTime.UtcNow < start) await Task.Yield();
             try
             {

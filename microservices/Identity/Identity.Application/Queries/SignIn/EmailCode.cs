@@ -90,7 +90,7 @@ public sealed class SignInWithEmailCodeHandler(
     SignInThrottle throttle,
     EmailSignInCodes codes,
     IAccountRepository accounts,
-    SignUpTicketSecrets signUpSecrets,
+    SignInCodeCheck codeCheck,
     MailboxSignUp signUp,
     IRequestClient client,
     TimeProvider timeProvider,
@@ -105,15 +105,30 @@ public sealed class SignInWithEmailCodeHandler(
 
         var user = await accounts.GetForSignInAsync(email, cancellationToken);
         var code = EmailSignInCodes.Normalize(query.Code);
-        if (features.Value.SignUpEnabled && user is not { IsEmailConfirmed: true })
+        var guess = code ?? new string('0', EmailSignInCodes.Length);
+        bool accepted;
+        if (features.Value.SignUpEnabled)
         {
-            return await SignUpWithCodeAsync(query, email, code, attempt, cancellationToken);
+            // One statement and one comparison for every state of the address (plan KON-01 closing, B).
+            var confirmed = user is { IsEmailConfirmed: true };
+            var check = await codeCheck.CheckAsync(confirmed ? user!.Id : null, user?.AccessStamp ?? Guid.Empty, email, guess,
+                cancellationToken);
+            if (!confirmed)
+            {
+                return await SignUpWithCodeAsync(query, email, code is not null && check.Kind == CodeCheckKind.Ticket
+                    ? check.RequestId : null, attempt, cancellationToken);
+            }
+
+            accepted = check.Kind == CodeCheckKind.Account && code is not null
+                       && await codes.ConsumeAsync(user!.Id, user.AccessStamp, check.RequestId, cancellationToken);
+        }
+        else
+        {
+            // The same work for an unknown address, an account without a code and a malformed code.
+            accepted = await codes.TryUseAsync(user?.Id ?? Guid.Empty, user?.AccessStamp ?? Guid.Empty, guess, cancellationToken)
+                       && code is not null && user is { IsEmailConfirmed: true };
         }
 
-        // The same work for an unknown address, an account without a code and a malformed code.
-        var accepted = await codes.TryUseAsync(user?.Id ?? Guid.Empty, user?.AccessStamp ?? Guid.Empty,
-                                 code ?? new string('0', EmailSignInCodes.Length), cancellationToken)
-                       && code is not null && user is { IsEmailConfirmed: true };
         if (!accepted)
         {
             throttle.ThrowIfLocked(attempt);
@@ -148,12 +163,10 @@ public sealed class SignInWithEmailCodeHandler(
     /// acceptance or another version is <c>TERMS_CHANGED</c> and the code stays unused. Then the ticket and the account are one
     /// transaction (<see cref="MailboxSignUp"/>) and the session starts only afterwards.
     /// </summary>
-    private async Task<SignInOutcome> SignUpWithCodeAsync(SignInWithEmailCode query, string email, string? code,
+    private async Task<SignInOutcome> SignUpWithCodeAsync(SignInWithEmailCode query, string email, Guid? generation,
         SignInThrottle.Attempt attempt, CancellationToken cancellationToken)
     {
-        var generation = await signUpSecrets.CheckCodeForAddressAsync(email, code ?? new string('0', EmailSignInCodes.Length),
-            cancellationToken);
-        if (generation is not { } requestId || code is null)
+        if (generation is not { } requestId)
         {
             throttle.ThrowIfLocked(attempt);
             throw new InvalidSignInCodeException();
