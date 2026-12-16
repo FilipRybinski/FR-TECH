@@ -1,0 +1,25 @@
+ETAP 8 REJESTRACJI: KOD DLA ADRESU BEZ KONTA (D18, D20), rewizja 6f98221
+Dane: wylacznie syntetyczne (adresy @example.test, baza tymczasowa Postgres). Brak wartosci kodow, hashy, hasel i adresow z produkcji.
+Przelacznik SignInCodeConfiguration:SignUpEnabled: domyslnie false (nie zmieniony).
+
+TESTY (dotkniety zakres)
+- SignUpByCodeTests: 12/12 (Postgres rzeczywisty, handlery rzeczywiste):
+  przelacznik wylaczony = nic z rejestracji nie dziala; kod dla adresu bez konta tworzy potwierdzone konto i jedna sesje (IsNewAccount tylko w tej odpowiedzi);
+  D18: brak acceptTerms / inny termsVersion (4 przypadki) = TERMS_CHANGED, nic nie zapisane, kod nieuzyty;
+  zle kody = ta sama odmowa, po limicie nawet dobry kod nie dziala; limit aktywacji = odmowa po dobrym kodzie, kod nieuzyty;
+  kazde zadanie bierze 1 jednostke IP (+1 globalna), zadanie ponad limit dostaje odpowiedz, ale nie jest "admitted";
+  potwierdzone konto zostaje na starej sciezce i nie dostaje biletu; niepotwierdzony stary wiersz jest przejmowany, zablokowany/usuniety nie dostaje maila;
+  zadanie Mailera robi kod tylko dla biletu Code wlasnej generacji i tylko przy wlaczonym przelaczniku.
+- D20: SignInCodeSecurityConfigurationTests.D20_both_issuing_calls_refuse_every_credential_except_the_mailers_own:
+  IssueSignInCode i IssueSignUpLink leza w jednej usludze z jedna polityka klasy, bez AllowAnonymous; przyjety tylko klucz Mailera;
+  odmowa: klucz Internal, klucz uzytkownika/admina, zla audience, zly issuer, zly token-use, brak token-use, brak tokenu.
+- Pelny MyApp.sln: Identity 484, Mailer 194, PhotoDrop 114, Notification 88, Gateway 49, Shared 29, ActionTokens 20, FeatureFlags 1 = 979 zaliczonych, 0 niezaliczonych, 0 pominietych.
+
+MUTACJE
+- Usuniecie kontroli terminow (D18) -> 4 testy czerwone; przywrocone.
+- Usuniecie "ConsumedAt IS NULL" w TryReserveCodeAttemptForAddressAsync -> testy zielone (po zuzyciu konto jest potwierdzone, wiec zadanie idzie stara sciezka; ochrone daje tez TryConsumeAsync). Brak testu, ktory samodzielnie lapie ten warunek. Przywrocone.
+
+GRANICE POKRYCIA
+- Nie sprawdzono zywym stosem Docker ani E2E; testy sa jednostkowe/integracyjne na Postgresie.
+- D20: test pokrywa polityke Identity; nie wykonano zywego przegladu poswiadczen kazdej uslugi ani proby przez ActionTokens (granica D4 z commitu 7 bez zmian).
+- Kolumna ForSignUp nieuzywana; licznik "global" rezerwowany przed zapisem zadania; TERMS_CHANGED zuzywa jedna probe biletu (max 5); model frontendu termsVersion/isNewAccount = commit 9.
