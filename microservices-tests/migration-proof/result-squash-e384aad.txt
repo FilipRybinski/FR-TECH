@@ -184,13 +184,19 @@ Identity 588 passed + 4 skipped (the 4 are opt-in tests by name; was 590 + 4) = 
 (A first run with the default max_connections=100 failed 26 tests with "too many clients"; not a code problem, rerun passed.)
 
 ## 6. Alignment of the used local history: REHEARSED ON COPIES ONLY (read-only pg_dump of the FrTech* databases piped into the isolated container; FrTech* and the volume untouched)
-Scripts (outside the repo): C:\Users\rybci\OpenBot\Shared\FR-TECH-Audit\squash-align\align_<Ctx>.sql and rollback_<Ctx>.sql
+Scripts (outside the repo): the first pair align_<Ctx>.sql / rollback_<Ctx>.sql was REPLACED (correction of 2026-12-16, see below): do not run it.
+Current: C:\Users\rybci\OpenBot\Shared\FR-TECH-Audit\squash-align\align.sh (prepare, status, align, rollback, verify); old files are in squash-align\superseded.
 Per copy: restore exit 0; old history = expected list (21/3/3/4/2 rows); align exit 0; history = the single Initial id; schema catalog not changed by align;
 total rows changed only by the history rows; second run aborts (exit 3, "not the expected old list"); rollback restores the old rows; align again exit 0.
 Aligned copies started with the :squash images: 0 "Applying migration", history stays 1 row, no startup errors
 (PhotoDrop job CheckConnectionsHealth logs a decrypt error: the isolated container has no key directory of the real stack; unrelated to the squash).
-FINDING: the real local databases (Identity and Mailer) differ from a fresh database only in the TEXT of check constraints
-(ARRAY[('pl'::varchar)::text, ...] vs (ARRAY['pl'::varchar, ...])::text[]): same meaning, older creation path. ActionTokens, PhotoDrop, Notification identical.
+CORRECTION of the earlier FINDING (the text claimed that the real Identity and Mailer databases have a different CHECK text because of an older creation path).
+That was wrong: the measurement was made on a COPY. pg_dump | pg_restore itself changes the deparsed text of those CHECK constraints
+(fresh: (ARRAY['pl'::varchar, ...])::text[]; after restore: ARRAY[('pl'::varchar)::text, ...]; stable after a second restore).
+Measured on 2026-12-16 with one catalog listing (same SQL, sort collate C, SHA-256): the REAL Identity and Mailer databases (read-only query)
+equal the schema built by the old migrations ((a), no restore) and differ from their restored copies ((b)); ActionTokens, PhotoDrop, Notification: (a) = (b) = real.
+So a schema pattern taken from a copy would have rejected the real databases. The alignment script accepts exactly two hashes per database,
+(a) from the old migrations and (b) from one dump/restore of it; no manual exceptions and no pattern taken from a used database.
 
 ## 7. Other
 - nine identity_race_* databases were reported earlier; now 15 exist on the local server, all with 0 connections: leftovers of fixture runs
