@@ -165,9 +165,7 @@ test('shows an error for a wrong password', async ({ page }) => {
   await page.getByLabel('E-mail').fill(TEST_USER.email);
   await page.getByLabel('Hasło', { exact: true }).fill('zlehaslo');
   await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText(
-    'Nieprawidłowy e-mail lub hasło.',
-  );
+  await expect(page.getByText('Nieprawidłowy e-mail lub hasło.')).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -199,41 +197,30 @@ test('the create-account link opens registration and the sign-in link comes back
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('registration shows backend errors under the fields', async ({ page }) => {
+test('registration by link needs only the e-mail and shows the same screen for any address', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  await page.goto('/register');
+  await expect(page.getByLabel('Hasło', { exact: true })).toHaveCount(0);
+  await page.getByLabel('E-mail').fill(TEST_USER.email);
+  await page.getByRole('button', { name: 'Wyślij link' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Prośba przyjęta' }),
+  ).toContainText(TEST_USER.email);
+  await page.getByRole('button', { name: 'Wróć do logowania' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('registration shows the limit under the field', async ({ page }) => {
   await mockIdentity(page, {
     signUp: {
-      status: 400,
-      body: {
-        code: 'VALIDATION_FAILED',
-        reason: 'Popraw zaznaczone pola.',
-        errors: {
-          email: [{ code: 'EMAIL_TAKEN', message: 'Ten e-mail jest zajęty.' }],
-        },
-      },
+      status: 429,
+      body: { code: 'TOO_MANY_ATTEMPTS', retryAfterSeconds: 60 },
     },
   });
   await page.goto('/register');
   await page.getByLabel('E-mail').fill(TEST_USER.email);
-  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
-  await page.getByText('Akceptuję').click();
-  await page.getByRole('button', { name: 'Utwórz konto', exact: true }).click();
-  await expect(page.locator('#register-email-error')).toHaveText(
-    'Ten e-mail jest już zajęty.',
-  );
-});
-
-test('successful registration asks to check the inbox', async ({ page }) => {
-  await mockIdentity(page);
-  await page.goto('/register');
-  await page.getByLabel('E-mail').fill(TEST_USER.email);
-  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
-  await page.getByText('Akceptuję').click();
-  await page.getByRole('button', { name: 'Utwórz konto', exact: true }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Sprawdź skrzynkę' }),
-  ).toContainText(`Wysłaliśmy link na ${TEST_USER.email}.`);
-  await page.getByRole('button', { name: 'Wróć do logowania' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('button', { name: 'Wyślij link' }).click();
+  await expect(page.getByText('Za dużo prób z tej sieci')).toBeVisible();
 });

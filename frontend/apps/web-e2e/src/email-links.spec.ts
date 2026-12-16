@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import {
   mockIdentity,
   TEST_PASSWORD,
   TEST_USER,
-  UNCONFIRMED_EMAIL,
+  TERMS_CHANGED_TOKEN,
   VALID_TOKEN,
 } from './support/identity-mock';
 
@@ -27,35 +27,65 @@ test('"forgot password" sends a link for the typed e-mail', async ({
   await expect(page.getByText(/wyślij ponownie za 0:5\d/)).toBeVisible();
 });
 
-test('an unconfirmed account gets a new confirmation link', async ({
-  page,
-}) => {
+test('wrong password offers a new registration link', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('E-mail').fill(UNCONFIRMED_EMAIL);
+  await page.getByLabel('E-mail').fill('nowa@example.pl');
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Potwierdź adres e-mail');
   await page.getByRole('button', { name: 'Wyślij link ponownie' }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Sprawdź skrzynkę' }),
+    page.getByRole('status').filter({ hasText: 'Prośba przyjęta' }),
   ).toBeVisible();
 });
 
-test('the confirmation link confirms the address once', async ({ page }) => {
-  await page.goto(`/confirm-email?token=${VALID_TOKEN}`);
+async function finishSignUp(page: Page) {
+  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByLabel('Powtórz hasło').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Dalej' }).click();
+  await page.getByText('Akceptuję tę wersję').click();
+  await page.getByRole('button', { name: 'Utwórz konto' }).click();
+}
+
+test('the sign-up link in the address fragment creates the account and leaves no token in the address', async ({
+  page,
+}) => {
+  await page.goto(`/complete-sign-up#token=${VALID_TOKEN}`);
+  await expect(page).not.toHaveURL(/token/);
+  await finishSignUp(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Adres e-mail potwierdzony',
+    'Konto jest aktywne',
   );
-  // A link styled as a zard button (role="button").
-  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
 });
 
-test('a used confirmation link offers a new one', async ({ page }) => {
-  await page.goto('/confirm-email?token=used');
+test('a used sign-up link is unavailable', async ({ page }) => {
+  await page.goto('/complete-sign-up#token=used');
+  await finishSignUp(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Link potwierdzający wygasł',
+    'Link jest niedostępny',
   );
+});
+
+test('a sign-up link without a token is unavailable', async ({ page }) => {
+  await page.goto('/complete-sign-up');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Link jest niedostępny',
+  );
+});
+
+test('a changed Terms version returns to registration with the warning and no token', async ({
+  page,
+}) => {
+  await page.goto(`/complete-sign-up#token=${TERMS_CHANGED_TOKEN}`);
+  await finishSignUp(page);
+  await expect(page.getByTestId('terms-changed-warning')).toBeVisible();
+  await expect(page).not.toHaveURL(/token|terms=/);
+});
+
+test('the old confirmation address opens the sign-up page', async ({
+  page,
+}) => {
+  await page.goto('/confirm-email?token=old');
+  await expect(page).toHaveURL(/\/complete-sign-up$/);
 });
 
 test('the reset link sets a new password', async ({ page }) => {

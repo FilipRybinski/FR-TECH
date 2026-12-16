@@ -73,7 +73,7 @@ export const TEST_PASSWORD = 'haslo1234';
 interface MockOptions {
   /** Signed in already when the app starts. */
   signedIn?: boolean;
-  /** Response of POST /Identity/SignUp (default: success). */
+  /** Response of POST /Identity/SignUp (default: 204, the same for every address). */
   signUp?: { status: number; body: unknown };
   /** Status of POST /Identity/UpdatePreferences (default: 200). */
   updatePreferencesStatus?: number;
@@ -329,12 +329,6 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
         }),
       });
     }
-    if (body.email === UNCONFIRMED_EMAIL) {
-      return json(route, 403, {
-        code: 'EmailNotConfirmed',
-        reason: 'Email not confirmed',
-      });
-    }
     if (body.email === identity.email && body.password === password) {
       if (accountState !== 'active') {
         return json(route, 200, {
@@ -396,17 +390,24 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     signedIn = true;
     return json(route, 200, identity);
   });
+  // Registration by link: the request is always 204, the account is made by the link.
   await page.route('**/Identity/SignUp', (route) => {
-    // Like the backend: no consent → TERMS_NOT_ACCEPTED.
-    const body = signUpBodySchema.parse(route.request().postDataJSON());
-    if (!body.acceptTerms) {
-      return json(route, 400, {
-        code: 'VALIDATION_FAILED',
-        errors: { acceptTerms: [{ code: 'TERMS_NOT_ACCEPTED', message: '' }] },
+    signUpBodySchema.parse(route.request().postDataJSON());
+    const response = options.signUp ?? { status: 204, body: null };
+    return response.status === 204
+      ? route.fulfill({ status: 204 })
+      : json(route, response.status, response.body);
+  });
+  await page.route('**/Identity/SignUp/Complete', (route) => {
+    const body = completeSignUpBodySchema.parse(route.request().postDataJSON());
+    if (body.token === TERMS_CHANGED_TOKEN)
+      return json(route, 409, {
+        code: 'TERMS_CHANGED',
+        reason: 'Zmiana regulaminu.',
       });
-    }
-    const response = options.signUp ?? { status: 200, body: TEST_USER };
-    return json(route, response.status, response.body);
+    return body.token === VALID_TOKEN && body.acceptTerms
+      ? route.fulfill({ status: 204 })
+      : json(route, 400, invalidLink);
   });
   // Refresh token: valid while signed in, otherwise SESSION_EXPIRED.
   await page.route('**/Identity/Refresh', (route) =>
@@ -424,12 +425,12 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     return json(route, 200, true);
   });
   // Always 204, also for unknown addresses (the backend never says).
-  for (const path of ['ResendConfirmationEmail', 'ForgotPassword']) {
+  for (const path of ['ForgotPassword']) {
     await page.route(`**/Identity/${path}`, (route) =>
       route.fulfill({ status: 204 }),
     );
   }
-  for (const path of ['ConfirmEmail', 'ResetPassword']) {
+  for (const path of ['ResetPassword']) {
     await page.route(`**/Identity/${path}`, (route) => {
       const body = tokenBodySchema.parse(route.request().postDataJSON());
       return body.token === VALID_TOKEN
@@ -457,10 +458,10 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await mockNotifications(page, () => signedIn, options.emptyInbox ?? false);
 }
 
-/** E-mail of an account that has not been confirmed yet (SignIn → 403). */
 /** The one e-mail code the mock accepts. */
 export const SIGN_IN_CODE = '123456';
-export const UNCONFIRMED_EMAIL = 'nowa@example.pl';
+/** Link whose Terms version is no longer the current one (SignUp/Complete → 409). */
+export const TERMS_CHANGED_TOKEN = 'terms-changed';
 
 /** E-mail locked after too many failed sign-ins (SignIn → 429 TOO_MANY_ATTEMPTS). */
 export const LOCKED_EMAIL = 'zablokowana@example.pl';
@@ -468,8 +469,13 @@ export const LOCKED_EMAIL = 'zablokowana@example.pl';
 const tokenBodySchema = z.object({ token: z.string() });
 const signUpBodySchema = z.object({
   email: z.string(),
+  language: z.optional(z.string()),
+});
+const completeSignUpBodySchema = z.object({
+  token: z.string(),
   password: z.string(),
-  acceptTerms: z.optional(z.boolean()),
+  acceptTerms: z.boolean(),
+  termsVersion: z.string(),
 });
 const preferencesBodySchema = z.partial(
   z.object({
