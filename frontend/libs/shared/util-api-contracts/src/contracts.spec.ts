@@ -10,7 +10,7 @@ const account: AccountDto = {
   hasPassword: true,
   pendingEmail: null,
   twoFactorEnabled: false,
-  twoFactorDisable: { pending: null },
+  twoFactorDisable: null,
   recoveryCodesLeft: 0,
   google: { linked: false, email: null },
 };
