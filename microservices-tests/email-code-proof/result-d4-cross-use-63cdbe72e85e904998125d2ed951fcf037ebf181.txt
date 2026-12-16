@@ -1,0 +1,42 @@
+D4 cross-use of reset and registration links (commit 7 addendum)
+
+1. Revisions
+Tested SHA (test-only commit): 63cdbe72e85e904998125d2ed951fcf037ebf181
+Product baseline reviewed by Security: 0517e24c40aa04d101248f06b0342540dce9a1cc
+Working tree at build and test: clean (git status --short empty before the full run and before the filtered run).
+Mutations were made in the working tree, run, and restored with git checkout; the tree was clean again before the full run.
+
+2. Product code unchanged
+git diff --stat 0517e24 63cdbe72e85e904998125d2ed951fcf037ebf181 -- microservices frontend deploy
+(output empty)
+
+3. The two tests (filtered run, console verbosity normal)
+Passed MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_registration_link_is_refused_by_the_password_reset
+Passed MyApp.Identity.Tests.Unit.MailboxSignUpTests.A_reset_link_is_refused_by_the_registration
+Total 2, passed 2.
+
+4. Full solution run (dotnet test MyApp.sln), PostgreSQL available, exit code 0
+Failed: 0. Skipped: 0. Passed: 966 = 1 + 29 + 88 + 194 + 114 + 49 + 20 + 471 (Identity: 471).
+Before the change: 964 and Identity 469.
+
+5. One line per direction
+Reset refuses registration: material = registration link L of address B (real issuer); validator = ResetPasswordHandler with the real ActionTokens check handler;
+  refusal = InvalidAccountLinkException; reason = exactly one check, purpose PasswordReset, refused, zero consumes; A unchanged (row_to_json, both sessions live
+  with one active refresh token each); B has no account and its ticket (RequestId, SecretHash, ExpiresAt, ConsumedAt null) is identical; reset token R unspent
+  (UseCount 0, RevokedAt null); afterwards L completes the registration (B exists and is confirmed).
+Registration refuses reset: material = reset token R of account A (real issuer, bound to A's stamp); the setup asserts that R passes SignUpTicketSecrets.IsLinkToken, so the
+  refusal comes from the ticket lookup, not from the format check; validator = CompleteSignUpHandler; refusal = InvalidAccountLinkException; zero calls to ActionTokens;
+  A, B, ticket and R unchanged as above; afterwards R resets A's password (one consume, accepted; password changed).
+
+6. Detector mutations (made in the working tree, restored with git checkout, never committed)
+Test 1: removed the hash comparison from the in-memory store lookup (RealActionTokensClient.TokenStore.FindUsableAsync). Result: FAILED.
+  Assert.Equal() Failure: Collections differ. Expected: [Tuple (PasswordReset, True)]  Actual: [Tuple (PasswordReset, False)]  (MailboxSignUpTests.cs line 1276)
+  The check accepted a token that is not R, so the "one refused check" assertion fails.
+Test 2: removed "SecretHash" = {secretHash} AND from PostgresSignUpTicketRepository.TryConsumeLinkAsync. Result: FAILED, run alone so that B's ticket is the only link ticket.
+  Assert.Throws() Failure: No exception was thrown. Expected: typeof(Identity.Core.Exceptions.InvalidAccountLinkException)  (MailboxSignUpTests.cs line 1297)
+  The reset token claimed B's ticket. No token value, hash, password or address appears in the failure output above.
+
+7. Limit of the proof
+Handler level, real Identity PostgreSQL, real ActionTokens handlers (issue, check, consume, revoke) over an in-memory store. The gRPC hop and the ActionTokens SQL lookup are not
+exercised here. D20, D21 and browser checks are not part of this addendum. The 14 local stack checks of commit 7 are not repeated (product code unchanged, item 2).
+Production stays BLOCK.
