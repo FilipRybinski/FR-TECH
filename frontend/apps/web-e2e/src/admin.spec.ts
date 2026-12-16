@@ -90,12 +90,26 @@ async function mockAdmin(
   );
 }
 
-test('a user without the role does not get into the admin panel', async ({
+test('a user without the role gets the same page as for a missing address', async ({
   page,
 }) => {
   await mockAdmin(page, 'User');
   await page.goto('/app/admin/users');
-  await expect(page).toHaveURL(/\/app\/dashboard$/);
+  await expect(page).toHaveURL(/\/app\/admin\/users$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nie ma takiej strony' }),
+  ).toBeVisible();
+});
+
+test('an unknown address inside the panel shows "Nie ma takiej strony"', async ({
+  page,
+}) => {
+  await mockAdmin(page, 'User');
+  await page.goto('/app/nie-ma');
+  await expect(page).toHaveURL(/\/app\/nie-ma$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nie ma takiej strony' }),
+  ).toBeVisible();
 });
 
 test('email delivery table keeps its height when the response is empty', async ({

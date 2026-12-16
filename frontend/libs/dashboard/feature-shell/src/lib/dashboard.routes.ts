@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { type CanMatchFn, type Route, Router } from '@angular/router';
 import { adminGuard, AuthStore, moduleGuard } from '@myapp/auth/data-access';
+import { NotFoundContent } from '@myapp/shared/ui-layout';
 import { provideI18nScope } from '@myapp/shared/util-i18n';
 import { APP_PATHS } from '@myapp/shared/util-models';
 
@@ -79,7 +80,12 @@ export const dashboardRoutes: Route[] = [
         loadChildren: () =>
           import('@myapp/admin/feature-admin').then((m) => m.adminRoutes),
       },
-      { path: '**', redirectTo: 'dashboard' },
+      {
+        // Unknown address (also an admin or module page this user may not open): the same page for all.
+        path: '**',
+        title: 'titles.notFound',
+        component: NotFoundContent,
+      },
     ],
   },
 ];

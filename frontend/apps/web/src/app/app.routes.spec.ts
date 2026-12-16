@@ -1,4 +1,10 @@
-import type { Route, Routes } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import {
+  provideRouter,
+  Router,
+  type Route,
+  type Routes,
+} from '@angular/router';
 
 import { appRoutes } from './app.routes';
 
@@ -34,5 +40,26 @@ async function unguarded(routes: Routes, guarded: boolean): Promise<string[]> {
 describe('appRoutes', () => {
   it('declares who may open every route (publicGuard, guestGuard, authGuard, featureGuard)', async () => {
     expect(await unguarded(appRoutes, false)).toEqual([]);
+  });
+});
+
+describe('appRoutes: unknown addresses', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter(appRoutes)] });
+  });
+
+  it('keeps an unknown address and matches the "Nie ma takiej strony" route', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/nie-ma');
+    expect(router.url).toBe('/nie-ma');
+    const leaf = router.routerState.snapshot.root.firstChild?.routeConfig;
+    expect(leaf?.path).toBe('**');
+    expect(leaf?.title).toBe('titles.notFound');
+  });
+
+  it('sends the old confirmation link to the sign-up page, not to the 404 page', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/confirm-email?token=x');
+    expect(router.url.startsWith('/complete-sign-up')).toBe(true);
   });
 });

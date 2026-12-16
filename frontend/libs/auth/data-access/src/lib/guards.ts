@@ -81,34 +81,34 @@ export function featureGuard(flag: FeatureFlag): CanMatchFn {
 
 /**
  * The admin panel (/app/admin/**): role Administrator and the `management`
- * flag (HANDOFF 2026-12-06, decision D6). Others go to their dashboard; the
- * backend refuses them anyway (policy Admin).
+ * flag (HANDOFF 2026-12-06, decision D6). Others get "Nie ma takiej strony" (the guard does not match), so the
+ * address does not reveal that the panel exists; the backend refuses them anyway (policy Admin).
  */
 export const adminGuard: CanMatchFn = async () => {
   const store = inject(AuthStore);
   const flags = inject(FeatureFlags);
-  const router = inject(Router);
   await ensureKnown(store);
   const allowed = store.isAdmin() && (await flags.load()).management;
-  return allowed ? true : router.parseUrl(AFTER_LOGIN_PATH);
+  // Refused = no match: the page "Nie ma takiej strony" answers, as for an address that never existed.
+  return allowed;
 };
 
 /**
  * A module of the panel (docs/ARCHITECTURE.md § 4): its feature flag is on and
  * an administrator did not take it away from this user (`deniedModules`).
- * Others go to their dashboard; the backend refuses them anyway (403).
+ * Others get "Nie ma takiej strony" (the guard does not match); the backend refuses them anyway (403).
  */
 export function moduleGuard(key: ModuleKey, flag: FeatureFlag): CanMatchFn {
   return async () => {
     const store = inject(AuthStore);
     const flags = inject(FeatureFlags);
-    const router = inject(Router);
     await ensureKnown(store);
     const allowed =
       store.isAuthenticated() &&
       !store.deniedModules().includes(key) &&
       (await flags.load())[flag];
-    return allowed ? true : router.parseUrl(AFTER_LOGIN_PATH);
+    // Refused = no match: looks the same as a module that does not exist.
+    return allowed;
   };
 }
 

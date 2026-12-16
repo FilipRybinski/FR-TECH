@@ -93,7 +93,13 @@
     "terms": "Terms and cookie policy | FR-TECH",
     "confirmEmailChange": "E-mail change | FR-TECH",
     "confirmAccountAction": "Confirmation | FR-TECH",
-    "completeSignUp": "Finish registration | FR-TECH"
+    "completeSignUp": "Finish registration | FR-TECH",
+    "notFound": "Page not found | FR-TECH"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be wrong, or the page no longer exists. Go back to the home page and start from there.",
+    "back": "Back to the home page"
   },
   "loading": {
     "label": "Loading…",

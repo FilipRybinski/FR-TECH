@@ -92,8 +92,19 @@ test(
   },
 );
 
-test('unknown paths go to the landing page', async ({ page }) => {
-  await page.goto('/nie-ma-takiej-strony');
+test('an unknown address shows "Nie ma takiej strony" and keeps the address', async ({
+  page,
+}) => {
+  await page.goto('/nie-ma');
+  await expect(page).toHaveURL(/\/nie-ma$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nie ma takiej strony' }),
+  ).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    'content',
+    'noindex',
+  );
+  await page.getByRole('button', { name: 'Wróć na stronę główną' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

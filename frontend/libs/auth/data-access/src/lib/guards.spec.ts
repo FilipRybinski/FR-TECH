@@ -155,18 +155,14 @@ describe('adminGuard', () => {
     expect(await run(adminGuard, segments('admin'))).toBe(true);
   });
 
-  it('sends an administrator to the dashboard while the flag is off', async () => {
+  it('does not match for an administrator while the flag is off (the page looks missing)', async () => {
     setup(true, ['dashboard'], true);
-    expect(await redirectOf(run(adminGuard, segments('admin')))).toBe(
-      '/app/dashboard',
-    );
+    expect(await run(adminGuard, segments('admin'))).toBe(false);
   });
 
-  it('sends a user without the role to the dashboard', async () => {
+  it('does not match for a user without the role (the address does not reveal the panel)', async () => {
     setup(true, ['dashboard', 'management'], false);
-    expect(await redirectOf(run(adminGuard, segments('admin')))).toBe(
-      '/app/dashboard',
-    );
+    expect(await run(adminGuard, segments('admin'))).toBe(false);
   });
 });
 
@@ -178,18 +174,14 @@ describe('moduleGuard', () => {
     expect(await run(photoDrop, segments('photo-drop'))).toBe(true);
   });
 
-  it('sends the user to the dashboard while the flag is off', async () => {
+  it('does not match while the flag is off (looks like a missing page)', async () => {
     setup(true, ['dashboard']);
-    expect(await redirectOf(run(photoDrop, segments('photo-drop')))).toBe(
-      '/app/dashboard',
-    );
+    expect(await run(photoDrop, segments('photo-drop'))).toBe(false);
   });
 
-  it('sends the user to the dashboard when an administrator took the module away', async () => {
+  it('does not match when an administrator took the module away', async () => {
     setup(true, ['dashboard', 'photoDrop'], false, ['photo-drop']);
-    expect(await redirectOf(run(photoDrop, segments('photo-drop')))).toBe(
-      '/app/dashboard',
-    );
+    expect(await run(photoDrop, segments('photo-drop'))).toBe(false);
   });
 });
 

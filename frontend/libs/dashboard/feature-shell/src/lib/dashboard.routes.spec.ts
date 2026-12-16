@@ -31,7 +31,8 @@ describe('dashboardRoutes', () => {
     ['/app/preferences', '/app/preferences'],
     // The inbox is not a module: no guard, it stays where the bell sends the user.
     ['/app/notifications', '/app/notifications'],
-    ['/app/unknown', '/app/dashboard'],
+    // An unknown address keeps its URL and shows "Nie ma takiej strony".
+    ['/app/unknown', '/app/unknown'],
   ])('navigating to %s ends on %s', async (from, to) => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl(from);

@@ -5,6 +5,7 @@ import {
   guestGuard,
   publicGuard,
 } from '@myapp/auth/data-access';
+import { NotFoundPage } from '@myapp/shared/ui-layout';
 
 /**
  * Paths are English (see APP_PATHS in @myapp/shared/util-models). Every route
@@ -53,5 +54,11 @@ export const appRoutes: Route[] = [
     loadChildren: () =>
       import('@myapp/auth/feature-auth').then((m) => m.authRoutes),
   },
-  { path: '**', redirectTo: '' },
+  {
+    // Unknown address: "Nie ma takiej strony", the address stays (server answers 200).
+    path: '**',
+    canMatch: [publicGuard],
+    title: 'titles.notFound',
+    component: NotFoundPage,
+  },
 ];

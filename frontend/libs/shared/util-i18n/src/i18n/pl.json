@@ -93,7 +93,13 @@
     "terms": "Regulamin i polityka cookies | FR-TECH",
     "confirmEmailChange": "Zmiana adresu e-mail | FR-TECH",
     "confirmAccountAction": "Potwierdzenie | FR-TECH",
-    "completeSignUp": "Dokończ rejestrację | FR-TECH"
+    "completeSignUp": "Dokończ rejestrację | FR-TECH",
+    "notFound": "Nie ma takiej strony | FR-TECH"
+  },
+  "notFound": {
+    "title": "Nie ma takiej strony",
+    "text": "Adres może być błędny albo strona już nie istnieje. Wróć na stronę główną i spróbuj stamtąd.",
+    "back": "Wróć na stronę główną"
   },
   "loading": {
     "label": "Wczytywanie…",
