@@ -1,9 +1,10 @@
 import {
-  DEFAULT_LANGUAGE,
   DEFAULT_TEXT_SCALE,
   isLanguage,
   isTextScale,
   isThemePreference,
+  type Language,
+  languageFromBrowser,
   type ThemePreference,
   type UserPreferences,
 } from '@myapp/shared/util-models';
@@ -34,18 +35,36 @@ export function readStoredPreferences(): PreferencesState {
   const textScale = readItem(TEXT_SCALE_STORAGE_KEY);
   return {
     theme: isThemePreference(theme) ? theme : DEFAULT_THEME,
-    language: isLanguage(language) ? language : DEFAULT_LANGUAGE,
+    language: isLanguage(language) ? language : browserLanguage(),
     emailNotifications: true,
     textScale: isTextScale(textScale) ? textScale : DEFAULT_TEXT_SCALE,
   };
 }
 
+/** The language the browser asks for (the first visit has no other source). */
+function browserLanguage(): Language {
+  const nav = globalThis.navigator;
+  return languageFromBrowser(
+    nav?.languages ?? (nav?.language ? [nav.language] : undefined),
+  );
+}
+
+/**
+ * Stores the settings. The language is stored only once it is a choice: when
+ * one is already stored, or when it differs from what the browser asks for.
+ * Otherwise a first visit would pin the browser's language as a manual pick.
+ */
 export function storePreferences(
   state: Pick<PreferencesState, 'theme' | 'language' | 'textScale'>,
 ): void {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, state.theme);
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, state.language);
+    if (
+      isLanguage(readItem(LANGUAGE_STORAGE_KEY)) ||
+      state.language !== browserLanguage()
+    ) {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, state.language);
+    }
     localStorage.setItem(TEXT_SCALE_STORAGE_KEY, state.textScale);
     localStorage.removeItem(LEGACY_EMAIL_NOTIFICATIONS_KEY);
   } catch {

@@ -16,8 +16,42 @@ function setup() {
   return { store, dispatch };
 }
 
+function browserLanguages(languages: string[]): void {
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
+}
+
 describe('PreferencesStore', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    browserLanguages(['pl-PL']);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('first visit: a Polish browser gets Polish', () => {
+    browserLanguages(['pl-PL']);
+    const { store } = setup();
+    expect(store.language()).toBe('pl');
+    expect(document.documentElement.lang).toBe('pl');
+  });
+
+  it('first visit: any other browser gets English, without pinning it', () => {
+    browserLanguages(['de-DE']);
+    const { store } = setup();
+    expect(store.language()).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+    expect(localStorage.getItem('lang')).toBeNull();
+  });
+
+  it('a manual choice beats the browser and survives a reload', () => {
+    browserLanguages(['en-US']);
+    const { dispatch } = setup();
+    dispatch.languageSelected('pl');
+    TestBed.tick();
+    expect(localStorage.getItem('lang')).toBe('pl');
+    TestBed.resetTestingModule();
+    const { store } = setup();
+    expect(store.language()).toBe('pl');
+  });
 
   it('starts dark and Polish, and applies it to the page', () => {
     const { store } = setup();

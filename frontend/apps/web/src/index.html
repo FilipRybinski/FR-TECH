@@ -35,6 +35,18 @@
           var s = localStorage.getItem('textScale');
           document.documentElement.dataset.textScale =
             s === 'sm' || s === 'lg' || s === 'xl' ? s : 'md';
+          // Language: stored choice, else the browser's (pl -> pl, rest -> en).
+          // Same rule as languageFromBrowser() in @myapp/shared/util-models.
+          var l = localStorage.getItem('lang');
+          if (l !== 'pl' && l !== 'en') {
+            var b =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              '';
+            l =
+              b === '' || b.toLowerCase().split('-')[0] === 'pl' ? 'pl' : 'en';
+          }
+          document.documentElement.lang = l;
           var t = localStorage.getItem('theme') || 'dark';
           var dark =
             t === 'dark' ||
@@ -279,10 +291,7 @@
     <script>
       (function () {
         var el = document.getElementById('splash');
-        var en = false;
-        try {
-          en = localStorage.getItem('lang') === 'en';
-        } catch (e) {}
+        var en = document.documentElement.lang === 'en';
         var texts = en
           ? {
               status: [

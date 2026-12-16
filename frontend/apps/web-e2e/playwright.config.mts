@@ -59,6 +59,8 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,
+    /* The app picks its language from the browser: tests run as a Polish one. */
+    locale: 'pl-PL',
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
     /* The production build registers the Angular service worker; requests it

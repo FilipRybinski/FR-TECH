@@ -17,3 +17,13 @@ for (const [name, implementation] of Object.entries({
 }
 
 setupTestBed();
+
+// Tests run as a Polish browser (the app picks the language from the browser).
+Object.defineProperty(navigator, 'languages', {
+  get: () => ['pl-PL'],
+  configurable: true,
+});
+Object.defineProperty(navigator, 'language', {
+  get: () => 'pl-PL',
+  configurable: true,
+});
