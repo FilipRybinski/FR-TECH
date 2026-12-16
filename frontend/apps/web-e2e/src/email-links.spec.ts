@@ -163,3 +163,16 @@ test('a server error shows a snackbar', async ({ page }) => {
   await snackbar.getByRole('button', { name: 'Zamknij powiadomienie' }).click();
   await expect(snackbar.getByRole('alert')).toHaveCount(0);
 });
+
+test('a used-up reset link says so after saving', async ({ page }) => {
+  await page.goto('/reset-password?token=used-up');
+  await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
+  await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
+  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+});
+
+test('a reset link without a token is expired at once', async ({ page }) => {
+  await page.goto('/reset-password');
+  await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+});
