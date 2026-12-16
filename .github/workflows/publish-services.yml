@@ -65,6 +65,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
       
+      # Every run (also a manual one, which always publishes :latest): the terms must hold the operator's data.
+      - name: Check the operator data in the terms
+        if: matrix.name == 'web'
+        run: python3 .github/scripts/check_legal_config.py
+
       - name: Login to Docker
         uses: ./.github/actions/login-to-docker
         with:
