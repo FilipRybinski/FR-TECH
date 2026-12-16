@@ -11,8 +11,6 @@ using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -321,36 +319,6 @@ public sealed class SignInReservationTests(PostgresDatabase database) : IClassFi
         Assert.NotEqual(0, abandoned.Number);
         Assert.Equal(Now + Lockout, await repository.GetLockedUntilAsync(key, Now + TimeSpan.FromMinutes(1), default));
         Assert.Null(await repository.GetLockedUntilAsync(key, Now + Lockout, default));
-    }
-
-    [PostgresFact]
-    public async Task Migration_down_and_up_keep_unexpired_legacy_counts_and_lockouts()
-    {
-        const string previous = "20261215124508_AuthorizeSignInCodeRequests";
-        var countedKey = Key();
-        var lockedKey = Key();
-        await using var db = database.NewContext();
-        var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync(previous);
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO "SignInAttempts" ("Key", "FailedCount", "WindowStartedAt", "LockedUntil")
-            VALUES ({countedKey}, 3, {Now}, NULL), ({lockedKey}, 0, {Now}, {Now + Lockout})
-            """);
-
-        for (var pass = 0; pass < 2; pass++)
-        {
-            await migrator.MigrateAsync();
-            var counted = await db.SignInAttempts.AsNoTracking().SingleAsync(row => row.Key == countedKey);
-            Assert.Equal(3, counted.FailedCount);
-            Assert.Equal([0L, 0L, 0L], counted.Reservations);
-            var repository = new PostgresSignInAttemptRepository(db);
-            Assert.Equal(Now + Lockout, await repository.GetLockedUntilAsync(lockedKey, Now, default));
-
-            if (pass == 0)
-            {
-                await migrator.MigrateAsync(previous);
-            }
-        }
     }
 
     [PostgresFact]

@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace PhotoDrop.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261206215929_InitialPhotoDrop : Migration
+public partial class _20261216142955_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -38,9 +38,12 @@ public partial class _20261206215929_InitialPhotoDrop : Migration
                 NotifyOwner = table.Column<bool>(type: "boolean", nullable: false),
                 LastNotifiedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 UnnotifiedUploads = table.Column<int>(type: "integer", nullable: false),
+                EndReminderEnabled = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                EndReminderSentAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                 UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
+                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                OwnerSuspendedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
             },
             constraints: table =>
             {
@@ -222,6 +225,12 @@ public partial class _20261206215929_InitialPhotoDrop : Migration
                     principalTable: "OutboxState",
                     principalColumn: "OutboxId");
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Events_ClosesAt_EndReminderDue",
+            table: "Events",
+            column: "ClosesAt",
+            filter: "\"EndReminderEnabled\" AND \"EndReminderSentAt\" IS NULL");
 
         migrationBuilder.CreateIndex(
             name: "IX_Events_Code",

@@ -28,7 +28,7 @@ Interface in `X.Core/Repositories`, implementation `internal sealed PostgresXRep
 ```bash
 # run in microservices/X; tools 9.0.2 warn about runtime 11 — harmless
 dotnet ef migrations add <PascalName> --project X.Infrastructure --startup-project X.Api --output-dir DAL/Migrations
-dotnet ef database update <migrationId>   # id = file name without .cs, e.g. 20261205160549_AddUserPreferences (no leading _)
+dotnet ef database update <migrationId>   # id = file name without .cs, e.g. 20261216142948_Initial (no leading _)
 ```
 
 1. Generate, then **read the generated file**. EF writes the schema change only; add what it cannot know:
@@ -39,4 +39,10 @@ dotnet ef database update <migrationId>   # id = file name without .cs, e.g. 202
 3. Check on real rows (`backend-testing`, live): migrate to the previous id, insert rows in the old shape, then `Up` → check data → `Down` → `Up`. Done: all three succeed and the data is what you expect.
 4. Production impact goes to STATUS "To do": data checks to run before deploying (duplicates for a new unique index), defaults that change behaviour for existing users.
 
-Never edit a migration that may already be applied anywhere (committed to `develop`); add a new one.
+**Until the first deployment** each context has exactly ONE generated migration named `Initial`; it is regenerated, not appended to (the data-backfill steps above apply only once a database exists somewhere that must be upgraded). A schema change then:
+1. Update the local databases that exist with a temporary migration script (not committed).
+2. Delete `DAL/Migrations/*` of the context and run `dotnet ef migrations add Initial ...` again. The new migration gets a NEW id: the old id with changed content would make an existing database look up to date.
+3. Put the new id in the `__EFMigrationsHistory` of the updated databases.
+4. Run `microservices-tests/migration-proof/migration_proof.sh` (one migration, no pending model changes, Up/Down/Up; `COMPARE_REF=<sha>` compares with an older revision). Column defaults that are not in the model must be written into the generated `CreateTable` by hand and checked by that comparison.
+
+**After the first deployment** migrations are append-only again: never edit a migration that may already be applied anywhere; add a new one.

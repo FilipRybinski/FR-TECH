@@ -27,4 +27,4 @@ description: Docker, Compose, nginx and CI/CD of MyApp - service Dockerfiles (mu
 
 `docker compose --profile apps ps`, `logs --tail 200 <svc>`, `docker stats --no-stream` (in `deploy/local`). Avoid `docker inspect` / `compose config` output in reports: they show environment values. Docker commands need the user's approval in agent sessions.
 
-Rollback: redeploy the previous image tag (images are published per commit on `prod`); migrations run at start, so check a migration's `Down` before rolling back across it (`backend-data`).
+Rollback: redeploy the previous image tag (images are published per commit on `prod`); migrations run at start, so check a migration's `Down` before rolling back across it (`backend-data`). The `Down` of `Initial` deletes ALL tables of its context: it is never a rollback.

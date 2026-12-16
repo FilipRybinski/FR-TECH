@@ -12,8 +12,8 @@ using PhotoDrop.Infrastructure.DAL.Context;
 namespace PhotoDrop.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(PhotoDropDbContext))]
-[Migration("20261208110002_OwnerSuspended")]
-partial class _20261208110002_OwnerSuspended
+[Migration("20261216142955_Initial")]
+partial class _20261216142955_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -390,6 +390,12 @@ partial class _20261208110002_OwnerSuspended
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<bool>("EndReminderEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime?>("EndReminderSentAt")
+                    .HasColumnType("timestamp without time zone");
+
                 b.Property<DateOnly?>("EventDate")
                     .HasColumnType("date");
 
@@ -454,6 +460,10 @@ partial class _20261208110002_OwnerSuspended
                     .HasColumnType("timestamp without time zone");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ClosesAt")
+                    .HasDatabaseName("IX_Events_ClosesAt_EndReminderDue")
+                    .HasFilter("\"EndReminderEnabled\" AND \"EndReminderSentAt\" IS NULL");
 
                 b.HasIndex("Code")
                     .IsUnique();

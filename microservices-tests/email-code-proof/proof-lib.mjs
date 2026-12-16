@@ -112,7 +112,7 @@ export async function account(label, { confirmed = true } = {}) {
     const h = Buffer.alloc(13); h[0] = 1; h.writeUInt32BE(2, 1); h.writeUInt32BE(100000, 5); h.writeUInt32BE(16, 9);
     const hash = Buffer.concat([h, salt, sub]).toString('base64');
     const id = randomUUID();
-    psql(`insert into "Identities" ("Id","Email","Password","RoleId","CreatedAt","HasPassword","AccessStamp") select '${id}','${email}','${hash}',"RoleId",now() at time zone 'utc',true,gen_random_uuid() from "Identities" limit 1`);
+    psql(`insert into "Identities" ("Id","Email","Password","RoleId","CreatedAt","HasPassword","AccessStamp","ShowBlockReason") select '${id}','${email}','${hash}',"RoleId",now() at time zone 'utc',true,gen_random_uuid(),false from "Identities" limit 1`);
     psql(`insert into "UserPreferences" ("UserId","Theme","Language","EmailNotifications","UpdatedAt","TextScale") select '${id}',"Theme","Language","EmailNotifications",now() at time zone 'utc',"TextScale" from "UserPreferences" limit 1`);
   } else if (![200, 201, 204].includes(r.status)) throw new Error(`sign-up ${label}: ${r.status} ${r.text.slice(0, 200)}`);
   if (confirmed) psql(`update "Identities" set "EmailConfirmedAt"=now() at time zone 'utc' where "Email"='${email}'`);

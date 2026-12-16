@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Notification.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(NotificationDbContext))]
-[Migration("20261215090416_AuthorEmailInsteadOfName")]
-partial class _20261215090416_AuthorEmailInsteadOfName
+[Migration("20261216142958_Initial")]
+partial class _20261216142958_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

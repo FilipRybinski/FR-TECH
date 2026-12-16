@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261215191508_IssueSignUpSecretsOnRequest")]
-partial class _20261215191508_IssueSignUpSecretsOnRequest
+[Migration("20261216142948_Initial")]
+partial class _20261216142948_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

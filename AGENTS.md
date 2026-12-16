@@ -11,6 +11,7 @@ dotnet build MyApp.sln
 dotnet test MyApp.sln
 dotnet run --project microservices/X/X.Api --no-launch-profile --urls http://localhost:<port>
 dotnet ef migrations add <Name> --project X.Infrastructure --startup-project X.Api --output-dir DAL/Migrations   # in microservices/X
+# until the first deployment each context has ONE `Initial` migration: regenerate it with a NEW id, never append (see backend-data)
 node .agents/sync-skills.mjs   # after adding, renaming or editing a skill
 ```
 

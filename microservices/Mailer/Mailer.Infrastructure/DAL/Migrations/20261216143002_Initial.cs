@@ -4,10 +4,10 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Notification.Infrastructure.DAL.Migrations;
+namespace Mailer.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261205111755_Initial : Migration
+public partial class _20261216143002_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -36,37 +36,20 @@ public partial class _20261205111755_Initial : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "NotificationEmailThrottles",
-            columns: table => new
-            {
-                UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                LastSentAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_NotificationEmailThrottles", x => x.UserId);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "Notifications",
+            name: "MailgunDeliveries",
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
-                Type = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                Audience = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                RecipientId = table.Column<Guid>(type: "uuid", nullable: true),
-                SenderId = table.Column<Guid>(type: "uuid", nullable: true),
-                SenderName = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
-                SenderInitials = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: true),
-                Title = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
-                Text = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: false),
-                Link = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: true),
-                CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
-                ExpiresAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+                EventKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                ReplayTokenHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                Recipient = table.Column<string>(type: "character varying(260)", maxLength: 260, nullable: false),
+                Status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                OccurredAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_Notifications", x => x.Id);
+                table.PrimaryKey("PK_MailgunDeliveries", x => x.Id);
+                table.CheckConstraint("CK_MailgunDeliveries_Status", "\"Status\" IN ('delivered', 'temporary_fail', 'permanent_fail')");
             });
 
         migrationBuilder.CreateTable(
@@ -83,26 +66,6 @@ public partial class _20261205111755_Initial : Migration
             constraints: table =>
             {
                 table.PrimaryKey("PK_OutboxState", x => x.OutboxId);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "NotificationStates",
-            columns: table => new
-            {
-                UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                NotificationId = table.Column<Guid>(type: "uuid", nullable: false),
-                ReadAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
-                DeletedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_NotificationStates", x => new { x.UserId, x.NotificationId });
-                table.ForeignKey(
-                    name: "FK_NotificationStates_Notifications_NotificationId",
-                    column: x => x.NotificationId,
-                    principalTable: "Notifications",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(
@@ -153,29 +116,21 @@ public partial class _20261205111755_Initial : Migration
             column: "Delivered");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Notifications_Audience_CreatedAt",
-            table: "Notifications",
-            columns: new[] { "Audience", "CreatedAt" });
+            name: "IX_MailgunDeliveries_EventKey",
+            table: "MailgunDeliveries",
+            column: "EventKey",
+            unique: true);
 
         migrationBuilder.CreateIndex(
-            name: "IX_Notifications_ExpiresAt",
-            table: "Notifications",
-            column: "ExpiresAt");
+            name: "IX_MailgunDeliveries_OccurredAt_Id",
+            table: "MailgunDeliveries",
+            columns: new[] { "OccurredAt", "Id" });
 
         migrationBuilder.CreateIndex(
-            name: "IX_Notifications_RecipientId_CreatedAt",
-            table: "Notifications",
-            columns: new[] { "RecipientId", "CreatedAt" });
-
-        migrationBuilder.CreateIndex(
-            name: "IX_Notifications_SenderId_CreatedAt",
-            table: "Notifications",
-            columns: new[] { "SenderId", "CreatedAt" });
-
-        migrationBuilder.CreateIndex(
-            name: "IX_NotificationStates_NotificationId",
-            table: "NotificationStates",
-            column: "NotificationId");
+            name: "IX_MailgunDeliveries_ReplayTokenHash",
+            table: "MailgunDeliveries",
+            column: "ReplayTokenHash",
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_OutboxMessage_EnqueueTime",
@@ -209,16 +164,10 @@ public partial class _20261205111755_Initial : Migration
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable(
-            name: "NotificationEmailThrottles");
-
-        migrationBuilder.DropTable(
-            name: "NotificationStates");
+            name: "MailgunDeliveries");
 
         migrationBuilder.DropTable(
             name: "OutboxMessage");
-
-        migrationBuilder.DropTable(
-            name: "Notifications");
 
         migrationBuilder.DropTable(
             name: "InboxState");

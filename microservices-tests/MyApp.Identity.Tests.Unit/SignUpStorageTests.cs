@@ -2,8 +2,6 @@ using Identity.Core.Entities;
 using Identity.Core.Repositories;
 using Identity.Infrastructure.DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MyApp.Identity.Tests.Unit;
@@ -463,72 +461,5 @@ public sealed class SignUpStorageTests(PostgresDatabase database) : IClassFixtur
         Assert.True(after.ExpiresAt > Now);
         Assert.True(after.Attempts < 5);
         Assert.NotNull(after.ConsumedAt);
-    }
-}
-
-/// <summary>D22: the registration migration (and the one before it) with an account in the database.</summary>
-public sealed class SignUpMigrationTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
-{
-    private const string Before = "20261215155232_ReserveSignInAttempts";
-    private const string TicketsMigration = "20261215185747_AddSignUpTickets";
-    private const string After = "20261215191508_IssueSignUpSecretsOnRequest";
-
-    private static Task MigrateAsync(DbContext db, string target) =>
-        db.GetInfrastructure().GetRequiredService<IMigrator>().MigrateAsync(target);
-
-    private static Task<string> AccountsAsync(DbContext db) =>
-        db.Database.SqlQueryRaw<string>("""
-            SELECT coalesce(string_agg(concat_ws('|', "Id", "Email", "AccessStamp", "EmailConfirmedAt", "Password", "HasPassword", "AccessChangedAt"), ';' ORDER BY "Id"), '') AS "Value"
-            FROM "Identities"
-            """).SingleAsync();
-
-    private static Task<int> TableCountAsync(DbContext db, string table) =>
-        db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM information_schema.tables WHERE table_name = {table}""").SingleAsync();
-
-    [PostgresFact]
-    public async Task Up_down_up_keeps_accounts_and_their_stamps_unchanged()
-    {
-        await using var db = database.NewContext();
-        var roleId = await db.Database.SqlQueryRaw<Guid>("""SELECT "Id" AS "Value" FROM "Roles" LIMIT 1""").FirstAsync();
-        var user = new _Identity($"migration-{Guid.NewGuid():N}@example.com", "hash", roleId, "1", DateTime.UtcNow);
-        db.Identities.Add(user);
-        await db.SaveChangesAsync();
-        var before = await AccountsAsync(db);
-        Assert.Contains(user.AccessStamp.ToString(), before);
-
-        await MigrateAsync(db, Before);
-        Assert.Equal(0, await TableCountAsync(db, "SignUpTickets"));
-        Assert.Equal(0, await TableCountAsync(db, "SignUpCounters"));
-        Assert.Equal(before, await AccountsAsync(db));
-
-        await MigrateAsync(db, TicketsMigration);
-        Assert.Equal(1, await TableCountAsync(db, "SignUpTickets"));
-        Assert.Equal(1, await TableCountAsync(db, "SignUpCounters"));
-        Assert.Equal(before, await AccountsAsync(db));
-
-        // A ticket of the old shape (made with its hash, no key) cannot be used by the new code: the migration drops it.
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "CodeHash", "Attempts", "CreatedAt", "ExpiresAt")
-            VALUES ('old-shape@example.com', {Guid.NewGuid()}, 'Code', 'pl', {Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()}, 0, now(), now() + interval '10 minutes')
-            """);
-        await MigrateAsync(db, After);
-        Assert.Equal(0, await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "SignUpTickets" """).SingleAsync());
-        Assert.Equal(before, await AccountsAsync(db));
-        // A ticket without its secret (the new shape) is dropped when going back, where the old constraint cannot hold it.
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO "SignUpTickets" ("Email", "RequestId", "Method", "Language", "Attempts", "CreatedAt", "ExpiresAt")
-            VALUES ('no-secret@example.com', {Guid.NewGuid()}, 'Link', 'pl', 0, now(), now() + interval '10 minutes')
-            """);
-        await MigrateAsync(db, TicketsMigration);
-        Assert.Equal(before, await AccountsAsync(db));
-        await MigrateAsync(db, After);
-        Assert.Equal(before, await AccountsAsync(db));
-        Assert.Equal(1, await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM information_schema.columns WHERE table_name = 'SignUpTickets' AND column_name = 'KeyProtected'""").SingleAsync());
-
-        // The new columns have defaults, so an older version of the service can still write a request.
-        await db.Database.ExecuteSqlAsync(
-            $"""INSERT INTO "SignInCodeRequests" ("Id", "Email", "ExpiresAt") VALUES ({Guid.NewGuid()}, 'old@example.com', now())""");
-        Assert.Equal(1, await db.Database.SqlQueryRaw<int>(
-            """SELECT count(*)::int AS "Value" FROM "SignInCodeRequests" WHERE "Admitted" = false AND "ForSignUp" = false AND "Language" IS NULL""").SingleAsync());
     }
 }

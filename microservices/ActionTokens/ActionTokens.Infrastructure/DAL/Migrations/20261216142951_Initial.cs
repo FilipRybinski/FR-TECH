@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ActionTokens.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261205110810_Initial : Migration
+public partial class _20261216142951_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,6 +22,8 @@ public partial class _20261205110810_Initial : Migration
                 CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                 ExpiresAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                 MaxUses = table.Column<int>(type: "integer", nullable: true),
+                RequestId = table.Column<Guid>(type: "uuid", nullable: true),
+                SubjectStamp = table.Column<Guid>(type: "uuid", nullable: true),
                 UseCount = table.Column<int>(type: "integer", nullable: false),
                 RevokedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
             },

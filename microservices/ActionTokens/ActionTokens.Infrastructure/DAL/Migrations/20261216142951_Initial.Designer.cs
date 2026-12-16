@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ActionTokens.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(ActionTokensDbContext))]
-[Migration("20261215183601_AddSubjectStamp")]
-partial class _20261215183601_AddSubjectStamp
+[Migration("20261216142951_Initial")]
+partial class _20261216142951_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
