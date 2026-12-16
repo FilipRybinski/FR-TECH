@@ -1,0 +1,46 @@
+P2 ADDENDUM: wyniki testow (rewizja testow acdb68f; produkt bez zmian, ostatni commit produktu P2 1cff919)
+Dane syntetyczne. Brak adresow, kodow, hashy, tokenow, ciasteczek i wartosci parametrow SQL. Flagi bez zmian (domyslnie wylaczone). Bez push.
+
+1. WYNIKI
+- TwoFactorSessionTests: 42 przypadki (32 + 6 Claim + 4 R4b; R4a zastapilo dawne R4), 0 pominietych, 42 zaliczone.
+- R4a + R4b (8 przypadkow) uruchomione 10 razy z rzedu + jeden przebieg zapisujacy dowody: 11 przebiegow, 0 porazek.
+- Pelne MyApp.sln: 0 niepowodzen. Pominiete wylacznie 4 testy opt-in, z nazwy: D11_a_wrong_code_takes_the_same_time_for_every_address_state,
+  D11_a_wrong_password_takes_the_same_time_for_every_account_state, C2_two_processes_use_exactly_the_allowed_checks, C2_worker. Identity 580 zaliczonych.
+- Commit testow acdb68f zmienia tylko SignOutRaceTests.cs i TwoFactorSessionTests.cs: nic pod microservices/, bez migracji, bez zmiany flag.
+
+2. MIEJSCA OCZEKIWANIA (odczyt z PostgreSQL: pg_stat_activity + pg_blocking_pids + pg_locks na "Identities"; jeden oczekujacy backend na przypadek)
+Etykiety: sign-in = proces logowania, activation = proces aktywacji 2FA trzymajacy commit.
+R4a  [Claim] holding=activation pid=325126 commit held
+R4a  [Claim] waiting=sign-in pid=325131 state=active wait_event=Lock/transactionid blocked_by=activation pid=325126 table_locks=[RowExclusiveLock] statement=UPDATE "Identities" AS i SET "LastSignInAt" = $1, "LastSeenAt" = $1 WHERE i."DeletedAt" IS NULL AND i."Id" = $2
+R4a  [Code] holding=activation pid=325160 commit held
+R4a  [Code] waiting=sign-in pid=325163 state=active wait_event=Lock/transactionid blocked_by=activation pid=325160 table_locks=[RowShareLock] statement=UPDATE "SignInCodes" AS c SET "ConsumedAt" = $1 FROM (SELECT "Id" FROM "Identities" WHERE "Id" = $2 AND "AccessStamp" = $3 FOR SHARE) AS account WHERE c."UserId" = account."Id" AND c."RequestId" = $4 AND c."AccessStamp" = $5 AND c."ConsumedAt" IS NULL AND c."ExpiresAt" > $6
+R4a  [Password] holding=activation pid=325058 commit held
+R4a  [Password] waiting=sign-in pid=325062 state=active wait_event=Lock/transactionid blocked_by=activation pid=325058 table_locks=[RowExclusiveLock] statement=UPDATE "Identities" AS i SET "LastSignInAt" = $1, "LastSeenAt" = $1 WHERE i."DeletedAt" IS NULL AND i."Id" = $2
+R4a  [SignUp] holding=activation pid=325089 commit held
+R4a  [SignUp] waiting=sign-in pid=325094 state=active wait_event=Lock/transactionid blocked_by=activation pid=325089 table_locks=[RowExclusiveLock] statement=UPDATE "Identities" AS i SET "LastSignInAt" = $1, "LastSeenAt" = $1 WHERE i."DeletedAt" IS NULL AND i."Id" = $2
+R4b  [Claim] holding=activation pid=325210 commit held
+R4b  [Claim] waiting=sign-in pid=325203 state=active wait_event=Lock/transactionid blocked_by=activation pid=325210 table_locks=[RowShareLock] statement=SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = $1 AND "AccessStamp" = $2 AND (NOT $3 OR "TwoFactorEnabledAt" IS NOT DISTINCT FROM $4::timestamp) FOR SHARE
+R4b  [Code] holding=activation pid=325303 commit held
+R4b  [Code] waiting=sign-in pid=325298 state=active wait_event=Lock/transactionid blocked_by=activation pid=325303 table_locks=[RowShareLock] statement=SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = $1 AND "AccessStamp" = $2 AND (NOT $3 OR "TwoFactorEnabledAt" IS NOT DISTINCT FROM $4::timestamp) FOR SHARE
+R4b  [Password] holding=activation pid=325236 commit held
+R4b  [Password] waiting=sign-in pid=325231 state=active wait_event=Lock/transactionid blocked_by=activation pid=325236 table_locks=[RowShareLock] statement=SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = $1 AND "AccessStamp" = $2 AND (NOT $3 OR "TwoFactorEnabledAt" IS NOT DISTINCT FROM $4::timestamp) FOR SHARE
+R4b  [SignUp] holding=activation pid=325269 commit held
+R4b  [SignUp] waiting=sign-in pid=325263 state=active wait_event=Lock/transactionid blocked_by=activation pid=325269 table_locks=[RowShareLock] statement=SELECT "Id" AS "Value" FROM "Identities" WHERE "Id" = $1 AND "AccessStamp" = $2 AND (NOT $3 OR "TwoFactorEnabledAt" IS NOT DISTINCT FROM $4::timestamp) FOR SHARE
+
+ODCHYLENIE OD ADDENDUM (do odnotowania przez Security): R4a dla drogi Code.
+Addendum zakladal, ze w R4a czeka zapis LastSignInAt. Dla kodu logowania pierwszym oczekujacym zapytaniem jest zuzycie kodu
+(UPDATE "SignInCodes" ... FROM (SELECT "Id" FROM "Identities" WHERE "Id" = $2 AND "AccessStamp" = $3 FOR SHARE)), ktore blokuje WCZESNIEJ niz
+LastSignInAt i trzyma RowShareLock. Test przypina to zachowanie (0 session-lock, 0 last-sign-in, UPDATE "SignInCodes", RowShareLock, brak RowExclusiveLock).
+Ochrona jest zachowana (sesja odmowiona po zatwierdzeniu aktywacji), ale miejsce oczekiwania jest inne niz w tabeli addendum.
+
+3. MUTACJE (tymczasowe, kazda cofnieta, git diff produktu pusty po kazdej; tylko nowe przypadki oceniane, przebieg calej klasy 42)
+A1 brak warunku dwustopniowego w HoldsForSignInAsync: 22 czerwone = R2 x4, R3 x4, R4a x4, R4b x4, R5 x4 (Claim, Code, Password, SignUp), V1, V3. Zgodnie z oczekiwaniem (R2, R3, R4a, R4b i R4b dla wszystkich drog).
+A2 decyzja z przeladowanego konta (SignInFlow): 5 czerwonych = R2 x4 (Claim, Code, Password, SignUp), R4a Code. Wczesniejszy przebieg: dodatkowo R4b Code (wynik zalezny od czasu).
+   R4a i R4b dla Password, SignUp, Claim zostaja zielone (przeladowane konto w punkcie wstrzymania nadal ma stan "wylaczone", wiec decyzja jest ta sama). Nie zmieniono tabeli.
+A3 sprawdzenie stampu+stanu przed transakcja sesji (zamiast w niej): 14 czerwonych = R3 x4, R4b x4, R5 x4, V1, V3. Oczekiwano R4b x4 i R5; R3 i V1/V3 tez czerwone (wykrywaja to samo przesuniecie).
+A4 FOR SHARE usuniete (zwykly SELECT): 8 czerwonych = R4b x4, R5 x4. Zgodnie z oczekiwaniem.
+A5 tylko test: R4b uruchomione w K0 przy zachowaniu asercji R4b: 4 czerwone = R4b x4 (Claim, Code, Password, SignUp). Zgodnie z oczekiwaniem.
+Uwaga: uzywany tez wczesniejszy wariant A3 (kontrola dodana PRZED, z zachowana kontrola w transakcji) dawal tylko R5 czerwone; to nie jest mutacja A3, tylko jej duplikat.
+
+4. GRANICE
+Tylko lokalny PostgreSQL 17 w testach wewnetrznych. Bez bramy (Gateway), bez produkcji, bez flag wlaczonych, bez push.
