@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@myapp/auth/data-access';
+import { CookieConsentStore } from '@myapp/shared/state';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
@@ -62,6 +63,25 @@ describe('GearMenu', () => {
     const item = menu?.querySelector('a[role="menuitem"]');
     expect(item?.getAttribute('href')).toBe('/app/preferences');
     expect(item?.textContent).toContain('Motyw, język, rozmiar tekstu');
+  });
+
+  it('links to Regulamin and Prywatność and reopens the cookie settings', async () => {
+    const { fixture, el, button } = await render();
+    const consent = TestBed.inject(CookieConsentStore);
+    const openSettings = vi.spyOn(consent, 'openSettings');
+    button()?.click();
+    await fixture.whenStable();
+    const terms = el.querySelector('[data-testid="gear-terms"]');
+    const privacy = el.querySelector('[data-testid="gear-privacy"]');
+    expect(terms?.getAttribute('href')).toBe('/terms');
+    expect(privacy?.getAttribute('href')).toBe('/terms#privacy');
+
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="gear-cookies"]',
+    )?.click();
+    await fixture.whenStable();
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[role="menu"]')).toBeNull();
   });
 
   it('closes when another top-bar menu opens, and on Esc', async () => {

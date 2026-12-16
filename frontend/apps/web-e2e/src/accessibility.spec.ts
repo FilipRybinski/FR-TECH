@@ -159,3 +159,48 @@ test('notification inbox is accessible @a11y', async ({ page }, testInfo) => {
   await expect(page.locator('[data-inbox-undo]')).toBeVisible();
   await audit(page, testInfo, undefined, 'inbox-undo-bar');
 });
+
+test('landing page and terms are accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockIdentity(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'landing');
+
+  await page.goto('/terms');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'terms');
+});
+
+test('dashboard and account settings are accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page);
+  await page.goto('/app/dashboard');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'dashboard');
+
+  await page.goto('/app/settings/security');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'settings');
+
+  await page
+    .getByRole('button', { name: 'Ustawienia', exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(page.getByRole('menuitem', { name: 'Regulamin' })).toBeVisible();
+  await audit(page, testInfo, undefined, 'gear-menu');
+});
+
+test('the page for a missing address is accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page);
+  await page.goto('/nie-ma');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'not-found');
+});

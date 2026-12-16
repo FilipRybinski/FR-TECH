@@ -43,6 +43,8 @@
   </div>
 
   <main
+    id="main"
+    tabindex="-1"
     class="mx-auto grid w-full max-w-[1160px] gap-10 px-6 py-12 lg:grid-cols-[240px_minmax(0,1fr)] lg:py-16"
   >
     <nav
@@ -123,7 +125,10 @@
 
           @if (section.cookies) {
             <div
-              class="mt-6 overflow-x-auto rounded-2xl border border-border bg-card shadow-card"
+              role="region"
+              tabindex="0"
+              [attr.aria-label]="t('legal.table.caption')"
+              class="mt-6 overflow-x-auto rounded-2xl border border-border bg-card shadow-card focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
             >
               <table class="w-full min-w-[640px] border-collapse text-sm">
                 <caption class="sr-only">

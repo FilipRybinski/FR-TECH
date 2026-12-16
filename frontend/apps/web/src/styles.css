@@ -1,2 +1,7 @@
 /* Global styles live in the theme library: libs/shared/theme/src/index.css */
 @import '../../../libs/shared/theme/src/index.css';
+
+/* The skip link moves the focus into <main> by script: no ring around the whole content area. */
+main:focus {
+  outline: none;
+}

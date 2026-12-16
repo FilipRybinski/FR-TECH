@@ -9,6 +9,7 @@ import {
   lucideUserCog,
 } from '@ng-icons/lucide';
 import { AuthStore } from '@myapp/auth/data-access';
+import { CookieConsentStore } from '@myapp/shared/state';
 import { HeaderMenus } from '@myapp/shared/ui-layout';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
@@ -108,6 +109,38 @@ const MENU_ID = 'gear';
               </span>
             </a>
           </div>
+          <div
+            role="group"
+            [attr.aria-label]="t('nav.legalLabel')"
+            class="border-t border-border p-1.5"
+          >
+            <a
+              role="menuitem"
+              [routerLink]="termsPath"
+              data-testid="gear-terms"
+              [class]="legalItemClass"
+              (click)="menus.close(menuId)"
+              >{{ t('nav.terms') }}</a
+            >
+            <a
+              role="menuitem"
+              [routerLink]="termsPath"
+              fragment="privacy"
+              data-testid="gear-privacy"
+              [class]="legalItemClass"
+              (click)="menus.close(menuId)"
+              >{{ t('nav.privacy') }}</a
+            >
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="gear-cookies"
+              [class]="legalItemClass"
+              (click)="openCookieSettings()"
+            >
+              {{ t('nav.cookieSettings') }}
+            </button>
+          </div>
           <div class="border-t border-border p-1.5">
             <button
               type="button"
@@ -141,15 +174,25 @@ const MENU_ID = 'gear';
 export class GearMenu {
   protected readonly menus = inject(HeaderMenus);
   private readonly auth = inject(AuthStore);
+  private readonly consent = inject(CookieConsentStore);
 
   protected readonly menuId = MENU_ID;
   protected readonly open = this.menus.isOpen(MENU_ID);
   protected readonly preferencesPath = APP_PATHS.preferences;
   protected readonly settingsPath = APP_PATHS.settings;
+  protected readonly termsPath = APP_PATHS.terms;
+  protected readonly legalItemClass =
+    'flex min-h-11 w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-start font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:bg-accent';
   protected readonly user = this.auth.user;
   protected readonly initials = computed(() => initials(this.user()));
   protected readonly loggingOut = signal<boolean>(false);
   private readonly router = inject(Router);
+
+  /** "Ustawienia ciasteczek": closes the menu and reopens the consent settings. */
+  protected openCookieSettings(): void {
+    this.menus.close(MENU_ID);
+    this.consent.openSettings();
+  }
 
   /** "Wyloguj": ends the session and goes to the home page. */
   protected async logout(): Promise<void> {

@@ -37,6 +37,8 @@
       </aside>
 
       <main
+        id="main"
+        tabindex="-1"
         class="mx-auto flex w-full max-w-[476px] min-w-0 flex-col px-4 py-[26px] [overflow-wrap:anywhere] min-[761px]:px-[30px] min-[761px]:py-12"
       >
         <ng-content select="[authHeading]" />
@@ -53,8 +55,28 @@
       </main>
     </div>
 
-    <footer class="text-center text-[0.8125rem] text-muted-foreground">
-      {{ t('brand.copyright', { year }) }}
+    <footer
+      class="flex flex-wrap items-center justify-center gap-x-1 text-center text-[0.8125rem] text-muted-foreground"
+    >
+      <span class="me-2">{{ t('brand.copyright', { year }) }}</span>
+      <nav
+        [attr.aria-label]="t('nav.legalLabel')"
+        class="flex flex-wrap items-center"
+      >
+        <a
+          routerLink="/terms"
+          data-testid="auth-terms"
+          class="inline-flex min-h-10 items-center rounded-lg px-2.5 font-medium hover:bg-accent hover:text-foreground"
+          >{{ t('nav.terms') }}</a
+        >
+        <a
+          routerLink="/terms"
+          fragment="privacy"
+          data-testid="auth-privacy"
+          class="inline-flex min-h-10 items-center rounded-lg px-2.5 font-medium hover:bg-accent hover:text-foreground"
+          >{{ t('nav.privacy') }}</a
+        >
+      </nav>
     </footer>
   </div>
 </ng-container>

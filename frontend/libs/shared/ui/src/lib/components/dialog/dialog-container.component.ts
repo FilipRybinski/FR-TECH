@@ -112,15 +112,15 @@ export class ZardDialogOptions<T, U> {
       }
 
       <!-- display: contents makes the content a direct item of the panel grid, as it is in the
-           declarative form: the panel gap spaces it, and an empty main adds no gap of its own. -->
-      <main class="contents">
+           declarative form: the panel gap spaces it, and an empty div adds no gap of its own. -->
+      <div class="contents">
         <ng-template cdkPortalOutlet />
 
         @if (isStringContent()) {
           <!-- Angular auto-sanitizes [innerHTML] by default; scripts/event handlers are stripped. -->
           <div data-testid="z-content" [innerHTML]="config.zContent"></div>
         }
-      </main>
+      </div>
 
       @if (!config.zHideFooter) {
         <z-dialog-footer>

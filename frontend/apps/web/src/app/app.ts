@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PreferencesStore } from '@myapp/shared/state';
 import { RouteProgress, SnackbarHost } from '@myapp/shared/ui';
-import { CookieBanner } from '@myapp/shared/ui-layout';
+import { CookieBanner, SkipLink } from '@myapp/shared/ui-layout';
 import { ZardSonnerComponent } from '@zard/components/sonner';
 
 @Component({
@@ -13,8 +13,11 @@ import { ZardSonnerComponent } from '@zard/components/sonner';
     SnackbarHost,
     ZardSonnerComponent,
     CookieBanner,
+    SkipLink,
   ],
   template: `
+    <!-- First element of every page: jumps into <main id="main">. -->
+    <app-skip-link />
     <!-- Thin bar at the top while a navigation waits for code or guards. -->
     <app-route-progress />
     <router-outlet />

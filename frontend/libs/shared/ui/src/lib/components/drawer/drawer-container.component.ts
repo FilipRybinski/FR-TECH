@@ -140,14 +140,14 @@ export class ZardDrawerOptions<T, U> {
 
         <!-- min-h-0 lets the content area shrink below its intrinsic height, so scrollable
            content stays inside the drawer instead of pushing the footer past the viewport. -->
-        <main [class]="contentClasses">
+        <div [class]="contentClasses">
           <ng-template cdkPortalOutlet />
 
           @if (isStringContent()) {
             <!-- Angular auto-sanitizes [innerHTML] by default; scripts/event handlers are stripped. -->
             <div data-testid="z-content" [innerHTML]="config.zContent"></div>
           }
-        </main>
+        </div>
 
         @if (!config.zHideFooter) {
           <z-drawer-footer>

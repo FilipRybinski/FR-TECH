@@ -115,14 +115,14 @@ export class ZardSheetOptions<T, U> {
 
       <!-- min-h-0 lets the content area shrink below its intrinsic height, so scrollable
            content stays inside the sheet instead of pushing the footer past the viewport. -->
-      <main class="flex min-h-0 w-full flex-1 flex-col space-y-4">
+      <div class="flex min-h-0 w-full flex-1 flex-col space-y-4">
         <ng-template cdkPortalOutlet />
 
         @if (isStringContent()) {
           <!-- Angular auto-sanitizes [innerHTML] by default; scripts/event handlers are stripped. -->
           <div data-testid="z-content" [innerHTML]="config.zContent"></div>
         }
-      </main>
+      </div>
 
       @if (!config.zHideFooter) {
         <z-sheet-footer>

@@ -67,7 +67,9 @@ export class NotFoundContent {
         [primaryAction]="register"
       />
     </div>
-    <app-not-found-content />
+    <main id="main" tabindex="-1" class="flex-1">
+      <app-not-found-content />
+    </main>
     <app-footer [links]="footerLinks" />
   `,
 })
