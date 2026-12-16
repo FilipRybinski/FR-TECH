@@ -3,6 +3,7 @@ import {
   isInvalidAccountLink,
   isTermsChanged,
   toAuthError,
+  toTwoFactorDisableFailure,
 } from './auth-errors';
 
 const badRequest = (error: unknown) =>
@@ -121,5 +122,25 @@ describe('toAuthError', () => {
     ).toBe(true);
     expect(isInvalidAccountLink(badRequest({ code: 'Other' }))).toBe(false);
     expect(isInvalidAccountLink(new Error('x'))).toBe(false);
+  });
+});
+
+describe('toTwoFactorDisableFailure', () => {
+  const failure = (status: number, code?: string) =>
+    toTwoFactorDisableFailure(
+      new HttpErrorResponse({ status, error: code ? { code } : null }),
+    );
+
+  it('maps the delayed switch-off codes to one reason each', () => {
+    expect(failure(400, 'INVALID_ACCOUNT_LINK')).toBe('invalidLink');
+    expect(failure(400, 'INVALID_PASSWORD')).toBe('invalidPassword');
+    expect(failure(429, 'TWO_FACTOR_DISABLE_COOLDOWN')).toBe('cooldown');
+    expect(failure(429, 'TOO_MANY_ATTEMPTS')).toBe('tooManyAttempts');
+    expect(failure(503, 'TWO_FACTOR_DISABLE_UNAVAILABLE')).toBe('unavailable');
+  });
+
+  it('falls back to generic', () => {
+    expect(failure(500)).toBe('generic');
+    expect(toTwoFactorDisableFailure(new Error('x'))).toBe('generic');
   });
 });

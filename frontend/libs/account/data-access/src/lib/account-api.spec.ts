@@ -21,6 +21,7 @@ const account: AccountDto = {
   twoFactorEnabled: false,
   recoveryCodesLeft: 0,
   google: { linked: true, email: null },
+  twoFactorDisable: null,
 };
 
 function setup() {
@@ -139,5 +140,61 @@ describe('fieldErrorCodes', () => {
   it('is empty for other errors', () => {
     expect(fieldErrorCodes(new HttpErrorResponse({ status: 500 }))).toEqual({});
     expect(fieldErrorCodes(new Error('x'))).toEqual({});
+  });
+});
+
+describe('AccountApi delayed switch-off and trusted browsers', () => {
+  const pending = {
+    id: '7d1f6c1e-0000-4000-8000-0000000000a1',
+    mode: 'trusted',
+    requestedAt: '2026-12-16T10:00:00Z',
+    deadlineAt: '2026-12-19T10:00:00Z',
+  };
+
+  it('reads the waiting request and null when none waits', async () => {
+    const { api, backend } = setup();
+    const waiting = api.twoFactorDisable();
+    backend.expectOne('/Identity/TwoFactor/DisableRequest').flush({ pending });
+    expect(await waiting).toEqual(pending);
+    const none = api.twoFactorDisable();
+    backend
+      .expectOne('/Identity/TwoFactor/DisableRequest')
+      .flush({ pending: null });
+    expect(await none).toBeNull();
+  });
+
+  it('cancels the waiting request with DELETE', async () => {
+    const { api, backend } = setup();
+    const result = api.cancelTwoFactorDisable();
+    backend
+      .expectOne({
+        method: 'DELETE',
+        url: '/Identity/TwoFactor/DisableRequest',
+      })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await result;
+  });
+
+  it('lists, removes one and removes all trusted browsers', async () => {
+    const { api, backend } = setup();
+    const list = api.trustedBrowsers();
+    backend.expectOne('/Identity/TwoFactor/TrustedBrowsers').flush([]);
+    expect(await list).toEqual([]);
+    const one = api.removeTrustedBrowser('b 1');
+    backend
+      .expectOne({
+        method: 'DELETE',
+        url: '/Identity/TwoFactor/TrustedBrowsers/b%201',
+      })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await one;
+    const all = api.removeAllTrustedBrowsers();
+    backend
+      .expectOne({
+        method: 'POST',
+        url: '/Identity/TwoFactor/TrustedBrowsers/RemoveAll',
+      })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await all;
   });
 });

@@ -19,6 +19,8 @@ import type {
   SignInTwoFactor,
   SignInWithEmailCode,
   SignUp,
+  StartTwoFactorDisable,
+  TwoFactorDisablePendingDto,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
@@ -171,6 +173,28 @@ export const AuthStore = signalStore(
           language: _preferences.language(),
           ...request,
         });
+      },
+
+      /** E-mails the link that starts the delayed switch-off of two-step verification. */
+      requestTwoFactorDisableLink(email: string): Promise<void> {
+        return _api.requestTwoFactorDisableLink(email);
+      },
+
+      /** Starts the delayed switch-off from the mailbox link; the request the server accepted. */
+      startTwoFactorDisable(
+        request: StartTwoFactorDisable,
+      ): Promise<TwoFactorDisablePendingDto | null> {
+        return _api.startTwoFactorDisable(request);
+      },
+
+      /** Checks a "To nie ja" link without using it; when it stops working (ISO). */
+      checkTwoFactorDisableNotMe(token: string): Promise<string> {
+        return _api.checkTwoFactorDisableNotMe(token);
+      },
+
+      /** "To nie ja": secures the account (the link works once). */
+      confirmTwoFactorDisableNotMe(token: string): Promise<void> {
+        return _api.confirmTwoFactorDisableNotMe(token);
       },
 
       /** Turns off notification e-mails (link from the e-mail); the masked address. */

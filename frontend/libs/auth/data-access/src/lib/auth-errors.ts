@@ -166,3 +166,34 @@ function accountBlock(error: unknown): AccountBlock | null {
       }
     : null;
 }
+
+/**
+ * Reasons the delayed two-step switch-off answers with (`{ code }` of 400, 429 and 503). The screens
+ * show one message each; anything else is `generic`.
+ */
+export type TwoFactorDisableFailure =
+  | 'invalidLink'
+  | 'invalidPassword'
+  | 'cooldown'
+  | 'tooManyAttempts'
+  | 'unavailable'
+  | 'generic';
+
+export function toTwoFactorDisableFailure(
+  error: unknown,
+): TwoFactorDisableFailure {
+  switch (apiErrorCode(error)) {
+    case 'INVALID_ACCOUNT_LINK':
+      return 'invalidLink';
+    case 'INVALID_PASSWORD':
+      return 'invalidPassword';
+    case 'TWO_FACTOR_DISABLE_COOLDOWN':
+      return 'cooldown';
+    case 'TOO_MANY_ATTEMPTS':
+      return 'tooManyAttempts';
+    case 'TWO_FACTOR_DISABLE_UNAVAILABLE':
+      return 'unavailable';
+    default:
+      return 'generic';
+  }
+}

@@ -4,6 +4,8 @@ import type {
   AccountDto,
   ChangePasswordRequest,
   SessionDto,
+  TrustedBrowserDto,
+  TwoFactorDisablePendingDto,
   TwoFactorSetupDto,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import {
@@ -12,6 +14,8 @@ import {
   zRecoveryCodesDto,
   zRevokedSessionsDto,
   zSessionDto,
+  zTrustedBrowserDto,
+  zTwoFactorDisableStatusDto,
   zTwoFactorSetupDto,
 } from '@myapp/shared/util-api-contracts/identity/zod';
 import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
@@ -87,6 +91,55 @@ export class AccountApi {
     return zRecoveryCodesDto.parse(
       await this.post('Identity/TwoFactor/RecoveryCodes', { password, code }),
     ).recoveryCodes;
+  }
+
+  // ---- delayed switch-off and trusted browsers (D1) ----
+
+  /** The waiting request to switch two-step verification off, or null. Background request: the banner shows nothing on failure. */
+  async twoFactorDisable(): Promise<TwoFactorDisablePendingDto | null> {
+    return zTwoFactorDisableStatusDto.parse(
+      await firstValueFrom(
+        this.http.get<unknown>(this.url('Identity/TwoFactor/DisableRequest'), {
+          context: errorToast('none'),
+        }),
+      ),
+    ).pending;
+  }
+
+  /** Cancels the waiting request (204 also when nothing waits); two-step verification stays on. */
+  async cancelTwoFactorDisable(): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<unknown>(this.url('Identity/TwoFactor/DisableRequest'), {
+        context: FORM_ERRORS,
+      }),
+    );
+  }
+
+  async trustedBrowsers(): Promise<TrustedBrowserDto[]> {
+    return z
+      .array(zTrustedBrowserDto)
+      .parse(
+        await firstValueFrom(
+          this.http.get<unknown>(
+            this.url('Identity/TwoFactor/TrustedBrowsers'),
+          ),
+        ),
+      );
+  }
+
+  async removeTrustedBrowser(id: string): Promise<void> {
+    await firstValueFrom(
+      this.http.delete<unknown>(
+        this.url(
+          `Identity/TwoFactor/TrustedBrowsers/${encodeURIComponent(id)}`,
+        ),
+        { context: FORM_ERRORS },
+      ),
+    );
+  }
+
+  async removeAllTrustedBrowsers(): Promise<void> {
+    await this.post('Identity/TwoFactor/TrustedBrowsers/RemoveAll', null);
   }
 
   // ---- Google (D-U6) ----

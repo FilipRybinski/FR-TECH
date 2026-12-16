@@ -96,7 +96,9 @@
     "confirmEmailChange": "Zmiana adresu e-mail | FR-TECH",
     "confirmAccountAction": "Potwierdzenie | FR-TECH",
     "completeSignUp": "Dokończ rejestrację | FR-TECH",
-    "notFound": "Nie ma takiej strony | FR-TECH"
+    "notFound": "Nie ma takiej strony | FR-TECH",
+    "disableTwoFactor": "Wyłącz weryfikację dwuetapową | FR-TECH",
+    "notMe": "To nie ja | FR-TECH"
   },
   "notFound": {
     "title": "Nie ma takiej strony",

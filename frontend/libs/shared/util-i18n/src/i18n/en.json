@@ -96,7 +96,9 @@
     "confirmEmailChange": "E-mail change | FR-TECH",
     "confirmAccountAction": "Confirmation | FR-TECH",
     "completeSignUp": "Finish registration | FR-TECH",
-    "notFound": "Page not found | FR-TECH"
+    "notFound": "Page not found | FR-TECH",
+    "disableTwoFactor": "Turn off two-step verification | FR-TECH",
+    "notMe": "Not me | FR-TECH"
   },
   "notFound": {
     "title": "Page not found",

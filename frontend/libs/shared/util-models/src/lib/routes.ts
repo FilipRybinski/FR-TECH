@@ -9,6 +9,8 @@ type AppPath =
   | '/complete-sign-up'
   | '/reset-password'
   | '/unsubscribe'
+  | '/disable-two-factor'
+  | '/not-me'
   | '/confirm-email-change'
   | '/confirm-account-action'
   | '/app'
@@ -38,6 +40,10 @@ export interface AppPaths {
   resetPassword: AppPath;
   /** Target of the link in notification e-mails: keep in sync with the backend. */
   unsubscribe: AppPath;
+  /** Link in the "no second step" e-mail (token in `#token=`): keep in sync with the backend. */
+  disableTwoFactor: AppPath;
+  /** "Not me" link in security e-mails (token in `#token=`): keep in sync with the backend. */
+  notMe: AppPath;
   /** Link to the new address after an e-mail change (D-U3): keep in sync with the backend. */
   confirmEmailChange: AppPath;
   /** Link confirming deactivation / deletion of an account without a password (D-U8): keep in sync with the backend. */
@@ -74,6 +80,8 @@ export const APP_PATHS: Readonly<AppPaths> = {
   completeSignUp: '/complete-sign-up',
   resetPassword: '/reset-password',
   unsubscribe: '/unsubscribe',
+  disableTwoFactor: '/disable-two-factor',
+  notMe: '/not-me',
   confirmEmailChange: '/confirm-email-change',
   confirmAccountAction: '/confirm-account-action',
   app: '/app',

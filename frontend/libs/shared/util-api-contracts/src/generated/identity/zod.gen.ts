@@ -12,18 +12,6 @@ export const zAccountGoogleDto = z.object({
     email: z.nullable(z.string())
 });
 
-export const zAccountDto = z.object({
-    id: z.uuid(),
-    email: z.string(),
-    createdAt: z.iso.datetime({ offset: true }),
-    emailConfirmedAt: z.nullable(z.iso.datetime({ offset: true })),
-    hasPassword: z.boolean(),
-    pendingEmail: z.nullable(z.string()),
-    twoFactorEnabled: z.boolean(),
-    recoveryCodesLeft: z.int(),
-    google: zAccountGoogleDto
-});
-
 export const zActorDto = z.object({
     id: z.uuid(),
     email: z.string()
@@ -162,6 +150,10 @@ export const zCompleteSignUp = z.object({
     language: z.nullish(z.string())
 });
 
+export const zConfirmTwoFactorDisableNotMe = z.object({
+    token: z.string()
+});
+
 export const zDeactivateAccountRequest = z.object({
     password: z.nullish(z.string())
 });
@@ -263,6 +255,10 @@ export const zRequestEmailCode = z.object({
     language: z.nullish(z.string())
 });
 
+export const zRequestTwoFactorDisableLink = z.object({
+    email: z.string()
+});
+
 export const zResetPassword = z.object({
     token: z.string(),
     password: z.string(),
@@ -334,6 +330,11 @@ export const zSignUp = z.object({
     language: z.nullish(z.string())
 });
 
+export const zStartTwoFactorDisable = z.object({
+    token: z.string(),
+    password: z.nullish(z.string())
+});
+
 export const zTileDto = z.object({
     module: z.string(),
     x: z.int(),
@@ -357,6 +358,43 @@ export const zSaveDashboardLayoutRequest = z.object({
 
 export const zTokenRequest = z.object({
     token: z.string()
+});
+
+export const zTrustedBrowserDto = z.object({
+    id: z.string(),
+    label: z.string(),
+    trustedAt: z.iso.datetime({ offset: true }),
+    lastUsedAt: z.iso.datetime({ offset: true }),
+    expiresAt: z.iso.datetime({ offset: true }),
+    current: z.boolean()
+});
+
+export const zTwoFactorDisableNotMeDto = z.object({
+    expiresAt: z.iso.datetime({ offset: true })
+});
+
+export const zTwoFactorDisablePendingDto = z.object({
+    id: z.uuid(),
+    mode: z.enum(['trusted', 'untrusted']),
+    requestedAt: z.iso.datetime({ offset: true }),
+    deadlineAt: z.iso.datetime({ offset: true })
+});
+
+export const zAccountDto = z.object({
+    id: z.uuid(),
+    email: z.string(),
+    createdAt: z.iso.datetime({ offset: true }),
+    emailConfirmedAt: z.nullable(z.iso.datetime({ offset: true })),
+    hasPassword: z.boolean(),
+    pendingEmail: z.nullable(z.string()),
+    twoFactorEnabled: z.boolean(),
+    recoveryCodesLeft: z.int(),
+    google: zAccountGoogleDto,
+    twoFactorDisable: z.nullable(zTwoFactorDisablePendingDto)
+});
+
+export const zTwoFactorDisableStatusDto = z.object({
+    pending: z.nullable(zTwoFactorDisablePendingDto)
 });
 
 export const zTwoFactorSetupDto = z.object({
@@ -387,6 +425,10 @@ export const zUserAccessChanged = z.object({
     userId: z.uuid(),
     accessStamp: z.uuid(),
     changedAt: z.iso.datetime({ offset: true })
+});
+
+export const zValidateTwoFactorDisableNotMe = z.object({
+    token: z.string()
 });
 
 /**
@@ -420,6 +462,38 @@ export const zPostIdentityTwoFactorEnableBody = zCodeRequest;
 export const zPostIdentityTwoFactorEnableResponse = zRecoveryCodesDto;
 
 export const zPostIdentityTwoFactorDisableBody = zDisableTwoFactorRequest;
+
+export const zPostIdentityTwoFactorDisableRequestLinkBody = zRequestTwoFactorDisableLink;
+
+/**
+ * OK
+ */
+export const zGetIdentityTwoFactorDisableRequestResponse = zTwoFactorDisableStatusDto;
+
+export const zPostIdentityTwoFactorDisableRequestBody = zStartTwoFactorDisable;
+
+/**
+ * OK
+ */
+export const zPostIdentityTwoFactorDisableRequestResponse = zTwoFactorDisableStatusDto;
+
+export const zPostIdentityTwoFactorDisableRequestNotMeCheckBody = zValidateTwoFactorDisableNotMe;
+
+/**
+ * OK
+ */
+export const zPostIdentityTwoFactorDisableRequestNotMeCheckResponse = zTwoFactorDisableNotMeDto;
+
+export const zPostIdentityTwoFactorDisableRequestNotMeBody = zConfirmTwoFactorDisableNotMe;
+
+/**
+ * OK
+ */
+export const zGetIdentityTwoFactorTrustedBrowsersResponse = z.array(zTrustedBrowserDto);
+
+export const zDeleteIdentityTwoFactorTrustedBrowsersByIdPath = z.object({
+    id: z.string()
+});
 
 export const zPostIdentityTwoFactorRecoveryCodesBody = zRegenerateRecoveryCodesRequest;
 

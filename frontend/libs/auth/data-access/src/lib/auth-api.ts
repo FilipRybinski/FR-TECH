@@ -12,6 +12,8 @@ import type {
   SignInTwoFactor,
   SignInWithEmailCode,
   SignUp,
+  StartTwoFactorDisable,
+  TwoFactorDisablePendingDto,
   UpdatePreferences,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import {
@@ -20,6 +22,8 @@ import {
   zIdentityDto,
   zPreferencesDto,
   zSignInStepDto,
+  zTwoFactorDisableNotMeDto,
+  zTwoFactorDisableStatusDto,
   zUnsubscribedDto,
 } from '@myapp/shared/util-api-contracts/identity/zod';
 import { firstValueFrom } from 'rxjs';
@@ -174,6 +178,64 @@ export class AuthApi {
       this.http.post<unknown>(this.url('Identity/SignUp/Complete'), request, {
         context: FORM_ERRORS,
       }),
+    );
+  }
+
+  /**
+   * "Nie mam dostępu do drugiego kroku": e-mails the proof-of-mailbox link
+   * (15 minutes, once). 204 for every address; 503 TWO_FACTOR_DISABLE_UNAVAILABLE
+   * while the feature is off, 429 from the Gateway at the limit. The screen
+   * explains both itself.
+   */
+  async requestTwoFactorDisableLink(email: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/TwoFactor/DisableRequest/Link'),
+        { email },
+        { context: SILENT },
+      ),
+    );
+  }
+
+  /**
+   * Starts the delayed switch-off with the mailbox link; the password is
+   * optional (without it the delay is always 14 days). The server sets the
+   * deadline. 400 INVALID_ACCOUNT_LINK / INVALID_PASSWORD, 429
+   * TWO_FACTOR_DISABLE_COOLDOWN / TOO_MANY_ATTEMPTS, 503.
+   */
+  async startTwoFactorDisable(
+    request: StartTwoFactorDisable,
+  ): Promise<TwoFactorDisablePendingDto | null> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/TwoFactor/DisableRequest'),
+        request,
+        { context: SILENT },
+      ),
+    );
+    return zTwoFactorDisableStatusDto.parse(body).pending;
+  }
+
+  /** "To nie ja" link check: changes nothing; when the link stops working (ISO). 400 INVALID_ACCOUNT_LINK. */
+  async checkTwoFactorDisableNotMe(token: string): Promise<string> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/TwoFactor/DisableRequest/NotMe/Check'),
+        { token },
+        { context: SILENT },
+      ),
+    );
+    return zTwoFactorDisableNotMeDto.parse(body).expiresAt;
+  }
+
+  /** "To nie ja" confirmed: secures the account. 204; 400 INVALID_ACCOUNT_LINK on a second use or after 7 days. */
+  async confirmTwoFactorDisableNotMe(token: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/TwoFactor/DisableRequest/NotMe'),
+        { token },
+        { context: SILENT },
+      ),
     );
   }
 

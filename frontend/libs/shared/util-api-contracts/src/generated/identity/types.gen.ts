@@ -19,6 +19,7 @@ export type AccountDto = {
     twoFactorEnabled: boolean;
     recoveryCodesLeft: number;
     google: AccountGoogleDto;
+    twoFactorDisable: TwoFactorDisablePendingDto | null;
 };
 
 export type AccountGoogleDto = {
@@ -152,6 +153,10 @@ export type CompleteSignUp = {
     language?: string | null;
 };
 
+export type ConfirmTwoFactorDisableNotMe = {
+    token: string;
+};
+
 export type DashboardLayoutDto = {
     version: number;
     desktop: Array<TileDto>;
@@ -252,6 +257,10 @@ export type RequestEmailCode = {
     language?: string | null;
 };
 
+export type RequestTwoFactorDisableLink = {
+    email: string;
+};
+
 export type ResetPassword = {
     token: string;
     password: string;
@@ -317,6 +326,11 @@ export type SignUp = {
     language?: string | null;
 };
 
+export type StartTwoFactorDisable = {
+    token: string;
+    password?: string | null;
+};
+
 export type TileDto = {
     module: string;
     x: number;
@@ -327,6 +341,30 @@ export type TileDto = {
 
 export type TokenRequest = {
     token: string;
+};
+
+export type TrustedBrowserDto = {
+    id: string;
+    label: string;
+    trustedAt: string;
+    lastUsedAt: string;
+    expiresAt: string;
+    current: boolean;
+};
+
+export type TwoFactorDisableNotMeDto = {
+    expiresAt: string;
+};
+
+export type TwoFactorDisablePendingDto = {
+    id: string;
+    mode: 'trusted' | 'untrusted';
+    requestedAt: string;
+    deadlineAt: string;
+};
+
+export type TwoFactorDisableStatusDto = {
+    pending: TwoFactorDisablePendingDto | null;
 };
 
 export type TwoFactorSetupDto = {
@@ -357,6 +395,10 @@ export type UserAccessChanged = {
     userId: string;
     accessStamp: string;
     changedAt: string;
+};
+
+export type ValidateTwoFactorDisableNotMe = {
+    token: string;
 };
 
 export type GetIdentityAccountData = {
@@ -501,6 +543,142 @@ export type PostIdentityTwoFactorDisableData = {
 };
 
 export type PostIdentityTwoFactorDisableResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostIdentityTwoFactorDisableRequestLinkData = {
+    body?: RequestTwoFactorDisableLink;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest/Link';
+};
+
+export type PostIdentityTwoFactorDisableRequestLinkResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type DeleteIdentityTwoFactorDisableRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest';
+};
+
+export type DeleteIdentityTwoFactorDisableRequestResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetIdentityTwoFactorDisableRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest';
+};
+
+export type GetIdentityTwoFactorDisableRequestResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorDisableStatusDto;
+};
+
+export type GetIdentityTwoFactorDisableRequestResponse = GetIdentityTwoFactorDisableRequestResponses[keyof GetIdentityTwoFactorDisableRequestResponses];
+
+export type PostIdentityTwoFactorDisableRequestData = {
+    body?: StartTwoFactorDisable;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest';
+};
+
+export type PostIdentityTwoFactorDisableRequestResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorDisableStatusDto;
+};
+
+export type PostIdentityTwoFactorDisableRequestResponse = PostIdentityTwoFactorDisableRequestResponses[keyof PostIdentityTwoFactorDisableRequestResponses];
+
+export type PostIdentityTwoFactorDisableRequestNotMeCheckData = {
+    body?: ValidateTwoFactorDisableNotMe;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest/NotMe/Check';
+};
+
+export type PostIdentityTwoFactorDisableRequestNotMeCheckResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorDisableNotMeDto;
+};
+
+export type PostIdentityTwoFactorDisableRequestNotMeCheckResponse = PostIdentityTwoFactorDisableRequestNotMeCheckResponses[keyof PostIdentityTwoFactorDisableRequestNotMeCheckResponses];
+
+export type PostIdentityTwoFactorDisableRequestNotMeData = {
+    body?: ConfirmTwoFactorDisableNotMe;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest/NotMe';
+};
+
+export type PostIdentityTwoFactorDisableRequestNotMeResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetIdentityTwoFactorTrustedBrowsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/TrustedBrowsers';
+};
+
+export type GetIdentityTwoFactorTrustedBrowsersResponses = {
+    /**
+     * OK
+     */
+    200: Array<TrustedBrowserDto>;
+};
+
+export type GetIdentityTwoFactorTrustedBrowsersResponse = GetIdentityTwoFactorTrustedBrowsersResponses[keyof GetIdentityTwoFactorTrustedBrowsersResponses];
+
+export type DeleteIdentityTwoFactorTrustedBrowsersByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/Identity/TwoFactor/TrustedBrowsers/{id}';
+};
+
+export type DeleteIdentityTwoFactorTrustedBrowsersByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostIdentityTwoFactorTrustedBrowsersRemoveAllData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/TrustedBrowsers/RemoveAll';
+};
+
+export type PostIdentityTwoFactorTrustedBrowsersRemoveAllResponses = {
     /**
      * OK
      */
