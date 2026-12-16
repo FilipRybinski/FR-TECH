@@ -1,6 +1,6 @@
 // Shared helpers of the live proof scripts (see README.md).
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, pbkdf2Sync, randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -105,7 +105,16 @@ export async function account(label, { confirmed = true } = {}) {
   const email = `proof-${label}-${RUN}@example.test`;
   emails.push(email);
   const r = await callPatient('POST', '/Identity/SignUp', { email, password: PASSWORD, acceptTerms: true, language: 'pl' });
-  if (![200, 201, 204].includes(r.status)) throw new Error(`sign-up ${label}: ${r.status} ${r.text.slice(0, 200)}`);
+  if (r.status === 503 && r.text.includes('SIGN_UP_UNAVAILABLE')) {
+    // Registration is switched off on purpose: build the synthetic fixture in the local database, flags untouched.
+    const salt = randomBytes(16);
+    const sub = pbkdf2Sync(PASSWORD, salt, 100000, 32, 'sha512');
+    const h = Buffer.alloc(13); h[0] = 1; h.writeUInt32BE(2, 1); h.writeUInt32BE(100000, 5); h.writeUInt32BE(16, 9);
+    const hash = Buffer.concat([h, salt, sub]).toString('base64');
+    const id = randomUUID();
+    psql(`insert into "Identities" ("Id","Email","Password","RoleId","CreatedAt","HasPassword","AccessStamp") select '${id}','${email}','${hash}',"RoleId",now() at time zone 'utc',true,gen_random_uuid() from "Identities" limit 1`);
+    psql(`insert into "UserPreferences" ("UserId","Theme","Language","EmailNotifications","UpdatedAt","TextScale") select '${id}',"Theme","Language","EmailNotifications",now() at time zone 'utc',"TextScale" from "UserPreferences" limit 1`);
+  } else if (![200, 201, 204].includes(r.status)) throw new Error(`sign-up ${label}: ${r.status} ${r.text.slice(0, 200)}`);
   if (confirmed) psql(`update "Identities" set "EmailConfirmedAt"=now() at time zone 'utc' where "Email"='${email}'`);
   return email;
 }

@@ -1,0 +1,40 @@
+KON-01 (4d), KOREKTA: moduly po sprawdzeniu danych logowania, kod 137bfb6bc243f52c14ec2c6ffe6c49c1b41696be
+Dane: wylacznie syntetyczne obiekty, baza tymczasowa Postgres i lokalny stos. Brak kodow, hashy, tokenow, cookies, hasel, adresow i wartosci parametrow SQL. Flagi bez zmian (SignUpEnabled itd. = false).
+
+ZMIANA
+- GetForSignInAsync nie laduje DeniedModules (bez Include i AsSplitQuery).
+- SignInFlow.StartAsync po sprawdzeniu danych przeladowuje konto (GetSessionUserAsync); null albo inny AccessStamp => AccountChangedException; sesja i DTO z przeladowanego konta.
+
+TESTY (SignInCorrectionTests, 18, prawdziwy PostgreSQL)
+- P1 hasla/kodu/drugiego kroku/reaktywacji: zablokowany modul odmawia sesji.
+- P2: modul zablokowany po sprawdzeniu (przed przeladowaniem i na starcie transakcji sesji) odmawia sesji, 4 przypadki.
+- E1 (flaga wylaczona): identyczna kolejnosc i tresc operacji SQL dla kazdego stanu konta (brak, potwierdzone, z modulami, zablokowane, dezaktywowane, usuniete, aktywny kod), z cookie i bez, haslo i kod, proby 1-6; brak zapytania UserDeniedModules; 6. proba nie czyta konta.
+- E1 (flaga wlaczona): ODCHYLKA OD v6 NIE USUNIETA. Rozni sie wylacznie instrukcja sprawdzenia kodu (SignInCodes vs SignUpTickets). Rownosc instrukcji przy wlaczonej fladze NIE jest spelniona; flaga zostaje wylaczona, plan naprawy (P2) po stronie Opusa.
+- C1: 50 rownoleglych blednych prob na dwoch zestawach uslug, haslo i kod: weryfikacji 5, odmow zwyklych 4, odpowiedzi blokady 46, rezerwacji 5, SignInCodes.Attempts = 5.
+
+MUTACJE (kazda cofnieta, git diff pusty)
+- M1: przywrocenie Include(DeniedModules)+AsSplitQuery => 6 testow czerwonych (E1 x4 flaga wyl., x2 flaga wl.).
+- M2: StartAsync na koncie sprzed sprawdzenia => 2 czerwone (P1 haslo, P1 kod). Drugi krok i reaktywacja zostaja zielone, bo ladują moduly przez GetForUpdateAsync.
+- M3: weryfikacja hasla przed rezerwacja => C1 (haslo) czerwony, 55 weryfikacji zamiast 5. Nie wykonano dla sciezki kodu.
+
+PELNY MyApp.sln (Debug): 0 niepowodzen. Identity 518 zaliczonych, 3 pominiete (opt-in: D11, orkiestrator C2, worker C2). Razem 1013 zaliczonych.
+
+C2, DWA PRAWDZIWE PROCESY OS, jedna baza (zaliczone)
+- haslo: pid A 25992, pid B 3988; weryfikacji 2+3=5, rezerwacji 5, odmow zwyklych 4, odpowiedzi blokady 46.
+- kod: pid A 11576, pid B 9968; weryfikacji 2+3=5, rezerwacji 5, odmow zwyklych 4, odpowiedzi blokady 46.
+- Lokalny stos ma jedna replike Identity, wiec test zywy na dwoch replikach nie byl dostepny; pokrywa to C2 na poziomie uslug.
+
+D11 (wewnetrzny, Release, prawdziwy PasswordManager, flaga wylaczona, 300 prob na grupe, 6 przebiegow: 3 bez obciazenia, 3 z obciazeniem CPU, progi mediana +-5 ms, p95 +-15 ms)
+- Aktualny format hasha vs konto nieistniejace: ZALICZONE we wszystkich 6 przebiegach (np. bez obciazenia: mediana 0,1 ms [-0,2; 0,4], p95 1,2 ms [-8,1; 9,3]). A/A w progach, kontrola dodatnia (+20 ms) poza progami.
+- Stary format hasha (IdentityV2): NIEZALICZONE we wszystkich przebiegach. Mediana ok. -41 ms bez obciazenia i ok. -72 ms z obciazeniem, p95 od -58 do -85 ms: konto ze starym hashem odpowiada na bledne haslo wyraznie szybciej niz nieistniejacy adres. Kryterium 3 NIESPELNIONE. To zachowanie istniejace wczesniej (atrapa hasha w aktualnym formacie); nie naprawiano.
+- Pelny D11 przez Gateway: OTWARTY, nie wykonano.
+
+TEST ZYWY (lokalny stos, obrazy zbudowane z 137bfb6; skrypt kon01_live.mjs)
+- Konto syntetyczne utworzone SQL-em w lokalnej bazie, bo rejestracja jest wylaczona (503 SIGN_UP_UNAVAILABLE) i flag nie wlaczano. proof-lib.mjs ma tylko takie obejscie zapasowe.
+- 8 z 8 PASS: nieznana przegladarka objeta blokada hasla (429); rozpoznana przegladarka zachowuje dostep (200); kod mailowy dociera w czasie blokady; reset hasla przyjety (204); po resecie tylko nowa przegladarka znana; poprzednia objeta blokada adresu (429); nowa przegladarka loguje sie nowym haslem (200). Sprzatanie: 5 tozsamosci zostalo (istniejace).
+- Zmiana lokalna poza repozytorium: deploy/local/config/identity/appsettings.json, dodane CompleteSignUpUrl i SignInUrl (bez nich Identity nie startuje).
+
+GRANICE POKRYCIA
+- Przy fladze wlaczonej instrukcje SQL kodu roznia sie (deviacja v6, patrz E1).
+- Stary hash: roznica czasu odpowiedzi widoczna wewnetrznie, bez pomiaru przez Gateway.
+- Brak testu na dwoch replikach Identity w stosie; C2 na dwoch procesach uslug.
