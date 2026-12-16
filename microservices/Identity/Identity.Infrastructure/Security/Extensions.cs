@@ -9,7 +9,7 @@ internal static class Extensions
     public static IServiceCollection AddSecurity(this IServiceCollection services)
     {
         services
-            .AddSingleton<IPasswordHasher<_Identity>, PasswordHasher<_Identity>>()
+            .AddSingleton<IPasswordHasher<_Identity>>(_ => PasswordManager.CurrentHasher())
             .AddSingleton<IPasswordManager, PasswordManager>()
             .AddSingleton<ISecretProtector, SecretProtector>()
             .AddSingleton<ISignInTickets, SignInTickets>()

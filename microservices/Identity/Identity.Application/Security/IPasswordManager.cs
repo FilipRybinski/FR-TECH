@@ -15,8 +15,5 @@ public interface IPasswordManager
 public enum PasswordVerification
 {
     Failed,
-    Success,
-
-    /// <summary>Correct, but hashed with older settings: hash it again and save.</summary>
-    SuccessRehashNeeded
+    Success
 }

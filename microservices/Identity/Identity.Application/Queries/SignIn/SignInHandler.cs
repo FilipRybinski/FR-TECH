@@ -48,10 +48,9 @@ public sealed class SignInHandler(
             throw new AccountBlockedException(user.BlockedUntil, user.ShowBlockReason ? user.BlockReason : null);
         }
 
-        if (verification is PasswordVerification.SuccessRehashNeeded || !user.HasPassword)
+        if (!user.HasPassword)
         {
-            // Hashes from before the .NET upgrade use fewer PBKDF2 iterations; upgrade them on sign-in. The update also
-            // records that the user knows the password (D-U1: accounts linked to Google before the flag existed).
+            // Records that the user knows the password (D-U1: accounts linked to Google before the flag existed).
             await userIdentityRepository.UpdatePasswordAsync(
                 user.Id, passwordManager.Secure(query.Password), cancellationToken);
         }
