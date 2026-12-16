@@ -541,6 +541,51 @@ public sealed class PostgresDatabase : IAsyncLifetime
 
         throw new TimeoutException("No transaction is waiting for a lock.");
     }
+
+    /// <summary>A backend of the test database that waits for a lock, with what it runs and the table locks it already holds.</summary>
+    internal sealed record WaitingBackend(int Pid, string State, string WaitEventType, string WaitEvent, string Query, int[] BlockedBy,
+        string[] TableLocks);
+
+    /// <summary>
+    /// Waits until a backend of this database waits for a lock held by the backend <paramref name="blockerPid"/> and returns every
+    /// such backend. Unlike <see cref="WaitUntilBlockedAsync"/> it says which statement waits and for whom.
+    /// </summary>
+    internal async Task<IReadOnlyList<WaitingBackend>> WaitUntilBlockedByAsync(int blockerPid)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("""
+            SELECT a.pid, a.state, a.wait_event_type, a.wait_event, a.query,
+                   pg_blocking_pids(a.pid) AS blocked_by,
+                   ARRAY(SELECT l.mode FROM pg_locks l WHERE l.pid = a.pid AND l.granted
+                         AND l.locktype = 'relation' AND l.relation = '"Identities"'::regclass) AS table_locks
+            FROM pg_stat_activity a
+            WHERE a.datname = current_database() AND a.wait_event_type = 'Lock' AND @activationPid = ANY(pg_blocking_pids(a.pid))
+            """, connection);
+        command.Parameters.AddWithValue("activationPid", blockerPid);
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            var rows = new List<WaitingBackend>();
+            await using (var reader = await command.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    rows.Add(new WaitingBackend(reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                        reader.GetString(4), reader.GetFieldValue<int[]>(5), reader.GetFieldValue<string[]>(6)));
+                }
+            }
+
+            if (rows.Count > 0)
+            {
+                return rows;
+            }
+
+            await Task.Delay(25);
+        }
+
+        throw new TimeoutException($"No backend waits for a lock held by process {blockerPid}.");
+    }
 }
 
 /// <summary>The services of one server request on its own database connection, built like the real ones.</summary>

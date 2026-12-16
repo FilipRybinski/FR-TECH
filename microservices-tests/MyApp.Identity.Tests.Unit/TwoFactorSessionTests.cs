@@ -11,6 +11,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace MyApp.Identity.Tests.Unit;
 
@@ -26,9 +27,13 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
     private static readonly string CurrentTerms = new TermsConfiguration().CurrentVersion;
     private const string Secret = "JBSWY3DPEHPK3PXP";
 
-    public enum Way { Password, Code, SignUp }
+    /// <summary>Claim: the address already has an unconfirmed account row, which the sign-up by code claims (same Id).</summary>
+    public enum Way { Password, Code, SignUp, Claim }
 
-    public static TheoryData<Way> Ways => new() { Way.Password, Way.Code, Way.SignUp };
+    public static TheoryData<Way> Ways => new() { Way.Password, Way.Code, Way.SignUp, Way.Claim };
+
+    /// <summary>The two ways that create or claim the account in the same sign-in (the account is read again after the activation).</summary>
+    private static bool IsNewAccount(Way way) => way is Way.SignUp or Way.Claim;
 
     private static string Email() => $"twofactor-{Guid.NewGuid():N}@example.com";
 
@@ -190,17 +195,81 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
     }
 
     private SignInSet NewSet(Way way, params IInterceptor[] interceptors) =>
-        new(database.ConnectionString, signUpEnabled: way == Way.SignUp, interceptors: interceptors);
+        new(database.ConnectionString, signUpEnabled: IsNewAccount(way), interceptors: interceptors);
 
     /// <summary>The state before the sign-in: the account (none for a new address) and, for the code ways, the mailed code.</summary>
     private async Task<Func<Task<SignInOutcome>>> PrepareAsync(Way way, string email, SignInSet set, Action<_Identity>? more = null)
     {
-        if (way != Way.SignUp) await SeedAsync(email, more: more);
+        if (way == Way.Claim) await SeedUnconfirmedAsync(email);
+        else if (way != Way.SignUp) await SeedAsync(email, more: more);
         if (way == Way.Password) return () => set.Password.HandleAsync(new SignIn(email, "password"), default);
         var code = (await set.MailedCodeAsync(email))!;
+        if (way == Way.Claim) await AssertUnconfirmedBeforeAsync(email);
         return way == Way.Code
             ? () => set.SignInCode.HandleAsync(new SignInWithEmailCode(email, code), default)
             : () => set.SignInCode.HandleAsync(new SignInWithEmailCode(email, code, false, true, CurrentTerms, "en"), default);
+    }
+
+    // ---- the claimed account (Way.Claim) ----
+
+    private const string SeededHash = "hashed:someone-else";
+    private (Guid Id, Guid Stamp)? _seeded;
+    private Guid? _stampAtHook;
+
+    /// <summary>An unconfirmed synthetic account of another owner, as it exists before the sign-up by code claims it.</summary>
+    private async Task SeedUnconfirmedAsync(string email)
+    {
+        await using var db = database.NewContext();
+        var account = new _Identity(email, SeededHash, await RoleIdAsync(), "1", DateTime.UtcNow);
+        db.Identities.Add(account);
+        await db.SaveChangesAsync();
+        _seeded = (account.Id, account.AccessStamp);
+    }
+
+    /// <summary>Claim 1: before the sign-in the row is unconfirmed, without two-step verification and without a session.</summary>
+    private async Task AssertUnconfirmedBeforeAsync(string email)
+    {
+        await using var db = database.NewContext();
+        var account = await db.Identities.IgnoreQueryFilters().AsNoTracking().SingleAsync(i => i.Email == email);
+        Assert.Equal(_seeded!.Value.Id, account.Id);
+        Assert.False(account.IsEmailConfirmed);
+        Assert.Null(account.TwoFactorEnabledAt);
+        Assert.Equal(0, await db.UserSessions.CountAsync(s => s.UserId == account.Id));
+    }
+
+    /// <summary>
+    /// Claim 2: the change the test makes comes after the claim: the address is confirmed and the stamp is not the seeded one.
+    /// The stamp seen then is kept for <see cref="AssertClaimedAtEndAsync"/>.
+    /// </summary>
+    private Func<Task> AtHook(Way way, string email, Func<Task> change) => async () =>
+    {
+        if (way == Way.Claim)
+        {
+            await using var db = database.NewContext();
+            var account = await db.Identities.IgnoreQueryFilters().AsNoTracking().SingleAsync(i => i.Email == email);
+            Assert.Equal(_seeded!.Value.Id, account.Id);
+            Assert.True(account.IsEmailConfirmed);
+            Assert.NotEqual(_seeded.Value.Stamp, account.AccessStamp);
+            _stampAtHook = account.AccessStamp;
+        }
+
+        await change();
+    };
+
+    /// <summary>
+    /// Claim 3 and 4: still the old Id and the only row of the address, the ticket is consumed, the seeded password is gone and
+    /// (after a hook) the stamp is the one seen when the change was made: a refusal comes from the two-step state, not from a new stamp.
+    /// </summary>
+    private async Task AssertClaimedAtEndAsync(Way way, string email)
+    {
+        if (way != Way.Claim) return;
+        await using var db = database.NewContext();
+        var rows = await db.Identities.IgnoreQueryFilters().AsNoTracking().Where(i => i.Email == email).ToListAsync();
+        var account = Assert.Single(rows);
+        Assert.Equal(_seeded!.Value.Id, account.Id);
+        Assert.NotEqual(SeededHash, account.Password);
+        Assert.NotNull((await new PostgresSignUpTicketRepository(db).GetAsync(email, default))!.ConsumedAt);
+        if (_stampAtHook is { } stamp) Assert.Equal(stamp, account.AccessStamp);
     }
 
     private static Type Refusal(Way way) => way == Way.Password ? typeof(AccountChangedException) : typeof(InvalidSignInCodeException);
@@ -250,8 +319,8 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
     public async Task R1_activation_before_the_decision_requires_the_second_step(Way way)
     {
         var email = Email();
-        var point = new Point("K0", way == Way.SignUp, 2);
-        point.Change = () => ActivateAsync(email);
+        var point = new Point("K0", IsNewAccount(way), 2);
+        point.Change = AtHook(way, email, () => ActivateAsync(email));
         await using var set = NewSet(way, point.Interceptors);
         var signIn = await PrepareAsync(way, email, set);
 
@@ -263,6 +332,7 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         Assert.Equal(SignInStepDto.TwoFactorRequired, outcome.Step!.Code);
         Assert.NotNull(outcome.Step.Challenge);
         await AssertNothingStartedAsync(set, email);
+        await AssertClaimedAtEndAsync(way, email);
     }
 
     [PostgresTheory]
@@ -276,8 +346,8 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
     private async Task RefusedAtAsync(Way way, string at)
     {
         var email = Email();
-        var point = new Point(at, way == Way.SignUp, 2);
-        point.Change = () => ActivateAsync(email);
+        var point = new Point(at, IsNewAccount(way), 2);
+        point.Change = AtHook(way, email, () => ActivateAsync(email));
         await using var set = NewSet(way, point.Interceptors);
         var signIn = await PrepareAsync(way, email, set);
 
@@ -288,6 +358,7 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         await AssertNothingStartedAsync(set, email);
         Assert.NotNull(await EnabledAtAsync(email));
         await AssertNextSignInAsksForSecondStepAsync(email);
+        await AssertClaimedAtEndAsync(way, email);
     }
 
     // ---- R4, R5: the activation is committing ----
@@ -301,32 +372,129 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         return (request, handler, Totp.CodeAt(Secret, DateTime.UtcNow));
     }
 
-    [PostgresTheory]
-    [MemberData(nameof(Ways))]
-    public async Task R4_a_session_that_waits_for_a_committing_activation_is_refused(Way way)
+    /// <summary>
+    /// What the sign-in runs, per command and with the process ID of the connection it ran on (pooling is off, so a later statement
+    /// may use another connection): the write of the last sign-in time and the lock statement of the session transaction.
+    /// </summary>
+    private sealed class StatementLog : DbCommandInterceptor
+    {
+        private readonly List<(string Label, int Pid, string Sql)> _started = [];
+        private int _lastSignInFinished;
+
+        public int LastSignInFinished => Volatile.Read(ref _lastSignInFinished);
+
+        public int Count(string label) { lock (_started) return _started.Count(s => s.Label == label); }
+
+        public (int Pid, string Sql) Only(string label)
+        {
+            lock (_started) return _started.Where(s => s.Label == label).Select(s => (s.Pid, s.Sql)).Single();
+        }
+
+        private void Add(string label, DbCommand command)
+        {
+            lock (_started) _started.Add((label, (command.Connection as NpgsqlConnection)?.ProcessID ?? 0, command.CommandText));
+        }
+
+        private static bool IsLastSignIn(DbCommand c) =>
+            c.CommandText.Contains("UPDATE \"Identities\"", StringComparison.Ordinal)
+            && c.CommandText.Contains("\"LastSignInAt\"", StringComparison.Ordinal);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (IsLastSignIn(command)) Add("last-sign-in", command);
+            return base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsLastSignIn(command)) Interlocked.Increment(ref _lastSignInFinished);
+            return base.NonQueryExecutedAsync(command, eventData, result, cancellationToken);
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("FOR SHARE", StringComparison.Ordinal)
+                && command.CommandText.Contains("\"TwoFactorEnabledAt\"", StringComparison.Ordinal)) Add("session-lock", command);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
+    }
+
+    private async Task<DateTime?> LastSignInAtAsync(string email)
+    {
+        await using var db = database.NewContext();
+        return await db.Identities.IgnoreQueryFilters().Where(i => i.Email == email).Select(i => i.LastSignInAt).SingleAsync();
+    }
+
+    private static string Normalised(string sql) => string.Join(' ', sql.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>One line per recorded wait, when MYAPP_TEST_P2_EVIDENCE names a file (no values, only labels, process IDs and statements).</summary>
+    private static void Evidence(string line)
+    {
+        var path = Environment.GetEnvironmentVariable("MYAPP_TEST_P2_EVIDENCE");
+        if (!string.IsNullOrEmpty(path)) File.AppendAllText(path, line + Environment.NewLine);
+    }
+
+    /// <summary>
+    /// The activation is held at its commit (its row change not visible yet) from point <paramref name="at"/> on, and the sign-in
+    /// runs into it. The statement that waits is read from PostgreSQL, not assumed: R4a (K0) waits on the write of the last sign-in
+    /// time, R4b (K2) on the lock statement of the session transaction.
+    /// </summary>
+    private async Task HeldActivationAsync(Way way, string at, bool sessionLockWait)
     {
         var email = Email();
+        var log = new StatementLog();
         PostgresRequest? enabler = null;
         Task? enabling = null;
         Action? release = null;
-        var point = new Point("K0", way == Way.SignUp, 2);
-        point.Change = async () =>
+        var activationPid = 0;
+        var point = new Point(at, IsNewAccount(way), 2);
+        point.Change = AtHook(way, email, async () =>
         {
             // Held at its commit: its row change is not visible yet, so the sign-in reads the state "off".
-            if (way == Way.SignUp) await ChangeAsync(email, _ => { });
+            if (IsNewAccount(way)) await ChangeAsync(email, _ => { });
             var (request, handler, code) = await EnablingRequestAsync(email);
             enabler = request;
             release = request.Gate.Hold();
             enabling = handler.HandleAsync(new EnableTwoFactor(await IdOfAsync(email), code), default);
             await request.Gate.Reached.WaitAsync(TimeSpan.FromSeconds(30));
-        };
-        await using var set = NewSet(way, point.Interceptors);
+            activationPid = ((NpgsqlConnection)request.Db.Database.GetDbConnection()).ProcessID;
+        });
+        await using var set = NewSet(way, [.. point.Interceptors, log]);
         var signIn = await PrepareAsync(way, email, set);
 
         point.Arm();
         var running = Task.Run(signIn);
-        await database.WaitUntilBlockedAsync();
-        Assert.False(running.IsCompleted, "the session waits for the activation that holds the account row");
+        string query;
+        int heldBy;
+        PostgresDatabase.WaitingBackend waiting;
+        try
+        {
+            waiting = Assert.Single(await database.WaitUntilBlockedByAsync(await WaitForActivationAsync(() => activationPid)));
+            Assert.False(running.IsCompleted, "the session waits for the activation that holds the account row");
+            query = Normalised(waiting.Query);
+            heldBy = Assert.Single(waiting.BlockedBy);
+            Assert.Equal(activationPid, heldBy);
+            Assert.Equal("Lock", waiting.WaitEventType);
+            AssertWaitStatement(way, sessionLockWait, log, waiting, query, await LastSignInAtAsync(email));
+        }
+        catch
+        {
+            // Do not leave the activation held: the sign-in and the connections must end.
+            release?.Invoke();
+            try { if (enabling is not null) await enabling; } catch { /* the failure that matters is the one rethrown below */ }
+            try { await running; } catch { /* the same */ }
+            if (enabler is not null) await enabler.DisposeAsync();
+            throw;
+        }
+
+        Evidence($"{(sessionLockWait ? "R4b" : "R4a")} way={way}: waiting=sign-in pid={waiting.Pid} state={waiting.State} "
+            + $"wait_event={waiting.WaitEventType}/{waiting.WaitEvent} blocked_by=activation pid={heldBy} "
+            + $"table_locks=[{string.Join(',', waiting.TableLocks)}] statement={query}");
+        Evidence($"{(sessionLockWait ? "R4b" : "R4a")} way={way}: holding=activation pid={activationPid} commit held");
+
         release!();
         await enabling!;
 
@@ -335,8 +503,69 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         await AssertNothingStartedAsync(set, email);
         Assert.NotNull(await EnabledAtAsync(email));
         await AssertNextSignInAsksForSecondStepAsync(email);
+        await AssertClaimedAtEndAsync(way, email);
         await enabler!.DisposeAsync();
     }
+
+    /// <summary>What the waiting statement must be, per point and way; the process IDs come from the interceptors, the lock modes from PostgreSQL.</summary>
+    private static void AssertWaitStatement(Way way, bool sessionLockWait, StatementLog log, PostgresDatabase.WaitingBackend waiting, string query,
+        DateTime? lastSignInAt)
+    {
+        if (sessionLockWait)
+        {
+            // R4b: the last sign-in time is already written; the wait is the lock statement.
+            Assert.Equal(1, log.Count("session-lock"));
+            Assert.Equal(log.Only("session-lock").Pid, waiting.Pid);
+            Assert.Contains("FOR SHARE", query);
+            Assert.Contains("\"TwoFactorEnabledAt\"", query);
+            Assert.DoesNotContain("\"LastSignInAt\"", query);
+            Assert.Contains("RowShareLock", waiting.TableLocks);
+            Assert.DoesNotContain("RowExclusiveLock", waiting.TableLocks);
+            Assert.Equal(1, log.Count("last-sign-in"));
+            Assert.Equal(1, log.LastSignInFinished);
+            Assert.NotNull(lastSignInAt);
+        }
+        else if (way == Way.Code)
+        {
+            // R4a for the code: the account row is locked FOR SHARE already by the statement that consumes the code, earlier than the
+            // write of the last sign-in time, so that statement is the first to wait (observed, pinned here).
+            Assert.Equal(0, log.Count("session-lock"));
+            Assert.Equal(0, log.Count("last-sign-in"));
+            Assert.Contains("UPDATE \"SignInCodes\"", query);
+            Assert.Contains("FOR SHARE", query);
+            Assert.DoesNotContain("\"LastSignInAt\"", query);
+            Assert.Contains("RowShareLock", waiting.TableLocks);
+            Assert.DoesNotContain("RowExclusiveLock", waiting.TableLocks);
+        }
+        else
+        {
+            // R4a: the write of the last sign-in time waits; the session transaction has not started.
+            Assert.Equal(0, log.Count("session-lock"));
+            Assert.Equal(1, log.Count("last-sign-in"));
+            Assert.Equal(log.Only("last-sign-in").Pid, waiting.Pid);
+            Assert.Contains("UPDATE", query);
+            Assert.Contains("\"LastSignInAt\"", query);
+            Assert.DoesNotContain("FOR SHARE", query);
+            Assert.Contains("RowExclusiveLock", waiting.TableLocks);
+            Assert.Equal(0, log.LastSignInFinished);
+        }
+    }
+
+    /// <summary>The activation connection is known once the hook has run on the sign-in's thread of work; wait for it, bounded.</summary>
+    private static async Task<int> WaitForActivationAsync(Func<int> pid)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (pid() == 0 && DateTime.UtcNow < deadline) await Task.Delay(10);
+        return pid() != 0 ? pid() : throw new TimeoutException("The activation did not reach its commit.");
+    }
+
+    [PostgresTheory]
+    [MemberData(nameof(Ways))]
+    public async Task R4a_a_session_that_waits_for_a_committing_activation_is_refused(Way way) => await HeldActivationAsync(way, "K0", sessionLockWait: false);
+
+    [PostgresTheory]
+    [MemberData(nameof(Ways))]
+    public async Task R4b_the_session_lock_waits_for_a_committing_activation_and_refuses(Way way) => await HeldActivationAsync(way, "K2", sessionLockWait: true);
 
     [PostgresTheory]
     [MemberData(nameof(Ways))]
@@ -345,8 +574,9 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         var email = Email();
         var gate = new LockGate();
         // The setup is an earlier, separate step: it is written before the session takes its lock (a later write would wait for it).
-        var point = new Point("K0", way == Way.SignUp, 2);
-        point.Change = () => ChangeAsync(email, a => a.StartTwoFactorSetup(new FakeSecretProtector().Protect(Secret), DateTime.UtcNow));
+        var point = new Point("K0", IsNewAccount(way), 2);
+        point.Change = AtHook(way, email,
+            () => ChangeAsync(email, a => a.StartTwoFactorSetup(new FakeSecretProtector().Protect(Secret), DateTime.UtcNow)));
         await using var set = NewSet(way, [.. point.Interceptors, .. gate.Interceptors]);
         var signIn = await PrepareAsync(way, email, set);
 
@@ -372,6 +602,7 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
         Assert.NotNull(await renewal.Sessions.RenewAsync(default));
         Assert.NotNull(await EnabledAtAsync(email));
         await AssertNextSignInAsksForSecondStepAsync(email);
+        await AssertClaimedAtEndAsync(way, email);
         await request.DisposeAsync();
     }
 
@@ -389,6 +620,7 @@ public sealed class TwoFactorSessionTests(PostgresDatabase database) : IClassFix
 
         Assert.NotNull(outcome.User);
         await AssertOneSessionAsync(set, email);
+        await AssertClaimedAtEndAsync(way, email);
     }
 
     [PostgresTheory]
