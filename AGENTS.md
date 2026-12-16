@@ -1,4 +1,4 @@
-# MyApp (FR-TECH)
+# FR-TECH (repo MyApp)
 
 Shared instructions for Claude Code and Codex CLI (Claude reads this file through `@../AGENTS.md` in `.claude/CLAUDE.md`).
 

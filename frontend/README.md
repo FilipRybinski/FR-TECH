@@ -1,4 +1,4 @@
-# MyApp frontend
+# FR-TECH frontend
 
 Angular 22 + Nx 24 + zard/ui + Tailwind CSS v4. Requires Node 24 LTS (`nvm use 24.23.0`).
 

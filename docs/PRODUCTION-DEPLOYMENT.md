@@ -1,4 +1,4 @@
-# Deploying MyApp to production
+# Deploying FR-TECH to production
 
 ## k3s release promotion
 

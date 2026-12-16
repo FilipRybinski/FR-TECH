@@ -1,8 +1,8 @@
-# MyApp frontend
+# FR-TECH frontend
 
 Shared instructions for Claude Code and Codex CLI in `frontend/` (Claude reads this file through `@../AGENTS.md` in `.claude/CLAUDE.md`); the repository-wide rules in `../AGENTS.md` apply too.
 
-Nx monorepo with an Angular 22 web app for the MyApp project (the .NET microservices backend lives in `../microservices`).
+Nx monorepo with an Angular 22 web app for the FR-TECH project (the .NET microservices backend lives in `../microservices`).
 
 ## Stack
 

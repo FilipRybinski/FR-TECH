@@ -1,4 +1,4 @@
-# MyApp frontend tools
+# FR-TECH frontend tools
 
 The reference point is Angular 22.3, Nx 24.1 and Vitest 4.1 from the [frontend manifest](../frontend/package.json) and `@angular/build:application` from the [web configuration](../frontend/apps/web/project.json).
 
