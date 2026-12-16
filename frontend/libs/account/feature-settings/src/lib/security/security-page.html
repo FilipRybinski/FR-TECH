@@ -57,6 +57,46 @@
             {{ t('settings.actions.disable') }}
           </button>
         </div>
+        @if (data.twoFactorDisable; as pending) {
+          <div
+            role="status"
+            data-testid="disable-pending"
+            class="flex w-full flex-col items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm"
+          >
+            <p class="m-0 font-semibold">
+              {{ t('settings.disableRequest.title') }}
+            </p>
+            <p class="m-0">
+              {{
+                t('settings.disableRequest.text', {
+                  date: (pending.deadlineAt | date: 'medium'),
+                })
+              }}
+            </p>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              [zDisabled]="actions.busy()"
+              (click)="actions.immediate('cancelDisable')"
+            >
+              {{ t('settings.disableRequest.cancel') }}
+            </button>
+          </div>
+        } @else {
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ t('settings.disableRequest.noAccessHint') }}
+          </p>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            [zDisabled]="actions.busy() || actions.retryIn() > 0"
+            (click)="actions.sendDisableLink(data.email)"
+          >
+            {{ t('settings.disableRequest.noAccess') }}
+          </button>
+        }
       } @else {
         <p>{{ t('settings.flow.disabled') }}</p>
         @if (data.hasPassword !== false) {
@@ -73,6 +113,9 @@
         }
       }
     </section>
+    @if (data.twoFactorEnabled) {
+      <app-trusted-browsers />
+    }
   } @else {
     <p role="alert">{{ t('settings.loadFailed') }}</p>
     <button z-button zType="outline" type="button" (click)="account.refetch()">

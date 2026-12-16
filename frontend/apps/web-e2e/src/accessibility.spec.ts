@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-import { mockIdentity, TEST_USER } from './support/identity-mock';
+import { mockIdentity, TEST_USER, VALID_TOKEN } from './support/identity-mock';
 import { EVENT_ID, GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
 
 async function audit(
@@ -203,4 +203,39 @@ test('the page for a missing address is accessible @a11y', async ({
   await page.goto('/nie-ma');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await audit(page, testInfo, undefined, 'not-found');
+});
+
+test('the "no second step" request and the link pages are accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page, { twoFactorEnabled: true });
+  await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await audit(page, testInfo, undefined, 'disable-two-factor');
+  await page.goto(`/not-me#token=${VALID_TOKEN}`);
+  await expect(page.getByTestId('not-me-confirm')).toBeVisible();
+  await audit(page, testInfo, undefined, 'not-me');
+  await page.getByTestId('not-me-confirm').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Konto zabezpieczone',
+  );
+  await audit(page, testInfo, undefined, 'not-me-done');
+});
+
+test('the banner and the trusted browsers are accessible @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page, {
+    signedIn: true,
+    twoFactorEnabled: true,
+    disablePending: true,
+  });
+  await page.goto('/app/dashboard');
+  await expect(page.getByTestId('two-factor-banner')).toBeVisible();
+  await audit(page, testInfo, undefined, 'banner');
+  await page.goto('/app/settings/security');
+  await expect(page.getByTestId('trusted-browsers')).toContainText(
+    'Chrome na Windows',
+  );
+  await audit(page, testInfo, undefined, 'security');
 });

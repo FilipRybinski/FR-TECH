@@ -89,5 +89,11 @@
       "openAdmin": "Otwórz panel administratora"
     },
     "dashboard": "Przegląd najważniejszych informacji w jednym miejscu."
+  },
+  "disableBanner": {
+    "title": "Trwa prośba o wyłączenie weryfikacji dwuetapowej.",
+    "text": "Zostanie wyłączona {{date}}. Jeśli to nie Ty, anuluj prośbę.",
+    "details": "Zobacz szczegóły",
+    "cancel": "Anuluj prośbę"
   }
 }

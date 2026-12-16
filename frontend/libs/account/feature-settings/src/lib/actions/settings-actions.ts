@@ -6,7 +6,7 @@ import {
   accountQueryKeys,
   fieldErrorCodes,
 } from '@myapp/account/data-access';
-import { AuthStore, authQueryKeys } from '@myapp/auth/data-access';
+import { AuthApi, AuthStore, authQueryKeys } from '@myapp/auth/data-access';
 import { SnackbarStore } from '@myapp/shared/state';
 import { toApiError } from '@myapp/shared/util-config';
 import { APP_PATHS } from '@myapp/shared/util-models';
@@ -31,6 +31,7 @@ export class SettingsActions {
   readonly api = inject(AccountApi);
   private readonly cache = inject(QueryClient);
   private readonly auth = inject(AuthStore);
+  private readonly authApi = inject(AuthApi);
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarStore);
   private readonly i18n = inject(TranslocoService);
@@ -92,7 +93,7 @@ export class SettingsActions {
   }
 
   async immediate(
-    action: 'sendPassword' | 'resendEmail' | 'cancelEmail',
+    action: 'sendPassword' | 'resendEmail' | 'cancelEmail' | 'cancelDisable',
   ): Promise<void> {
     const result = await this.run(() => {
       switch (action) {
@@ -102,18 +103,33 @@ export class SettingsActions {
           return this.api.resendEmailChange();
         case 'cancelEmail':
           return this.api.cancelEmailChange();
+        case 'cancelDisable':
+          return this.api.cancelTwoFactorDisable();
       }
     });
     if (result) {
       this.updated();
       this.notify(
-        action === 'cancelEmail' ? 'settings.updated' : 'settings.linkSent',
+        action === 'cancelEmail' || action === 'cancelDisable'
+          ? 'settings.updated'
+          : 'settings.linkSent',
       );
     }
   }
 
+  /** "I can't use the second step": e-mails the link that starts the delayed turning off. */
+  async sendDisableLink(email: string): Promise<void> {
+    const result = await this.run(() =>
+      this.authApi.requestTwoFactorDisableLink(email),
+    );
+    if (result) this.notify('settings.linkSent');
+  }
+
   updated(session = false): void {
     void this.cache.invalidateQueries({ queryKey: accountQueryKeys.account() });
+    void this.cache.invalidateQueries({
+      queryKey: accountQueryKeys.twoFactorDisable(),
+    });
     if (session)
       void this.cache.invalidateQueries({ queryKey: authQueryKeys.session() });
   }

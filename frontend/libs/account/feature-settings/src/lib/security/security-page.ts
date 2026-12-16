@@ -12,6 +12,7 @@ import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { SettingsActions } from '../actions/settings-actions';
+import { TrustedBrowsers } from './trusted-browsers';
 
 /**
  * Settings → Bezpieczeństwo. Password, two-step verification, Google and sessions. The
@@ -24,6 +25,7 @@ import { SettingsActions } from '../actions/settings-actions';
     SkeletonList,
     SkeletonPage,
     TranslocoDirective,
+    TrustedBrowsers,
     ZardButtonComponent,
   ],
   templateUrl: './security-page.html',

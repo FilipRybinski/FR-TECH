@@ -89,5 +89,11 @@
       "openAdmin": "Open the admin panel"
     },
     "dashboard": "An overview of the most important information in one place."
+  },
+  "disableBanner": {
+    "title": "A request to turn off two-step verification is pending.",
+    "text": "It will be turned off on {{date}}. If it was not you, cancel the request.",
+    "details": "See details",
+    "cancel": "Cancel request"
   }
 }

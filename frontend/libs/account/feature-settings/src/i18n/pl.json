@@ -106,6 +106,24 @@
     "TOO_MANY_ATTEMPTS": "Za dużo prób.",
     "PASSWORD_UNCHANGED": "Podaj inne hasło.",
     "PASSWORD_NEEDS_DIGIT": "Hasło musi zawierać co najmniej jedną cyfrę.",
-    "INVALID_EMAIL": "Podaj poprawny adres e-mail."
+    "INVALID_EMAIL": "Podaj poprawny adres e-mail.",
+    "TWO_FACTOR_DISABLE_UNAVAILABLE": "Ta funkcja jest chwilowo niedostępna.",
+    "TWO_FACTOR_DISABLE_COOLDOWN": "Niedawno złożono prośbę o wyłączenie. Spróbuj ponownie później."
+  },
+  "disableRequest": {
+    "title": "Trwa prośba o wyłączenie weryfikacji dwuetapowej",
+    "text": "Weryfikacja zostanie wyłączona {{date}}. Do tego czasu pozostaje włączona. Prośba zakończy się, jeśli zalogujesz się z drugim krokiem.",
+    "cancel": "Anuluj prośbę",
+    "noAccess": "Nie mam dostępu do drugiego kroku",
+    "noAccessHint": "Nie masz telefonu ani kodów? Wyślemy na adres konta link, który rozpocznie wyłączenie z opóźnieniem (72 godziny lub 14 dni)."
+  },
+  "trusted": {
+    "heading": "Zaufane przeglądarki",
+    "lead": "Przeglądarki, w których nie pytamy o drugi krok. Skracają też oczekiwanie przy wyłączaniu weryfikacji do 72 godzin.",
+    "current": "Ta przeglądarka",
+    "lastUsed": "Ostatnio użyta: {{date}}",
+    "remove": "Usuń",
+    "removeAll": "Usuń wszystkie",
+    "empty": "Brak zaufanych przeglądarek."
   }
 }

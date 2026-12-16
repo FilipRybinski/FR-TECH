@@ -1,0 +1,37 @@
+@if (request.data(); as pending) {
+  <div
+    *transloco="let t"
+    role="status"
+    data-testid="two-factor-banner"
+    class="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+  >
+    <ng-icon
+      name="lucideTriangleAlert"
+      size="20"
+      class="flex-none"
+      aria-hidden="true"
+    />
+    <p class="m-0 min-w-0 flex-1">
+      <span class="font-semibold">{{
+        t('dashboard.disableBanner.title')
+      }}</span>
+      {{
+        t('dashboard.disableBanner.text', {
+          date: (pending.deadlineAt | date: 'medium'),
+        })
+      }}
+      <a [routerLink]="securityPath" class="underline">{{
+        t('dashboard.disableBanner.details')
+      }}</a>
+    </p>
+    <button
+      z-button
+      zType="outline"
+      type="button"
+      [zDisabled]="cancelling()"
+      (click)="cancel()"
+    >
+      {{ t('dashboard.disableBanner.cancel') }}
+    </button>
+  </div>
+}

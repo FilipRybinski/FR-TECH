@@ -10,6 +10,8 @@ import type {
   RevokedSessionsDto,
   SessionDto,
   SignInStepDto,
+  TrustedBrowserDto,
+  TwoFactorDisablePendingDto,
   TwoFactorSetupDto,
   UnsubscribedDto,
 } from '@myapp/shared/util-api-contracts/identity/types';
@@ -70,6 +72,32 @@ const invalidLink = { code: 'InvalidAccountLink', reason: 'Link wygasł.' };
 
 export const TEST_PASSWORD = 'haslo1234';
 
+const DISABLE_PENDING: TwoFactorDisablePendingDto = {
+  id: '7d1f6c1e-0000-4000-8000-0000000000d1',
+  mode: 'trusted',
+  requestedAt: '2026-12-16T10:00:00Z',
+  deadlineAt: '2026-12-19T10:00:00Z',
+};
+
+const TRUSTED_BROWSERS: TrustedBrowserDto[] = [
+  {
+    id: '7d1f6c1e-0000-4000-8000-0000000000e1',
+    label: 'Chrome na Windows',
+    trustedAt: '2026-12-01T10:00:00Z',
+    lastUsedAt: '2026-12-15T10:00:00Z',
+    expiresAt: '2027-01-01T10:00:00Z',
+    current: true,
+  },
+  {
+    id: '7d1f6c1e-0000-4000-8000-0000000000e2',
+    label: 'Safari na macOS',
+    trustedAt: '2026-12-02T10:00:00Z',
+    lastUsedAt: '2026-12-10T10:00:00Z',
+    expiresAt: '2027-01-01T10:00:00Z',
+    current: false,
+  },
+];
+
 interface MockOptions {
   /** Signed in already when the app starts. */
   signedIn?: boolean;
@@ -79,6 +107,10 @@ interface MockOptions {
   updatePreferencesStatus?: number;
   /** The notification inbox (GET /Notification/inbox) has no messages. */
   emptyInbox?: boolean;
+  /** Two-step verification is on for the account from the start. */
+  twoFactorEnabled?: boolean;
+  /** A request to turn two-step verification off is waiting from the start. */
+  disablePending?: boolean;
   /** Flags of GET /FeatureFlags/GetFeatureFlags that are not on (default: everything on). */
   featureFlags?: Partial<FeatureFlagsConfiguration>;
 }
@@ -93,7 +125,14 @@ const json = (route: Route, status: number, body: unknown) =>
 /** Fakes the Identity API (through the Gateway) for one page. */
 export async function mockIdentity(page: Page, options: MockOptions = {}) {
   let signedIn = options.signedIn ?? false;
-  let identity: IdentityDto = { ...TEST_USER };
+  let identity: IdentityDto = {
+    ...TEST_USER,
+    twoFactorEnabled: options.twoFactorEnabled ?? false,
+  };
+  let disablePending: TwoFactorDisablePendingDto | null = options.disablePending
+    ? { ...DISABLE_PENDING }
+    : null;
+  let trustedBrowsers: TrustedBrowserDto[] = [...TRUSTED_BROWSERS];
   let password = TEST_PASSWORD;
   let pendingEmail: string | null = null;
   let accountState: 'active' | 'deactivated' | 'deleted' = 'active';
@@ -141,6 +180,7 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
       twoFactorEnabled: identity.twoFactorEnabled,
       recoveryCodesLeft: identity.twoFactorEnabled ? recoveryCodes.length : 0,
       google: { linked: identity.googleLinked, email: null },
+      twoFactorDisable: disablePending,
     } satisfies AccountDto),
   );
   await page.route('**/Identity/Google/Available', (route) =>
@@ -222,6 +262,64 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
           reason: 'Nieprawidłowy kod.',
         });
   });
+  // Delayed switch-off of two-step verification (D1): link by e-mail, request, cancel, "To nie ja".
+  await page.route('**/Identity/TwoFactor/DisableRequest/Link', (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route('**/Identity/TwoFactor/DisableRequest', (route) => {
+    const method = route.request().method();
+    if (method === 'GET') return json(route, 200, { pending: disablePending });
+    if (method === 'DELETE') {
+      disablePending = null;
+      return route.fulfill({ status: 204 });
+    }
+    const body = z
+      .object({ token: z.string(), password: z.optional(z.string()) })
+      .parse(route.request().postDataJSON());
+    if (body.token !== VALID_TOKEN)
+      return json(route, 400, { code: 'INVALID_ACCOUNT_LINK' });
+    if (body.password !== undefined && body.password !== password)
+      return json(route, 400, { code: 'INVALID_PASSWORD' });
+    disablePending = {
+      ...DISABLE_PENDING,
+      mode: body.password === undefined ? 'untrusted' : 'trusted',
+    };
+    return json(route, 200, { pending: disablePending });
+  });
+  await page.route(
+    '**/Identity/TwoFactor/DisableRequest/NotMe/Check',
+    (route) =>
+      tokenBodySchema.parse(route.request().postDataJSON()).token ===
+      VALID_TOKEN
+        ? json(route, 200, { expiresAt: '2026-12-30T10:00:00Z' })
+        : json(route, 400, { code: 'INVALID_ACCOUNT_LINK' }),
+  );
+  await page.route('**/Identity/TwoFactor/DisableRequest/NotMe', (route) => {
+    if (
+      tokenBodySchema.parse(route.request().postDataJSON()).token !==
+      VALID_TOKEN
+    )
+      return json(route, 400, { code: 'INVALID_ACCOUNT_LINK' });
+    disablePending = null;
+    trustedBrowsers = [];
+    signedIn = false;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/Identity/TwoFactor/TrustedBrowsers', (route) =>
+    json(route, 200, trustedBrowsers),
+  );
+  await page.route('**/Identity/TwoFactor/TrustedBrowsers/*', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').pop();
+    trustedBrowsers = trustedBrowsers.filter((item) => item.id !== id);
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(
+    '**/Identity/TwoFactor/TrustedBrowsers/RemoveAll',
+    (route) => {
+      trustedBrowsers = [];
+      return route.fulfill({ status: 204 });
+    },
+  );
   await page.route('**/Identity/Sessions', (route) =>
     json(route, 200, sessions),
   );

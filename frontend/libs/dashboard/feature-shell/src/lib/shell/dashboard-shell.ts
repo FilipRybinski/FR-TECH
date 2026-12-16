@@ -17,6 +17,7 @@ import { ZardSheetComponent } from '@zard/components/sheet';
 
 import { GearMenu } from '../gear-menu/gear-menu';
 import { MegaMenu } from '../nav/mega-menu';
+import { TwoFactorBanner } from '../two-factor-banner/two-factor-banner';
 import { AppSidebar } from '../sidebar/app-sidebar';
 import {
   readSidebarCollapsed,
@@ -48,6 +49,7 @@ const CLOSE_DELAY_MS = 150;
     HeaderActions,
     ZardSheetComponent,
     MegaMenu,
+    TwoFactorBanner,
   ],
   viewProviders: [provideIcons({ lucideChevronDown, lucideMenu, lucideX })],
   templateUrl: './dashboard-shell.html',

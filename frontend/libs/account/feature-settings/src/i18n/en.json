@@ -106,6 +106,24 @@
     "TOO_MANY_ATTEMPTS": "Too many attempts.",
     "PASSWORD_UNCHANGED": "Enter a different password.",
     "PASSWORD_NEEDS_DIGIT": "The password must contain at least one digit.",
-    "INVALID_EMAIL": "Enter a valid email address."
+    "INVALID_EMAIL": "Enter a valid email address.",
+    "TWO_FACTOR_DISABLE_UNAVAILABLE": "This feature is temporarily unavailable.",
+    "TWO_FACTOR_DISABLE_COOLDOWN": "A request to turn off was made recently. Try again later."
+  },
+  "disableRequest": {
+    "title": "A request to turn off two-step verification is pending",
+    "text": "Verification will be turned off on {{date}}. Until then it stays on. The request ends if you sign in with the second step.",
+    "cancel": "Cancel request",
+    "noAccess": "I can't use the second step",
+    "noAccessHint": "Lost your phone and codes? We will e-mail a link to the account address that starts turning it off with a delay (72 hours or 14 days)."
+  },
+  "trusted": {
+    "heading": "Trusted browsers",
+    "lead": "Browsers where we do not ask for the second step. They also shorten the wait for turning verification off to 72 hours.",
+    "current": "This browser",
+    "lastUsed": "Last used: {{date}}",
+    "remove": "Remove",
+    "removeAll": "Remove all",
+    "empty": "No trusted browsers."
   }
 }
