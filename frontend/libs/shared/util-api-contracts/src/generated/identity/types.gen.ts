@@ -1001,6 +1001,7 @@ export type GetIdentityGoogleStartData = {
     path?: never;
     query?: {
         acceptTerms?: boolean;
+        termsVersion?: string;
         link?: boolean;
     };
     url: '/Identity/Google/Start';

@@ -237,10 +237,7 @@
             </z-checkbox>
           </div>
           @if (googleTerms()) {
-            <a
-              [class]="providerClass"
-              href="/Identity/Google/Start?acceptTerms=true"
-            >
+            <a [class]="providerClass" [href]="googleStartUrl">
               <img src="/icons/google.svg" alt="" width="18" height="18" />
               {{ t('auth.login.google') }}
             </a>

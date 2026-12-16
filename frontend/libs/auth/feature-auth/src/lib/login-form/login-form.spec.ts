@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { TERMS_VERSION } from '@myapp/shared/util-models';
 import { AuthApi, AuthStore } from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
@@ -95,7 +96,7 @@ describe('LoginForm', () => {
       'a[href^="/Identity/Google/Start"]',
     );
     expect(link?.getAttribute('href')).toBe(
-      '/Identity/Google/Start?acceptTerms=true',
+      `/Identity/Google/Start?acceptTerms=true&termsVersion=${TERMS_VERSION}`,
     );
     expect(link?.querySelector('img')?.getAttribute('src')).toBe(
       '/icons/google.svg',

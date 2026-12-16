@@ -31,7 +31,7 @@ import {
 } from '@myapp/auth/data-access';
 import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS, TERMS_VERSION } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardCheckboxComponent } from '@zard/components/checkbox';
 import { ZardInputComponent } from '@zard/components/input';
@@ -117,6 +117,7 @@ export class LoginForm {
   /** The code tab asks for the six digits: the heading and the switch give way (design V3). */
   protected readonly codeConfirming = signal(false);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly googleStartUrl = `/Identity/Google/Start?acceptTerms=true&termsVersion=${TERMS_VERSION}`;
   protected readonly googleFailed = this.query.get('google') === 'failed';
   /** Back from Google with a deactivated or deleted account (`?reactivate=`, D-U8). */
   private readonly googleReactivation = this.query.get('reactivate');

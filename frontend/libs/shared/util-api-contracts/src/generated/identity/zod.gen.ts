@@ -622,6 +622,7 @@ export const zGetIdentityGoogleAvailableResponse = z.boolean();
 
 export const zGetIdentityGoogleStartQuery = z.object({
     acceptTerms: z._default(z.optional(z.boolean()), false),
+    termsVersion: z.optional(z.string()),
     link: z._default(z.optional(z.boolean()), false)
 });
 

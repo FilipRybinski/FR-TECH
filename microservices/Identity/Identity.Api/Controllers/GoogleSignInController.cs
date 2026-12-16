@@ -21,6 +21,7 @@ namespace Identity.Api.Controllers;
 public sealed class GoogleSignInController(
     IOptions<GoogleLoginConfiguration> options,
     IDataProtectionProvider protection,
+    IOptions<TermsConfiguration> terms,
     IHttpClientFactory clients,
     GoogleAccountSignIn accounts,
     ILogger<GoogleSignInController> logger) : ControllerBase
@@ -37,11 +38,18 @@ public sealed class GoogleSignInController(
     public ActionResult<bool> Available() => Ok(Settings.Enabled);
 
     [HttpGet("Start")]
-    public async Task<IActionResult> Start([FromQuery] bool acceptTerms = false, [FromQuery] bool link = false)
+    public async Task<IActionResult> Start([FromQuery] bool acceptTerms = false, [FromQuery] string? termsVersion = null,
+        [FromQuery] bool link = false)
     {
         if (!Settings.Enabled)
         {
             return LocalRedirect(LocalResult(link));
+        }
+
+        // D18: the server accepts only the Terms version the page showed.
+        if (acceptTerms && !string.Equals(termsVersion, terms.Value.CurrentVersion, StringComparison.Ordinal))
+        {
+            return LocalRedirect("/login?terms=changed");
         }
 
         var userId = link ? await GetSignedInUserAsync() : null;

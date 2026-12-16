@@ -1748,6 +1748,13 @@
             }
           },
           {
+            "name": "termsVersion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "link",
             "in": "query",
             "schema": {
