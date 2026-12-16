@@ -33,7 +33,7 @@ public class PasswordManagerCostTests
             new PasswordHasherOptions { CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2 })).HashPassword(null!, password);
 
     // V3, HMACSHA256, 10,000 iterations: an older ASP.NET Identity default.
-    private static string V3Sha256(string password)
+    internal static string V3Sha256(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(16);
         var subkey = Rfc2898DeriveBytes.Pbkdf2(password, salt, 10_000, HashAlgorithmName.SHA256, 32);
