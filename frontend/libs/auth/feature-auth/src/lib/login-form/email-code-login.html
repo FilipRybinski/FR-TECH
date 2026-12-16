@@ -76,6 +76,12 @@
         </p>
       }
 
+      <div class="text-sm text-muted-foreground">
+        <z-checkbox zId="code-remember" [formField]="rememberField">
+          {{ t('auth.login.remember') }}
+        </z-checkbox>
+      </div>
+
       <p
         class="m-0 text-[0.8125rem] text-muted-foreground"
         data-testid="code-terms-note"

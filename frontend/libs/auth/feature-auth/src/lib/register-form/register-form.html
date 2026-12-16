@@ -67,6 +67,15 @@
     </button>
   </form>
 
+  <button
+    type="button"
+    data-testid="register-use-code"
+    [class]="centerLinkClass"
+    (click)="useCode()"
+  >
+    {{ t('auth.register.useCode') }}
+  </button>
+
   <p class="m-0 text-center text-sm text-muted-foreground">
     {{ t('auth.register.haveAccount') }}
     <button type="button" [class]="linkClass" (click)="switchToLogin.emit()">

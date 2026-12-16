@@ -16,6 +16,7 @@ import { ZardInputComponent } from '@zard/components/input';
 
 import { type AuthKey, isAuthKey } from '../auth-keys';
 import {
+  CENTER_LINK_CLASS,
   ERROR_CLASS,
   FIELD_CLASS,
   HEADING_CLASS,
@@ -51,6 +52,8 @@ export class RegisterForm {
   /** Emits the address the link was requested for. */
   readonly registered = output<string>();
   readonly switchToLogin = output<void>();
+  /** "Użyj kodu z e-maila": the code tab of the sign-in, with the typed address. */
+  readonly switchToCode = output<string>();
 
   private readonly model = signal<EmailModel>({ email: '' });
   protected readonly form = form(
@@ -73,10 +76,15 @@ export class RegisterForm {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
   protected readonly headingClass = HEADING_CLASS;
 
   protected error(): AuthKey | null {
     return fieldErrorKey(this.form.email(), isAuthKey, 'auth.errors.generic');
+  }
+
+  protected useCode(): void {
+    this.switchToCode.emit(this.model().email.trim());
   }
 
   private async send(): Promise<void> {

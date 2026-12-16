@@ -113,7 +113,9 @@ export class LoginForm {
   protected readonly googleTerms = signal(false);
   protected readonly googleTermsField = form(this.googleTerms);
   /** Password, code from the e-mail or Google (the tab of the switch). */
-  protected readonly method = signal<LoginMethod>('password');
+  protected readonly method = linkedSignal<LoginMethod>(() =>
+    this.startMethod(),
+  );
   /** The code tab asks for the six digits: the heading and the switch give way (design V3). */
   protected readonly codeConfirming = signal(false);
   private readonly route = inject(ActivatedRoute).snapshot;
@@ -169,6 +171,8 @@ export class LoginForm {
   }
   private readonly transloco = inject(TranslocoService);
 
+  /** The tab shown first ("Użyj kodu z e-maila" on the register screen opens the code tab). */
+  readonly startMethod = input<LoginMethod>('password');
   /** E-mail to prefill (e.g. right after registration). */
   readonly email = input<string>('');
   readonly loggedIn = output<void>();
@@ -258,6 +262,17 @@ export class LoginForm {
     }
   }
 
+  /** A code sign-in without a second step: "Zapamiętaj mnie" also keeps the address, like the password one. */
+  protected codeSignedIn(): void {
+    const { email, remember } = this.model();
+    updateRememberedEmail(remember ? email.trim() : null);
+    this.loggedIn.emit();
+  }
+
+  protected setRemember(remember: boolean): void {
+    this.model.update((model) => ({ ...model, remember }));
+  }
+
   /** The step finished the sign-in. */
   protected stepSignedIn(): void {
     if (!this.stepFromGoogle()) updateRememberedEmail(this.rememberedAfterStep);
@@ -266,7 +281,8 @@ export class LoginForm {
 
   /** A right e-mail code, but 2FA or a reactivation still follows. */
   protected codeStep(step: SignInStepDto): void {
-    this.rememberedAfterStep = null;
+    const { email, remember } = this.model();
+    this.rememberedAfterStep = remember ? email.trim() : null;
     this.stepFromGoogle.set(false);
     this.codeConfirming.set(false);
     this.step.set(step);

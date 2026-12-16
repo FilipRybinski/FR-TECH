@@ -71,6 +71,30 @@ describe('AuthPage', () => {
     );
     expect(heading(el)).toBe('Utwórz konto');
   });
+
+  it('opens the code tab with the address after "Użyj kodu z e-maila"', async () => {
+    const harness = await RouterTestingHarness.create('/register');
+    const el = routeElement(harness);
+    const input = el.querySelector<HTMLInputElement>('#register-email');
+    if (input) {
+      input.value = 'ala@example.pl';
+      input.dispatchEvent(new Event('input'));
+    }
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="register-use-code"]',
+    )?.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(heading(el)).toBe('Zaloguj się');
+    expect(
+      el
+        .querySelector('[data-testid="method-code"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(el.querySelector<HTMLInputElement>('#code-email')?.value).toBe(
+      'ala@example.pl',
+    );
+  });
 });
 
 describe('AuthPage after registration', () => {

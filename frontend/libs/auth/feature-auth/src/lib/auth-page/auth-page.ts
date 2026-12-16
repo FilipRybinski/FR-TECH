@@ -13,6 +13,7 @@ import { ZardButtonComponent } from '@zard/components/button';
 
 import { HEADING_CLASS } from '../field-classes';
 import { LoginForm } from '../login-form/login-form';
+import { type LoginMethod } from '../login-form/login-method-switch';
 import { RegisterForm } from '../register-form/register-form';
 import { AuthLayout } from '../shared/auth-layout';
 import { createCooldown } from '../shared/cooldown';
@@ -60,6 +61,8 @@ export class AuthPage {
 
   protected readonly isLogin = computed(() => this.mode() !== 'register');
   protected readonly prefillEmail = signal<string>('');
+  /** "Użyj kodu z e-maila" on the register screen opens the code tab. */
+  protected readonly startMethod = signal<LoginMethod>('password');
   /** E-mail of the account just created; shows the inbox notice. */
   protected readonly registeredEmail = signal<string | null>(null);
   protected readonly resending = signal<boolean>(false);
@@ -79,12 +82,19 @@ export class AuthPage {
   }
 
   protected show(mode: AuthMode): void {
+    this.startMethod.set('password');
     this.registeredEmail.set(null);
     if (mode !== this.mode()) {
       void this.router.navigate(['/', mode], {
         queryParamsHandling: 'preserve',
       });
     }
+  }
+
+  protected useCode(email: string): void {
+    if (email) this.prefillEmail.set(email);
+    this.show('login');
+    this.startMethod.set('code');
   }
 
   protected onLoggedIn(): void {

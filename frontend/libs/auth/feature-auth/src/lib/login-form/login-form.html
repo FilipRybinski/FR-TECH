@@ -206,9 +206,10 @@
           class="contents"
           [email]="model().email"
           [rememberMe]="model().remember"
+          (rememberMeChange)="setRemember($event)"
           [(confirming)]="codeConfirming"
           (emailChange)="shareEmail($event)"
-          (signedIn)="loggedIn.emit()"
+          (signedIn)="codeSignedIn()"
           (step)="codeStep($event)"
           (blocked)="codeBlocked($event)"
         />

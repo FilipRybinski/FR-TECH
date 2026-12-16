@@ -6,7 +6,6 @@ import {
   effect,
   ElementRef,
   inject,
-  input,
   Injector,
   linkedSignal,
   model,
@@ -45,6 +44,7 @@ import { apiErrorCode, toApiError } from '@myapp/shared/util-config';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS, TERMS_VERSION } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
+import { ZardCheckboxComponent } from '@zard/components/checkbox';
 import { ZardInputComponent } from '@zard/components/input';
 
 import { type AuthKey, isAuthKey } from '../auth-keys';
@@ -88,6 +88,7 @@ const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, 6);
     TranslocoDirective,
     NgIcon,
     ZardButtonComponent,
+    ZardCheckboxComponent,
     ZardInputComponent,
   ],
   viewProviders: [
@@ -112,8 +113,9 @@ export class EmailCodeLogin {
 
   /** E-mail typed on the other tab, if any. */
   readonly email = model('');
-  /** "Zapamiętaj mnie" of the login form: the code sign-in is as long as the password one. */
-  readonly rememberMe = input(false);
+  /** "Zapamiętaj mnie", shared with the password tab: the code sign-in is as long as the password one. */
+  readonly rememberMe = model(false);
+  protected readonly rememberField = form(this.rememberMe);
   readonly signedIn = output<void>();
   /** A right code that still needs 2FA or a reactivation. */
   readonly step = output<SignInStepDto>();

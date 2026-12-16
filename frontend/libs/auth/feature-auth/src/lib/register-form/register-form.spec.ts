@@ -26,6 +26,8 @@ describe('RegisterForm', () => {
     fixture.componentRef.setInput('termsChanged', termsChanged);
     const registered = vi.fn();
     fixture.componentInstance.registered.subscribe(registered);
+    const switchToCode = vi.fn();
+    fixture.componentInstance.switchToCode.subscribe(switchToCode);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     const fill = (value: string) => {
@@ -41,7 +43,7 @@ describe('RegisterForm', () => {
     };
     const errorOf = () =>
       el.querySelector('#register-email-error')?.textContent?.trim();
-    return { el, fill, submit, errorOf, registered };
+    return { el, fill, submit, errorOf, registered, switchToCode };
   }
 
   it('asks only for the address (no password, no consent box)', async () => {
@@ -56,6 +58,18 @@ describe('RegisterForm', () => {
     fill('to-nie-adres');
     await submit();
     expect(errorOf()).toBe('Podaj poprawny adres e-mail.');
+    expect(store.register).not.toHaveBeenCalled();
+  });
+
+  it('offers "Użyj kodu z e-maila" and hands over the typed address', async () => {
+    const { el, fill, switchToCode } = await render();
+    const link = el.querySelector<HTMLButtonElement>(
+      '[data-testid="register-use-code"]',
+    );
+    expect(link?.textContent?.trim()).toBe('Użyj kodu z e-maila');
+    fill(' ala@example.pl ');
+    link?.click();
+    expect(switchToCode).toHaveBeenCalledWith('ala@example.pl');
     expect(store.register).not.toHaveBeenCalled();
   });
 

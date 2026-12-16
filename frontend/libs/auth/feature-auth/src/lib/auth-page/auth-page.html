@@ -26,6 +26,7 @@
       <app-login-form
         class="contents"
         [email]="prefillEmail()"
+        [startMethod]="startMethod()"
         (loggedIn)="onLoggedIn()"
         (switchToRegister)="show('register')"
       />
@@ -35,6 +36,7 @@
         [termsChanged]="termsChanged()"
         (registered)="onRegistered($event)"
         (switchToLogin)="show('login')"
+        (switchToCode)="useCode($event)"
       />
     }
   }

@@ -224,3 +224,33 @@ test('registration shows the limit under the field', async ({ page }) => {
   await page.getByRole('button', { name: 'Wyślij link' }).click();
   await expect(page.getByText('Za dużo prób z tej sieci')).toBeVisible();
 });
+
+test('"Zapamiętaj mnie" on the code tab is sent with the code', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Kod z e-maila' }).click();
+  await page.getByLabel('E-mail').fill(TEST_USER.email);
+  await page.getByLabel('Zapamiętaj mnie').check();
+  await page.getByRole('button', { name: 'Wyślij kod', exact: true }).click();
+  await page.getByLabel('Kod z e-maila').fill(SIGN_IN_CODE);
+  const request = page.waitForRequest('**/Identity/SignIn/Code');
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+  expect((await request).postDataJSON()).toMatchObject({ rememberMe: true });
+  await expect(page).toHaveURL(/\/app\/dashboard$/);
+});
+
+test('"Użyj kodu z e-maila" on the register screen opens the code tab', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  await page.goto('/register');
+  await page.getByLabel('E-mail').fill(TEST_USER.email);
+  await page.getByRole('button', { name: 'Użyj kodu z e-maila' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole('button', { name: 'Kod z e-maila' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('E-mail')).toHaveValue(TEST_USER.email);
+});

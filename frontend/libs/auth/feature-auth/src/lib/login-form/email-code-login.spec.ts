@@ -110,6 +110,26 @@ describe('EmailCodeLogin', () => {
     expect(text()).toContain('Ponowna wysyłka za 01:00');
   });
 
+  it('has its own "Zapamiętaj mnie" box that is sent with the code', async () => {
+    store.loginWithCode.mockResolvedValue({ kind: 'signedIn', identity: {} });
+    store.requestSignInCode.mockResolvedValue(undefined);
+    const { fixture, el, type, submit, events } = await render();
+    const box = el.querySelector<HTMLInputElement>('#code-remember');
+    expect(box).not.toBeNull();
+    expect(el.textContent).toContain('Zapamiętaj mnie');
+    box?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.rememberMe()).toBe(true);
+    type('code-email', 'ala@example.pl');
+    await submit();
+    type('login-code', '123456');
+    await submit();
+    expect(store.loginWithCode).toHaveBeenCalledWith(
+      expect.objectContaining({ rememberMe: true }),
+    );
+    expect(events.signedIn).toHaveBeenCalled();
+  });
+
   it('sends the "Zapamiętaj mnie" value of the form', async () => {
     store.loginWithCode.mockResolvedValue({ kind: 'signedIn', identity: {} });
     const { type, submit, fixture } = await toCodeStep();

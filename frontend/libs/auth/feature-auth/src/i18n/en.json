@@ -78,6 +78,7 @@
     "submit": "Send link",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
+    "useCode": "Use email code",
     "step": "Step 1 of 3 · E-mail address",
     "lead": "Request a registration link. You will set the password after opening the link in the message.",
     "limit": "Too many attempts from this network. Try again later.",
