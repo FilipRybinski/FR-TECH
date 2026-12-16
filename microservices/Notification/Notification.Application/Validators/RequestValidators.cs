@@ -87,5 +87,10 @@ internal sealed class SendUserNotificationValidator : AbstractValidator<SendUser
         RuleFor(r => r.Title).NotificationTitle();
         RuleFor(r => r.Text).NotificationText();
         RuleFor(r => r.Link).NotificationLink();
+        // Only a text Notification knows is ever looked up, but the input of another service is still bounded.
+        RuleFor(r => r.MessageKey).MaximumLength(64);
+        RuleFor(r => r.MessageParameters)
+            .Must(p => p is null || (p.Count <= 8 && p.All(pair => pair.Key.Length is > 0 and <= 32 && pair.Value.Length <= 200)))
+            .WithErrorCode(ValidationCodes.TooManyItems);
     }
 }

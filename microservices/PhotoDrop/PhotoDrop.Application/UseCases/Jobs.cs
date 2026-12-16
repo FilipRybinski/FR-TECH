@@ -15,13 +15,41 @@ namespace PhotoDrop.Application.UseCases;
 
 // Background work of § 4.1, called by the hosted services in Infrastructure (one instance at a time).
 
-/// <summary>Texts of the owner's notifications. The Notification contract has no language, so they are Polish (default UI language).</summary>
+/// <summary>
+/// The owner's notifications: a key and parameters, which Notification turns into the text in the language of the owner's
+/// account. The Polish text next to them is only the fallback for a receiver that does not know the key.
+/// </summary>
 internal static class OwnerTexts
 {
+    public const string AutoClosedKey = "photodrop.auto-closed";
+    public const string NewPhotosKey = "photodrop.new-photos";
+    public const string StorageLostKey = "photodrop.storage-lost";
+    public const string LowSpaceKey = "photodrop.low-space";
+
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl");
 
-    public static string Get(string key, params object[] args) =>
-        string.Format(Polish, PhotoDropMessages.ResourceManager.GetString(key, Polish) ?? key, args);
+    public static OwnerMessage AutoClosed(string eventName) => Message(AutoClosedKey, "Notify_AutoClosed", eventName);
+
+    public static OwnerMessage NewPhotos(int count, string eventName) =>
+        Message(NewPhotosKey, "Notify_NewPhotos", eventName, count);
+
+    public static OwnerMessage StorageLost(string eventName) => Message(StorageLostKey, "Notify_StorageLost", eventName);
+
+    public static OwnerMessage LowSpace(string eventName) => Message(LowSpaceKey, "Notify_LowSpace", eventName);
+
+    private static OwnerMessage Message(string key, string resource, string eventName, int? count = null)
+    {
+        var parameters = new Dictionary<string, string> { ["name"] = eventName };
+        if (count is { } number)
+        {
+            parameters["count"] = number.ToString(CultureInfo.InvariantCulture);
+        }
+
+        var text = count is { } photos
+            ? string.Format(Polish, PhotoDropMessages.ResourceManager.GetString(resource + "Text", Polish)!, photos, eventName)
+            : string.Format(Polish, PhotoDropMessages.ResourceManager.GetString(resource + "Text", Polish)!, eventName);
+        return new OwnerMessage(key, parameters, PhotoDropMessages.ResourceManager.GetString(resource + "Title", Polish)!, text);
+    }
 
     public static string EventLink(Guid eventId) => $"/app/photo-drop/{eventId}";
 }
@@ -38,8 +66,8 @@ public sealed class AutoCloseEventsHandler(IPhotoEventRepository events, IOwnerN
         var due = await events.ListDueForAutoCloseAsync(now, 100, cancellationToken);
         foreach (var photoEvent in due.Where(e => e.CloseIfDue(now)))
         {
-            await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_AutoClosedTitle"),
-                OwnerTexts.Get("Notify_AutoClosedText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+            await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.AutoClosed(photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id),
+                cancellationToken);
         }
 
         await events.SaveChangesAsync(cancellationToken);
@@ -218,8 +246,7 @@ public sealed class NotifyOwnersHandler(IPhotoEventRepository events, IOwnerNoti
             if (photoEvent is { NotifyOwner: true, UnnotifiedUploads: > 0 }
                 && (photoEvent.LastNotifiedAt is null || photoEvent.LastNotifiedAt <= now - PhotoSummaryInterval))
             {
-                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_NewPhotosTitle"),
-                    OwnerTexts.Get("Notify_NewPhotosText", photoEvent.UnnotifiedUploads, photoEvent.Name),
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.NewPhotos(photoEvent.UnnotifiedUploads, photoEvent.Name),
                     OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
                 photoEvent.Notified(now);
             }
@@ -230,15 +257,15 @@ public sealed class NotifyOwnersHandler(IPhotoEventRepository events, IOwnerNoti
 
             if (photoEvent.Storage is { Status: StorageStatus.Error, ErrorNotifiedAt: null } failed)
             {
-                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_StorageLostTitle"),
-                    OwnerTexts.Get("Notify_StorageLostText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.StorageLost(photoEvent.Name),
+                    OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
                 failed.ErrorNotified(now);
             }
 
             if (photoEvent.Storage is { LowSpace: true, LowSpaceNotifiedAt: null, Status: StorageStatus.Active } low)
             {
-                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.Get("Notify_LowSpaceTitle"),
-                    OwnerTexts.Get("Notify_LowSpaceText", photoEvent.Name), OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
+                await notifier.NotifyAsync(photoEvent.OwnerUserId, OwnerTexts.LowSpace(photoEvent.Name),
+                    OwnerTexts.EventLink(photoEvent.Id), cancellationToken);
                 low.LowSpaceNotified(now);
             }
         }

@@ -76,4 +76,34 @@
   <data name="InvalidSentType" xml:space="preserve">
     <value>Nieznany typ „{0}”. Użyj update, admin lub direct.</value>
   </data>
+  <data name="Msg_photodrop_auto_closed_Title" xml:space="preserve">
+    <value>Zbiórka zamknięta automatycznie</value>
+  </data>
+  <data name="Msg_photodrop_auto_closed_Text" xml:space="preserve">
+    <value>»{name}« osiągnęła termin zamknięcia. Zdjęcia zostają w Twojej chmurze.</value>
+  </data>
+  <data name="Msg_photodrop_new_photos_Title" xml:space="preserve">
+    <value>Nowe zdjęcia</value>
+  </data>
+  <data name="Msg_photodrop_new_photos_Text_one" xml:space="preserve">
+    <value>{count} nowe zdjęcie w »{name}«</value>
+  </data>
+  <data name="Msg_photodrop_new_photos_Text_few" xml:space="preserve">
+    <value>{count} nowe zdjęcia w »{name}«</value>
+  </data>
+  <data name="Msg_photodrop_new_photos_Text_many" xml:space="preserve">
+    <value>{count} nowych zdjęć w »{name}«</value>
+  </data>
+  <data name="Msg_photodrop_storage_lost_Title" xml:space="preserve">
+    <value>Brak dostępu do chmury</value>
+  </data>
+  <data name="Msg_photodrop_storage_lost_Text" xml:space="preserve">
+    <value>Goście nie mogą wysyłać zdjęć do »{name}«. Połącz chmurę ponownie.</value>
+  </data>
+  <data name="Msg_photodrop_low_space_Title" xml:space="preserve">
+    <value>Mało miejsca w chmurze</value>
+  </data>
+  <data name="Msg_photodrop_low_space_Text" xml:space="preserve">
+    <value>W chmurze zbiórki »{name}« zostało mniej niż 1 GB.</value>
+  </data>
 </root>

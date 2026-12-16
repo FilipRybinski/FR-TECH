@@ -23,8 +23,9 @@ namespace PhotoDrop.Infrastructure.Messaging;
 /// <summary>Owner notifications go to Notification through the EF outbox: written with the job's SaveChanges.</summary>
 internal sealed class OwnerNotifier(IPublishEndpoint publishEndpoint) : IOwnerNotifier
 {
-    public Task NotifyAsync(Guid ownerUserId, string title, string text, string? link, CancellationToken cancellationToken) =>
-        publishEndpoint.Publish(new SendUserNotification(Guid.CreateVersion7(), ownerUserId, title, text, link), cancellationToken);
+    public Task NotifyAsync(Guid ownerUserId, OwnerMessage message, string? link, CancellationToken cancellationToken) =>
+        publishEndpoint.Publish(new SendUserNotification(Guid.CreateVersion7(), ownerUserId, message.Title, message.Text, link,
+            MessageKey: message.Key, MessageParameters: message.Parameters), cancellationToken);
 }
 
 /// <summary>

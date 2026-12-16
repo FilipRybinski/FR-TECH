@@ -23,7 +23,7 @@ internal sealed class SendUserNotificationConsumer(
         {
             await handler.HandleAsync(
                 new SendDirectNotification(message.RecipientId, message.Title, message.Text, message.Link,
-                    message.SendEmail, SenderId: null, message.Id),
+                    message.SendEmail, SenderId: null, message.Id, message.MessageKey, message.MessageParameters),
                 context.CancellationToken);
         }
         catch (RecipientNotFoundException)

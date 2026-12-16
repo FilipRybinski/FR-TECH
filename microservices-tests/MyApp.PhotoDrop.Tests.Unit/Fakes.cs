@@ -284,11 +284,11 @@ internal sealed class RecordingEndReminderSender : IEndReminderSender
 
 internal sealed class RecordingNotifier : IOwnerNotifier
 {
-    public List<(Guid Owner, string Title, string Text)> Sent { get; } = [];
+    public List<(Guid Owner, string Title, string Text, string Key, IReadOnlyDictionary<string, string> Parameters)> Sent { get; } = [];
 
-    public Task NotifyAsync(Guid ownerUserId, string title, string text, string? link, CancellationToken cancellationToken)
+    public Task NotifyAsync(Guid ownerUserId, OwnerMessage message, string? link, CancellationToken cancellationToken)
     {
-        Sent.Add((ownerUserId, title, text));
+        Sent.Add((ownerUserId, message.Title, message.Text, message.Key, message.Parameters));
         return Task.CompletedTask;
     }
 }

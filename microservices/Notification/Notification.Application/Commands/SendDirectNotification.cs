@@ -21,7 +21,9 @@ public sealed record SendDirectNotification(
     string? Link,
     bool SendEmail,
     Guid? SenderId,
-    Guid? Id = null) : IQuery<NotificationDto?>;
+    Guid? Id = null,
+    string? MessageKey = null,
+    IReadOnlyDictionary<string, string>? MessageParameters = null) : IQuery<NotificationDto?>;
 
 public sealed class SendDirectNotificationHandler(
     INotificationRepository repository,
@@ -43,13 +45,19 @@ public sealed class SendDirectNotificationHandler(
         var recipient = await userDirectory.FindAsync(command.RecipientId, cancellationToken)
                         ?? throw new RecipientNotFoundException(command.RecipientId);
 
+        // A known key is written in the recipient's language now; an unknown or missing one keeps the text of the sender.
+        var (title, text) = command.MessageKey is { } key
+                            && MessageTemplates.TryRender(key, command.MessageParameters, recipient.Language) is { } rendered
+            ? rendered
+            : (command.Title, command.Text);
+
         var now = timeProvider.GetUtcNow().UtcDateTime;
         // A message written by an administrator is a send of one in the "Wysłane" history; system notifications are not.
         var batch = command.SenderId is { } adminId
-            ? new NotificationBatch(Guid.CreateVersion7(), command.Title, now, adminId,
+            ? new NotificationBatch(Guid.CreateVersion7(), title, now, adminId,
                 await userDirectory.TryGetAuthorEmailAsync(adminId, logger, cancellationToken), total: 1, sent: 1, failed: 0)
             : null;
-        var notification = NotificationItem.CreateDirect(recipient.Id, command.Title, command.Text, command.Link,
+        var notification = NotificationItem.CreateDirect(recipient.Id, title, text, command.Link,
             command.SenderId, now, command.Id, batch?.Id, batch?.CreatedByEmail);
         var dto = notification.ToDto();
 

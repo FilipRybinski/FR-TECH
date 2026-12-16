@@ -29,11 +29,17 @@ public interface IPhotoDropCache
     Task<(long Count, TimeSpan TimeLeft)> PeekAsync(string key, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// A notification to the owner: a key and parameters that Notification writes in the language of the owner's account, and the Polish
+/// <paramref name="Title"/> and <paramref name="Text"/> as the fallback for a receiver that does not know the key (an older one).
+/// </summary>
+public sealed record OwnerMessage(string Key, IReadOnlyDictionary<string, string> Parameters, string Title, string Text);
+
 /// <summary>Personal notifications in the bell (Notification <c>SendUserNotification</c> through the outbox).</summary>
 public interface IOwnerNotifier
 {
     /// <summary>Queued with the next <c>SaveChangesAsync</c> of the repositories, so it goes out exactly when the change is saved.</summary>
-    Task NotifyAsync(Guid ownerUserId, string title, string text, string? link, CancellationToken cancellationToken);
+    Task NotifyAsync(Guid ownerUserId, OwnerMessage message, string? link, CancellationToken cancellationToken);
 }
 
 /// <summary>What the owner gets in the reminder e-mail before the end of a collection.</summary>
