@@ -1,7 +1,10 @@
 using Identity.Application.Mapping;
+using Identity.Application.Queries.SignIn;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
+using Identity.Core.DTO;
 using Identity.Core.Entities;
+using Identity.Core.Exceptions;
 using Identity.Core.Repositories;
 using Mailer.Contracts;
 using Microsoft.Extensions.Options;
@@ -76,6 +79,79 @@ public sealed class GoogleAccountSignInTests
         user.Block(null, null, false, Guid.NewGuid(), _clock.GetUtcNow().UtcDateTime);
         Assert.False((await signIn.CompleteAsync(Profile, null, false, default)).Success);
         Assert.Equal(2, sessions.RefreshTokens.Tokens.Count);
+    }
+
+    private (_Identity User, string Recovery) AddTwoFactorGoogleUser()
+    {
+        var user = _users.AddUser(Profile.Email);
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var recovery = RecoveryCodes.Generate()[0];
+        user.LinkGoogle(Profile.Subject, Profile.Email);
+        user.StartTwoFactorSetup("fixture", now);
+        user.EnableTwoFactor(0, [RecoveryCodes.Hash(recovery)], now);
+        return (user, recovery);
+    }
+
+    [Fact]
+    public async Task Google_on_a_two_factor_account_gives_a_challenge_and_no_session_until_the_code()
+    {
+        var (user, recovery) = AddTwoFactorGoogleUser();
+        var (signIn, sessions) = CreateSignIn();
+
+        var result = await signIn.CompleteAsync(Profile, null, false, default);
+
+        Assert.False(result.Success);
+        Assert.NotNull(result.TwoFactorChallenge);
+        Assert.Null(sessions.Cookies.RefreshToken);
+        Assert.Empty(sessions.RefreshTokens.Tokens);
+
+        var second = new SignInTwoFactorHandler(sessions.Tickets, sessions.Accounts, new TwoFactorCodes(null!, _clock),
+            sessions.Throttle, sessions.Flow, sessions.UnitOfWork, _clock);
+        await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
+            second.HandleAsync(new SignInTwoFactor(result.TwoFactorChallenge, null, RecoveryCodes.Generate()[1]), default));
+        Assert.Null(sessions.Cookies.RefreshToken);
+
+        var outcome = await second.HandleAsync(new SignInTwoFactor(result.TwoFactorChallenge, null, recovery), default);
+
+        Assert.Equal(user.Id, outcome.User!.Id);
+        var token = Assert.Single(sessions.RefreshTokens.Tokens);
+        // "Zapamiętaj mnie": a Google session is not the short one.
+        Assert.True(token.ExpiresAt - _clock.GetUtcNow().UtcDateTime > TimeSpan.FromDays(20));
+    }
+
+    [Fact]
+    public async Task Google_on_an_account_without_two_factor_still_signs_in_at_once()
+    {
+        _users.AddUser(Profile.Email).LinkGoogle(Profile.Subject, Profile.Email);
+        var (signIn, sessions) = CreateSignIn();
+
+        var result = await signIn.CompleteAsync(Profile, null, false, default);
+
+        Assert.True(result.Success);
+        Assert.Null(result.TwoFactorChallenge);
+        Assert.NotNull(sessions.Cookies.RefreshToken);
+    }
+
+    [Fact]
+    public async Task A_deactivated_two_factor_account_is_not_reactivated_before_the_code()
+    {
+        var (user, recovery) = AddTwoFactorGoogleUser();
+        user.Deactivate(_clock.GetUtcNow().UtcDateTime);
+        var (signIn, sessions) = CreateSignIn();
+
+        var result = await signIn.CompleteAsync(Profile, null, false, default);
+
+        Assert.NotNull(result.TwoFactorChallenge);
+        Assert.Null(result.Reactivation);
+        Assert.True(user.IsDeactivated);
+
+        var second = new SignInTwoFactorHandler(sessions.Tickets, sessions.Accounts, new TwoFactorCodes(null!, _clock),
+            sessions.Throttle, sessions.Flow, sessions.UnitOfWork, _clock);
+        var outcome = await second.HandleAsync(new SignInTwoFactor(result.TwoFactorChallenge, null, recovery), default);
+
+        Assert.Equal(SignInStepDto.AccountDeactivated, outcome.Step!.Code);
+        Assert.True(user.IsDeactivated);
+        Assert.Null(sessions.Cookies.RefreshToken);
     }
 
     private (GoogleAccountSignIn SignIn, SessionKit Sessions) CreateSignIn()

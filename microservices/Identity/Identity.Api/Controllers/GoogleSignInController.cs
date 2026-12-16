@@ -102,6 +102,13 @@ public sealed class GoogleSignInController(
                 return LocalRedirect(linking ? "/app/settings/security?google=linked" : "/app");
             }
 
+            if (result.TwoFactorChallenge is { } challenge)
+            {
+                // Two-step verification (KON-R01): the challenge goes in the fragment, so it never reaches a server or a log;
+                // the login page removes it from the address at once.
+                return LocalRedirect("/login#challenge=" + Uri.EscapeDataString(challenge));
+            }
+
             if (result.Reactivation is { } reactivation)
             {
                 // Deactivated or being deleted (D-U8): the login page asks "Aktywuj konto?".

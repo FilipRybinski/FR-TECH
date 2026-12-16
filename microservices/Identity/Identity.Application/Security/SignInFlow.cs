@@ -20,7 +20,7 @@ public sealed class SignInFlow(
     IOptions<TwoFactorConfiguration> twoFactor,
     IOptions<AdministrationConfiguration> administration)
 {
-    /// <param name="skipTwoFactor">Google sign-ins (Google protects them) and a finished second step.</param>
+    /// <param name="skipTwoFactor">True only after the second step was finished.</param>
     public async Task<SignInOutcome> ContinueAsync(_Identity user, bool rememberMe, SessionMethod method, bool skipTwoFactor,
         CancellationToken cancellationToken)
     {
@@ -41,12 +41,11 @@ public sealed class SignInFlow(
         }
 
         // The state decided on is the one of the row tested above, whatever happens before the session is saved.
-        return new SignInOutcome(await StartAsync(user, rememberMe, method, DecisionOf(user, method), cancellationToken), null);
+        return new SignInOutcome(await StartAsync(user, rememberMe, method, DecisionOf(user), cancellationToken), null);
     }
 
-    /// <summary>Google is not compared (D-U5); every other method is decided on the two-step state of the row it was tested on.</summary>
-    private static TwoFactorDecision DecisionOf(_Identity user, SessionMethod method) =>
-        method == SessionMethod.Google ? TwoFactorDecision.NotApplicable : TwoFactorDecision.On(user.TwoFactorEnabledAt);
+    /// <summary>Every method, Google included (KON-R01), is decided on the two-step state of the row it was tested on.</summary>
+    private static TwoFactorDecision DecisionOf(_Identity user) => TwoFactorDecision.On(user.TwoFactorEnabledAt);
 
     /// <summary>
     /// Starts the session; the user is signed in. <paramref name="twoFactor"/> is the two-step state the sign-in was decided on,

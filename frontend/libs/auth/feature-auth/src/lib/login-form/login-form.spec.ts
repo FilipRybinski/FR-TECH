@@ -1,6 +1,11 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
 import { TERMS_VERSION } from '@myapp/shared/util-models';
 import { AuthApi, AuthStore } from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
@@ -46,6 +51,27 @@ describe('LoginForm', () => {
     };
     return { fixture, el, fill, submit, loggedIn };
   }
+
+  it('opens the second step with the Google challenge and removes it from the address', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        snapshot: {
+          fragment: 'challenge=abc',
+          queryParamMap: convertToParamMap({}),
+        },
+      },
+    });
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+    const { el } = await render();
+    expect(el.querySelector('app-sign-in-step')).not.toBeNull();
+    expect(el.querySelector('#login-email')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ fragment: undefined, replaceUrl: true }),
+    );
+  });
 
   async function openGoogle() {
     googleAvailable.mockResolvedValue(true);

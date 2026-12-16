@@ -13,13 +13,10 @@ public sealed record TwoFactorDecision
         EnabledAt = enabledAt;
     }
 
-    /// <summary>False only for <see cref="NotApplicable"/>: the state is not compared.</summary>
+    /// <summary>False means the state is not compared (no method uses it since Google sign-ins ask for the second step too).</summary>
     public bool IsChecked { get; }
 
     public DateTime? EnabledAt { get; }
-
-    /// <summary>Google sign-ins: Google protects them, so the two-step state does not matter (D-U5).</summary>
-    public static TwoFactorDecision NotApplicable { get; } = new(false, null);
 
     /// <summary>The sign-in was decided while <c>TwoFactorEnabledAt</c> was <paramref name="enabledAt"/> (null = off).</summary>
     public static TwoFactorDecision On(DateTime? enabledAt) => new(true, enabledAt);

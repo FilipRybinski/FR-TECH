@@ -116,27 +116,51 @@ export class LoginForm {
   protected readonly method = signal<LoginMethod>('password');
   /** The code tab asks for the six digits: the heading and the switch give way (design V3). */
   protected readonly codeConfirming = signal(false);
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly query = this.route.queryParamMap;
   protected readonly googleStartUrl = `/Identity/Google/Start?acceptTerms=true&termsVersion=${TERMS_VERSION}`;
   protected readonly googleFailed = this.query.get('google') === 'failed';
   /** Back from Google with a deactivated or deleted account (`?reactivate=`, D-U8). */
   private readonly googleReactivation = this.query.get('reactivate');
+  /**
+   * Back from Google with two-step verification (KON-R01): the short-lived challenge is in the address fragment.
+   * It is read once and removed from the address at once, so it stays out of history and shared links.
+   */
+  private readonly googleChallenge = new URLSearchParams(
+    this.route.fragment ?? '',
+  ).get('challenge');
   /** The second step of the sign-in (2FA code, reactivation), or null for the form. */
   protected readonly step = signal<SignInStepDto | null>(
-    this.googleReactivation
+    this.googleChallenge
       ? {
-          code: 'ACCOUNT_DEACTIVATED',
-          challenge: null,
-          reactivation: this.googleReactivation,
+          code: 'TWO_FACTOR_REQUIRED',
+          challenge: this.googleChallenge,
+          reactivation: null,
           deletionAt: null,
         }
-      : null,
+      : this.googleReactivation
+        ? {
+            code: 'ACCOUNT_DEACTIVATED',
+            challenge: null,
+            reactivation: this.googleReactivation,
+            deletionAt: null,
+          }
+        : null,
   );
-  protected readonly stepFromGoogle = signal(!!this.googleReactivation);
+  protected readonly stepFromGoogle = signal(
+    !!this.googleReactivation || !!this.googleChallenge,
+  );
   /** "Zapamiętaj mnie" of the first step, applied once the step signs in. */
   private rememberedAfterStep: string | null = null;
 
   constructor() {
+    if (this.googleChallenge) {
+      void this.router.navigate([], {
+        fragment: undefined,
+        replaceUrl: true,
+        queryParamsHandling: 'preserve',
+      });
+    }
     void inject(AuthApi)
       .googleAvailable()
       .then((available) => {

@@ -11,8 +11,11 @@ namespace Identity.Application.Security;
 
 public sealed record GoogleProfile(string Subject, string Email);
 
-/// <summary>How a Google sign-in ended: signed in, or "Aktywuj konto" with this ticket (D-U8), or failed.</summary>
-public sealed record GoogleSignInResult(bool Success, string? Reactivation = null)
+/// <summary>
+/// How a Google sign-in ended: signed in, or "Aktywuj konto" with this ticket (D-U8), or the second step is needed
+/// (<see cref="TwoFactorChallenge"/>, KON-R01), or failed.
+/// </summary>
+public sealed record GoogleSignInResult(bool Success, string? Reactivation = null, string? TwoFactorChallenge = null)
 {
     public static readonly GoogleSignInResult Failed = new(false);
     public static readonly GoogleSignInResult SignedIn = new(true);
@@ -77,9 +80,12 @@ public sealed class GoogleAccountSignIn(
             return GoogleSignInResult.Failed;
         }
 
-        // Google protects its sign-ins itself: no second step (D-U5).
-        var outcome = await flow.ContinueAsync(user, rememberMe: false, SessionMethod.Google, skipTwoFactor: true, cancellationToken);
-        return outcome.User is not null ? GoogleSignInResult.SignedIn : new GoogleSignInResult(false, outcome.Step?.Reactivation);
+        // An account with two-step verification gets a short-lived challenge, never a session, until the code is given (KON-R01).
+        // A Google session lasts as long as "Zapamiętaj mnie" (30 days).
+        var outcome = await flow.ContinueAsync(user, rememberMe: true, SessionMethod.Google, skipTwoFactor: false, cancellationToken);
+        return outcome.User is not null
+            ? GoogleSignInResult.SignedIn
+            : new GoogleSignInResult(false, outcome.Step?.Reactivation, outcome.Step?.Challenge);
     }
 
 }

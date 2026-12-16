@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   Injector,
   linkedSignal,
   model,
@@ -111,6 +112,8 @@ export class EmailCodeLogin {
 
   /** E-mail typed on the other tab, if any. */
   readonly email = model('');
+  /** "Zapamiętaj mnie" of the login form: the code sign-in is as long as the password one. */
+  readonly rememberMe = input(false);
   readonly signedIn = output<void>();
   /** A right code that still needs 2FA or a reactivation. */
   readonly step = output<SignInStepDto>();
@@ -327,7 +330,7 @@ export class EmailCodeLogin {
       const result = await this.store.loginWithCode({
         email: this.sentTo(),
         code: this.code(),
-        rememberMe: false,
+        rememberMe: this.rememberMe(),
         // The fixed sentence under the button is the acceptance (decision A of the plan).
         acceptTerms: true,
         termsVersion: TERMS_VERSION,

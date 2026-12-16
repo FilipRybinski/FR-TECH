@@ -204,6 +204,7 @@
         <app-email-code-login
           class="contents"
           [email]="model().email"
+          [rememberMe]="model().remember"
           [(confirming)]="codeConfirming"
           (emailChange)="shareEmail($event)"
           (signedIn)="loggedIn.emit()"

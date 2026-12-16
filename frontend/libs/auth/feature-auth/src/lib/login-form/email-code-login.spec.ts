@@ -110,6 +110,17 @@ describe('EmailCodeLogin', () => {
     expect(text()).toContain('Ponowna wysyłka za 01:00');
   });
 
+  it('sends the "Zapamiętaj mnie" value of the form', async () => {
+    store.loginWithCode.mockResolvedValue({ kind: 'signedIn', identity: {} });
+    const { type, submit, fixture } = await toCodeStep();
+    fixture.componentRef.setInput('rememberMe', true);
+    type('login-code', '123456');
+    await submit();
+    expect(store.loginWithCode).toHaveBeenCalledWith(
+      expect.objectContaining({ rememberMe: true }),
+    );
+  });
+
   it('keeps digits only, so a pasted "123 456" works', async () => {
     store.loginWithCode.mockResolvedValue({ kind: 'signedIn', identity: {} });
     const { type, submit, el, events } = await toCodeStep();
