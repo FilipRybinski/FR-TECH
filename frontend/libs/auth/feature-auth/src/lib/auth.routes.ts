@@ -40,7 +40,7 @@ const authTitle: ResolveFn<TitleKey> = (route) =>
   route.url[0]?.path === 'register' ? 'titles.register' : 'titles.login';
 
 /**
- * Auth screens. `/confirm-email`, `/reset-password` and `/unsubscribe` are the targets of the
+ * Auth screens. `/complete-sign-up`, `/reset-password` and `/unsubscribe` are the targets of the
  * e-mail links: the backend builds them (AccountLinksConfiguration), so keep
  * the paths in sync with it. They take `?token=` as an input.
  */
@@ -76,7 +76,6 @@ export const authRoutes: Route[] = [
       {
         // The old confirmation link (before the three-step registration): a readable return.
         path: 'confirm-email',
-        canMatch: [publicGuard],
         redirectTo: () => inject(Router).parseUrl('/complete-sign-up'),
       },
       {
