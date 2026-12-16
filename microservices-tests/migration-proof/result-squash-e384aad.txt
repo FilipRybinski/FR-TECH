@@ -1,0 +1,199 @@
+# Migrations squash: evidence for e384aad (OLD = bbd749d). Synthetic/isolated only; no codes, hashes, tokens, addresses or passwords.
+# Squash commit: e384aad   OLD (revision before the squash): bbd749d   branch develop, no push.
+# Versions: postgres 17.12 (isolated containers), dotnet 11.0.100, dotnet-ef 9.0.2 (warns about runtime 11, harmless), EF Core 11.0.0.
+# Scope: 33 migrations (Identity 21, ActionTokens 3, PhotoDrop 3, Notification 4, Mailer 2) -> 5 x Initial. Old files stay in git.
+
+## 1. The eight predicted defaults, verified against the OLD schema (catalog diff before they were added: exactly these 8, nothing else)
+Identities.AccessStamp (zero guid), Identities.ShowBlockReason (false), Identities.HasPassword (false), UserPreferences.TextScale ('md'),
+SignInCodes.AccessStamp (zero guid), SignInCodes.DailyCount (0), SignInCodes.DailyWindowStartedAt (-infinity = DateTime.MinValue),
+PhotoDrop Events.EndReminderEnabled (false). Written by hand as defaultValue in the generated CreateTable calls. Allow-list now EMPTY.
+Regenerated ModelSnapshots differ from the old ones only in LastMigrationId (5 of 5).
+
+## 2. migration_proof.sh at e384aad with COMPARE_REF=bbd749d (exit 0, 55 PASS, 0 FAIL)
+== migration proof 2026-12-16T14:54:04Z  commit: e384aad  dirty: 0 files
+postgres: 17.12 (Debian 17.12-1.pgdg13+1)   dotnet: 11.0.100   dotnet-ef: 9.0.2
+compare ref: bbd749d
+building the five API projects (incremental)...
+extracting bbd749d with git archive and building it...
+
+---- Identity
+PASS  exactly one migration: 20261216142948_Initial
+PASS  no pending model changes
+scripts: up 351 lines, down 48 lines
+PASS  applied: Up on an empty database
+catalog entries: 265
+PASS  applied: Down to 0
+PASS  Down leaves no table, sequence, view, function or type
+PASS  history is empty after Down
+PASS  applied: Up again
+PASS  Up / Down / Up gives an identical catalog listing
+PASS  applied: old migrations of bbd749d
+old history rows: 21, old catalog entries: 265
+PASS  old vs new catalog listing IDENTICAL (allow-list: empty)
+PASS  old vs new normalised pg_dump --schema-only IDENTICAL
+INFO  physical column order differs (information only, not a failure):
+3a4
+> AdminAuditEntries.4 ActorEmail
+7d7
+< AdminAuditEntries.8 ActorEmail
+17,26c17,26
+< Identities.10 TermsAcceptedAt
+< Identities.11 TermsVersion
+< Identities.12 AccessChangedAt
+< Identities.13 AccessStamp
+< Identities.14 BlockReason
+< Identities.15 BlockedAt
+< Identities.16 BlockedById
+< Identities.17 BlockedUntil
+< Identities.18 DeletedAt
+< Identities.19 DeletedById
+---
+> Identities.10 TwoFactorEnabledAt
+> Identities.11 TwoFactorLastStep
+> Identities.12 TwoFactorPendingSecret
+> Identities.13 TwoFactorPendingAt
+
+---- ActionTokens
+PASS  exactly one migration: 20261216142951_Initial
+PASS  no pending model changes
+scripts: up 43 lines, down 8 lines
+PASS  applied: Up on an empty database
+catalog entries: 17
+PASS  applied: Down to 0
+PASS  Down leaves no table, sequence, view, function or type
+PASS  history is empty after Down
+PASS  applied: Up again
+PASS  Up / Down / Up gives an identical catalog listing
+PASS  applied: old migrations of bbd749d
+old history rows: 3, old catalog entries: 17
+PASS  old vs new catalog listing IDENTICAL (allow-list: empty)
+PASS  old vs new normalised pg_dump --schema-only IDENTICAL
+INFO  physical column order differs (information only, not a failure):
+2,3c2,3
+< ActionTokens.10 RequestId
+< ActionTokens.11 SubjectStamp
+---
+> ActionTokens.10 UseCount
+> ActionTokens.11 RevokedAt
+10,11c10,11
+< ActionTokens.8 UseCount
+< ActionTokens.9 RevokedAt
+---
+> ActionTokens.8 RequestId
+> ActionTokens.9 SubjectStamp
+
+---- PhotoDrop
+PASS  exactly one migration: 20261216142955_Initial
+PASS  no pending model changes
+scripts: up 209 lines, down 20 lines
+PASS  applied: Up on an empty database
+catalog entries: 159
+PASS  applied: Down to 0
+PASS  Down leaves no table, sequence, view, function or type
+PASS  history is empty after Down
+PASS  applied: Up again
+PASS  Up / Down / Up gives an identical catalog listing
+PASS  applied: old migrations of bbd749d
+old history rows: 3, old catalog entries: 159
+PASS  old vs new catalog listing IDENTICAL (allow-list: empty)
+PASS  old vs new normalised pg_dump --schema-only IDENTICAL
+INFO  physical column order differs (information only, not a failure):
+36,40c36,40
+< Events.23 CreatedAt
+< Events.24 UpdatedAt
+< Events.25 OwnerSuspendedAt
+< Events.26 EndReminderEnabled
+< Events.27 EndReminderSentAt
+---
+> Events.23 EndReminderEnabled
+> Events.24 EndReminderSentAt
+> Events.25 CreatedAt
+> Events.26 UpdatedAt
+> Events.27 OwnerSuspendedAt
+
+---- Notification
+PASS  exactly one migration: 20261216142958_Initial
+PASS  no pending model changes
+scripts: up 144 lines, down 20 lines
+PASS  applied: Up on an empty database
+catalog entries: 100
+PASS  applied: Down to 0
+PASS  Down leaves no table, sequence, view, function or type
+PASS  history is empty after Down
+PASS  applied: Up again
+PASS  Up / Down / Up gives an identical catalog listing
+PASS  applied: old migrations of bbd749d
+old history rows: 4, old catalog entries: 100
+PASS  old vs new catalog listing IDENTICAL (allow-list: empty)
+PASS  old vs new normalised pg_dump --schema-only IDENTICAL
+INFO  physical column order differs (information only, not a failure):
+13d12
+< NotificationBatches.10 CreatedByEmail
+16a16
+> NotificationBatches.5 CreatedByEmail
+28,33c28,31
+< Notifications.10 Link
+< Notifications.11 CreatedAt
+< Notifications.12 ExpiresAt
+< Notifications.14 BatchId
+< Notifications.15 WithdrawnAt
+< Notifications.16 AuthorEmail
+---
+> Notifications.10 ExpiresAt
+> Notifications.11 BatchId
+> Notifications.12 AuthorEmail
+> Notifications.13 WithdrawnAt
+38,39c36,39
+< Notifications.8 Title
+< Notifications.9 Text
+---
+
+---- Mailer
+PASS  exactly one migration: 20261216143002_Initial
+PASS  no pending model changes
+scripts: up 104 lines, down 14 lines
+PASS  applied: Up on an empty database
+catalog entries: 69
+PASS  applied: Down to 0
+PASS  Down leaves no table, sequence, view, function or type
+PASS  history is empty after Down
+PASS  applied: Up again
+PASS  Up / Down / Up gives an identical catalog listing
+PASS  applied: old migrations of bbd749d
+old history rows: 2, old catalog entries: 69
+PASS  old vs new catalog listing IDENTICAL (allow-list: empty)
+PASS  old vs new normalised pg_dump --schema-only IDENTICAL
+INFO  physical column order identical
+
+ALL CHECKS PASSED
+
+## 3. Mutations (each restored afterwards, git diff empty; Identity Initial, COMPARE_REF=bbd749d): the comparison is RED each time
+- index IX_Identities_GoogleSubject removed       -> exit 1: catalog listing differs (IDX line), pg_dump differs
+- check CK_UserSessions_Method removed            -> exit 1: catalog listing differs (CON line), pg_dump differs
+- sequence SignInReservationNumbers (Create+Drop) -> exit 1: catalog listing differs (SEQ line), pg_dump differs
+(First sequence attempt removed only CreateSequence: Down then failed, also red but for another reason; redone with both.)
+
+## 4. Services on EMPTY databases in an isolated stack (own network, own postgres/rabbitmq/redis, images tagged :squash, nothing of the used stack touched)
+- Identity, ActionTokens, Notification, PhotoDrop, Mailer: all started, each history = one *_Initial row, 0 errors in the log.
+- Identity roles after start: Administrator, User. Second start (restart of all five): row counts, catalog listings, history and roles unchanged.
+
+## 5. dotnet test MyApp.sln with MYAPP_TEST_POSTGRES = isolated server (max_connections 1000): exit 0, 0 failed
+FeatureFlags 1, Shared 29, Gateway 49, Mailer 194, Notification 88, ActionTokens 19 (was 20), PhotoDrop 114 passed;
+Identity 588 passed + 4 skipped (the 4 are opt-in tests by name; was 590 + 4) = 592 total. Removed tests: 3 exactly
+(ActionTokens The_stamp_migration..., Identity Migration_down_and_up_keep..., Identity SignUpMigrationTests.Up_down_up...). 0 Postgres tests skipped.
+(A first run with the default max_connections=100 failed 26 tests with "too many clients"; not a code problem, rerun passed.)
+
+## 6. Alignment of the used local history: REHEARSED ON COPIES ONLY (read-only pg_dump of the FrTech* databases piped into the isolated container; FrTech* and the volume untouched)
+Scripts (outside the repo): C:\Users\rybci\OpenBot\Shared\FR-TECH-Audit\squash-align\align_<Ctx>.sql and rollback_<Ctx>.sql
+Per copy: restore exit 0; old history = expected list (21/3/3/4/2 rows); align exit 0; history = the single Initial id; schema catalog not changed by align;
+total rows changed only by the history rows; second run aborts (exit 3, "not the expected old list"); rollback restores the old rows; align again exit 0.
+Aligned copies started with the :squash images: 0 "Applying migration", history stays 1 row, no startup errors
+(PhotoDrop job CheckConnectionsHealth logs a decrypt error: the isolated container has no key directory of the real stack; unrelated to the squash).
+FINDING: the real local databases (Identity and Mailer) differ from a fresh database only in the TEXT of check constraints
+(ARRAY[('pl'::varchar)::text, ...] vs (ARRAY['pl'::varchar, ...])::text[]): same meaning, older creation path. ActionTokens, PhotoDrop, Notification identical.
+
+## 7. Other
+- nine identity_race_* databases were reported earlier; now 15 exist on the local server, all with 0 connections: leftovers of fixture runs
+  that were killed or hung during the mutation runs of the last days (the fixture drops its database when a run ends normally). Not deleted.
+- fr-tech-local_postgres-data and the FrTech* databases were only READ (pg_dump). rebuild.sh was not run. Images :local untouched.
+- D22 (data-upgrade proof) disappears with the three tests; D26 image must be built after the squash.
