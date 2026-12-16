@@ -148,17 +148,23 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
     public async Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
         await db.Events.Where(e => e.Storage != null && e.Storage.EncryptedRefreshToken != null && e.Storage.RevokeAfter != null
                                    && e.Storage.RevokeAfter <= now)
-            .Take(limit).ToListAsync(cancellationToken);
+            .OrderBy(e => e.Storage!.RevokeAfter).ThenBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(int limit, CancellationToken cancellationToken) =>
-        await db.Events.Where(e => e.UnnotifiedUploads > 0
+    /// <summary>
+    /// Only events that have something to say right now: the "last summary more than an hour ago" condition is part of the
+    /// query, before the order and the limit, so recently notified events cannot fill the batch and starve the rest.
+    /// </summary>
+    public async Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(DateTime summarySentBefore, int limit, CancellationToken cancellationToken) =>
+        await db.Events.Where(e => (e.UnnotifiedUploads > 0
+                                    && (!e.NotifyOwner || e.LastNotifiedAt == null || e.LastNotifiedAt <= summarySentBefore))
                                    || (e.Storage != null && e.Storage.Status == StorageStatus.Error && e.Storage.ErrorNotifiedAt == null)
                                    || (e.Storage != null && e.Storage.LowSpace && e.Storage.LowSpaceNotifiedAt == null
                                        && e.Storage.Status == StorageStatus.Active))
-            .Take(limit).ToListAsync(cancellationToken);
+            .OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(int limit, CancellationToken cancellationToken) =>
-        await db.Events.Where(e => e.Status == EventStatus.Active && e.Storage != null && e.Storage.EncryptedRefreshToken != null)
+    public async Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(Guid? afterId, int limit, CancellationToken cancellationToken) =>
+        await db.Events.Where(e => e.Status == EventStatus.Active && e.Storage != null && e.Storage.EncryptedRefreshToken != null
+                                   && (afterId == null || e.Id.CompareTo(afterId.Value) > 0))
             .OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<PhotoEvent>> ListByOwnerAsync(Guid ownerUserId, CancellationToken cancellationToken) =>

@@ -212,13 +212,20 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
             .OrderBy(e => e.ClosesAt).Take(limit).ToList());
 
     public Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.Storage is { HasToken: true, RevokeAfter: { } after } && after <= now).ToList());
+        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.Storage is { HasToken: true, RevokeAfter: { } after } && after <= now)
+            .OrderBy(e => e.Storage!.RevokeAfter).ThenBy(e => e.Id).Take(limit).ToList());
 
-    public Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(int limit, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.ToList());
+    // Same condition, order and limit as the PostgreSQL query: the batch is cut after the filter, not before it.
+    public Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(DateTime summarySentBefore, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items
+            .Where(e => (e.UnnotifiedUploads > 0 && (!e.NotifyOwner || e.LastNotifiedAt is null || e.LastNotifiedAt <= summarySentBefore))
+                        || e.Storage is { Status: StorageStatus.Error, ErrorNotifiedAt: null }
+                        || e.Storage is { LowSpace: true, LowSpaceNotifiedAt: null, Status: StorageStatus.Active })
+            .OrderBy(e => e.Id).Take(limit).ToList());
 
-    public Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(int limit, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.IsActive && e.Storage is { HasToken: true }).ToList());
+    public Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(Guid? afterId, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.IsActive && e.Storage is { HasToken: true } && (afterId is null || e.Id.CompareTo(afterId.Value) > 0))
+            .OrderBy(e => e.Id).Take(limit).ToList());
 
     public Task<IReadOnlyList<PhotoEvent>> ListByOwnerAsync(Guid ownerUserId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PhotoEvent>>(Items.Where(e => e.OwnerUserId == ownerUserId).ToList());

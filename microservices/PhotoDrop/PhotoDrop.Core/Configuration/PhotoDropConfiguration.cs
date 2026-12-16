@@ -62,7 +62,7 @@ public sealed class LimitsConfiguration
 {
     public int GuestEventReadsPerMinutePerIp { get; set; } = 60;
     public int UploadsPerMinutePerIp { get; set; } = 120;
-    public int UploadsPerHourPerEvent { get; set; } = 2000;
+    public int UploadsPerHourPerEvent { get; set; } = 10_000;
     public int UnknownCodesPerMinutePerIp { get; set; } = 20;
     public int PinAttempts { get; set; } = 5;
 

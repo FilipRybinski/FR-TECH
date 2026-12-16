@@ -136,17 +136,29 @@ public sealed record ForgetEndedTokens : ICommand;
 public sealed class ForgetEndedTokensHandler(IPhotoEventRepository events, TokenRevoker revoker, TimeProvider timeProvider,
     ILogger<ForgetEndedTokensHandler> logger) : ICommandHandler<ForgetEndedTokens>
 {
+    public const int BatchSize = 100;
+
     public async Task HandleAsync(ForgetEndedTokens command, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        foreach (var photoEvent in await events.ListTokensToForgetAsync(now, 100, cancellationToken))
+        foreach (var photoEvent in await events.ListTokensToForgetAsync(now, BatchSize, cancellationToken))
         {
             if (photoEvent.Storage is not { } storage)
             {
                 continue;
             }
 
-            await revoker.RevokeAsync(photoEvent.OwnerUserId, storage, photoEvent.Id, null, cancellationToken);
+            try
+            {
+                await revoker.RevokeAsync(photoEvent.OwnerUserId, storage, photoEvent.Id, null, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // A token that cannot even be read (lost key) must not stop the ones behind it: it is deleted anyway, as
+                // the revoker does when the cloud refuses the revoke.
+                logger.LogWarning(exception, "Revoking the token of closed event {EventId} failed; it is deleted anyway", photoEvent.Id);
+            }
+
             storage.ForgetToken();
             // Saved one by one, so a revoke that already happened is not repeated after a crash.
             await events.SaveChangesAsync(cancellationToken);
@@ -196,11 +208,12 @@ public sealed class NotifyOwnersHandler(IPhotoEventRepository events, IOwnerNoti
     : ICommandHandler<NotifyOwners>
 {
     public static readonly TimeSpan PhotoSummaryInterval = TimeSpan.FromHours(1);
+    public const int BatchSize = 200;
 
     public async Task HandleAsync(NotifyOwners command, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        foreach (var photoEvent in await events.ListToNotifyAsync(200, cancellationToken))
+        foreach (var photoEvent in await events.ListToNotifyAsync(now - PhotoSummaryInterval, BatchSize, cancellationToken))
         {
             if (photoEvent is { NotifyOwner: true, UnnotifiedUploads: > 0 }
                 && (photoEvent.LastNotifiedAt is null || photoEvent.LastNotifiedAt <= now - PhotoSummaryInterval))
@@ -240,24 +253,39 @@ public sealed record CheckConnectionsHealth : ICommand;
 public sealed class CheckConnectionsHealthHandler(IPhotoEventRepository events, ConnectionTester tester,
     ILogger<CheckConnectionsHealthHandler> logger) : ICommandHandler<CheckConnectionsHealth>
 {
+    public const int BatchSize = 500;
+
     public async Task HandleAsync(CheckConnectionsHealth command, CancellationToken cancellationToken)
     {
-        foreach (var photoEvent in await events.ListActiveWithStorageAsync(500, cancellationToken))
+        // In batches by Id until none is left: a fixed first batch would leave every event past it unchecked for good.
+        Guid? after = null;
+        while (true)
         {
-            if (photoEvent.Storage is not { HasToken: true } storage)
+            var batch = await events.ListActiveWithStorageAsync(after, BatchSize, cancellationToken);
+            foreach (var photoEvent in batch)
             {
-                continue;
+                if (photoEvent.Storage is not { HasToken: true } storage)
+                {
+                    continue;
+                }
+
+                var result = await tester.RunServerOnlyAsync(storage, storage.Scopes, storage.FolderId, storage.FolderName, cancellationToken);
+                storage.Tested(result);
+                if (!result.Ok && result.Steps.FirstOrDefault(s => s.Status == TestStepStatus.Fail) is { Code: { } code })
+                {
+                    storage.Failed(code);
+                    logger.LogWarning("Health check of event {EventId} failed: {Code}", photoEvent.Id, code);
+                }
+
+                await events.SaveChangesAsync(cancellationToken);
             }
 
-            var result = await tester.RunServerOnlyAsync(storage, storage.Scopes, storage.FolderId, storage.FolderName, cancellationToken);
-            storage.Tested(result);
-            if (!result.Ok && result.Steps.FirstOrDefault(s => s.Status == TestStepStatus.Fail) is { Code: { } code })
+            if (batch.Count < BatchSize)
             {
-                storage.Failed(code);
-                logger.LogWarning("Health check of event {EventId} failed: {Code}", photoEvent.Id, code);
+                return;
             }
 
-            await events.SaveChangesAsync(cancellationToken);
+            after = batch[^1].Id;
         }
     }
 }

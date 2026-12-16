@@ -48,8 +48,8 @@ public interface IPhotoEventRepository
     Task<IReadOnlyList<PhotoEvent>> ListDueForAutoCloseAsync(DateTime now, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListEndRemindersDueAsync(DateTime now, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListTokensToForgetAsync(DateTime now, int limit, CancellationToken cancellationToken);
-    Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(int limit, CancellationToken cancellationToken);
-    Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PhotoEvent>> ListToNotifyAsync(DateTime summarySentBefore, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PhotoEvent>> ListActiveWithStorageAsync(Guid? afterId, int limit, CancellationToken cancellationToken);
     Task<IReadOnlyList<PhotoEvent>> ListByOwnerAsync(Guid ownerUserId, CancellationToken cancellationToken);
 
     // ---- uploads
