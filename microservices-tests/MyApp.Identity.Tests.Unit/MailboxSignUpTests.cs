@@ -747,7 +747,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         return (user.Id, user.AccessStamp);
     }
 
-    private ResetPasswordHandler ResetFor(PostgresRequest reset, FakeActionTokensClient tokens) =>
+    private ResetPasswordHandler ResetFor(PostgresRequest reset, IActionTokensClient tokens) =>
         new(tokens, new PostgresAccountRepository(reset.Db), reset.Actions, new FakePasswordManager(),
             new UnitOfWork(reset.Db), reset.BrowserScope);
 
@@ -1192,6 +1192,122 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         await using var claim = new Rig(database);
         Assert.False((await claim.SignUp.ActivateAsync(await ClaimAsync(method, email), default)).Created);
         Assert.True(Assert.Single(await AccountsAsync(email)).IsEmailConfirmed);
+    }
+
+    // --- cross-use of reset and registration links (D4) ---
+
+    /// <summary>
+    /// Account A (confirmed, two live sessions, a live reset token R) and address B (no account, a live registration link L), all
+    /// synthetic and new for each run. The reset token comes from the real ActionTokens handlers, the registration link from the real issuer.
+    /// </summary>
+    private sealed record CrossUse(Guid UserId, string EmailA, string EmailB, TestDevice Victim, TestDevice Keeper, string RowA,
+        SignUpTicket TicketB, string Reset, string Link, RealActionTokensClient Tokens);
+
+    private async Task<CrossUse> CrossUseAsync()
+    {
+        var (userId, victim, keeper) = await database.TwoDevicesAsync();
+        string emailA;
+        Guid stamp;
+        await using (var db = database.NewContext())
+        {
+            var user = await db.Identities.SingleAsync(u => u.Id == userId);
+            user.ConfirmEmail(DateTime.UtcNow);
+            await db.SaveChangesAsync();
+            (emailA, stamp) = (user.Email, user.AccessStamp);
+        }
+
+        var tokens = new RealActionTokensClient();
+        var issued = await tokens.IssueAsync(ActionTokenPurpose.PasswordReset, userId, Guid.NewGuid(), stamp, default);
+        var reset = Assert.IsType<IssuedActionToken>(issued).Token;
+        Assert.True(SignUpTicketSecrets.IsLinkToken(reset), "the reset token must pass the registration format check");
+
+        var emailB = Email();
+        var requestId = Guid.NewGuid();
+        string link;
+        await using (var db = database.NewContext())
+        {
+            var tickets = new PostgresSignUpTicketRepository(db);
+            await tickets.TryIssueAsync(emailB, requestId, SignUpMethod.Link, "pl", DateTime.UtcNow, TimeSpan.FromMinutes(30), TimeSpan.Zero, default);
+            var secrets = new SignUpTicketSecrets(tickets, new FakeSignInCodeKeys(), TimeProvider.System, Options.Create(Unlimited));
+            var issuer = new IssueSignUpLinkHandler(secrets, new PostgresAccountRepository(db), new UnitOfWork(db), RegistrationLinks,
+                LinkEnabled, TimeProvider.System);
+            var delivery = Assert.IsType<SignUpLinkDelivery>(await issuer.HandleAsync(new IssueSignUpLink(requestId), default));
+            link = new Uri(delivery.Url).Fragment["#token=".Length..];
+        }
+
+        return new CrossUse(userId, emailA, emailB, victim, keeper, (await AccountRowAsync(emailA))!, await TicketAsync(emailB), reset, link, tokens);
+    }
+
+    private async Task AssertCrossUseUntouchedAsync(CrossUse s)
+    {
+        // A: the whole row (password, stamp, confirmation, terms) is the same, and both devices still work.
+        Assert.Equal(s.RowA, await AccountRowAsync(s.EmailA));
+        foreach (var device in new[] { s.Victim, s.Keeper })
+        {
+            Assert.False(await database.SessionRevokedAsync(device.SessionId));
+            Assert.Equal(1, await database.ActiveTokensAsync(device.SessionId));
+        }
+
+        // B: still no account, and the ticket is the one that was issued.
+        Assert.Empty(await AccountsAsync(s.EmailB));
+        var ticket = await TicketAsync(s.EmailB);
+        Assert.Equal(s.TicketB.RequestId, ticket.RequestId);
+        Assert.Equal(Convert.ToHexString(s.TicketB.SecretHash!), Convert.ToHexString(ticket.SecretHash!));
+        Assert.Equal(s.TicketB.ExpiresAt, ticket.ExpiresAt);
+        Assert.Null(ticket.ConsumedAt);
+
+        // R: not spent and not revoked.
+        var token = Assert.Single(s.Tokens.Store.Tokens);
+        Assert.Equal((0, null), (token.UseCount, token.RevokedAt));
+    }
+
+    [PostgresFact]
+    public async Task A_registration_link_is_refused_by_the_password_reset()
+    {
+        var s = await CrossUseAsync();
+
+        await using (var reset = database.NewRequest())
+        {
+            await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+                ResetFor(reset, s.Tokens).HandleAsync(new ResetPassword(s.Link, "attacker-password9"), default));
+        }
+
+        // The refusal came from the token lookup of ActionTokens: one check, refused, nothing consumed.
+        Assert.Equal([(ActionTokenPurpose.PasswordReset, true)], s.Tokens.Checks);
+        Assert.Empty(s.Tokens.Consumes);
+        await AssertCrossUseUntouchedAsync(s);
+
+        // The link still works for the registration.
+        await using var claim = new Rig(database);
+        var complete = new CompleteSignUpHandler(claim.SignUp, new FakePasswordManager(), new FakeRequestClient(), LinkEnabled,
+            Options.Create(new TermsConfiguration()));
+        await complete.HandleAsync(new CompleteSignUp(s.Link, "chosen-password9", true, "2026-12-07"), default);
+        Assert.True(Assert.Single(await AccountsAsync(s.EmailB)).IsEmailConfirmed);
+    }
+
+    [PostgresFact]
+    public async Task A_reset_link_is_refused_by_the_registration()
+    {
+        var s = await CrossUseAsync();
+
+        await using (var claim = new Rig(database))
+        {
+            var complete = new CompleteSignUpHandler(claim.SignUp, new FakePasswordManager(), new FakeRequestClient(), LinkEnabled,
+                Options.Create(new TermsConfiguration()));
+            await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+                complete.HandleAsync(new CompleteSignUp(s.Reset, "chosen-password9", true, "2026-12-07"), default));
+        }
+
+        // The reset token has the format of a registration link (checked in the setup), so the refusal came from the ticket lookup;
+        // the registration never asks ActionTokens.
+        Assert.Equal(0, s.Tokens.Calls);
+        await AssertCrossUseUntouchedAsync(s);
+
+        // The reset link still works for the reset.
+        await using var reset = database.NewRequest();
+        await ResetFor(reset, s.Tokens).HandleAsync(new ResetPassword(s.Reset, "new-password-9"), default);
+        Assert.Equal("hashed:new-password-9", await database.PasswordAsync(s.UserId));
+        Assert.Equal([(ActionTokenPurpose.PasswordReset, false)], s.Tokens.Consumes);
     }
 }
 

@@ -24,6 +24,7 @@
         <ProjectReference Include="..\..\microservices\Identity\Identity.Api\Identity.Api.csproj" />
         <ProjectReference Include="..\..\microservices\Identity\Identity.Application\Identity.Application.csproj" />
         <ProjectReference Include="..\..\microservices\Identity\Identity.Infrastructure\Identity.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\microservices\ActionTokens\ActionTokens.Application\ActionTokens.Application.csproj" />
     </ItemGroup>
 
     <ItemGroup>
