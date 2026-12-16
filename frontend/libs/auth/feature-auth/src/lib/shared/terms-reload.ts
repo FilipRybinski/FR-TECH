@@ -4,7 +4,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { APP_PATHS } from '@myapp/shared/util-models';
 
 /** Where the browser goes after the Terms changed (screen 6 shows the warning and removes the marker). */
-export const TERMS_CHANGED_URL = `${APP_PATHS.register}?terms=changed`;
+const TERMS_CHANGED_URL = `${APP_PATHS.register}?terms=changed`;
 
 /**
  * 409 TERMS_CHANGED: the new Terms text ships with a new app version. Fetches

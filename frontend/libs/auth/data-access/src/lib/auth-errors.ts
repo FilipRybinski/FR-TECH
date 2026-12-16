@@ -12,7 +12,7 @@ import {
 } from './schemas';
 
 /** Form fields the backend can report a validation error for. */
-export type AuthField = 'email' | 'password' | 'acceptTerms';
+type AuthField = 'email' | 'password' | 'acceptTerms';
 
 /**
  * Error of the whole form (shown above the submit button).
@@ -32,7 +32,7 @@ export interface AccountBlock {
 }
 
 /** Error of one field: taken e-mail, or a value the backend rejected. */
-export type AuthFieldErrorCode = 'emailTaken' | 'invalid';
+type AuthFieldErrorCode = 'emailTaken' | 'invalid';
 
 /**
  * An API error as codes; the UI turns them into translated messages.
@@ -60,11 +60,7 @@ const KNOWN_CODES: Readonly<Record<string, AuthFieldErrorCode>> = {
   EMAIL_TAKEN: 'emailTaken',
 };
 
-export const AUTH_FIELDS: readonly AuthField[] = [
-  'email',
-  'password',
-  'acceptTerms',
-];
+const AUTH_FIELDS: readonly AuthField[] = ['email', 'password', 'acceptTerms'];
 
 /**
  * Maps an Identity API error to codes:
