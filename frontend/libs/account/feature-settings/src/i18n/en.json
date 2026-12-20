@@ -16,10 +16,12 @@
     "emailConfirmedNoDate": "Confirmed"
   },
   "security": {
-    "googleHeading": "Google account",
-    "googleLinked": "Connected – you can sign in with “Sign in with Google”.",
-    "googleHint": "You can connect any Google account, also one with a different e-mail address. Then you sign in with one click.",
-    "googleLink": "Connect Google",
+    "googleHeading": "Connected accounts",
+    "googleConnected": "Connected",
+    "googleNot": "Not connected",
+    "googleConnect": "Connect",
+    "googleNoteOn": "Disconnecting needs a password or e-mail code. Google cannot confirm its own disconnection.",
+    "googleNoteOff": "Connecting starts with confirming it is you.",
     "googleLinkedNow": "Google account connected.",
     "googleFailed": "Could not connect the Google account. It may already be connected to another FR-TECH account.",
     "googleUnavailable": "Signing in with Google is unavailable right now."

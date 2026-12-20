@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideUnlink } from '@ng-icons/lucide';
 import { AuthApi, AuthStore } from '@myapp/auth/data-access';
 import {
   accountQueryOptions,
@@ -37,11 +39,13 @@ import { LocalDatePipe } from '@myapp/shared/util-i18n';
   imports: [
     LocalDatePipe,
     SkeletonList,
+    NgIcon,
     SkeletonPage,
     TranslocoDirective,
     TrustedBrowsers,
     ZardButtonComponent,
   ],
+  viewProviders: [provideIcons({ lucideUnlink })],
   templateUrl: './security-page.html',
   host: { class: 'flex flex-col gap-5' },
 })

@@ -126,57 +126,85 @@
   }
   <section
     aria-labelledby="st-google"
-    class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card"
+    class="flex flex-col gap-3"
+    data-testid="google-card"
   >
-    <h2 id="st-google" class="m-0 text-lg font-semibold">
+    <h2 id="st-google" class="m-0 text-base font-bold">
       {{ t('settings.security.googleHeading') }}
     </h2>
-    @if (googleLinked()) {
-      <p
-        role="status"
-        class="m-0 flex items-center gap-2.5 text-sm"
-        data-testid="google-linked"
-      >
-        <img src="/icons/google.svg" alt="" width="18" height="18" />
-        {{
-          googleResult === 'linked'
-            ? t('settings.security.googleLinkedNow')
-            : t('settings.security.googleLinked')
-        }}
-      </p>
-      @if (account.data(); as data) {
-        @if (data.google.email; as email) {
-          <p class="break-all">{{ email }}</p>
-        }
-        @if (data.hasPassword !== false) {
+    <div class="overflow-hidden rounded-2xl border border-border bg-card">
+      <div class="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3">
+        <span
+          class="grid size-11 flex-none place-items-center rounded-xl border border-border bg-white"
+        >
+          <img src="/icons/google.svg" alt="" width="20" height="20" />
+        </span>
+        <div class="min-w-35 flex-1">
+          <b class="block">Google</b>
+          <small
+            class="block text-[0.8125rem] break-all text-muted-foreground"
+            data-testid="google-state"
+          >
+            {{
+              googleLinked()
+                ? (account.data()?.google?.email ??
+                  t('settings.security.googleConnected'))
+                : t('settings.security.googleNot')
+            }}
+          </small>
+        </div>
+        @if (googleLinked()) {
+          @if (account.data()?.hasPassword !== false) {
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="min-w-11 gap-2"
+              data-testid="google-unlink"
+              (click)="actions.open('unlink')"
+            >
+              <ng-icon name="lucideUnlink" size="18" aria-hidden="true" />
+              {{ t('settings.actions.unlink') }}
+            </button>
+          }
+        } @else if (googleAvailable()) {
           <button
             z-button
             zType="outline"
             type="button"
-            (click)="actions.open('unlink')"
+            class="min-w-11"
+            data-testid="google-connect"
+            (click)="connectGoogle()"
           >
-            {{ t('settings.actions.unlink') }}
+            {{ t('settings.security.googleConnect') }}
           </button>
-        } @else {
-          <p>{{ t('settings.flow.unlinkHint') }}</p>
         }
+      </div>
+    </div>
+    @if (googleLinked()) {
+      @if (googleResult === 'linked') {
+        <p
+          role="status"
+          class="m-0 text-sm font-medium"
+          data-testid="google-linked"
+        >
+          {{ t('settings.security.googleLinkedNow') }}
+        </p>
       }
-    } @else if (googleAvailable()) {
-      <p class="m-0 text-sm text-muted-foreground">
-        {{ t('settings.security.googleHint') }}
+      @if (account.data()?.hasPassword === false) {
+        <p class="m-0 text-[0.8125rem] text-muted-foreground">
+          {{ t('settings.flow.unlinkHint') }}
+        </p>
+      }
+      <p class="m-0 text-[0.8125rem] text-muted-foreground">
+        {{ t('settings.security.googleNoteOn') }}
       </p>
-      <button
-        z-button
-        zType="outline"
-        type="button"
-        class="gap-2.5"
-        (click)="connectGoogle()"
-      >
-        <img src="/icons/google.svg" alt="" width="18" height="18" />
-        {{ t('settings.security.googleLink') }}
-      </button>
+    } @else if (googleAvailable()) {
+      <p class="m-0 text-[0.8125rem] text-muted-foreground">
+        {{ t('settings.security.googleNoteOff') }}
+      </p>
     } @else {
-      <p class="m-0 text-sm text-muted-foreground">
+      <p class="m-0 text-[0.8125rem] text-muted-foreground">
         {{ t('settings.security.googleUnavailable') }}
       </p>
     }

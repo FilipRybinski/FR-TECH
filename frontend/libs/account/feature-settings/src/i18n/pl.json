@@ -16,10 +16,12 @@
     "emailConfirmedNoDate": "Potwierdzony"
   },
   "security": {
-    "googleHeading": "Konto Google",
-    "googleLinked": "Połączone – możesz logować się przyciskiem „Zaloguj się przez Google”.",
-    "googleHint": "Możesz połączyć dowolne konto Google, także z innym adresem e-mail. Potem zalogujesz się nim jednym kliknięciem.",
-    "googleLink": "Połącz z Google",
+    "googleHeading": "Połączone konta",
+    "googleConnected": "Połączone",
+    "googleNot": "Niepołączone",
+    "googleConnect": "Połącz",
+    "googleNoteOn": "Odłączenie wymaga potwierdzenia hasłem lub kodem z e-maila. Google nie potwierdza własnego odłączenia.",
+    "googleNoteOff": "Połączenie zaczyna się od potwierdzenia, że to Ty.",
     "googleLinkedNow": "Połączono konto Google.",
     "googleFailed": "Nie udało się połączyć konta Google. Może być już połączone z innym kontem FR-TECH.",
     "googleUnavailable": "Logowanie przez Google jest teraz niedostępne."
