@@ -89,21 +89,32 @@ export async function measureCell(
   const normal = await reduce('no-preference');
   await page.evaluate(() => {
     // Move the sequential focus starting point to the top of the page, so Tab lands on the first focusable element.
+    // An open dialog traps focus (and closes when it is lost): start inside it.
+    const host = document.querySelector('[role="dialog"]') ?? document.body;
     const anchor = document.createElement('span');
     anchor.tabIndex = -1;
-    document.body.prepend(anchor);
+    host.prepend(anchor);
     anchor.focus();
     anchor.remove();
     window.scrollTo(0, 0);
   });
   await page.keyboard.press('Tab');
+  await page.waitForTimeout(350);
   const focusVisible = await page.evaluate(() => {
     const el = document.activeElement;
     if (!el || el === document.body) return false;
     const s = getComputedStyle(el);
     const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
-    const ring =
-      s.boxShadow !== 'none' && !/rgba\(0, 0, 0, 0\)/.test(s.boxShadow);
+    // A ring is a shadow layer with spread; the empty default layers (transparent, no spread) do not count.
+    const layers =
+      s.boxShadow.match(
+        /(?:rgba?|oklab|oklch|color|hsla?|lab|lch)\([^)]*\)\s+-?[\d.]+px\s+-?[\d.]+px\s+[\d.]+px\s+[\d.]+px/g,
+      ) ?? [];
+    const ring = layers.some(
+      (l) =>
+        !/^rgba\(0, 0, 0, 0\)/.test(l) &&
+        parseFloat(l.split(/\s+/).pop() ?? '0') >= 1,
+    );
     const r = el.getBoundingClientRect();
     const shownSkipLink =
       el.tagName === 'A' &&

@@ -1,4 +1,4 @@
-import { type Page, test } from '@playwright/test';
+import { type BrowserContext, type Page, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cellOk, measureCell } from './support/checks';
@@ -7,6 +7,12 @@ import { shootMockup } from './support/mockup';
 import { newVisitor, setLanguage, setTheme } from './support/page';
 import { type CellRecord, type LiveState } from './support/types';
 import { STATES } from './states';
+
+/** Chained states (`session`) continue in the browser session left by the previous state of the chain. */
+const sessions = new Map<
+  string,
+  { context: BrowserContext; page: Page; errors: string[] }
+>();
 
 const only = process.env['LIVE_ONLY']?.split(',').filter(Boolean);
 const shots = path.join(EVIDENCE, 'zrzuty');
@@ -92,7 +98,12 @@ async function recordCell(
       state.mockup,
     );
     const appText = await page.evaluate(
-      () => (document.querySelector('main') ?? document.body).innerText,
+      () =>
+        (
+          (document.querySelector('[role="dialog"]') ??
+            document.querySelector('main') ??
+            document.body) as HTMLElement
+        ).innerText,
     );
     const similarity = Math.round(jaccard(appText, mock.text) * 100) / 100;
     return {
@@ -152,9 +163,13 @@ for (const state of STATES.filter((s) => !only || only.includes(s.id))) {
           page: Page;
           errors: string[];
         }
-      | undefined;
+      | undefined = state.session ? sessions.get(state.session) : undefined;
+    let first = true;
     for (const lang of ['pl', 'en'] as const) {
-      const reuse = state.once && shared;
+      const reuse = (state.once || state.session) && shared;
+      const needReach = !reuse || (first && !!state.session);
+      const first0 = first;
+      first = false;
       const context = reuse
         ? shared!.context
         : await newVisitor(browser, lang, 'light');
@@ -163,6 +178,12 @@ for (const state of STATES.filter((s) => !only || only.includes(s.id))) {
       if (!reuse) {
         watch(page, errors);
         shared = { context, page, errors };
+      }
+      if (reuse && first0 && state.session) {
+        await setLanguage(page, 'pl');
+        await setTheme(page, 'light');
+      }
+      if (needReach) {
         try {
           await state.reach({ browser, context, page, lang });
         } catch (e) {
@@ -181,27 +202,48 @@ for (const state of STATES.filter((s) => !only || only.includes(s.id))) {
               });
           await context.close();
           shared = undefined;
+          if (state.session) sessions.delete(state.session);
           continue;
         }
-      } else {
-        await setLanguage(page, lang);
       }
       const order: Theme[] =
         lang === 'pl' ? ['light', 'dark'] : ['dark', 'light'];
-      for (const theme of order) {
+      const apply = async (theme: Theme) => {
+        const stale = await page.evaluate(
+          ([l, d]) =>
+            document.documentElement.lang.toLowerCase().slice(0, 2) !== l ||
+            document.documentElement.classList.contains('dark') !== d,
+          [lang, theme === 'dark'] as const,
+        );
+        if (!stale) return;
+        // A modal blocks the toggles: close it, switch, and let the state bring it back.
+        if (state.reopen) {
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(500);
+        }
+        await setLanguage(page, lang);
         await setTheme(page, theme);
+        if (state.reopen) await state.reopen({ browser, context, page, lang });
+      };
+      for (const theme of order) {
+        await apply(theme);
         for (const width of WIDTHS)
           cells.push(
             await recordCell(state, page, browser, lang, theme, width, errors),
           );
       }
-      if (!state.once) {
+      if (!state.once && !state.session) {
         await context.close();
         shared = undefined;
       }
       save();
     }
-    if (shared) await shared.context.close();
+    if (shared && state.session && !state.endSession) {
+      sessions.set(state.session, shared);
+    } else if (shared) {
+      await shared.context.close();
+      if (state.session) sessions.delete(state.session);
+    }
     save();
   });
 }

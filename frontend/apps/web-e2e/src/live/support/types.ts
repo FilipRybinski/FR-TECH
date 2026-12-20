@@ -16,6 +16,11 @@ export interface LiveState {
   kind: CellKind;
   /** The data of the state is single-use (link, request, counter): reached once, language and theme switch in place. */
   once?: boolean;
+  /** Chained states share one browser session (same cookies, same page); the state with `endSession` closes it. */
+  session?: string;
+  endSession?: boolean;
+  /** The state is a modal: after a language or theme switch (done with the modal closed) this brings it back. */
+  reopen?: (env: ReachEnv) => Promise<void>;
   /** Mockup options (`S.ctx`, `S.tf`) that match the way the app state is reached. */
   mockup?: { ctx?: string; tf?: boolean };
   /** Leaves `env.page` showing the state. May replace nothing else: the harness owns the page and the context. */

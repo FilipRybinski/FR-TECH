@@ -43,12 +43,26 @@ export async function newVisitor(
 const isDark = (page: Page) =>
   page.evaluate(() => document.documentElement.classList.contains('dark'));
 
+/** Signed-in app pages have no header toggle: the choice is made on the preferences page, then the page comes back. */
+async function viaPreferences(page: Page, radio: RegExp): Promise<void> {
+  const back = page.url();
+  await page.goto('/app/preferences');
+  await page.getByRole('radio', { name: radio }).first().click();
+  await page.waitForTimeout(500);
+  await page.goto(back);
+}
+
 export async function setTheme(page: Page, theme: Theme): Promise<void> {
   if ((await isDark(page)) === (theme === 'dark')) return;
-  await page
-    .getByRole('button', { name: /tryb|theme|mode/i })
-    .first()
-    .click();
+  const toggle = page.getByRole('button', { name: /tryb|theme|mode/i }).first();
+  if (!(await toggle.isVisible().catch(() => false))) {
+    await viaPreferences(
+      page,
+      theme === 'dark' ? /Ciemny|Dark/i : /Jasny|Light/i,
+    );
+    return;
+  }
+  await toggle.click();
   await page.waitForTimeout(250);
   if ((await isDark(page)) !== (theme === 'dark')) {
     throw new Error(`theme did not switch to ${theme}`);
@@ -61,10 +75,15 @@ export async function setLanguage(page: Page, lang: Lang): Promise<void> {
       document.documentElement.lang.toLowerCase().slice(0, 2),
     );
   if ((await current()) === lang) return;
-  await page
-    .getByRole('button', { name: /język|language/i })
-    .first()
-    .click();
+  const toggle = page.getByRole('button', { name: /język|language/i }).first();
+  if (!(await toggle.isVisible().catch(() => false))) {
+    await viaPreferences(
+      page,
+      lang === 'pl' ? /Polski|Polish/i : /English|Angielski/i,
+    );
+    return;
+  }
+  await toggle.click();
   await page.waitForTimeout(400);
   if ((await current()) !== lang)
     throw new Error(`language did not switch to ${lang}`);
