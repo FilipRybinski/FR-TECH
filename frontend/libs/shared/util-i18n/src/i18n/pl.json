@@ -98,7 +98,9 @@
     "completeSignUp": "Dokończ rejestrację | FR-TECH",
     "notFound": "Nie ma takiej strony | FR-TECH",
     "disableTwoFactor": "Wyłącz weryfikację dwuetapową | FR-TECH",
-    "notMe": "To nie ja | FR-TECH"
+    "notMe": "To nie ja | FR-TECH",
+    "linkGoogle": "Połącz z Google | FR-TECH",
+    "googleFailed": "Logowanie przez Google | FR-TECH"
   },
   "notFound": {
     "title": "Nie ma takiej strony",

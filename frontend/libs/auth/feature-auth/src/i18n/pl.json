@@ -23,6 +23,21 @@
         "claim": "Twoje konto",
         "accent": "FR-TECH",
         "lead": ""
+      },
+      "google": {
+        "claim": "Jedno konto, kilka sposobów wejścia",
+        "accent": "",
+        "lead": "Połączymy Google z Twoim kontem, ale dopiero po tym, jak potwierdzisz, że to Ty."
+      },
+      "secondStep": {
+        "claim": "Drugi etap zostaje",
+        "accent": "",
+        "lead": "Sama skrzynka e-mail nie wystarczy, żeby wejść na konto z weryfikacją dwuetapową."
+      },
+      "done": {
+        "claim": "Gotowe",
+        "accent": "",
+        "lead": "Konto jest bezpieczne."
       }
     }
   },
@@ -386,5 +401,98 @@
     "expiredText": "Link działa jeden raz przez 7 dni. Jeśli nadal podejrzewasz problem, zresetuj hasło.",
     "expiredInfo": "Link \"To nie ja\" działa jeden raz i przez 7 dni. Jeśli nadal masz wątpliwości, ustaw nowe hasło. Wylogujemy wtedy wszystkie urządzenia.",
     "expiredReset": "Ustaw nowe hasło"
+  },
+  "googleLink": {
+    "loading": "Sprawdzamy prośbę…",
+    "back": "Wróć do logowania",
+    "signIn": "Zaloguj się",
+    "incomplete": "Kod ma 6 cyfr.",
+    "netTitle": "Nie udało się teraz.",
+    "netText": "Nic nie zostało zmienione. Spróbuj ponownie za chwilę.",
+    "pendingBefore": "Po zalogowaniu zapytamy, czy połączyć konto Google ",
+    "pendingAfter": ".",
+    "expired": {
+      "title": "Połączenie wygasło",
+      "text": "Minęło więcej niż 10 minut. Nic nie zostało połączone.",
+      "restart": "Zacznij od nowa z Google"
+    },
+    "unavailable": {
+      "title": "Nie dokończymy połączenia",
+      "text": "Ta prośba została zaczęta w innej przeglądarce albo została już użyta. Działa tylko raz.",
+      "lead": "Zaloguj się i połącz Google w Ustawieniach.",
+      "login": "Zaloguj się"
+    },
+    "start": {
+      "title": "Ten adres ma już konto",
+      "verified": "Potwierdzone przez Google",
+      "lead": "Zaloguj się dotychczasowym sposobem, a połączymy konto z Google. Nigdy nie łączymy kont samym adresem.",
+      "byCode": "Zaloguj kodem z e-maila",
+      "byPassword": "Zaloguj hasłem"
+    },
+    "code": {
+      "title": "Wpisz kod z e-maila",
+      "sentBefore": "Wysłaliśmy kod na ",
+      "sentAfter": ".",
+      "label": "Kod z e-maila",
+      "resend": "Wyślij kod ponownie",
+      "resendWait": "Wyślij kod ponownie za {{time}}",
+      "resendNew": "Wyślij nowy kod",
+      "errTitle": "Ten kod nie pasuje lub wygasł.",
+      "errText": "Połączenie z Google nie zostało zrobione.",
+      "fieldErr": "Spróbuj ponownie albo wyślij nowy kod."
+    },
+    "password": {
+      "title": "Wpisz hasło",
+      "label": "Hasło",
+      "required": "Wpisz hasło.",
+      "wrong": "Hasło nie pasuje. Połączenie z Google nie zostało zrobione."
+    },
+    "second": {
+      "title": "Jeszcze weryfikacja dwuetapowa",
+      "lead": "To konto ma weryfikację dwuetapową. Wpisz kod z aplikacji, potem zapytamy o połączenie z Google.",
+      "label": "Kod z aplikacji",
+      "next": "Dalej",
+      "noPhone": "Nie mam telefonu",
+      "errTitle": "Ten kod nie pasuje.",
+      "errText": "Google nie zostało połączone. Spróbuj kolejnego kodu z aplikacji.",
+      "fieldErr": "Sprawdź kod i zegar w telefonie.",
+      "recoveryTitle": "Wpisz kod zapasowy",
+      "recoveryLead": "Użyj jednego z kodów zapisanych przy włączaniu weryfikacji dwuetapowej. Każdy działa tylko raz.",
+      "recoveryLabel": "Kod zapasowy",
+      "recoveryErrTitle": "Ten kod zapasowy nie pasuje.",
+      "recoveryErrText": "Google nie zostało połączone. Każdy kod zapasowy działa tylko raz.",
+      "recoveryFieldErr": "Sprawdź kod zapasowy.",
+      "recoveryIncomplete": "Kod zapasowy ma format xxxx-xxxx.",
+      "havePhone": "Jednak mam telefon"
+    },
+    "confirm": {
+      "title": "Połączyć konto Google?",
+      "mine": "Konto FR-TECH, zalogowano przed chwilą",
+      "google": "Google",
+      "lead": "Potem możesz wchodzić jednym kliknięciem przez Google. Odłączysz je w Ustawieniach, w sekcji Bezpieczeństwo.",
+      "connect": "Połącz z Google",
+      "retry": "Spróbuj ponownie",
+      "notNow": "Nie teraz",
+      "note": "Prośba ważna 10 minut i tylko w tej przeglądarce.",
+      "errTitle": "Nie udało się połączyć.",
+      "errText": "Nic nie zostało zmienione. Spróbuj ponownie."
+    },
+    "working": {
+      "title": "Łączymy konta",
+      "lead": "Chwila, to potrwa kilka sekund.",
+      "status": "Łączymy z Google…"
+    },
+    "done": {
+      "title": "Google połączone",
+      "leadBefore": "Od teraz możesz logować się przez Google albo tak jak dotąd. Wysłaliśmy wiadomość na ",
+      "leadAfter": " z przyciskiem „To nie ja”. Jeśli to nie Ty, odłączymy Google i wylogujemy urządzenia.",
+      "settings": "Przejdź do ustawień"
+    }
+  },
+  "googleFailed": {
+    "title": "Nie udało się zalogować przez Google",
+    "text": "Spróbuj ponownie albo wybierz inny sposób logowania.",
+    "retry": "Spróbuj z Google",
+    "code": "Zaloguj kodem z e-maila"
   }
 }

@@ -23,6 +23,21 @@
         "claim": "Your account",
         "accent": "FR-TECH",
         "lead": ""
+      },
+      "google": {
+        "claim": "One account, several ways in",
+        "accent": "",
+        "lead": "We will connect Google to your account, but only after you confirm it's you."
+      },
+      "secondStep": {
+        "claim": "The second step stays",
+        "accent": "",
+        "lead": "An e-mail alone is not enough to get into an account with two-step verification."
+      },
+      "done": {
+        "claim": "Done",
+        "accent": "",
+        "lead": "Your account is safe."
       }
     }
   },
@@ -386,5 +401,98 @@
     "expiredText": "The link works once for 7 days. If you still suspect a problem, reset your password.",
     "expiredInfo": "The \"Not me\" link works once and for 7 days. If you still have doubts, set a new password. That signs out every device.",
     "expiredReset": "Set a new password"
+  },
+  "googleLink": {
+    "loading": "Checking the request…",
+    "back": "Back to sign in",
+    "signIn": "Sign in",
+    "incomplete": "The code has 6 digits.",
+    "netTitle": "Not now.",
+    "netText": "Nothing was changed. Try again in a moment.",
+    "pendingBefore": "After sign-in we will ask whether to connect the Google account ",
+    "pendingAfter": ".",
+    "expired": {
+      "title": "The connection request expired",
+      "text": "More than 10 minutes passed. Nothing was connected.",
+      "restart": "Start again with Google"
+    },
+    "unavailable": {
+      "title": "We cannot finish the connection",
+      "text": "This request was started in another browser or was already used. It works only once.",
+      "lead": "Sign in and connect Google in Settings.",
+      "login": "Sign in"
+    },
+    "start": {
+      "title": "This address already has an account",
+      "verified": "Verified by Google",
+      "lead": "Sign in the way you did before, and we will connect Google to the account. We never merge accounts based on the address alone.",
+      "byCode": "Sign in with an e-mail code",
+      "byPassword": "Sign in with a password"
+    },
+    "code": {
+      "title": "Enter the e-mail code",
+      "sentBefore": "We sent a code to ",
+      "sentAfter": ".",
+      "label": "E-mail code",
+      "resend": "Resend code",
+      "resendWait": "Resend code in {{time}}",
+      "resendNew": "Send a new code",
+      "errTitle": "This code does not match or has expired.",
+      "errText": "Google was not connected.",
+      "fieldErr": "Try again or send a new code."
+    },
+    "password": {
+      "title": "Enter your password",
+      "label": "Password",
+      "required": "Enter your password.",
+      "wrong": "The password does not match. Google was not connected."
+    },
+    "second": {
+      "title": "One more thing: two-step verification",
+      "lead": "This account uses two-step verification. Enter the app code, then we will ask about connecting Google.",
+      "label": "App code",
+      "next": "Continue",
+      "noPhone": "I do not have my phone",
+      "errTitle": "That code does not match.",
+      "errText": "Google was not connected. Try the next code from the app.",
+      "fieldErr": "Check the code and your phone clock.",
+      "recoveryTitle": "Enter a recovery code",
+      "recoveryLead": "Use one of the codes you saved when you turned on two-step verification. Each works only once.",
+      "recoveryLabel": "Recovery code",
+      "recoveryErrTitle": "That recovery code does not match.",
+      "recoveryErrText": "Google was not connected. Each recovery code works only once.",
+      "recoveryFieldErr": "Check the recovery code.",
+      "recoveryIncomplete": "A recovery code looks like xxxx-xxxx.",
+      "havePhone": "I do have my phone"
+    },
+    "confirm": {
+      "title": "Connect your Google account?",
+      "mine": "FR-TECH account, signed in just now",
+      "google": "Google",
+      "lead": "Afterwards you can sign in with one click through Google. You can disconnect it in Settings, under Security.",
+      "connect": "Connect Google",
+      "retry": "Try again",
+      "notNow": "Not now",
+      "note": "This request is valid for 10 minutes, in this browser only.",
+      "errTitle": "Could not connect.",
+      "errText": "Nothing was changed. Try again."
+    },
+    "working": {
+      "title": "Connecting accounts",
+      "lead": "One moment, this takes a few seconds.",
+      "status": "Connecting to Google…"
+    },
+    "done": {
+      "title": "Google connected",
+      "leadBefore": "From now on you can sign in with Google or as before. We sent a message to ",
+      "leadAfter": " with a “Not me” button. If it was not you, we disconnect Google and sign out every device.",
+      "settings": "Go to settings"
+    }
+  },
+  "googleFailed": {
+    "title": "Google sign-in did not work",
+    "text": "Try again or choose another way to sign in.",
+    "retry": "Try Google again",
+    "code": "Sign in with an e-mail code"
   }
 }

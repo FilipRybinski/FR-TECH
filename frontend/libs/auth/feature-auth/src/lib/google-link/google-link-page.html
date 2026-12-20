@@ -1,0 +1,545 @@
+<app-auth-layout
+  *transloco="let t"
+  [intro]="
+    state() === 'second' ? 'secondStep' : state() === 'done' ? 'done' : 'google'
+  "
+>
+  @switch (state()) {
+    @case ('loading') {
+      <div
+        role="status"
+        class="flex flex-col items-center gap-3 py-6 text-center"
+      >
+        <ng-icon
+          name="lucideLoaderCircle"
+          size="36"
+          class="animate-spin text-brand motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('auth.googleLink.loading') }}
+        </p>
+      </div>
+    }
+    @case ('expired') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.expired.title') }}</h1>
+      <app-auth-alert tone="warn" data-testid="google-link-expired">
+        {{ t('auth.googleLink.expired.text') }}
+      </app-auth-alert>
+      <a
+        data-testid="google-link-restart"
+        [href]="googleStartUrl"
+        [class]="providerClass + ' mt-0'"
+      >
+        <img src="/icons/google.svg" alt="" width="18" height="18" />
+        {{ t('auth.googleLink.expired.restart') }}
+      </a>
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.googleLink.back')
+      }}</a>
+    }
+    @case ('unavailable') {
+      <h1 [class]="headingClass">
+        {{ t('auth.googleLink.unavailable.title') }}
+      </h1>
+      <app-auth-alert tone="err" data-testid="google-link-unavailable">
+        {{ t('auth.googleLink.unavailable.text') }}
+      </app-auth-alert>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        {{ t('auth.googleLink.unavailable.lead') }}
+      </p>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.googleLink.unavailable.login')
+      }}</a>
+    }
+    @case ('start') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.start.title') }}</h1>
+      <div
+        class="flex items-center gap-3 rounded-xl border border-border bg-accent/40 p-3"
+      >
+        <span
+          class="flex size-11 flex-none items-center justify-center rounded-full border border-border bg-white"
+        >
+          <img src="/icons/google.svg" alt="" width="20" height="20" />
+        </span>
+        <div class="min-w-0">
+          <b class="block" data-testid="google-link-email">{{ email() }}</b>
+          <small class="block text-[0.8125rem] text-muted-foreground">{{
+            t('auth.googleLink.start.verified')
+          }}</small>
+        </div>
+      </div>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        {{ t('auth.googleLink.start.lead') }}
+      </p>
+      <div class="flex flex-col gap-2">
+        <button
+          z-button
+          type="button"
+          data-testid="google-link-by-code"
+          [class]="submitClass"
+          (click)="chooseCode()"
+        >
+          <ng-icon name="lucideMail" size="18" aria-hidden="true" />
+          {{ t('auth.googleLink.start.byCode') }}
+        </button>
+        @if (hasPassword()) {
+          <button
+            z-button
+            type="button"
+            zType="outline"
+            data-testid="google-link-by-password"
+            [class]="submitClass"
+            (click)="choosePassword()"
+          >
+            <ng-icon name="lucideKeyRound" size="18" aria-hidden="true" />
+            {{ t('auth.googleLink.start.byPassword') }}
+          </button>
+        }
+      </div>
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.googleLink.back')
+      }}</a>
+    }
+    @case ('code') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.code.title') }}</h1>
+      <app-auth-alert tone="info" icon="lucideLink">
+        {{ t('auth.googleLink.pendingBefore') }}<b>{{ email() }}</b
+        >{{ t('auth.googleLink.pendingAfter') }}
+      </app-auth-alert>
+      @if (wrong()) {
+        <app-auth-alert
+          tone="err"
+          data-testid="google-link-wrong"
+          [title]="t('auth.googleLink.code.errTitle')"
+        >
+          {{ t('auth.googleLink.code.errText') }}
+        </app-auth-alert>
+      } @else {
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('auth.googleLink.code.sentBefore') }}<b>{{ masked() }}</b
+          >{{ t('auth.googleLink.code.sentAfter') }}
+        </p>
+      }
+      <form
+        class="flex flex-col gap-4"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
+      >
+        <ng-container
+          *ngTemplateOutlet="
+            codeField;
+            context: { label: 'auth.googleLink.code.label', recovery: false }
+          "
+        />
+        <ng-container *ngTemplateOutlet="problems" />
+        <button
+          z-button
+          type="submit"
+          data-testid="google-link-submit"
+          [zLoading]="busy()"
+          [disabled]="lockout.active()"
+          [class]="submitClass"
+        >
+          {{ t('auth.googleLink.signIn') }}
+        </button>
+      </form>
+      @if (wrong()) {
+        <button
+          type="button"
+          data-testid="google-link-resend"
+          [class]="centerLinkClass"
+          [disabled]="resend.active()"
+          (click)="resendCode()"
+        >
+          {{
+            resend.active()
+              ? t('auth.googleLink.code.resendWait', { time: resend.label() })
+              : t('auth.googleLink.code.resendNew')
+          }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          data-testid="google-link-resend"
+          [class]="centerLinkClass"
+          [disabled]="resend.active()"
+          (click)="resendCode()"
+        >
+          {{
+            resend.active()
+              ? t('auth.googleLink.code.resendWait', { time: resend.label() })
+              : t('auth.googleLink.code.resend')
+          }}
+        </button>
+      }
+    }
+    @case ('password') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.password.title') }}</h1>
+      <app-auth-alert tone="info" icon="lucideLink">
+        {{ t('auth.googleLink.pendingBefore') }}<b>{{ email() }}</b
+        >{{ t('auth.googleLink.pendingAfter') }}
+      </app-auth-alert>
+      <form
+        class="flex flex-col gap-4"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
+      >
+        <div class="flex flex-col gap-1.5">
+          <label for="google-link-password" [class]="labelClass">{{
+            t('auth.googleLink.password.label')
+          }}</label>
+          <div class="relative">
+            <input
+              #field
+              z-input
+              id="google-link-password"
+              data-testid="google-link-password"
+              autocomplete="current-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [value]="value()"
+              [disabled]="busy()"
+              (input)="setValue($any($event.target).value)"
+              [class]="fieldClass + ' pe-13'"
+              [class.border-destructive]="wrong() || incomplete()"
+              [attr.aria-invalid]="wrong() || incomplete() ? true : null"
+              [attr.aria-describedby]="
+                wrong() || incomplete() ? 'google-link-error' : null
+              "
+            />
+            <button
+              type="button"
+              class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              [attr.aria-label]="
+                showPassword()
+                  ? t('auth.password.hide')
+                  : t('auth.password.show')
+              "
+              [attr.aria-pressed]="showPassword()"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <ng-icon
+                [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
+                size="18"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          @if (wrong()) {
+            <span id="google-link-error" role="alert" [class]="errorClass">{{
+              t('auth.googleLink.password.wrong')
+            }}</span>
+          } @else if (incomplete()) {
+            <span id="google-link-error" role="alert" [class]="errorClass">{{
+              t('auth.googleLink.password.required')
+            }}</span>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="problems" />
+        <button
+          z-button
+          type="submit"
+          data-testid="google-link-submit"
+          [zLoading]="busy()"
+          [disabled]="lockout.active()"
+          [class]="submitClass"
+        >
+          {{ t('auth.googleLink.signIn') }}
+        </button>
+      </form>
+      <button
+        type="button"
+        data-testid="google-link-to-code"
+        [class]="centerLinkClass"
+        (click)="chooseCode()"
+      >
+        {{ t('auth.googleLink.start.byCode') }}
+      </button>
+    }
+    @case ('second') {
+      <h1 [class]="headingClass">
+        {{
+          recovery()
+            ? t('auth.googleLink.second.recoveryTitle')
+            : t('auth.googleLink.second.title')
+        }}
+      </h1>
+      @if (wrong() && !recovery()) {
+        <app-auth-alert
+          tone="err"
+          data-testid="google-link-wrong"
+          [title]="t('auth.googleLink.second.errTitle')"
+        >
+          {{ t('auth.googleLink.second.errText') }}
+        </app-auth-alert>
+      } @else if (wrong()) {
+        <app-auth-alert
+          tone="err"
+          data-testid="google-link-wrong"
+          [title]="t('auth.googleLink.second.recoveryErrTitle')"
+        >
+          {{ t('auth.googleLink.second.recoveryErrText') }}
+        </app-auth-alert>
+      } @else {
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{
+            recovery()
+              ? t('auth.googleLink.second.recoveryLead')
+              : t('auth.googleLink.second.lead')
+          }}
+        </p>
+      }
+      <form
+        class="flex flex-col gap-4"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
+      >
+        <ng-container
+          *ngTemplateOutlet="
+            codeField;
+            context: {
+              label: recovery()
+                ? 'auth.googleLink.second.recoveryLabel'
+                : 'auth.googleLink.second.label',
+              recovery: recovery(),
+            }
+          "
+        />
+        <ng-container *ngTemplateOutlet="problems" />
+        <button
+          z-button
+          type="submit"
+          data-testid="google-link-submit"
+          [zLoading]="busy()"
+          [disabled]="lockout.active()"
+          [class]="submitClass"
+        >
+          {{ t('auth.googleLink.second.next') }}
+        </button>
+      </form>
+      <button
+        type="button"
+        data-testid="google-link-recovery-toggle"
+        [class]="centerLinkClass"
+        (click)="toggleRecovery()"
+      >
+        {{
+          recovery()
+            ? t('auth.googleLink.second.havePhone')
+            : t('auth.googleLink.second.noPhone')
+        }}
+      </button>
+    }
+    @case ('confirm') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.confirm.title') }}</h1>
+      @if (confirmFailed()) {
+        <app-auth-alert
+          tone="err"
+          data-testid="google-link-failed"
+          [title]="t('auth.googleLink.confirm.errTitle')"
+        >
+          {{ t('auth.googleLink.confirm.errText') }}
+        </app-auth-alert>
+      }
+      <div class="flex flex-col gap-2">
+        @if (!confirmFailed()) {
+          <div
+            class="flex items-center gap-3 rounded-xl border border-border bg-accent/40 p-3"
+          >
+            <span
+              class="flex size-11 flex-none items-center justify-center rounded-full bg-accent font-bold text-foreground"
+              aria-hidden="true"
+              >{{ initials() }}</span
+            >
+            <div class="min-w-0">
+              <b class="block">{{ email() }}</b>
+              <small class="block text-[0.8125rem] text-muted-foreground">{{
+                t('auth.googleLink.confirm.mine')
+              }}</small>
+            </div>
+          </div>
+          <div class="grid place-items-center text-brand">
+            <ng-icon name="lucideLink" size="20" aria-hidden="true" />
+          </div>
+        }
+        <div
+          class="flex items-center gap-3 rounded-xl border border-border bg-accent/40 p-3"
+        >
+          <span
+            class="flex size-11 flex-none items-center justify-center rounded-full border border-border bg-white"
+          >
+            <img src="/icons/google.svg" alt="" width="20" height="20" />
+          </span>
+          <div class="min-w-0">
+            <b class="block">{{ email() }}</b>
+            <small class="block text-[0.8125rem] text-muted-foreground">{{
+              t('auth.googleLink.confirm.google')
+            }}</small>
+          </div>
+        </div>
+      </div>
+      @if (!confirmFailed()) {
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('auth.googleLink.confirm.lead') }}
+        </p>
+      }
+      <div class="flex flex-col gap-2">
+        <button
+          z-button
+          type="button"
+          data-testid="google-link-confirm"
+          [class]="submitClass"
+          (click)="confirm()"
+        >
+          {{
+            confirmFailed()
+              ? t('auth.googleLink.confirm.retry')
+              : t('auth.googleLink.confirm.connect')
+          }}
+        </button>
+        <button
+          z-button
+          type="button"
+          zType="outline"
+          data-testid="google-link-decline"
+          [class]="submitClass"
+          [disabled]="busy()"
+          (click)="decline()"
+        >
+          {{ t('auth.googleLink.confirm.notNow') }}
+        </button>
+      </div>
+      @if (!confirmFailed()) {
+        <p
+          class="m-0 flex items-start gap-2 text-[0.8125rem] text-muted-foreground"
+        >
+          <ng-icon
+            name="lucideClock"
+            size="16"
+            class="mt-0.5 flex-none"
+            aria-hidden="true"
+          />
+          <span>{{ t('auth.googleLink.confirm.note') }}</span>
+        </p>
+      }
+    }
+    @case ('working') {
+      <h1 [class]="headingClass">{{ t('auth.googleLink.working.title') }}</h1>
+      <p class="m-0 text-[0.9375rem] text-muted-foreground">
+        {{ t('auth.googleLink.working.lead') }}
+      </p>
+      <button
+        z-button
+        type="button"
+        disabled
+        aria-busy="true"
+        data-testid="google-link-working"
+        [class]="submitClass"
+      >
+        <ng-icon
+          name="lucideLoaderCircle"
+          size="18"
+          class="animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+        {{ t('auth.googleLink.working.status') }}
+      </button>
+    }
+    @case ('done') {
+      <div role="status" class="contents">
+        <svg
+          class="mx-auto block h-24 w-full overflow-visible"
+          viewBox="0 0 120 96"
+          aria-hidden="true"
+        >
+          <circle cx="60" cy="48" r="36" class="fill-success" />
+          <path
+            d="M44 49l11 11 22-23"
+            fill="none"
+            stroke="#fff"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <h1 [class]="headingClass">{{ t('auth.googleLink.done.title') }}</h1>
+        <p class="m-0 text-[0.9375rem] text-muted-foreground">
+          {{ t('auth.googleLink.done.leadBefore') }}<b>{{ masked() }}</b
+          >{{ t('auth.googleLink.done.leadAfter') }}
+        </p>
+      </div>
+      <a
+        z-button
+        data-testid="google-link-settings"
+        [routerLink]="settingsPath"
+        [class]="submitClass"
+        >{{ t('auth.googleLink.done.settings') }}</a
+      >
+    }
+  }
+
+  <ng-template #codeField let-label="label" let-recoveryMode="recovery">
+    <div class="flex flex-col gap-1.5">
+      <label for="google-link-code" [class]="labelClass">{{ t(label) }}</label>
+      <input
+        #field
+        z-input
+        id="google-link-code"
+        data-testid="google-link-code"
+        [attr.inputmode]="recoveryMode ? 'text' : 'numeric'"
+        [attr.autocomplete]="recoveryMode ? 'off' : 'one-time-code'"
+        [attr.maxlength]="recoveryMode ? 9 : 7"
+        [placeholder]="recoveryMode ? 'xxxx-xxxx' : '······'"
+        [value]="value()"
+        [disabled]="busy()"
+        (input)="setValue($any($event.target).value)"
+        [class]="fieldClass + ' text-center font-mono tracking-[0.3em]'"
+        [class.border-destructive]="wrong() || incomplete()"
+        [attr.aria-invalid]="wrong() || incomplete() ? true : null"
+        [attr.aria-describedby]="
+          wrong() || incomplete() ? 'google-link-error' : null
+        "
+      />
+      @if (wrong()) {
+        <span id="google-link-error" role="alert" [class]="errorClass">{{
+          t(
+            state() === 'code'
+              ? 'auth.googleLink.code.fieldErr'
+              : recoveryMode
+                ? 'auth.googleLink.second.recoveryFieldErr'
+                : 'auth.googleLink.second.fieldErr'
+          )
+        }}</span>
+      } @else if (incomplete()) {
+        <span id="google-link-error" role="alert" [class]="errorClass">{{
+          t(
+            recoveryMode
+              ? 'auth.googleLink.second.recoveryIncomplete'
+              : 'auth.googleLink.incomplete'
+          )
+        }}</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template #problems>
+    @if (lockout.active()) {
+      <p
+        role="alert"
+        data-testid="google-link-lockout"
+        class="m-0 text-sm font-medium text-destructive"
+      >
+        {{ t('auth.login.tooManyAttempts', { time: lockout.label() }) }}
+      </p>
+    }
+    @if (failed()) {
+      <app-auth-alert
+        tone="err"
+        data-testid="google-link-net"
+        [title]="t('auth.googleLink.netTitle')"
+      >
+        {{ t('auth.googleLink.netText') }}
+      </app-auth-alert>
+    }
+  </ng-template>
+</app-auth-layout>

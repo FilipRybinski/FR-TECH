@@ -14,6 +14,8 @@ import { AUTH_SCOPE } from './auth-keys';
 import { AccountLinkPage } from './account-link/account-link-page';
 import { CompleteSignUpPage } from './complete-sign-up/complete-sign-up-page';
 import { DisableTwoFactorPage } from './disable-two-factor/disable-two-factor-page';
+import { GoogleFailedPage } from './google-failed/google-failed-page';
+import { GoogleLinkPage } from './google-link/google-link-page';
 import { ForgotPasswordPage } from './forgot-password/forgot-password-page';
 import { NotMePage } from './not-me/not-me-page';
 import { ResetPasswordPage } from './reset-password/reset-password-page';
@@ -105,6 +107,20 @@ export const authRoutes: Route[] = [
         canMatch: [publicGuard],
         component: NotMePage,
         title: 'titles.notMe',
+      },
+      {
+        // Backend redirect: Google signed in with an address that already has an account (D-U6).
+        path: 'link-google',
+        canMatch: [publicGuard],
+        component: GoogleLinkPage,
+        title: 'titles.linkGoogle',
+      },
+      {
+        // Backend redirect: a Google sign-in that did not work (mockup b9).
+        path: 'google-failed',
+        canMatch: [publicGuard],
+        component: GoogleFailedPage,
+        title: 'titles.googleFailed',
       },
       {
         // Account settings links (docs/ARCHITECTURE.md § 3.2 D-U3, D-U8).

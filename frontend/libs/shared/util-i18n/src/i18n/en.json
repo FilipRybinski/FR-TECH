@@ -98,7 +98,9 @@
     "completeSignUp": "Finish registration | FR-TECH",
     "notFound": "Page not found | FR-TECH",
     "disableTwoFactor": "Turn off two-step verification | FR-TECH",
-    "notMe": "Not me | FR-TECH"
+    "notMe": "Not me | FR-TECH",
+    "linkGoogle": "Connect Google | FR-TECH",
+    "googleFailed": "Google sign-in | FR-TECH"
   },
   "notFound": {
     "title": "Page not found",

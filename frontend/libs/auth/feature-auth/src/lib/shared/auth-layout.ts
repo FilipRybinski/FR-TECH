@@ -44,8 +44,11 @@ export class AuthLayout {
   /**
    * Text of the brand panel: the three ways to sign in (`login`), registration (`account`),
    * "Sprawdź skrzynkę" after the request (`sent`), or only the claim (`link`: e-mail link and other pages).
+   * Connecting Google: `google`, `secondStep` ("Drugi etap zostaje") and `done` ("Gotowe").
    */
-  readonly intro = input<'login' | 'account' | 'sent' | 'link'>('link');
+  readonly intro = input<
+    'login' | 'account' | 'sent' | 'link' | 'google' | 'secondStep' | 'done'
+  >('link');
 
   /** Words of the accent line; each stays whole, so "FR-TECH" never breaks at the hyphen. */
   protected words(text: string): string[] {

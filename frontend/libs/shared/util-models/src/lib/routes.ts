@@ -11,6 +11,8 @@ type AppPath =
   | '/unsubscribe'
   | '/disable-two-factor'
   | '/not-me'
+  | '/link-google'
+  | '/google-failed'
   | '/confirm-email-change'
   | '/confirm-account-action'
   | '/app'
@@ -44,6 +46,10 @@ export interface AppPaths {
   disableTwoFactor: AppPath;
   /** "Not me" link in security e-mails (token in `#token=`): keep in sync with the backend. */
   notMe: AppPath;
+  /** Connecting Google to an existing account: the owner signs in first (docs/ARCHITECTURE.md D-U6). Backend redirect target. */
+  linkGoogle: AppPath;
+  /** Google sign-in failed: backend redirect target. */
+  googleFailed: AppPath;
   /** Link to the new address after an e-mail change (D-U3): keep in sync with the backend. */
   confirmEmailChange: AppPath;
   /** Link confirming deactivation / deletion of an account without a password (D-U8): keep in sync with the backend. */
@@ -82,6 +88,8 @@ export const APP_PATHS: Readonly<AppPaths> = {
   unsubscribe: '/unsubscribe',
   disableTwoFactor: '/disable-two-factor',
   notMe: '/not-me',
+  linkGoogle: '/link-google',
+  googleFailed: '/google-failed',
   confirmEmailChange: '/confirm-email-change',
   confirmAccountAction: '/confirm-account-action',
   app: '/app',
