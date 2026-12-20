@@ -54,7 +54,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 
         string? signInCode = null;
         DateTime? codeExpiresAt = null;
-        if (message.Kind == AccountNoticeKind.SignInCode)
+        if (message.Kind is AccountNoticeKind.SignInCode or AccountNoticeKind.ReauthCode)
         {
             // The code is fetched now, not carried by the message (never in a queue, an outbox or a dead-letter queue). Identity
             // makes it only for a request it stored, while the request is alive and unused, and the account still has the
@@ -368,6 +368,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],
                     null, Security: true, Compact: true, Footer: T("Compact_Footer"));
             case AccountNoticeKind.SignInCode:
+            case AccountNoticeKind.ReauthCode:
             {
                 // A code mail without its code or validity would be useless: fail loudly (retry, then the error queue).
                 if (signInCode is not { Length: > 0 } || message.ValidFor is not { } validFor)
@@ -381,6 +382,12 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 {
                     return new(T("RegistrationCode_Title"), [T("RegistrationCode_P1")], T("RegistrationCode_Note", valid),
                         Preheader: T("RegistrationCode_Title"), Footer: T("RegistrationCode_Footer"), Code: signInCode);
+                }
+
+                if (message.Kind == AccountNoticeKind.ReauthCode)
+                {
+                    return new(T("ReauthCode_Title"), [T("ReauthCode_P1")], T("ReauthCode_Note", valid),
+                        Preheader: T("ReauthCode_Preheader", valid), Footer: T("ReauthCode_Footer"), Code: signInCode);
                 }
 
                 return new(T("SignInCode_Title"), [T("SignInCode_P1")], T("SignInCode_Note", valid),

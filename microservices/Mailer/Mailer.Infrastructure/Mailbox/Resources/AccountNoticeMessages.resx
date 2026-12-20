@@ -333,4 +333,19 @@
   <data name="GoogleLinked_Note" xml:space="preserve">
     <value>FR-TECH never asks for a password or a code in an e-mail. The "Not me" button works once and changes nothing until you confirm it on the page.</value>
   </data>
+  <data name="ReauthCode_Title" xml:space="preserve">
+    <value>Your confirmation code</value>
+  </data>
+  <data name="ReauthCode_P1" xml:space="preserve">
+    <value>Enter this code in the “Confirm it’s you” window on FR-TECH.</value>
+  </data>
+  <data name="ReauthCode_Note" xml:space="preserve">
+    <value>The code is valid for {0} and works only once. Do not share it. If this wasn’t you, ignore this email and change your password.</value>
+  </data>
+  <data name="ReauthCode_Preheader" xml:space="preserve">
+    <value>Your FR-TECH confirmation code. It is valid for {0}.</value>
+  </data>
+  <data name="ReauthCode_Footer" xml:space="preserve">
+    <value>This email is about your account security, so we send it regardless of your notification settings.</value>
+  </data>
 </root>

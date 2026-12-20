@@ -333,4 +333,19 @@
   <data name="GoogleLinked_Note" xml:space="preserve">
     <value>FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk „To nie ja” działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.</value>
   </data>
+  <data name="ReauthCode_Title" xml:space="preserve">
+    <value>Twój kod potwierdzenia</value>
+  </data>
+  <data name="ReauthCode_P1" xml:space="preserve">
+    <value>Wpisz ten kod w oknie „Potwierdź, że to Ty” w FR-TECH.</value>
+  </data>
+  <data name="ReauthCode_Note" xml:space="preserve">
+    <value>Kod jest ważny przez {0} i działa tylko raz. Nie udostępniaj go nikomu. Jeśli to nie Ty, zignoruj tę wiadomość i zmień hasło.</value>
+  </data>
+  <data name="ReauthCode_Preheader" xml:space="preserve">
+    <value>Twój kod potwierdzenia w FR-TECH. Jest ważny przez {0}.</value>
+  </data>
+  <data name="ReauthCode_Footer" xml:space="preserve">
+    <value>Ten e-mail dotyczy bezpieczeństwa konta, dlatego wysyłamy go niezależnie od ustawień powiadomień.</value>
+  </data>
 </root>

@@ -78,6 +78,7 @@ public class AccountNoticeGoldenTests
             ["SignInCode"] = l => Notice(AccountNoticeKind.SignInCode, l, userId: UserId, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
             // A code for an address with no account: the same message without an account id (registration wording).
             ["SignInCode-registration"] = l => Notice(AccountNoticeKind.SignInCode, l, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
+            ["ReauthCode"] = l => Notice(AccountNoticeKind.ReauthCode, l, userId: UserId, expiresAt: Clock.UtcDateTime.AddMinutes(10)),
             // D1: the links come from Identity at send time (the fake issuer answers a fixed one); the deadline is the message's.
             ["TwoFactorDisableLink"] = l => Notice(AccountNoticeKind.TwoFactorDisableLink, l),
             ["TwoFactorDisableStarted"] = l => Notice(AccountNoticeKind.TwoFactorDisableStarted, l, date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc),
