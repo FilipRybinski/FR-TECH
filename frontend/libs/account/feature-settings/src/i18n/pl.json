@@ -150,6 +150,7 @@
     "wrongPassword": "Hasło jest nieprawidłowe.",
     "attemptsOne": "Została {{count}} próba.",
     "attemptsMany": "Zostały {{count}} próby.",
+    "attemptsNone": "Zostało 0 prób.",
     "emailCodeWay": "Kod na e-mail",
     "codeSent": "Wysłaliśmy 6-cyfrowy kod na",
     "emailCodeLabel": "Kod z e-maila",

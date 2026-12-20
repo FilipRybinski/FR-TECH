@@ -102,9 +102,9 @@ test('the reset link sets a new password', async ({ page }) => {
   await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zmień hasło' }).click();
+  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Hasło zostało zmienione',
+    'Hasło zmienione',
   );
 });
 
@@ -125,7 +125,7 @@ test('the reset link of a two-step account asks for a code and keeps the form on
     .getByRole('button', { name: /Spróbuj ponownie|Zmień hasło/ })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Hasło zostało zmienione',
+    'Hasło zmienione',
   );
 });
 

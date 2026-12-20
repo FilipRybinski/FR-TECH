@@ -215,13 +215,6 @@
         <app-auth-alert tone="ok">
           {{ t('auth.disable.cancelledOn') }}
         </app-auth-alert>
-        <p class="m-0 text-sm text-muted-foreground">
-          @if (maskedEmail(); as email) {
-            {{ t('auth.disable.cancelledMailTo', { email }) }}
-          } @else {
-            {{ t('auth.disable.cancelledMail') }}
-          }
-        </p>
         <p class="m-0 text-sm">{{ t('auth.disable.cancelledLead') }}</p>
       </div>
       <a

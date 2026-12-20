@@ -49,19 +49,19 @@ const ICON: Record<AuthAlertTone, string> = {
     <ng-icon
       [name]="icon() ?? iconName()"
       size="20"
-      class="mt-px flex-none"
+      class="mt-0.5 flex-none"
       [class]="iconClass()"
       aria-hidden="true"
     />
-    <div class="flex min-w-0 flex-col gap-0.5 text-sm leading-snug">
+    <div class="flex min-w-0 flex-col gap-0.5 text-sm leading-normal">
       @if (title(); as heading) {
         <strong class="font-semibold">{{ heading }}</strong>
       }
-      <span class="text-muted-foreground"><ng-content /></span>
+      <span><ng-content /></span>
     </div>
   `,
   host: {
-    class: 'flex items-start gap-2.5 rounded-xl border p-3',
+    class: 'flex items-start gap-3 rounded-xl border p-3',
     '[class]': 'toneClass()',
     '[attr.role]': "tone() === 'err' || tone() === 'warn' ? 'alert' : 'status'",
   },

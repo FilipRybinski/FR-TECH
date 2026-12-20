@@ -150,6 +150,7 @@
     "wrongPassword": "That password is incorrect.",
     "attemptsOne": "{{count}} attempt left.",
     "attemptsMany": "{{count}} attempts left.",
+    "attemptsNone": "No attempts left.",
     "emailCodeWay": "E-mail code",
     "codeSent": "We sent a 6-digit code to",
     "emailCodeLabel": "E-mail code",

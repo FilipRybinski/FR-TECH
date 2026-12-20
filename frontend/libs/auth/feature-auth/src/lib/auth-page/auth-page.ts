@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import {
-  afterNextRender,
+  afterEveryRender,
   Component,
   computed,
   effect,
@@ -8,6 +8,7 @@ import {
   Injector,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -85,7 +86,7 @@ export class AuthPage {
       if (method === undefined) return;
       if (method === 'code' || method === 'password') {
         this.startMethod.set(method);
-        if (method === 'code') this.focusCodeEmail();
+        if (method === 'code') untracked(() => this.focusCodeEmail());
       }
       // Like `terms`: the marker must not stay in the address.
       void this.router.navigate([], {
@@ -108,9 +109,16 @@ export class AuthPage {
 
   /** After the jump to the code tab the focus goes to its first field. */
   private focusCodeEmail(): void {
-    afterNextRender(() => this.document.getElementById('code-email')?.focus(), {
-      injector: this.injector,
-    });
+    // On a direct visit the form appears a few renders later (the Google check comes first): wait for the field.
+    let tries = 0;
+    const ref = afterEveryRender(
+      () => {
+        const field = this.document.getElementById('code-email');
+        field?.focus();
+        if (field || ++tries > 20) ref.destroy();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected show(mode: AuthMode): void {

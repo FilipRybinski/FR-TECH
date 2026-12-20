@@ -1,5 +1,5 @@
 <ng-container *transloco="let t">
-  <div class="mx-auto flex w-[min(1064px,96%)] flex-col gap-4 py-4">
+  <div class="mx-auto flex w-[min(1064px,100%)] flex-col gap-4 py-4">
     <div class="flex items-center justify-end gap-2">
       <a
         routerLink="/"
@@ -14,12 +14,7 @@
     </div>
 
     <div
-      class="@container grid grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_24px_70px_#11296012]"
-      [class]="
-        art()
-          ? 'min-[761px]:grid-cols-[44%_56%]'
-          : 'min-[761px]:grid-cols-[45%_55%]'
-      "
+      class="@container grid grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_24px_70px_#11296012] min-[761px]:grid-cols-[44%_56%]"
     >
       @if (art(); as kind) {
         <aside
@@ -65,7 +60,7 @@
       <main
         id="main"
         tabindex="-1"
-        class="mx-auto flex w-full max-w-[476px] min-w-0 flex-col px-4 py-[26px] [overflow-wrap:anywhere] min-[761px]:px-[30px] min-[761px]:py-12"
+        class="mx-auto flex w-full max-w-[480px] min-w-0 flex-col px-4 py-[26px] [overflow-wrap:anywhere] min-[761px]:px-6 min-[761px]:py-12"
       >
         <ng-content select="[authHeading]" />
         <a

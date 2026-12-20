@@ -127,7 +127,9 @@ describe('DisableTwoFactorPage', () => {
     expect(el.textContent).toContain(
       'Weryfikacja dwuetapowa zostaje włączona.',
     );
-    expect(el.textContent).toContain('a***@example.com');
+    // automatic cancelling sends no e-mail, so the screen promises none
+    expect(el.textContent).not.toContain('potwierdzenie');
+    expect(el.textContent).not.toContain('a***@example.com');
     expect(
       el.querySelector('[data-testid="disable-secure"]')?.getAttribute('href'),
     ).toBe('/forgot-password');

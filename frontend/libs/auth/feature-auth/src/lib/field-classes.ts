@@ -10,7 +10,7 @@ export const LINK_CLASS =
 
 /** Heading of an auth screen (design V3: 34 px). */
 export const HEADING_CLASS =
-  'm-0 font-heading text-[2.125rem] leading-[1.1] font-bold tracking-[-0.04em]';
+  'm-0 font-heading text-[clamp(24px,5cqi,32px)] leading-[1.15] font-bold tracking-[-0.035em] text-balance';
 /** Centered text link of an auth screen (design V3). */
 export const CENTER_LINK_CLASS =
   'inline-flex min-h-[46px] items-center justify-center gap-2 self-center font-semibold text-brand underline-offset-4 hover:underline';

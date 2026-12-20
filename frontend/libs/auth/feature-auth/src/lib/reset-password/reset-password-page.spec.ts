@@ -98,7 +98,15 @@ describe('ResetPasswordPage', () => {
       token: 'tok',
       password: 'haslo1234',
     });
-    expect(el.textContent).toContain('Hasło zostało zmienione');
+    expect(el.textContent).toContain('Hasło zmienione');
+    // M1 a9: what the change did, in three lines.
+    expect(el.textContent).toContain(
+      'Wylogowaliśmy Cię ze wszystkich urządzeń.',
+    );
+    expect(el.textContent).toContain(
+      'Zaufane przeglądarki trzeba potwierdzić ponownie.',
+    );
+    expect(el.textContent).toContain('To nie ja');
     expect(el.querySelector('a[href="/login"]')).not.toBeNull();
   });
 
@@ -171,7 +179,7 @@ describe('ResetPasswordPage', () => {
         token: 'frag',
         password: 'haslo1234',
       });
-      expect(el.textContent).toContain('Hasło zostało zmienione');
+      expect(el.textContent).toContain('Hasło zmienione');
     });
 
     it('still accepts an older ?token= link and cleans the address', async () => {
@@ -250,7 +258,7 @@ describe('ResetPasswordPage', () => {
         password: 'haslo1234',
         code: '123456',
       });
-      expect(el.textContent).toContain('Hasło zostało zmienione');
+      expect(el.textContent).toContain('Hasło zmienione');
     });
 
     it('still asks for the code when the check did not say so, after the backend does', async () => {
@@ -270,7 +278,7 @@ describe('ResetPasswordPage', () => {
       store.resetPassword.mockResolvedValue(undefined);
       const { el, fill, submit, submitButton } = await open();
       expect(el.textContent).not.toContain('Krok');
-      expect(submitButton()?.textContent).toContain('Zmień hasło');
+      expect(submitButton()?.textContent).toContain('Zapisz nowe hasło');
       await fill('password', 'haslo1234');
       await fill('confirmPassword', 'haslo1234');
       await submit();

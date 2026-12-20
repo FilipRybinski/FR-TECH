@@ -23,11 +23,14 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCheck,
+  lucideCircle,
+  lucideCircleAlert,
   lucideEye,
   lucideEyeOff,
   lucideInfo,
   lucideLoaderCircle,
   lucideLock,
+  lucideMail,
   lucideShieldCheck,
 } from '@ng-icons/lucide';
 import {
@@ -102,11 +105,14 @@ type ResetField = keyof ResetPasswordModel;
   viewProviders: [
     provideIcons({
       lucideCheck,
+      lucideCircle,
+      lucideCircleAlert,
       lucideEye,
       lucideEyeOff,
       lucideInfo,
       lucideLoaderCircle,
       lucideLock,
+      lucideMail,
       lucideShieldCheck,
     }),
   ],
@@ -229,7 +235,9 @@ export class ResetPasswordPage {
   protected readonly attemptsKey = computed<AuthKey>(() =>
     this.attemptsLeft() === 1
       ? 'auth.reset.attemptsOne'
-      : 'auth.reset.attemptsMany',
+      : this.attemptsLeft() === 0
+        ? 'auth.reset.attemptsNone'
+        : 'auth.reset.attemptsMany',
   );
   /** 429 TOO_MANY_ATTEMPTS: the code cannot be tried until the countdown ends (a7). */
   protected readonly lockout = createCooldown();

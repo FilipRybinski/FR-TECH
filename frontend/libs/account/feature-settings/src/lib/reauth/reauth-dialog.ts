@@ -126,7 +126,9 @@ export class ReauthDialog {
   protected readonly attemptsKey = computed(() =>
     this.flow.attemptsLeft() === 1
       ? 'settings.reauth.attemptsOne'
-      : 'settings.reauth.attemptsMany',
+      : this.flow.attemptsLeft() === 0
+        ? 'settings.reauth.attemptsNone'
+        : 'settings.reauth.attemptsMany',
   );
 
   constructor() {

@@ -11,16 +11,20 @@ import { HEADING_CLASS } from '../field-classes';
   selector: 'app-screen-heading',
   imports: [NgIcon],
   template: `
-    <span
-      class="flex size-12 items-center justify-center rounded-[14px]"
-      [class]="
-        tone() === 'primary'
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-accent text-brand'
-      "
-    >
-      <ng-icon [name]="icon()" size="24" aria-hidden="true" />
-    </span>
+    @if (icon()) {
+      <span
+        class="flex size-12 items-center justify-center rounded-[14px]"
+        [class]="
+          tone() === 'success'
+            ? 'bg-success text-white'
+            : tone() === 'primary'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-accent text-brand'
+        "
+      >
+        <ng-icon [name]="icon()" size="24" aria-hidden="true" />
+      </span>
+    }
     <h1 [class]="headingClass">
       {{ title() }}
     </h1>
@@ -34,8 +38,8 @@ import { HEADING_CLASS } from '../field-classes';
 })
 export class ScreenHeading {
   protected readonly headingClass = HEADING_CLASS;
-  readonly icon = input.required<string>();
+  readonly icon = input<string>('');
   readonly title = input.required<string>();
   readonly lead = input<string>('');
-  readonly tone = input<'accent' | 'primary'>('accent');
+  readonly tone = input<'accent' | 'primary' | 'success'>('accent');
 }
