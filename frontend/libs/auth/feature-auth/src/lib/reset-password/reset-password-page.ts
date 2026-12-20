@@ -272,6 +272,10 @@ export class ResetPasswordPage {
   protected readonly labelClass = LABEL_CLASS;
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
+  /** Mockup a1e: 48 px field, 12 px radius, 2 px solid error border without a ring. */
+  protected readonly passwordFieldClass =
+    'h-12 rounded-[12px] border-border bg-card px-3 text-[0.9375rem] md:text-[0.9375rem] dark:bg-card shadow-[0_2px_4px_color-mix(in_srgb,var(--brand)_4%,transparent)] aria-invalid:border-2 aria-invalid:border-destructive aria-invalid:ring-0 dark:aria-invalid:border-destructive dark:aria-invalid:ring-0';
+  protected readonly resetSubmitClass = `${SUBMIT_CLASS} rounded-[12px] font-bold`;
   protected readonly linkClass = LINK_CLASS;
   protected readonly centerLinkClass = CENTER_LINK_CLASS;
 
