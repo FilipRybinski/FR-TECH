@@ -165,15 +165,16 @@
       <p class="m-0 text-sm text-muted-foreground">
         {{ t('settings.security.googleHint') }}
       </p>
-      <a
+      <button
         z-button
         zType="outline"
+        type="button"
         class="gap-2.5"
-        href="/Identity/Google/Start?link=true"
+        (click)="connectGoogle()"
       >
         <img src="/icons/google.svg" alt="" width="18" height="18" />
         {{ t('settings.security.googleLink') }}
-      </a>
+      </button>
     } @else {
       <p class="m-0 text-sm text-muted-foreground">
         {{ t('settings.security.googleUnavailable') }}

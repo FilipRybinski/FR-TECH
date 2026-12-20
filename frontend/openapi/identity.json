@@ -519,6 +519,66 @@
         }
       }
     },
+    "/Identity/TwoFactor/DisableRequest/Check": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidateTwoFactorDisable"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidateTwoFactorDisable"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidateTwoFactorDisable"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/Identity/TwoFactor/DisableRequest/NotMe/Check": {
       "post": {
         "tags": [
@@ -922,37 +982,6 @@
         "tags": [
           "Account"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/PasswordRequest"
-                  }
-                ]
-              }
-            },
-            "text/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/PasswordRequest"
-                  }
-                ]
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/PasswordRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK"
@@ -2076,6 +2105,21 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "reauth",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "ctx",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2105,6 +2149,59 @@
               "type": "string"
             }
           }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/Identity/Google/Link": {
+      "get": {
+        "tags": [
+          "GoogleSignIn"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLinkDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLinkDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Google/Link/Confirm": {
+      "post": {
+        "tags": [
+          "GoogleSignIn"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/Identity/Google/Link/Decline": {
+      "post": {
+        "tags": [
+          "GoogleSignIn"
         ],
         "responses": {
           "200": {
@@ -2529,8 +2626,25 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordCheckDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordCheckDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetPasswordCheckDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -2731,6 +2845,244 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UnsubscribedDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Reauth": {
+      "get": {
+        "tags": [
+          "Reauth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Reauth/Password": {
+      "post": {
+        "tags": [
+          "Reauth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthPasswordRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthPasswordRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthPasswordRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Reauth/EmailCode/Request": {
+      "post": {
+        "tags": [
+          "Reauth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthCodeSentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthCodeSentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthCodeSentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Reauth/EmailCode": {
+      "post": {
+        "tags": [
+          "Reauth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthCodeRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthCodeRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthCodeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Reauth/TwoFactor": {
+      "post": {
+        "tags": [
+          "Reauth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthTwoFactorRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthTwoFactorRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ReauthTwoFactorRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReauthResult"
                 }
               }
             }
@@ -3449,10 +3801,6 @@
         ],
         "type": "object",
         "properties": {
-          "password": {
-            "type": "string",
-            "nullable": true
-          },
           "confirmation": {
             "type": "string"
           }
@@ -3495,6 +3843,28 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoogleLinkDto": {
+        "required": [
+          "email",
+          "hasPassword",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3704,6 +4074,116 @@
         },
         "additionalProperties": false
       },
+      "ReauthCodeRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReauthCodeSentDto": {
+        "required": [
+          "resendInSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "resendInSeconds": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReauthPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReauthResult": {
+        "required": [
+          "confirmed",
+          "secondStepRequired",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          },
+          "secondStepRequired": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReauthStatus": {
+        "required": [
+          "confirmed",
+          "expired",
+          "firstStepDone",
+          "googleLinked",
+          "hasPassword",
+          "hasRecoveryCodes",
+          "twoFactor",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "firstStepDone": {
+            "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "googleLinked": {
+            "type": "boolean"
+          },
+          "twoFactor": {
+            "type": "boolean"
+          },
+          "hasRecoveryCodes": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReauthTwoFactorRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "recoveryCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "RecoveryCodesDto": {
         "required": [
           "recoveryCodes"
@@ -3737,15 +4217,11 @@
       },
       "RequestEmailChangeRequest": {
         "required": [
-          "newEmail",
-          "password"
+          "newEmail"
         ],
         "type": "object",
         "properties": {
           "newEmail": {
-            "type": "string"
-          },
-          "password": {
             "type": "string"
           }
         },
@@ -3795,6 +4271,18 @@
           "code": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ResetPasswordCheckDto": {
+        "required": [
+          "twoFactorRequired"
+        ],
+        "type": "object",
+        "properties": {
+          "twoFactorRequired": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -4122,6 +4610,22 @@
         },
         "additionalProperties": false
       },
+      "TwoFactorDisableCheckDto": {
+        "required": [
+          "passwordRequired",
+          "trustedBrowser"
+        ],
+        "type": "object",
+        "properties": {
+          "trustedBrowser": {
+            "type": "boolean"
+          },
+          "passwordRequired": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "TwoFactorDisableNotMeDto": {
         "required": [
           "expiresAt"
@@ -4292,6 +4796,18 @@
         },
         "additionalProperties": false
       },
+      "ValidateTwoFactorDisable": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ValidateTwoFactorDisableNotMe": {
         "required": [
           "token"
@@ -4327,6 +4843,9 @@
     },
     {
       "name": "InternalUsers"
+    },
+    {
+      "name": "Reauth"
     }
   ]
 }

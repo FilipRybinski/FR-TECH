@@ -2,6 +2,7 @@ export * from './lib/models';
 export * from './lib/schemas';
 export * from './lib/auth-errors';
 export * from './lib/auth-api';
+export * from './lib/google-link-api';
 export * from './lib/auth-events';
 export * from './lib/auth-queries';
 export * from './lib/auth-store';

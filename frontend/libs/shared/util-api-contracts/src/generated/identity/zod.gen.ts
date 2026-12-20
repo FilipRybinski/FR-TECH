@@ -159,7 +159,6 @@ export const zDeactivateAccountRequest = z.object({
 });
 
 export const zDeleteAccountRequest = z.object({
-    password: z.nullish(z.string()),
     confirmation: z.string()
 });
 
@@ -174,6 +173,12 @@ export const zEmailChangedDto = z.object({
 
 export const zForgotPassword = z.object({
     email: z.string()
+});
+
+export const zGoogleLinkDto = z.object({
+    state: z.string(),
+    email: z.nullable(z.string()),
+    hasPassword: z.nullable(z.boolean())
 });
 
 export const zInternalUserDto = z.object({
@@ -236,6 +241,40 @@ export const zReactivateAccountRequest = z.object({
     reactivation: z.string()
 });
 
+export const zReauthCodeRequest = z.object({
+    code: z.nullish(z.string())
+});
+
+export const zReauthCodeSentDto = z.object({
+    resendInSeconds: z.int()
+});
+
+export const zReauthPasswordRequest = z.object({
+    password: z.nullish(z.string())
+});
+
+export const zReauthResult = z.object({
+    confirmed: z.boolean(),
+    secondStepRequired: z.boolean(),
+    validUntil: z.nullable(z.iso.datetime({ offset: true }))
+});
+
+export const zReauthStatus = z.object({
+    confirmed: z.boolean(),
+    validUntil: z.nullable(z.iso.datetime({ offset: true })),
+    expired: z.boolean(),
+    firstStepDone: z.boolean(),
+    hasPassword: z.boolean(),
+    googleLinked: z.boolean(),
+    twoFactor: z.boolean(),
+    hasRecoveryCodes: z.boolean()
+});
+
+export const zReauthTwoFactorRequest = z.object({
+    code: z.nullish(z.string()),
+    recoveryCode: z.nullish(z.string())
+});
+
 export const zRecoveryCodesDto = z.object({
     recoveryCodes: z.array(z.string())
 });
@@ -246,8 +285,7 @@ export const zRegenerateRecoveryCodesRequest = z.object({
 });
 
 export const zRequestEmailChangeRequest = z.object({
-    newEmail: z.string(),
-    password: z.string()
+    newEmail: z.string()
 });
 
 export const zRequestEmailCode = z.object({
@@ -263,6 +301,10 @@ export const zResetPassword = z.object({
     token: z.string(),
     password: z.string(),
     code: z.nullish(z.string())
+});
+
+export const zResetPasswordCheckDto = z.object({
+    twoFactorRequired: z.boolean()
 });
 
 export const zRevokedSessionsDto = z.object({
@@ -369,6 +411,11 @@ export const zTrustedBrowserDto = z.object({
     current: z.boolean()
 });
 
+export const zTwoFactorDisableCheckDto = z.object({
+    trustedBrowser: z.boolean(),
+    passwordRequired: z.boolean()
+});
+
 export const zTwoFactorDisableNotMeDto = z.object({
     expiresAt: z.iso.datetime({ offset: true })
 });
@@ -431,6 +478,10 @@ export const zValidateResetPassword = z.object({
     token: z.string()
 });
 
+export const zValidateTwoFactorDisable = z.object({
+    token: z.string()
+});
+
 export const zValidateTwoFactorDisableNotMe = z.object({
     token: z.string()
 });
@@ -481,6 +532,13 @@ export const zPostIdentityTwoFactorDisableRequestBody = zStartTwoFactorDisable;
  */
 export const zPostIdentityTwoFactorDisableRequestResponse = zTwoFactorDisableStatusDto;
 
+export const zPostIdentityTwoFactorDisableRequestCheckBody = zValidateTwoFactorDisable;
+
+/**
+ * OK
+ */
+export const zPostIdentityTwoFactorDisableRequestCheckResponse = zTwoFactorDisableCheckDto;
+
 export const zPostIdentityTwoFactorDisableRequestNotMeCheckBody = zValidateTwoFactorDisableNotMe;
 
 /**
@@ -521,8 +579,6 @@ export const zPostIdentitySignInCodeBody = zSignInWithEmailCode;
  * OK
  */
 export const zPostIdentitySignInCodeResponse = zIdentityDto;
-
-export const zPostIdentityGoogleUnlinkBody = zPasswordRequest;
 
 /**
  * OK
@@ -707,13 +763,20 @@ export const zGetIdentityGoogleAvailableResponse = z.boolean();
 export const zGetIdentityGoogleStartQuery = z.object({
     acceptTerms: z._default(z.optional(z.boolean()), false),
     termsVersion: z.optional(z.string()),
-    link: z._default(z.optional(z.boolean()), false)
+    link: z._default(z.optional(z.boolean()), false),
+    reauth: z._default(z.optional(z.boolean()), false),
+    ctx: z.optional(z.string())
 });
 
 export const zGetIdentityGoogleCallbackQuery = z.object({
     code: z.optional(z.string()),
     state: z.optional(z.string())
 });
+
+/**
+ * OK
+ */
+export const zGetIdentityGoogleLinkResponse = zGoogleLinkDto;
 
 export const zPostIdentitySignUpBody = zSignUp;
 
@@ -756,9 +819,9 @@ export const zPostIdentityForgotPasswordBody = zForgotPassword;
 export const zPostIdentityResetPasswordCheckBody = zValidateResetPassword;
 
 /**
- * No Content
+ * OK
  */
-export const zPostIdentityResetPasswordCheckResponse = z.void();
+export const zPostIdentityResetPasswordCheckResponse = zResetPasswordCheckDto;
 
 export const zPostIdentityResetPasswordBody = zResetPassword;
 
@@ -775,3 +838,34 @@ export const zPostIdentityUnsubscribeBody = zUnsubscribe;
  * OK
  */
 export const zPostIdentityUnsubscribeResponse = zUnsubscribedDto;
+
+/**
+ * OK
+ */
+export const zGetIdentityReauthResponse = zReauthStatus;
+
+export const zPostIdentityReauthPasswordBody = zReauthPasswordRequest;
+
+/**
+ * OK
+ */
+export const zPostIdentityReauthPasswordResponse = zReauthResult;
+
+/**
+ * OK
+ */
+export const zPostIdentityReauthEmailCodeRequestResponse = zReauthCodeSentDto;
+
+export const zPostIdentityReauthEmailCodeBody = zReauthCodeRequest;
+
+/**
+ * OK
+ */
+export const zPostIdentityReauthEmailCodeResponse = zReauthResult;
+
+export const zPostIdentityReauthTwoFactorBody = zReauthTwoFactorRequest;
+
+/**
+ * OK
+ */
+export const zPostIdentityReauthTwoFactorResponse = zReauthResult;

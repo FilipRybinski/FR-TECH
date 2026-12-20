@@ -169,7 +169,6 @@ export type DeactivateAccountRequest = {
 };
 
 export type DeleteAccountRequest = {
-    password?: string | null;
     confirmation: string;
 };
 
@@ -184,6 +183,12 @@ export type EmailChangedDto = {
 
 export type ForgotPassword = {
     email: string;
+};
+
+export type GoogleLinkDto = {
+    state: string;
+    email: string | null;
+    hasPassword: boolean | null;
 };
 
 export type IdentityDto = {
@@ -238,6 +243,40 @@ export type ReactivateAccountRequest = {
     reactivation: string;
 };
 
+export type ReauthCodeRequest = {
+    code?: string | null;
+};
+
+export type ReauthCodeSentDto = {
+    resendInSeconds: number;
+};
+
+export type ReauthPasswordRequest = {
+    password?: string | null;
+};
+
+export type ReauthResult = {
+    confirmed: boolean;
+    secondStepRequired: boolean;
+    validUntil: string | null;
+};
+
+export type ReauthStatus = {
+    confirmed: boolean;
+    validUntil: string | null;
+    expired: boolean;
+    firstStepDone: boolean;
+    hasPassword: boolean;
+    googleLinked: boolean;
+    twoFactor: boolean;
+    hasRecoveryCodes: boolean;
+};
+
+export type ReauthTwoFactorRequest = {
+    code?: string | null;
+    recoveryCode?: string | null;
+};
+
 export type RecoveryCodesDto = {
     recoveryCodes: Array<string>;
 };
@@ -249,7 +288,6 @@ export type RegenerateRecoveryCodesRequest = {
 
 export type RequestEmailChangeRequest = {
     newEmail: string;
-    password: string;
 };
 
 export type RequestEmailCode = {
@@ -265,6 +303,10 @@ export type ResetPassword = {
     token: string;
     password: string;
     code?: string | null;
+};
+
+export type ResetPasswordCheckDto = {
+    twoFactorRequired: boolean;
 };
 
 export type RevokedSessionsDto = {
@@ -352,6 +394,11 @@ export type TrustedBrowserDto = {
     current: boolean;
 };
 
+export type TwoFactorDisableCheckDto = {
+    trustedBrowser: boolean;
+    passwordRequired: boolean;
+};
+
 export type TwoFactorDisableNotMeDto = {
     expiresAt: string;
 };
@@ -398,6 +445,10 @@ export type UserAccessChanged = {
 };
 
 export type ValidateResetPassword = {
+    token: string;
+};
+
+export type ValidateTwoFactorDisable = {
     token: string;
 };
 
@@ -613,6 +664,22 @@ export type PostIdentityTwoFactorDisableRequestResponses = {
 
 export type PostIdentityTwoFactorDisableRequestResponse = PostIdentityTwoFactorDisableRequestResponses[keyof PostIdentityTwoFactorDisableRequestResponses];
 
+export type PostIdentityTwoFactorDisableRequestCheckData = {
+    body?: ValidateTwoFactorDisable;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest/Check';
+};
+
+export type PostIdentityTwoFactorDisableRequestCheckResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorDisableCheckDto;
+};
+
+export type PostIdentityTwoFactorDisableRequestCheckResponse = PostIdentityTwoFactorDisableRequestCheckResponses[keyof PostIdentityTwoFactorDisableRequestCheckResponses];
+
 export type PostIdentityTwoFactorDisableRequestNotMeCheckData = {
     body?: ValidateTwoFactorDisableNotMe;
     path?: never;
@@ -752,7 +819,7 @@ export type PostIdentitySignInCodeResponses = {
 export type PostIdentitySignInCodeResponse = PostIdentitySignInCodeResponses[keyof PostIdentitySignInCodeResponses];
 
 export type PostIdentityGoogleUnlinkData = {
-    body?: PasswordRequest;
+    body?: never;
     path?: never;
     query?: never;
     url: '/Identity/Google/Unlink';
@@ -1191,6 +1258,8 @@ export type GetIdentityGoogleStartData = {
         acceptTerms?: boolean;
         termsVersion?: string;
         link?: boolean;
+        reauth?: boolean;
+        ctx?: string;
     };
     url: '/Identity/Google/Start';
 };
@@ -1213,6 +1282,50 @@ export type GetIdentityGoogleCallbackData = {
 };
 
 export type GetIdentityGoogleCallbackResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetIdentityGoogleLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Google/Link';
+};
+
+export type GetIdentityGoogleLinkResponses = {
+    /**
+     * OK
+     */
+    200: GoogleLinkDto;
+};
+
+export type GetIdentityGoogleLinkResponse = GetIdentityGoogleLinkResponses[keyof GetIdentityGoogleLinkResponses];
+
+export type PostIdentityGoogleLinkConfirmData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Google/Link/Confirm';
+};
+
+export type PostIdentityGoogleLinkConfirmResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type PostIdentityGoogleLinkDeclineData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Google/Link/Decline';
+};
+
+export type PostIdentityGoogleLinkDeclineResponses = {
     /**
      * OK
      */
@@ -1385,9 +1498,9 @@ export type PostIdentityResetPasswordCheckError = PostIdentityResetPasswordCheck
 
 export type PostIdentityResetPasswordCheckResponses = {
     /**
-     * No Content
+     * OK
      */
-    204: void;
+    200: ResetPasswordCheckDto;
 };
 
 export type PostIdentityResetPasswordCheckResponse = PostIdentityResetPasswordCheckResponses[keyof PostIdentityResetPasswordCheckResponses];
@@ -1437,3 +1550,83 @@ export type PostIdentityUnsubscribeResponses = {
 };
 
 export type PostIdentityUnsubscribeResponse = PostIdentityUnsubscribeResponses[keyof PostIdentityUnsubscribeResponses];
+
+export type GetIdentityReauthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Reauth';
+};
+
+export type GetIdentityReauthResponses = {
+    /**
+     * OK
+     */
+    200: ReauthStatus;
+};
+
+export type GetIdentityReauthResponse = GetIdentityReauthResponses[keyof GetIdentityReauthResponses];
+
+export type PostIdentityReauthPasswordData = {
+    body?: ReauthPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/Identity/Reauth/Password';
+};
+
+export type PostIdentityReauthPasswordResponses = {
+    /**
+     * OK
+     */
+    200: ReauthResult;
+};
+
+export type PostIdentityReauthPasswordResponse = PostIdentityReauthPasswordResponses[keyof PostIdentityReauthPasswordResponses];
+
+export type PostIdentityReauthEmailCodeRequestData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Reauth/EmailCode/Request';
+};
+
+export type PostIdentityReauthEmailCodeRequestResponses = {
+    /**
+     * OK
+     */
+    200: ReauthCodeSentDto;
+};
+
+export type PostIdentityReauthEmailCodeRequestResponse = PostIdentityReauthEmailCodeRequestResponses[keyof PostIdentityReauthEmailCodeRequestResponses];
+
+export type PostIdentityReauthEmailCodeData = {
+    body?: ReauthCodeRequest;
+    path?: never;
+    query?: never;
+    url: '/Identity/Reauth/EmailCode';
+};
+
+export type PostIdentityReauthEmailCodeResponses = {
+    /**
+     * OK
+     */
+    200: ReauthResult;
+};
+
+export type PostIdentityReauthEmailCodeResponse = PostIdentityReauthEmailCodeResponses[keyof PostIdentityReauthEmailCodeResponses];
+
+export type PostIdentityReauthTwoFactorData = {
+    body?: ReauthTwoFactorRequest;
+    path?: never;
+    query?: never;
+    url: '/Identity/Reauth/TwoFactor';
+};
+
+export type PostIdentityReauthTwoFactorResponses = {
+    /**
+     * OK
+     */
+    200: ReauthResult;
+};
+
+export type PostIdentityReauthTwoFactorResponse = PostIdentityReauthTwoFactorResponses[keyof PostIdentityReauthTwoFactorResponses];

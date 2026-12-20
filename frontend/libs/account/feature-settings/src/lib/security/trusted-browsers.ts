@@ -35,15 +35,17 @@ export class TrustedBrowsers {
   protected readonly count = computed(() => this.browsers.data()?.length ?? 0);
 
   protected async remove(id: string): Promise<void> {
-    const result = await this.actions.run(() =>
-      this.actions.api.removeTrustedBrowser(id),
+    const result = await this.actions.run(
+      () => this.actions.api.removeTrustedBrowser(id),
+      'trusted',
     );
     if (result) await this.reload();
   }
 
   protected async removeAll(): Promise<void> {
-    const result = await this.actions.run(() =>
-      this.actions.api.removeAllTrustedBrowsers(),
+    const result = await this.actions.run(
+      () => this.actions.api.removeAllTrustedBrowsers(),
+      'trusted',
     );
     if (result) await this.reload();
   }

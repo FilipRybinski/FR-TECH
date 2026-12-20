@@ -20,6 +20,11 @@ import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { SettingsActions } from '../actions/settings-actions';
+import {
+  isReauthContext,
+  ReauthFlow,
+  type ReauthContext,
+} from '../reauth/reauth-flow';
 import { TrustedBrowsers } from './trusted-browsers';
 import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
@@ -52,6 +57,7 @@ export class SecurityPage {
     () => this.sessions.data()?.some((device) => !device.current) ?? false,
   );
   private readonly auth = inject(AuthStore);
+  private readonly reauth = inject(ReauthFlow);
 
   protected readonly googleAvailable = signal(false);
   protected readonly googleResult =
@@ -63,6 +69,7 @@ export class SecurityPage {
       this.auth.user()?.googleLinked === true,
   );
 
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -84,8 +91,56 @@ export class SecurityPage {
         { injector: this.injector },
       );
     });
+    void this.handleReauthReturn();
     void inject(AuthApi)
       .googleAvailable()
       .then((available) => this.googleAvailable.set(available));
+  }
+
+  /** "Połącz z Google" starts with the confirmation window (c10: link). */
+  protected async connectGoogle(): Promise<void> {
+    if (await this.reauth.require('link')) this.goToGoogle();
+  }
+
+  private goToGoogle(): void {
+    location.assign('/Identity/Google/Start?link=true');
+  }
+
+  /** The way back from Google confirmation: `?reauth=done|second|failed|unavailable|required&ctx=…`. */
+  private async handleReauthReturn(): Promise<void> {
+    const result = this.query.get('reauth');
+    const ctx = this.query.get('ctx');
+    if (!result) return;
+    const context: ReauthContext | null = isReauthContext(ctx) ? ctx : null;
+    if (result === 'required') {
+      await this.connectGoogle();
+      return;
+    }
+    if (result === 'unavailable' || !context) {
+      this.actions.notify('settings.reauth.failed');
+      return;
+    }
+    const confirmed =
+      result === 'failed'
+        ? await this.reauth.require(context, 'googleWrong')
+        : result === 'second'
+          ? await this.reauth.require(context, 'second')
+          : result === 'done';
+    if (!confirmed) return;
+    if (result === 'done') this.actions.notify('settings.reauth.confirmed');
+    this.resume(context);
+  }
+
+  private resume(context: ReauthContext): void {
+    if (context === 'link') this.goToGoogle();
+    else if (context === 'email')
+      this.actions.open('email', {
+        currentEmail: this.account.data()?.email ?? '',
+      });
+    else if (context === 'del')
+      this.actions.open('delete', {
+        hasPassword: this.account.data()?.hasPassword !== false,
+      });
+    else if (context === 'dis') this.actions.open('unlink');
   }
 }
