@@ -135,6 +135,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             ["compact"] = notice.Compact,
             ["facts"] = facts,
             ["paragraphs"] = paragraphs,
+            ["closing"] = notice.Closing,
             ["cta_url"] = ctaUrl,
             ["cta_label"] = ctaLabel,
             ["code"] = notice.Code,
@@ -219,9 +220,10 @@ internal sealed class AccountNoticeEmailMailboxHandler(
     /// <param name="Warning">Bold "if it was not you" sentence followed by a link to reset the password (new sign-in).</param>
     /// <param name="Preheader">Replaces the first paragraph as the inbox preview, for notices whose first paragraph carries details.</param>
     /// <param name="Footer">Replaces the reason line of the footer.</param>
+    /// <param name="Closing">Paragraphs of a compact notice shown after its facts box (mockup d1, d2).</param>
     private sealed record Notice(string Title, string[] Paragraphs, string? Note, string? CtaLabel = null,
         bool Security = false, bool ByAdministrator = false, Warning? Warning = null, string? Preheader = null,
-        string? Footer = null, string? Code = null, bool Compact = false);
+        string? Footer = null, string? Code = null, bool Compact = false, string[]? Closing = null);
 
     private sealed record Fact(string Label, string Value);
 
@@ -341,8 +343,9 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 if (message.Kind == AccountNoticeKind.TwoFactorDisableStarted)
                 {
                     return new(T("TwoFactorDisableStarted_Title"),
-                        [T("TwoFactorDisableStarted_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableStarted_P2")], null,
-                        T("TwoFactorDisableNotMe_Cta"), Compact: true, Footer: T("Compact_Footer"));
+                        [T("TwoFactorDisableStarted_P1", language.FormatDateWithZone(at))], null,
+                        T("TwoFactorDisableNotMe_Cta"), Compact: true, Footer: T("Compact_Footer"),
+                        Closing: [T("TwoFactorDisableStarted_P2")]);
                 }
 
                 return new(T($"{kind}_Title"), [T($"{kind}_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableNotMe_P2")],
@@ -371,9 +374,9 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                     Footer: T("NewSignIn_Footer"));
             }
             case AccountNoticeKind.TwoFactorDisableExecuted:
-                return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],
+                return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1")],
                     null, message.UserId is null ? null : T("TwoFactorDisableNotMe_Cta"), Security: true, Compact: true,
-                    Footer: T("Compact_Footer"));
+                    Footer: T("Compact_Footer"), Closing: [T("TwoFactorDisableExecuted_P2")]);
             case AccountNoticeKind.TwoFactorDisableCancelled:
                 return new(T("TwoFactorDisableCancelled_Title"), [T("TwoFactorDisableCancelled_P1"), T("TwoFactorDisableCancelled_P2")],
                     null, T("TwoFactorDisableNotMe_Cta"), Security: true, Compact: true, Footer: T("Compact_Footer"));

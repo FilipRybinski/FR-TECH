@@ -31,13 +31,31 @@ internal static class TwoFactorDisableRules
     /// Identity for the secret right before it sends). Both are written by the caller's next save.
     /// </summary>
     public static Task QueueNoticeWithNotMeAsync(ITwoFactorDisableRepository requests, IMessagePublisher publisher, _Identity user,
-        AccountNoticeKind kind, DateTime now, string? securityUrl, DateTime? date, CancellationToken cancellationToken)
+        AccountNoticeKind kind, DateTime now, string? securityUrl, DateTime? date, CancellationToken cancellationToken,
+        IRequestClient? client = null)
     {
+        var (browser, os) = BrowserOf(client);
         var link = new TwoFactorDisableLink(Guid.CreateVersion7(), user.Id, TwoFactorDisableLinkKind.NotMeChange, null, now);
         requests.Add(link);
         return publisher.PublishAsync(
-            new AccountNoticeEmail(link.Id, user.Email, kind, Date: date, Language: Language(user), SecurityUrl: securityUrl, UserId: user.Id),
+            new AccountNoticeEmail(link.Id, user.Email, kind, Date: date, Language: Language(user), SecurityUrl: securityUrl, Browser: browser, Os: os,
+                UserId: user.Id),
             link.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// The browser and system of the request that made the change, or nulls when the change was not made by a browser request
+    /// or the User-Agent is not recognised (the mail then omits the row).
+    /// </summary>
+    public static (string? Browser, string? Os) BrowserOf(IRequestClient? client)
+    {
+        if (client?.UserAgent is not { } userAgent)
+        {
+            return (null, null);
+        }
+
+        var parsed = UserAgentParser.Parse(userAgent);
+        return (parsed.Browser.Length > 0 ? parsed.Browser : null, parsed.Os.Length > 0 ? parsed.Os : null);
     }
 
     /// <summary>What became of the request a used mailbox link started; <see cref="InvalidAccountLinkException"/> when it started none.</summary>
@@ -252,7 +270,8 @@ public sealed class StartTwoFactorDisableHandler(
     IMessagePublisher publisher,
     IUnitOfWork unitOfWork,
     IOptions<TwoFactorDisableConfiguration> options,
-    TimeProvider timeProvider) : IQueryHandler<StartTwoFactorDisable, TwoFactorDisableStatusDto>
+    TimeProvider timeProvider,
+    IRequestClient? client = null) : IQueryHandler<StartTwoFactorDisable, TwoFactorDisableStatusDto>
 {
     public async Task<TwoFactorDisableStatusDto> HandleAsync(StartTwoFactorDisable command, CancellationToken cancellationToken)
     {
@@ -333,9 +352,10 @@ public sealed class StartTwoFactorDisableHandler(
             tracked.AttachRequest(request.Id);
 
             // The request and its "started" mail are written by the same save: both or neither (the outbox).
+            var (browser, os) = TwoFactorDisableRules.BrowserOf(client);
             await publisher.PublishAsync(
                 new AccountNoticeEmail(notMe.Id, user.Email, AccountNoticeKind.TwoFactorDisableStarted,
-                    Date: request.DeadlineAt, Language: TwoFactorDisableRules.Language(user), UserId: user.Id),
+                    Date: request.DeadlineAt, Language: TwoFactorDisableRules.Language(user), Browser: browser, Os: os, UserId: user.Id),
                 notMe.Id, ct);
             await unitOfWork.SaveChangesAsync(ct);
             result = TwoFactorDisableRules.ToDto(request);

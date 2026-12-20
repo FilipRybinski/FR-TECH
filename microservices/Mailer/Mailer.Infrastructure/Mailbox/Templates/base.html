@@ -38,6 +38,9 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
               <td class="box" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:14px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0">{{#each facts}}<tr><td class="mu" style="padding:3px 16px 3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#52607A;vertical-align:top">{{label}}</td><td class="tx" style="padding:3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;font-weight:600;color:#0A1628">{{value}}</td></tr>{{/each}}</table></td>
             </tr></table>
             {{/if}}
+            {{#if closing}}
+            <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628">{{#each closing}}<p style="margin:16px 0 0">{{this}}</p>{{/each}}</div>
+            {{/if}}
             {{#if code}}
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr>
               <td class="box" align="center" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:18px 12px"><p class="tx" style="margin:0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:32px;line-height:40px;font-weight:700;letter-spacing:8px;color:#0A1628">{{code}}</p></td>

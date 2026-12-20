@@ -50,6 +50,9 @@ public class AccountNoticeGoldenTests
             ["PasswordSetLink-no-validity"] = l => Notice(AccountNoticeKind.PasswordSetLink, l, actionUrl: LinkUrl),
             ["PasswordChanged"] = l => Notice(AccountNoticeKind.PasswordChanged, l, securityUrl: ForgotUrl),
             ["PasswordChanged-no-link"] = l => Notice(AccountNoticeKind.PasswordChanged, l),
+            // Mockup d3 with a browser: the change was made by a browser request (settings or the reset link).
+            ["PasswordChanged-with-browser"] = l => Notice(AccountNoticeKind.PasswordChanged, l, userId: UserId, securityUrl: ForgotUrl,
+                browser: "Chrome", os: "Windows"),
             ["EmailChangeConfirm"] = l => Notice(AccountNoticeKind.EmailChangeConfirm, l, actionUrl: LinkUrl,
                 validFor: TimeSpan.FromMinutes(30), detail: "new@example.com"),
             ["EmailChangeRequested"] = l => Notice(AccountNoticeKind.EmailChangeRequested, l, detail: "new@example.com",
@@ -83,6 +86,8 @@ public class AccountNoticeGoldenTests
             ["TwoFactorDisableLink"] = l => Notice(AccountNoticeKind.TwoFactorDisableLink, l),
             ["TwoFactorDisableStarted"] = l => Notice(AccountNoticeKind.TwoFactorDisableStarted, l, date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc),
                 securityUrl: ForgotUrl),
+            ["TwoFactorDisableStarted-with-browser"] = l => Notice(AccountNoticeKind.TwoFactorDisableStarted, l,
+                date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl, browser: "Chrome", os: "Windows"),
             ["TwoFactorDisableReminderHalf"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderHalf, l,
                 date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),
             ["TwoFactorDisableReminderFinal"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderFinal, l,

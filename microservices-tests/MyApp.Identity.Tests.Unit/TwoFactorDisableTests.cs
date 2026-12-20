@@ -70,8 +70,9 @@ public class TwoFactorDisableTests
     private IssueTwoFactorDisableLinkHandler Issuer() =>
         new(Requests, _kit.Accounts, _kit.UnitOfWork, Options_, Options.Create(_kit.Links), _time);
 
-    private StartTwoFactorDisableHandler Starter() =>
-        new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, _kit.Throttle, _kit.Passwords, _kit.Publisher, _kit.UnitOfWork, Options_, _time);
+    private StartTwoFactorDisableHandler Starter(IRequestClient? client = null) =>
+        new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, _kit.Throttle, _kit.Passwords, _kit.Publisher, _kit.UnitOfWork, Options_, _time,
+            client);
 
     private ValidateTwoFactorDisableHandler Checker() =>
         new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, Options_, _time);
@@ -354,6 +355,46 @@ public class TwoFactorDisableTests
         var link = Assert.Single(Requests.Links);
         var delivery = await Issuer().HandleAsync(new IssueTwoFactorDisableLink(link.Id), default);
         return delivery!.Url[(delivery.Url.IndexOf('=') + 1)..];
+    }
+
+    [Fact]
+    public async Task The_started_mail_names_the_browser_that_made_the_request_when_it_is_known()
+    {
+        await EnableTwoFactorAsync();
+        var token = await ProofTokenAsync();
+        await Starter(new FakeRequestClient()).HandleAsync(new StartTwoFactorDisable(token, "password"), default);
+
+        var mail = Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableStarted));
+        Assert.Equal("Chrome", mail.Browser);
+        Assert.Equal("Windows", mail.Os);
+    }
+
+    [Fact]
+    public async Task The_started_mail_has_no_browser_when_the_user_agent_is_not_recognised()
+    {
+        await EnableTwoFactorAsync();
+        var token = await ProofTokenAsync();
+        await Starter(new FakeRequestClient { UserAgent = "curl/8" }).HandleAsync(new StartTwoFactorDisable(token, "password"), default);
+
+        var mail = Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableStarted));
+        Assert.Null(mail.Browser);
+        Assert.Null(mail.Os);
+    }
+
+    [Fact]
+    public async Task A_notice_of_a_change_names_the_browser_only_when_a_request_made_it()
+    {
+        var withBrowser = Requests;
+        await TwoFactorDisableRules.QueueNoticeWithNotMeAsync(withBrowser, _kit.Publisher, _user, AccountNoticeKind.PasswordChanged, _time.GetUtcNow().UtcDateTime,
+            null, null, default, new FakeRequestClient());
+        await TwoFactorDisableRules.QueueNoticeWithNotMeAsync(withBrowser, _kit.Publisher, _user, AccountNoticeKind.TwoFactorDisableExecuted, _time.GetUtcNow().UtcDateTime,
+            null, null, default);
+
+        var changed = Assert.Single(Notices(AccountNoticeKind.PasswordChanged));
+        Assert.Equal(("Chrome", "Windows"), (changed.Browser, changed.Os));
+        var executed = Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableExecuted));
+        Assert.Null(executed.Browser);
+        Assert.Null(executed.Os);
     }
 
     [Fact]

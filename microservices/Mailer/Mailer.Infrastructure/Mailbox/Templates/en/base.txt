@@ -8,7 +8,9 @@
 
 {{#each facts}}{{label}}: {{value}}
 {{/each}}{{#if facts}}
-{{/if}}{{#if code}}{{code}}
+{{/if}}{{#each closing}}{{this}}
+
+{{/each}}{{#if code}}{{code}}
 
 {{/if}}{{#if cta_url}}{{cta_label}}: {{cta_url}}
 

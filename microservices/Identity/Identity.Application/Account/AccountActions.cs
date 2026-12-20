@@ -24,7 +24,8 @@ public sealed class AccountActions(
     IMessagePublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    IOptions<AccountLinksConfiguration> links)
+    IOptions<AccountLinksConfiguration> links,
+    IRequestClient? client = null)
 {
     public DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -227,7 +228,7 @@ public sealed class AccountActions(
         requests is null
             ? NoticeAsync(user, kind, cancellationToken)
             : TwoFactorDisableRules.QueueNoticeWithNotMeAsync(requests, publisher, user, kind, Now,
-                string.IsNullOrWhiteSpace(links.Value.ForgotPasswordUrl) ? null : links.Value.ForgotPasswordUrl, null, cancellationToken);
+                string.IsNullOrWhiteSpace(links.Value.ForgotPasswordUrl) ? null : links.Value.ForgotPasswordUrl, null, cancellationToken, client);
 
     /// <summary>Queues an e-mail with a link (the token is issued in the background, <see cref="Messages.SendAccountEmail"/>).</summary>
     public Task SendLinkAsync(_Identity user, Messages.AccountEmailKind kind, CancellationToken cancellationToken) =>
