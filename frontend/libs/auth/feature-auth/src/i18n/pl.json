@@ -25,13 +25,13 @@
         "lead": ""
       },
       "google": {
-        "claim": "Jedno konto, kilka sposobów wejścia",
-        "accent": "",
+        "claim": "Jedno konto,",
+        "accent": "kilka sposobów wejścia",
         "lead": "Połączymy Google z Twoim kontem, ale dopiero po tym, jak potwierdzisz, że to Ty."
       },
       "secondStep": {
-        "claim": "Drugi etap zostaje",
-        "accent": "",
+        "claim": "Drugi etap",
+        "accent": "zostaje",
         "lead": "Sama skrzynka e-mail nie wystarczy, żeby wejść na konto z weryfikacją dwuetapową."
       },
       "done": {

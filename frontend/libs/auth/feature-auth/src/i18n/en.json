@@ -25,13 +25,13 @@
         "lead": ""
       },
       "google": {
-        "claim": "One account, several ways in",
-        "accent": "",
+        "claim": "One account,",
+        "accent": "several ways in",
         "lead": "We will connect Google to your account, but only after you confirm it's you."
       },
       "secondStep": {
-        "claim": "The second step stays",
-        "accent": "",
+        "claim": "The second step",
+        "accent": "stays",
         "lead": "An e-mail alone is not enough to get into an account with two-step verification."
       },
       "done": {
