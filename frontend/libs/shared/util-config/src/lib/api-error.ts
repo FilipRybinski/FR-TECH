@@ -70,6 +70,18 @@ export function apiErrorCode(error: unknown): string | null {
   return parsed.success ? parsed.data.code : null;
 }
 
+/**
+ * `attemptsLeft` of a wrong-password or wrong-code answer (an extra field of the domain error, the same counter as the
+ * sign-in), or null when the answer does not carry it.
+ */
+export function apiAttemptsLeft(error: unknown): number | null {
+  if (!(error instanceof HttpErrorResponse)) return null;
+  const body: unknown = error.error;
+  if (typeof body !== 'object' || body === null || !('attemptsLeft' in body))
+    return null;
+  return typeof body.attemptsLeft === 'number' ? body.attemptsLeft : null;
+}
+
 /** True when the failed request is a network error, 5xx or 429. */
 export function isUnexpectedError(error: unknown): boolean {
   if (!(error instanceof HttpErrorResponse)) return true;

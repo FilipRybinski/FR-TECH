@@ -1,6 +1,7 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
 import {
+  apiAttemptsLeft,
   apiErrorCode,
   ERROR_TOAST,
   errorToast,
@@ -71,5 +72,21 @@ describe('helpers', () => {
 
   it('builds the request context', () => {
     expect(errorToast('none').get(ERROR_TOAST)).toBe('none');
+  });
+});
+
+describe('apiAttemptsLeft', () => {
+  it('reads the number of tries left of the answer', () => {
+    expect(
+      apiAttemptsLeft(
+        response(400, { code: 'INVALID_TWO_FACTOR_CODE', attemptsLeft: 3 }),
+      ),
+    ).toBe(3);
+    expect(
+      apiAttemptsLeft(response(400, { code: 'INVALID_TWO_FACTOR_CODE' })),
+    ).toBeNull();
+    expect(apiAttemptsLeft(response(400, { attemptsLeft: '3' }))).toBeNull();
+    expect(apiAttemptsLeft(response(400, 'text'))).toBeNull();
+    expect(apiAttemptsLeft(new Error('x'))).toBeNull();
   });
 });
