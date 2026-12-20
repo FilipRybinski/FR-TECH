@@ -33,7 +33,6 @@ public sealed class GoogleSignInController(
 {
     private const string CookieName = "__Host-frtech-google";
     private const string LinkCookieName = "__Host-frtech-google-link";
-    private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
     /// <summary>The windows of "Potwierdź, że to Ty" (mockup CTX) that may come back from Google; anything else is dropped.</summary>
     private static readonly HashSet<string> ReauthContexts = ["email", "del", "dis", "link", "trusted"];
@@ -99,7 +98,7 @@ public sealed class GoogleSignInController(
     {
         Response.Cookies.Append(CookieName, Protector.Protect(JsonSerializer.Serialize(flow), Lifetime), CookieSettings());
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(flow.Verifier)));
-        return Redirect(QueryHelpers.AddQueryString("https://accounts.google.com/o/oauth2/v2/auth",
+        return Redirect(QueryHelpers.AddQueryString(Settings.AuthorizationEndpoint,
             new Dictionary<string, string?>
             {
                 ["client_id"] = Settings.ClientId,
@@ -282,7 +281,7 @@ public sealed class GoogleSignInController(
             ["code"] = code,
             ["code_verifier"] = verifier,
         });
-        using var response = await client.PostAsync("https://oauth2.googleapis.com/token", form, cancellationToken);
+        using var response = await client.PostAsync(Settings.TokenEndpoint, form, cancellationToken);
         response.EnsureSuccessStatusCode();
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken);
         if (string.IsNullOrEmpty(token?.AccessToken))
@@ -290,7 +289,7 @@ public sealed class GoogleSignInController(
             return null;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, UserInfoUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Get, Settings.UserInfoEndpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         using var userInfo = await client.SendAsync(request, cancellationToken);
         userInfo.EnsureSuccessStatusCode();

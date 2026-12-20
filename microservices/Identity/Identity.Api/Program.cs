@@ -22,6 +22,8 @@ builder.Services.AddSignInCodeIssuerAuthorization(builder.Configuration);
 
 builder.Services.AddOptions<GoogleLoginConfiguration>()
     .BindConfiguration(nameof(GoogleLoginConfiguration))
+    .Validate(settings => settings.HasAllowedEndpoints(builder.Environment.IsDevelopment()),
+        "Google login endpoints other than Google's are allowed only in Development, on localhost or google-test.")
     .Validate(settings => !settings.Enabled || (
         !string.IsNullOrWhiteSpace(settings.ClientId) && !string.IsNullOrWhiteSpace(settings.ClientSecret)
         && Uri.TryCreate(settings.PublicOrigin, UriKind.Absolute, out var origin)
