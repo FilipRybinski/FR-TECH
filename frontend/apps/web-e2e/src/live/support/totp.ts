@@ -21,3 +21,18 @@ export function totp(secret: string, stepOffset = 0): string {
     '0',
   );
 }
+
+const lastStep = new Map<string, number>();
+
+/** A code for a window this secret has not used yet (the server refuses a replayed window): waits for the next one when needed. */
+export async function freshCode(secret: string): Promise<string> {
+  const step = () => Math.floor(Date.now() / 30_000);
+  const last = lastStep.get(secret) ?? -1;
+  if (step() <= last) {
+    await new Promise((r) =>
+      setTimeout(r, (last + 1) * 30_000 - Date.now() + 500),
+    );
+  }
+  lastStep.set(secret, step());
+  return totp(secret);
+}

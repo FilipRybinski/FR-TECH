@@ -16,7 +16,8 @@ export type PoolKey =
   | 'disUnknown'
   | 'disCancel'
   | 'disDelay'
-  | 'reauthNoCodes';
+  | 'reauthNoCodes'
+  | 'disSessions';
 
 const file = path.join(EVIDENCE, 'accounts.json');
 

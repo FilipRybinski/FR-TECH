@@ -5,7 +5,7 @@ import {
 } from '@playwright/test';
 import { BASE, type Lang, NEW_PASSWORD, PASSWORD, TERMS_VERSION } from './env';
 import { pickupFiles, waitForMail } from './mail';
-import { totp } from './totp';
+import { freshCode } from './totp';
 
 let counter = 0;
 const stamp = Date.now().toString(36);
@@ -83,7 +83,7 @@ export async function enableTwoFactor(account: Account): Promise<Account> {
     if (!setup.ok()) throw new Error(`TwoFactor/Setup ${setup.status()}`);
     const { secret } = (await setup.json()) as { secret: string };
     const enable = await api.post('/Identity/TwoFactor/Enable', {
-      data: { code: totp(secret) },
+      data: { code: await freshCode(secret) },
     });
     if (!enable.ok()) throw new Error(`TwoFactor/Enable ${enable.status()}`);
     const body = (await enable.json().catch(() => ({}))) as
@@ -105,7 +105,7 @@ export async function signInContext(
     const tf = await context.request.post('/Identity/SignIn/TwoFactor', {
       data: {
         challenge: r.body['challenge'],
-        code: totp(account.secret ?? '', 1),
+        code: await freshCode(account.secret ?? ''),
       },
     });
     if (!tf.ok()) throw new Error(`SignIn/TwoFactor ${tf.status()}`);
