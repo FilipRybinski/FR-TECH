@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -13,7 +12,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { apiErrorCode } from '@myapp/shared/util-config';
 import { AuthStore, toAuthError } from '@myapp/auth/data-access';
 import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import { fieldErrorKey, LocalDatePipe } from '@myapp/shared/util-i18n';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 
@@ -43,7 +42,7 @@ const compact = (value: string) => value.replace(/\s+/g, '');
 @Component({
   selector: 'app-sign-in-step',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     FormField,
     FormRoot,
     NoSecondStep,

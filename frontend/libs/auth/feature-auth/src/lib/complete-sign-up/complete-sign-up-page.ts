@@ -144,6 +144,7 @@ export class CompleteSignUpPage {
   protected readonly loginPath = APP_PATHS.login;
   protected readonly registerPath = APP_PATHS.register;
   protected readonly termsPath = APP_PATHS.terms;
+  protected readonly termsVersion = TERMS_VERSION;
   protected readonly fieldClass = FIELD_CLASS;
   protected readonly labelClass = LABEL_CLASS;
   protected readonly errorClass = ERROR_CLASS;

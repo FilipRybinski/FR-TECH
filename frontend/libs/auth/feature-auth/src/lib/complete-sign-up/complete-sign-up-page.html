@@ -1,4 +1,4 @@
-<app-auth-layout *transloco="let t" intro="account">
+<app-auth-layout *transloco="let t">
   @switch (state()) {
     @case ('password') {
       <p class="m-0 text-[0.8125rem] font-semibold text-muted-foreground">
@@ -130,9 +130,14 @@
       <app-screen-heading
         icon="lucideCheck"
         [title]="t('auth.complete.confirmTitle')"
-        [lead]="t('auth.complete.confirmLead')"
       />
       <div class="flex flex-col gap-1.5">
+        <p
+          data-testid="complete-terms-version"
+          class="m-0 text-[0.8125rem] text-muted-foreground"
+        >
+          {{ t('auth.complete.termsVersion', { version: termsVersion }) }}
+        </p>
         <!-- Links open in a new tab, so the password and the token stay in this tab. -->
         <z-checkbox
           zId="complete-terms"

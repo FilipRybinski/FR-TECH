@@ -106,7 +106,7 @@
         } @else if (deletion) {
           {{
             t('auth.step.deletionText', {
-              date: current().deletionAt | date: 'longDate',
+              date: current().deletionAt | localDate: 'longDate',
             })
           }}
         } @else {

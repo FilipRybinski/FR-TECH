@@ -60,6 +60,9 @@ export class AuthPage {
   protected readonly termsChanged = signal<boolean>(false);
 
   protected readonly isLogin = computed(() => this.mode() !== 'register');
+  protected readonly intro = computed<'login' | 'account' | 'sent'>(() =>
+    this.registeredEmail() ? 'sent' : this.isLogin() ? 'login' : 'account',
+  );
   protected readonly prefillEmail = signal<string>('');
   /** "Użyj kodu z e-maila" on the register screen opens the code tab. */
   protected readonly startMethod = signal<LoginMethod>('password');

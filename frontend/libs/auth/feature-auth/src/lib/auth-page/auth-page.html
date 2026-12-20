@@ -1,4 +1,4 @@
-<app-auth-layout *transloco="let t" [intro]="isLogin() ? 'login' : 'account'">
+<app-auth-layout *transloco="let t" [intro]="intro()">
   <h1 authHeading class="sr-only">
     {{ isLogin() ? t('auth.page.heading') : t('auth.page.headingRegister') }}
   </h1>

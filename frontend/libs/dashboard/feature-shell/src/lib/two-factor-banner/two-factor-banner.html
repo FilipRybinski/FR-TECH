@@ -17,7 +17,7 @@
       }}</span>
       {{
         t('dashboard.disableBanner.text', {
-          date: (pending.deadlineAt | date: 'medium'),
+          date: (pending.deadlineAt | localDate: 'medium'),
         })
       }}
       <a [routerLink]="securityPath" class="underline">{{

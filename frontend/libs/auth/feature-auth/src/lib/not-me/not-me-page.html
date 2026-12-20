@@ -1,4 +1,4 @@
-<app-auth-layout *transloco="let t" intro="account">
+<app-auth-layout *transloco="let t">
   @switch (state()) {
     @case ('checking') {
       <div role="status" class="contents">
@@ -45,7 +45,9 @@
       <p class="m-0 text-[0.8125rem] text-muted-foreground">
         {{ t('auth.notMe.openNote') }}
         @if (expiresAt(); as until) {
-          {{ t('auth.notMe.validUntil', { date: (until | date: 'medium') }) }}
+          {{
+            t('auth.notMe.validUntil', { date: (until | localDate: 'medium') })
+          }}
         }
       </p>
     }

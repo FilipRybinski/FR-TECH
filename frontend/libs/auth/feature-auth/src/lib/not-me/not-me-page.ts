@@ -1,4 +1,4 @@
-import { DatePipe, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -19,6 +19,7 @@ import { AuthLayout } from '../shared/auth-layout';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
 import { ScreenHeading } from '../shared/screen-heading';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /** Mockups D5 (confirm), D6 (done), D7 (expired or used). */
 type NotMeState = 'checking' | 'confirm' | 'done' | 'expired' | 'error';
@@ -31,7 +32,7 @@ type NotMeState = 'checking' | 'confirm' | 'done' | 'expired' | 'error';
 @Component({
   selector: 'app-not-me-page',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     RouterLink,
     TranslocoDirective,
     ZardButtonComponent,

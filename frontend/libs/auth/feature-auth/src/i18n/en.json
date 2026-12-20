@@ -13,6 +13,16 @@
         "claim": "Your account",
         "accent": "FR-TECH",
         "lead": "Your email address identifies your account."
+      },
+      "sent": {
+        "claim": "Check your inbox.",
+        "accent": "",
+        "lead": "Requesting a link does not change your account."
+      },
+      "link": {
+        "claim": "Your account",
+        "accent": "FR-TECH",
+        "lead": ""
       }
     }
   },
@@ -227,7 +237,7 @@
     "next": "Next",
     "stepConfirm": "Step 3 of 3 · Confirmation",
     "confirmTitle": "Finish registration",
-    "confirmLead": "Confirm creating the account under this version of the Terms.",
+    "termsVersion": "Terms version: {{version}}",
     "acceptBefore": "I accept this version of the",
     "terms": "Terms",
     "privacyBefore": "Information about how we process data is in the",
@@ -273,7 +283,7 @@
     "doneStillWorks": "Until then the second step still applies.",
     "doneMail": "We will notify you by e-mail. If it was not you, use the \"Not me\" button in the message.",
     "doneUntrustedWhy": "You wait longer because no password was given or the request does not come from a trusted browser.",
-    "login": "Go to sign in",
+    "login": "Sign in",
     "cooldownTitle": "A request is already made",
     "cooldownText": "A request to turn off was made recently. Try again later.",
     "offTitle": "Feature unavailable",

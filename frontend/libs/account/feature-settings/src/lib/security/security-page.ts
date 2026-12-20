@@ -1,5 +1,13 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthApi, AuthStore } from '@myapp/auth/data-access';
@@ -13,6 +21,7 @@ import { ZardButtonComponent } from '@zard/components/button';
 
 import { SettingsActions } from '../actions/settings-actions';
 import { TrustedBrowsers } from './trusted-browsers';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /**
  * Settings → Bezpieczeństwo. Password, two-step verification, Google and sessions. The
@@ -21,7 +30,7 @@ import { TrustedBrowsers } from './trusted-browsers';
 @Component({
   selector: 'app-security-page',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     SkeletonList,
     SkeletonPage,
     TranslocoDirective,
@@ -54,7 +63,27 @@ export class SecurityPage {
       this.auth.user()?.googleLinked === true,
   );
 
+  private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private focused = false;
+
   constructor() {
+    // "Ustaw hasło" from the dashboard hint: the card appears after the account loads.
+    effect(() => {
+      if (this.focused || this.fragment !== 'password' || !this.account.data())
+        return;
+      this.focused = true;
+      afterNextRender(
+        () => {
+          const card = this.host.nativeElement.querySelector('#password');
+          if (!(card instanceof HTMLElement)) return;
+          card.scrollIntoView({ block: 'start' });
+          card.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
+    });
     void inject(AuthApi)
       .googleAvailable()
       .then((available) => this.googleAvailable.set(available));

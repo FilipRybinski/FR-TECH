@@ -102,6 +102,11 @@ describe('NotificationRealtime', () => {
     status.set('anonymous');
     TestBed.tick();
     await flush();
+    expect(connections).toHaveLength(0);
+
+    status.set('authenticated');
+    TestBed.tick();
+    await flush();
     expect(connections).toHaveLength(1);
     expect(connections[0].url).toBe('/Notification/hub?lang=pl');
     expect(connections[0].started).toBe(1);
@@ -136,6 +141,9 @@ describe('NotificationRealtime', () => {
 
   it('reconnects after sign-in and ignores the old connection', async () => {
     const { status, connections, store } = setup();
+    status.set('authenticated');
+    TestBed.tick();
+    await flush();
     status.set('anonymous');
     TestBed.tick();
     await flush();
@@ -151,6 +159,8 @@ describe('NotificationRealtime', () => {
 
   it('only opens the latest stream when the session changes before opening', async () => {
     const { status, connections } = setup();
+    status.set('authenticated');
+    TestBed.tick();
     status.set('anonymous');
     TestBed.tick();
     status.set('authenticated');
@@ -163,7 +173,7 @@ describe('NotificationRealtime', () => {
 
   it('reloads the bell after a reconnection', async () => {
     const { status, connections, queryClient } = setup();
-    status.set('anonymous');
+    status.set('authenticated');
     TestBed.tick();
     await flush();
     connections[0].reconnected?.();
@@ -176,7 +186,7 @@ describe('NotificationRealtime', () => {
     vi.useFakeTimers();
     const { status, connections, failNextStart } = setup();
     failNextStart();
-    status.set('anonymous');
+    status.set('authenticated');
     TestBed.tick();
     await flush();
     expect(connections[0].started).toBe(1);

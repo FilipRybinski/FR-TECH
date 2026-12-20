@@ -97,7 +97,9 @@ test('the old confirmation address opens the sign-up page', async ({
 });
 
 test('the reset link sets a new password', async ({ page }) => {
-  await page.goto(`/reset-password?token=${VALID_TOKEN}`);
+  await page.goto(`/reset-password#token=${VALID_TOKEN}`);
+  await expect(page.getByLabel('Nowe hasło', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
@@ -109,7 +111,7 @@ test('the reset link sets a new password', async ({ page }) => {
 test('the reset link of a two-step account asks for a code and keeps the form on a wrong one', async ({
   page,
 }) => {
-  await page.goto(`/reset-password?token=${TWO_FACTOR_TOKEN}`);
+  await page.goto(`/reset-password#token=${TWO_FACTOR_TOKEN}`);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
@@ -171,11 +173,19 @@ test('a server error shows a snackbar', async ({ page }) => {
 });
 
 test('a used-up reset link says so after saving', async ({ page }) => {
-  await page.goto('/reset-password?token=used-up');
+  await page.goto('/reset-password#token=used-up');
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
   await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+});
+
+test('an older reset link with ?token= still works and the address is cleaned', async ({
+  page,
+}) => {
+  await page.goto(`/reset-password?token=${VALID_TOKEN}`);
+  await expect(page.getByLabel('Nowe hasło', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/reset-password$/);
 });
 
 test('a reset link without a token is expired at once', async ({ page }) => {

@@ -1,4 +1,4 @@
-<app-auth-layout *transloco="let t" intro="account">
+<app-auth-layout *transloco="let t">
   @switch (state()) {
     @case ('ask') {
       <app-screen-heading
@@ -110,7 +110,7 @@
             )
           }}
           <strong data-testid="disable-deadline">{{
-            pending()?.deadlineAt | date: 'medium'
+            pending()?.deadlineAt | localDate: 'medium'
           }}</strong>.
         </p>
         <ul

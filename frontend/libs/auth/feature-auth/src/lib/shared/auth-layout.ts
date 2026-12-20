@@ -41,8 +41,11 @@ import { HeaderActions } from '@myapp/shared/ui-layout';
 export class AuthLayout {
   protected readonly year: number = new Date().getFullYear();
 
-  /** Text of the brand panel: the three ways to sign in, or the account in general. */
-  readonly intro = input<'login' | 'account'>('account');
+  /**
+   * Text of the brand panel: the three ways to sign in (`login`), registration (`account`),
+   * "Sprawdź skrzynkę" after the request (`sent`), or only the claim (`link`: e-mail link and other pages).
+   */
+  readonly intro = input<'login' | 'account' | 'sent' | 'link'>('link');
 
   /** Words of the accent line; each stays whole, so "FR-TECH" never breaks at the hyphen. */
   protected words(text: string): string[] {

@@ -129,7 +129,8 @@ test('the welcome hint leads to "set a password", which e-mails a link', async (
   const hint = page.getByTestId('welcome-hint');
   await expect(hint).toContainText('Konto jest gotowe.');
   await hint.getByRole('button', { name: 'Ustaw hasło' }).click();
-  await expect(page).toHaveURL(/\/app\/settings\/security$/);
+  await expect(page).toHaveURL(/\/app\/settings\/security#password$/);
+  await expect(page.locator('#password')).toBeFocused();
   await page
     .getByRole('button', { name: 'Wyślij link do ustawienia hasła' })
     .click();

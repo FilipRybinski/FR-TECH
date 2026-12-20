@@ -13,6 +13,7 @@ function setup(options: {
   available: boolean;
   linked: boolean;
   google?: string;
+  fragment?: string;
 }) {
   TestBed.configureTestingModule({
     providers: [
@@ -39,6 +40,7 @@ function setup(options: {
         provide: ActivatedRoute,
         useValue: {
           snapshot: {
+            fragment: options.fragment ?? null,
             queryParamMap: convertToParamMap(
               options.google ? { google: options.google } : {},
             ),
@@ -86,5 +88,29 @@ describe('SecurityPage – Google account', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
       'Nie udało się połączyć konta Google',
     );
+  });
+});
+
+describe('SecurityPage – password card anchor', () => {
+  it('scrolls to the password card and focuses it for #password', async () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    setup({ available: false, linked: false, fragment: 'password' });
+    const fixture = TestBed.createComponent(SecurityPage);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const card = fixture.nativeElement.querySelector('#password');
+    expect(card).not.toBeNull();
+    expect(document.activeElement).toBe(card);
+    expect(scroll).toHaveBeenCalled();
+    fixture.nativeElement.remove();
+  });
+
+  it('does not steal focus without the fragment', async () => {
+    setup({ available: false, linked: false });
+    const el = await render();
+    expect(document.activeElement).not.toBe(el.querySelector('#password'));
   });
 });

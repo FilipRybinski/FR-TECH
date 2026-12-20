@@ -1,6 +1,10 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  provideRouter,
+  Router,
+  withComponentInputBinding,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthStore } from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
@@ -85,6 +89,34 @@ describe('ResetPasswordPage', () => {
     await fill('confirmPassword', 'haslo1234');
     await submit();
     expect(el.textContent).toContain('Link do resetu hasła wygasł');
+  });
+
+  describe('token in the address', () => {
+    afterEach(() => history.replaceState(null, '', '/'));
+
+    it('reads #token= and removes it from the address at once', async () => {
+      store.resetPassword.mockResolvedValue(undefined);
+      history.replaceState(null, '', '/reset-password#token=frag');
+      const { el, fill, submit } = await open('/reset-password');
+      expect(location.hash).toBe('');
+      expect(location.href).not.toContain('frag');
+      await fill('password', 'haslo1234');
+      await fill('confirmPassword', 'haslo1234');
+      await submit();
+      expect(store.resetPassword).toHaveBeenCalledWith({
+        token: 'frag',
+        password: 'haslo1234',
+      });
+      expect(el.textContent).toContain('Hasło zostało zmienione');
+    });
+
+    it('still accepts an older ?token= link and cleans the address', async () => {
+      const harness = await RouterTestingHarness.create(
+        '/reset-password?token=old',
+      );
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).toBe('/reset-password');
+    });
   });
 
   it('shows "Link wygasł" at once without a token', async () => {

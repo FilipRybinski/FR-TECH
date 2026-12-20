@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, input, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -18,6 +17,7 @@ import { ZardButtonComponent } from '@zard/components/button';
 import { SUBMIT_CLASS } from '../field-classes';
 import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /** Which e-mail link the page answers (route data). */
 export type AccountLinkKind = 'emailChange' | 'accountAction';
@@ -32,7 +32,7 @@ type LinkState = 'loading' | 'done' | 'taken' | 'expired' | 'error';
 @Component({
   selector: 'app-account-link-page',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     RouterLink,
     TranslocoDirective,
     NgIcon,

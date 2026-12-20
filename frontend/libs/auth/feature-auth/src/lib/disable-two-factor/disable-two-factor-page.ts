@@ -1,4 +1,4 @@
-import { DatePipe, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
@@ -35,6 +35,7 @@ import { createCooldown } from '../shared/cooldown';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
 import { ScreenHeading } from '../shared/screen-heading';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /** Mockups A16 (ask), A17/A18 (result), plus the dead-link and "not available" screens. */
 type DisableState = 'ask' | 'done' | 'unavailable' | 'cooldown' | 'off';
@@ -48,7 +49,7 @@ type DisableState = 'ask' | 'done' | 'unavailable' | 'cooldown' | 'off';
 @Component({
   selector: 'app-disable-two-factor-page',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     FormField,
     FormRoot,
     RouterLink,

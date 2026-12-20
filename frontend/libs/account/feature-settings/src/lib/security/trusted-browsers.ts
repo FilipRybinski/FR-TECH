@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
@@ -10,6 +9,7 @@ import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { SettingsActions } from '../actions/settings-actions';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /**
  * Settings → Bezpieczeństwo: browsers that skip the second step at sign-in (mockup D9). They also
@@ -17,7 +17,12 @@ import { SettingsActions } from '../actions/settings-actions';
  */
 @Component({
   selector: 'app-trusted-browsers',
-  imports: [DatePipe, SkeletonList, TranslocoDirective, ZardButtonComponent],
+  imports: [
+    LocalDatePipe,
+    SkeletonList,
+    TranslocoDirective,
+    ZardButtonComponent,
+  ],
   templateUrl: './trusted-browsers.html',
   host: { class: 'contents' },
 })

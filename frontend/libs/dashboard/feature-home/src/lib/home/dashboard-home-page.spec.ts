@@ -74,7 +74,7 @@ describe('DashboardHomePage welcome hint', () => {
     expect(hint()?.textContent).toContain('Nie ma hasła');
     const link = el.querySelector('[data-testid="welcome-set-password"]');
     expect(link?.textContent?.trim()).toBe('Ustaw hasło');
-    expect(link?.getAttribute('href')).toBe('/app/settings/security');
+    expect(link?.getAttribute('href')).toBe('/app/settings/security#password');
   });
 
   it('is closed with "Zamknij" and does not come back', async () => {

@@ -130,6 +130,9 @@ describe('AuthPage after registration', () => {
     expect(status?.textContent).toContain(
       'Sprawdź skrzynkę ala@example.pl. W wiadomości znajdziesz dalsze instrukcje.',
     );
+    expect(el.querySelector('aside')?.textContent).toContain(
+      'Samo wysłanie prośby nie zmienia konta.',
+    );
     expect(el.textContent).toContain('wyślij ponownie za');
     expect(el.querySelector('[role="tablist"]')).toBeNull();
   });

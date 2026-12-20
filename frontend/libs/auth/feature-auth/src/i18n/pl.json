@@ -13,6 +13,16 @@
         "claim": "Twoje konto",
         "accent": "FR-TECH",
         "lead": "Adres e-mail wystarczy do rozpoznania konta."
+      },
+      "sent": {
+        "claim": "Sprawdź skrzynkę.",
+        "accent": "",
+        "lead": "Samo wysłanie prośby nie zmienia konta."
+      },
+      "link": {
+        "claim": "Twoje konto",
+        "accent": "FR-TECH",
+        "lead": ""
       }
     }
   },
@@ -227,7 +237,7 @@
     "next": "Dalej",
     "stepConfirm": "Krok 3 z 3 · Potwierdzenie",
     "confirmTitle": "Dokończ rejestrację",
-    "confirmLead": "Zatwierdź utworzenie konta w tej wersji regulaminu.",
+    "termsVersion": "Wersja regulaminu: {{version}}",
     "acceptBefore": "Akceptuję tę wersję",
     "terms": "regulaminu",
     "privacyBefore": "Informacje o przetwarzaniu danych znajdziesz w",
@@ -273,7 +283,7 @@
     "doneStillWorks": "Do tego czasu drugi krok nadal obowiązuje.",
     "doneMail": "Powiadomimy Cię e-mailem. Jeśli to nie Ty, użyj przycisku \"To nie ja\" w wiadomości.",
     "doneUntrustedWhy": "Czekasz dłużej, bo nie podano hasła albo prośba nie pochodzi z zaufanej przeglądarki.",
-    "login": "Przejdź do logowania",
+    "login": "Zaloguj się",
     "cooldownTitle": "Prośba jest już złożona",
     "cooldownText": "Niedawno złożono prośbę o wyłączenie. Spróbuj ponownie później.",
     "offTitle": "Funkcja niedostępna",

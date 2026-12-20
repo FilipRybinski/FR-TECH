@@ -1,4 +1,12 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import {
   form,
   FormField,
@@ -7,7 +15,7 @@ import {
   validateStandardSchema,
   type ValidationError,
 } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -42,6 +50,7 @@ import {
   type ResetPasswordModel,
 } from '../form-schemas';
 import { createCooldown } from '../shared/cooldown';
+import { takeTokenFromHash } from '../shared/fragment-token';
 import { LinkExpired } from '../link-expired/link-expired';
 import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
@@ -50,7 +59,8 @@ type ResetState = 'form' | 'done' | 'expired';
 type ResetField = keyof ResetPasswordModel;
 
 /**
- * /reset-password?token=…: the new password form. The backend cannot check
+ * /reset-password#token=…: the new password form (the older ?token=… link works too). The token
+ * leaves the address bar at once and stays in this tab's memory only. The backend cannot check
  * the token without using it, so the form shows at once and an expired link
  * comes out on save (400 InvalidAccountLink → "Link wygasł"). SPEC § 4.7.
  */
@@ -76,14 +86,21 @@ type ResetField = keyof ResetPasswordModel;
 })
 export class ResetPasswordPage {
   private readonly store = inject(AuthStore);
+  private readonly router = inject(Router);
+  private readonly fromHash = signal<string | null>(
+    takeTokenFromHash(inject(DOCUMENT)),
+  );
 
-  /** Query parameter from the e-mail link (never shown or logged). */
+  /** Query parameter of an older e-mail link (never shown or logged); removed from the address. */
   readonly token = input<string | undefined>(undefined);
+  private readonly linkToken = computed<string | null>(
+    () => this.fromHash() ?? this.token() ?? null,
+  );
 
   /** Without a token in the link there is nothing to save: "Link wygasł" at once. */
   private readonly saved = signal<'done' | 'expired' | null>(null);
   protected readonly state = computed<ResetState>(
-    () => this.saved() ?? (this.token() ? 'form' : 'expired'),
+    () => this.saved() ?? (this.linkToken() ? 'form' : 'expired'),
   );
 
   private readonly model = signal<ResetPasswordModel>({
@@ -102,6 +119,19 @@ export class ResetPasswordPage {
     },
     { submission: { action: () => this.save() } },
   );
+
+  constructor() {
+    effect(() => {
+      const legacy = this.token();
+      if (!legacy) return;
+      this.fromHash.set(legacy);
+      void this.router.navigate([], {
+        queryParams: { token: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
+  }
 
   protected readonly showPassword = signal<boolean>(false);
   protected readonly rules = computed(() =>
@@ -162,7 +192,7 @@ export class ResetPasswordPage {
   }
 
   private async save(): Promise<ValidationError.WithOptionalFieldTree[]> {
-    const token = this.token();
+    const token = this.linkToken();
     if (!token) {
       this.saved.set('expired');
       return [];

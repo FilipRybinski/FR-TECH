@@ -27,7 +27,7 @@
             </span>
             <span class="text-sm text-muted-foreground">{{
               t('settings.trusted.lastUsed', {
-                date: (item.lastUsedAt | date: 'short'),
+                date: (item.lastUsedAt | localDate: 'short'),
               })
             }}</span>
           </div>

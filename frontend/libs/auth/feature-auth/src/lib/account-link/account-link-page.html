@@ -30,7 +30,7 @@
             [title]="t('auth.link.deletedTitle')"
             [lead]="
               t('auth.link.deletedText', {
-                date: done.deletionAt | date: 'longDate',
+                date: done.deletionAt | localDate: 'longDate',
               })
             "
           />

@@ -84,6 +84,12 @@ describe('CompleteSignUpPage', () => {
     await toTerms();
     expect(store.completeSignUp).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Krok 3 z 3');
+    expect(
+      el.querySelector('[data-testid="complete-terms-version"]')?.textContent,
+    ).toContain('Wersja regulaminu: 2026-12-07');
+    expect(el.querySelector('aside')?.textContent).not.toContain(
+      'Adres e-mail wystarczy',
+    );
     expect(el.textContent).toContain('Utwórz konto');
   });
 

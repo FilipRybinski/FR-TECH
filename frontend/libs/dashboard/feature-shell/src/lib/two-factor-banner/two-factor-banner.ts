@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -12,6 +11,7 @@ import {
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
+import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /**
  * Mockup D8: while a request to turn off two-step verification waits, every signed-in session shows
@@ -20,7 +20,7 @@ import { ZardButtonComponent } from '@zard/components/button';
 @Component({
   selector: 'app-two-factor-banner',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     RouterLink,
     TranslocoDirective,
     NgIcon,

@@ -9,6 +9,8 @@ import {
   type Type,
 } from '@angular/core';
 
+import { VISITOR } from '../session/visitor';
+
 /**
  * Buttons at the end of every top bar (public navbar, auth pages, panel),
  * e.g. the notification bell. The app provides them, so shared layouts do
@@ -20,19 +22,23 @@ export const HEADER_ACTIONS = new InjectionToken<readonly Type<unknown>[]>(
   { providedIn: 'root', factory: () => [] },
 );
 
-/** Renders the HEADER_ACTIONS components in order. */
+/** Renders the HEADER_ACTIONS components in order, for a signed-in user only. */
 @Component({
   selector: 'app-header-actions',
   imports: [NgComponentOutlet],
   template: `
-    @for (action of actions; track $index) {
-      <ng-container *ngComponentOutlet="action" />
+    @if (visitor().signedIn) {
+      @for (action of actions; track $index) {
+        <ng-container *ngComponentOutlet="action" />
+      }
     }
   `,
   host: { class: 'flex items-center gap-2.5' },
 })
 export class HeaderActions {
   protected readonly actions = inject(HEADER_ACTIONS);
+  /** The actions (bell) are for a signed-in user: a guest sees none on public pages. */
+  protected readonly visitor = inject(VISITOR);
 }
 
 /**

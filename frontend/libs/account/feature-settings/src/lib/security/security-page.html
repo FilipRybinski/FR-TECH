@@ -3,7 +3,9 @@
     <app-skeleton-page [aside]="false" />
   } @else if (account.data(); as data) {
     <section
-      class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
+      id="password"
+      tabindex="-1"
+      class="flex scroll-mt-24 flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-in motion-safe:fade-in"
     >
       <h2 class="text-lg font-semibold">
         {{ t('settings.flow.passwordHeading') }}
@@ -69,7 +71,7 @@
             <p class="m-0">
               {{
                 t('settings.disableRequest.text', {
-                  date: (pending.deadlineAt | date: 'medium'),
+                  date: (pending.deadlineAt | localDate: 'medium'),
                 })
               }}
             </p>
@@ -201,7 +203,7 @@
                 }
               </span>
               <span class="text-sm text-muted-foreground"
-                >{{ device.lastSeenAt | date: 'short' }}
+                >{{ device.lastSeenAt | localDate: 'short' }}
                 @if (device.ipMasked) {
                   · {{ device.ipMasked }}
                 }

@@ -1,19 +1,35 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { VISITOR } from '../session/visitor';
 import { HEADER_ACTIONS, HeaderActions, HeaderMenus } from './header-actions';
 
 @Component({ selector: 'app-fake-bell', template: 'bell' })
 class FakeBell {}
 
 describe('HeaderActions', () => {
-  it('renders the provided actions', async () => {
+  it('renders the provided actions for a signed-in user', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: HEADER_ACTIONS, useValue: [FakeBell] },
+        {
+          provide: VISITOR,
+          useValue: signal({ signedIn: true, hasPanel: true }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(HeaderActions);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('bell');
+  });
+
+  it('renders nothing for a guest', async () => {
     TestBed.configureTestingModule({
       providers: [{ provide: HEADER_ACTIONS, useValue: [FakeBell] }],
     });
     const fixture = TestBed.createComponent(HeaderActions);
     await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('bell');
+    expect(fixture.nativeElement.textContent.trim()).toBe('');
   });
 
   it('renders nothing by default', async () => {

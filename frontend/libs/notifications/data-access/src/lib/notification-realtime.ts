@@ -106,7 +106,7 @@ const RECONNECT_DELAYS_MS: readonly number[] = [2_000, 5_000, 10_000, 30_000];
 const STREAM_PATH = 'Notification/hub';
 
 /**
- * Live bell (SSE `/Notification/hub`): new notifications, changes
+ * Live bell (SSE `/Notification/hub`, signed-in users only): new notifications, changes
  * made on the user's other tabs and withdrawn announcements reach the bell
  * without a refresh. One connection, rebuilt on sign-in, sign-out, session
  * renewal (the 15-minute cookie changed) and change of language (`?lang=`,
@@ -145,6 +145,8 @@ export class NotificationRealtime {
     const generation = this.generation;
     void disconnected.then(() => {
       if (generation !== this.generation) return;
+      // A guest has no bell and no stream (design M1: public pages show none).
+      if (!this.auth.isAuthenticated()) return;
       const url = `${apiUrl(this.baseUrl, STREAM_PATH)}?lang=${encodeURIComponent(language)}`;
       const connection = this.createConnection(url);
       this.connection = connection;
