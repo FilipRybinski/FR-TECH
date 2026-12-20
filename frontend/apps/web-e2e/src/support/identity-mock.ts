@@ -623,7 +623,7 @@ const preferencesBodySchema = z.partial(
   }),
 );
 
-export const PUBLIC_NOTIFICATION: NotificationDto = {
+const PUBLIC_NOTIFICATION: NotificationDto = {
   id: '0d6a0c1e-0000-4000-8000-000000000001',
   type: 'update',
   audience: 'public',
