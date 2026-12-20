@@ -14,7 +14,8 @@ import { AuthStore, toTwoFactorDisableFailure } from '@myapp/auth/data-access';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
-import { SUBMIT_CLASS } from '../field-classes';
+import { CENTER_LINK_CLASS, SUBMIT_CLASS } from '../field-classes';
+import { AuthAlert } from '../shared/auth-alert';
 import { AuthLayout } from '../shared/auth-layout';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
@@ -33,6 +34,7 @@ type NotMeState = 'checking' | 'confirm' | 'done' | 'expired' | 'error';
   selector: 'app-not-me-page',
   imports: [
     LocalDatePipe,
+    AuthAlert,
     RouterLink,
     TranslocoDirective,
     ZardButtonComponent,
@@ -60,6 +62,8 @@ export class NotMePage implements OnInit {
   protected readonly expiresAt = signal<string | null>(null);
   protected readonly sending = signal<boolean>(false);
   protected readonly loginPath = APP_PATHS.login;
+  protected readonly forgotPath = APP_PATHS.forgotPassword;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
 
   constructor() {

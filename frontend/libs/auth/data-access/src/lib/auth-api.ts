@@ -29,7 +29,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 
-import type { SignInResult } from './models';
+import type {
+  ResetPasswordCheck,
+  SignInResult,
+  TwoFactorDisableCheck,
+} from './models';
 
 /**
  * Forms show their 4xx errors (wrong password, taken e-mail, expired link)
@@ -216,6 +220,20 @@ export class AuthApi {
     return zTwoFactorDisableStatusDto.parse(body).pending;
   }
 
+  /**
+   * Which delay this browser would get, before the request: `trustedBrowser` (its own cookie is trusted for the account and the
+   * account has a password: with the password the wait is 72 h) and `passwordRequired`. Changes nothing. 400 INVALID_ACCOUNT_LINK, 503.
+   */
+  async checkTwoFactorDisable(token: string): Promise<TwoFactorDisableCheck> {
+    return await firstValueFrom(
+      this.http.post<TwoFactorDisableCheck>(
+        this.url('Identity/TwoFactor/DisableRequest/Check'),
+        { token },
+        { context: SILENT },
+      ),
+    );
+  }
+
   /** "To nie ja" link check: changes nothing; when the link stops working (ISO). 400 INVALID_ACCOUNT_LINK. */
   async checkTwoFactorDisableNotMe(token: string): Promise<string> {
     const body = await firstValueFrom(
@@ -315,10 +333,13 @@ export class AuthApi {
     );
   }
 
-  /** Reset link check: changes nothing, the link stays usable. 400 InvalidAccountLink when unknown, used or expired. */
-  async checkResetPassword(token: string): Promise<void> {
-    await firstValueFrom(
-      this.http.post<unknown>(
+  /**
+   * Reset link check: changes nothing, the link stays usable. 400 InvalidAccountLink when unknown, used or expired.
+   * `twoFactorRequired`: the account has a second step, so the page shows "Krok 1 z 2" upfront.
+   */
+  async checkResetPassword(token: string): Promise<ResetPasswordCheck> {
+    return await firstValueFrom(
+      this.http.post<ResetPasswordCheck>(
         this.url('Identity/ResetPassword/Check'),
         { token },
         { context: SILENT },

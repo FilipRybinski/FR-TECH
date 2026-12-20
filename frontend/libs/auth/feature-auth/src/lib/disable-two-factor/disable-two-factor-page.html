@@ -1,68 +1,112 @@
 <app-auth-layout *transloco="let t">
   @switch (state()) {
+    @case ('checking') {
+      <app-screen-heading
+        icon="lucideShieldOff"
+        [title]="t('auth.disable.askTitle')"
+        [lead]="t('auth.disable.askLead')"
+      />
+      <p role="status" class="m-0 text-sm text-muted-foreground">
+        {{ t('auth.disable.loading') }}
+      </p>
+    }
+    @case ('checkFailed') {
+      <app-screen-heading
+        icon="lucideShieldOff"
+        [title]="t('auth.disable.askTitle')"
+        [lead]="t('auth.disable.askLead')"
+      />
+      <app-auth-alert tone="err" [title]="t('auth.disable.netTitle')">
+        {{ t('auth.disable.netText') }}
+      </app-auth-alert>
+      <button
+        z-button
+        type="button"
+        data-testid="disable-check-retry"
+        [class]="submitClass"
+        (click)="check()"
+      >
+        {{ t('auth.disable.retry') }}
+      </button>
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.disable.backToLogin')
+      }}</a>
+    }
     @case ('ask') {
       <app-screen-heading
         icon="lucideShieldOff"
-        [title]="t('auth.disable.pageTitle')"
-        [lead]="t('auth.disable.pageLead')"
+        [title]="t('auth.disable.askTitle')"
+        [lead]="t('auth.disable.askLead')"
       />
-      <div
-        class="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4"
+      @if (trusted()) {
+        <app-auth-alert
+          tone="ok"
+          data-testid="disable-trusted"
+          [title]="t('auth.disable.trustedAlert')"
+        >
+          {{ t('auth.disable.deadlineLater') }}
+        </app-auth-alert>
+      } @else {
+        <app-auth-alert
+          tone="warn"
+          data-testid="disable-unknown"
+          [title]="t('auth.disable.unknownAlert')"
+        >
+          {{ t('auth.disable.deadlineLater') }}
+        </app-auth-alert>
+      }
+      <ol
+        class="m-0 flex list-decimal flex-col gap-2 ps-5 text-sm leading-relaxed marker:font-semibold"
       >
-        <ng-icon
-          name="lucideClock"
-          size="18"
-          class="mt-0.5 flex-none"
-          aria-hidden="true"
-        />
-        <div class="flex flex-col gap-1 text-sm leading-relaxed">
-          <span class="font-semibold">{{ t('auth.disable.delayTitle') }}</span>
-          <span>{{ t('auth.disable.delayText') }}</span>
-          <span>{{ t('auth.disable.cancelsOnSignIn') }}</span>
-        </div>
-      </div>
+        <li>{{ t('auth.disable.list1') }}</li>
+        <li>{{ t('auth.disable.list2') }}</li>
+        <li>{{ t('auth.disable.list3') }}</li>
+        <li>{{ t('auth.disable.list4') }}</li>
+      </ol>
       <form class="flex flex-col gap-4" [formRoot]="form">
-        <div class="flex flex-col gap-1.5">
-          <label for="disable-password" [class]="labelClass">{{
-            t('auth.disable.password')
-          }}</label>
-          <div class="relative">
-            <input
-              z-input
-              id="disable-password"
-              autocomplete="current-password"
-              [formField]="form.password"
-              [type]="showPassword() ? 'text' : 'password'"
-              [class]="fieldClass + ' pe-13'"
-              [attr.aria-invalid]="
-                serverError() === 'auth.disable.wrongPassword' ? true : null
-              "
-              aria-describedby="disable-password-hint"
-            />
-            <button
-              type="button"
-              class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-              [attr.aria-label]="
-                showPassword()
-                  ? t('auth.password.hide')
-                  : t('auth.password.show')
-              "
-              [attr.aria-pressed]="showPassword()"
-              (click)="showPassword.set(!showPassword())"
-            >
-              <ng-icon
-                [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
-                size="18"
-                aria-hidden="true"
+        @if (trusted()) {
+          <div class="flex flex-col gap-1.5">
+            <label for="disable-password" [class]="labelClass">{{
+              t('auth.disable.trustedPassword')
+            }}</label>
+            <div class="relative">
+              <input
+                z-input
+                id="disable-password"
+                autocomplete="current-password"
+                [formField]="form.password"
+                [type]="showPassword() ? 'text' : 'password'"
+                [class]="fieldClass + ' pe-13'"
+                [attr.aria-invalid]="
+                  serverError() === 'auth.disable.wrongPassword' ? true : null
+                "
+                aria-describedby="disable-password-hint"
               />
-            </button>
+              <button
+                type="button"
+                class="absolute end-0.5 top-px inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                [attr.aria-label]="
+                  showPassword()
+                    ? t('auth.password.hide')
+                    : t('auth.password.show')
+                "
+                [attr.aria-pressed]="showPassword()"
+                (click)="showPassword.set(!showPassword())"
+              >
+                <ng-icon
+                  [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
+                  size="18"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <span
+              id="disable-password-hint"
+              class="text-[0.8125rem] text-muted-foreground"
+              >{{ t('auth.disable.trustedPasswordHint') }}</span
+            >
           </div>
-          <span
-            id="disable-password-hint"
-            class="text-[0.8125rem] text-muted-foreground"
-            >{{ t('auth.disable.passwordHint') }}</span
-          >
-        </div>
+        }
         @if (lockout.active()) {
           <p role="alert" class="m-0 text-sm font-medium text-destructive">
             {{ t('auth.login.tooManyAttempts', { time: lockout.label() }) }}
@@ -73,6 +117,11 @@
             {{ t(key) }}
           </p>
         }
+        @if (netError()) {
+          <app-auth-alert tone="err" [title]="t('auth.disable.netTitle')">
+            {{ t('auth.disable.netText') }}
+          </app-auth-alert>
+        }
         <button
           z-button
           type="submit"
@@ -80,53 +129,105 @@
           [disabled]="lockout.active()"
           [class]="submitClass"
         >
-          {{ t('auth.disable.send') }}
+          {{ t('auth.disable.askSend') }}
         </button>
       </form>
-      <a
-        z-button
-        zType="outline"
-        [routerLink]="loginPath"
-        class="h-11 w-full"
-        >{{ t('auth.disable.keepOn') }}</a
-      >
-      <p class="m-0 text-[0.8125rem] text-muted-foreground">
-        {{ t('auth.disable.openNote') }}
-      </p>
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.disable.backToLogin')
+      }}</a>
     }
     @case ('done') {
       <div role="status" class="contents">
         <app-screen-heading
           icon="lucideCheck"
           tone="primary"
-          [title]="t('auth.disable.doneTitle')"
+          [title]="t('auth.disable.pendingTitle')"
         />
-        <p class="m-0 text-[0.9375rem] leading-relaxed">
-          {{
+        <app-auth-alert
+          [tone]="pending()?.mode === 'trusted' ? 'ok' : 'warn'"
+          icon="lucideClock"
+          [title]="
             t(
               pending()?.mode === 'trusted'
-                ? 'auth.disable.doneTrusted'
-                : 'auth.disable.doneUntrusted'
+                ? 'auth.disable.pendingTrusted'
+                : 'auth.disable.pendingUntrusted'
             )
-          }}
+          "
+        >
           <strong data-testid="disable-deadline">{{
             pending()?.deadlineAt | localDate: 'medium'
-          }}</strong>.
-        </p>
+          }}</strong>
+        </app-auth-alert>
         <ul
           class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground"
         >
-          <li>{{ t('auth.disable.doneStillWorks') }}</li>
-          <li>{{ t('auth.disable.cancelsOnSignIn') }}</li>
-          <li>{{ t('auth.disable.doneMail') }}</li>
+          <li>{{ t('auth.disable.pendingStill') }}</li>
+          <li>{{ t('auth.disable.cancelsOnSignInShort') }}</li>
+          <li>{{ t('auth.disable.pendingMail') }}</li>
           @if (pending()?.mode !== 'trusted') {
-            <li>{{ t('auth.disable.doneUntrustedWhy') }}</li>
+            <li>{{ t('auth.disable.pendingWhy') }}</li>
           }
         </ul>
+        <p class="m-0 text-[0.8125rem] text-muted-foreground">
+          {{ t('auth.disable.pendingCancel') }}
+        </p>
       </div>
       <a z-button [routerLink]="loginPath" [class]="submitClass">{{
         t('auth.disable.login')
       }}</a>
+    }
+    @case ('cancelled') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideShieldCheck"
+          tone="primary"
+          [title]="t('auth.disable.cancelledTitle')"
+        />
+        <app-auth-alert tone="ok">
+          {{ t('auth.disable.cancelledOn') }}
+        </app-auth-alert>
+        <p class="m-0 text-sm text-muted-foreground">
+          {{ t('auth.disable.cancelledMail') }}
+        </p>
+        <p class="m-0 text-sm">{{ t('auth.disable.cancelledLead') }}</p>
+      </div>
+      <a
+        z-button
+        data-testid="disable-secure"
+        [routerLink]="forgotPath"
+        [class]="submitClass"
+        >{{ t('auth.disable.cancelledSecure') }}</a
+      >
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.disable.backToLogin')
+      }}</a>
+    }
+    @case ('disabled') {
+      <div role="status" class="contents">
+        <app-screen-heading
+          icon="lucideShieldOff"
+          [title]="t('auth.disable.disabledTitle')"
+        />
+        <app-auth-alert tone="info" icon="lucideClock">
+          {{ t('auth.disable.disabledWaitOver') }}
+        </app-auth-alert>
+        <ul
+          class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground"
+        >
+          <li>{{ t('auth.disable.disabledTrusted') }}</li>
+          <li>{{ t('auth.disable.disabledMail') }}</li>
+        </ul>
+        <p class="m-0 text-sm">{{ t('auth.disable.disabledLead') }}</p>
+      </div>
+      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+        t('auth.disable.login')
+      }}</a>
+      <a
+        data-testid="disable-secure"
+        [routerLink]="forgotPath"
+        [class]="centerLinkClass"
+        >{{ t('auth.disable.notMe') }}</a
+      >
     }
     @case ('cooldown') {
       <div role="alert" class="contents">

@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Shared.Core.Abstractions;
+using Shared.Core.Exceptions;
 using Shared.Core.Policies;
 
 namespace Identity.Api.Controllers;
@@ -43,8 +44,13 @@ public sealed class GoogleSignInController(
 
     [HttpGet("Start")]
     public async Task<IActionResult> Start([FromQuery] bool acceptTerms = false, [FromQuery] string? termsVersion = null,
-        [FromQuery] bool link = false)
+        [FromQuery] bool link = false, [FromQuery] bool reauth = false)
     {
+        if (reauth)
+        {
+            return await StartReauthAsync();
+        }
+
         if (!Settings.Enabled)
         {
             return LocalRedirect(LocalResult(link));
@@ -62,7 +68,23 @@ public sealed class GoogleSignInController(
             return LocalRedirect(LocalResult(link));
         }
 
-        var flow = new GoogleFlow(RandomValue(), RandomValue(), userId, acceptTerms);
+        return StartFlow(new GoogleFlow(RandomValue(), RandomValue(), userId, acceptTerms));
+    }
+
+    /// <summary>
+    /// "Potwierdź, że to Ty" with Google (mockup c10): only for a signed-in account; the callback checks that the Google account
+    /// is the connected one and leaves a proof (never a sign-in).
+    /// </summary>
+    private async Task<IActionResult> StartReauthAsync()
+    {
+        var user = Settings.Enabled ? await GetSignedInUserAsync() : null;
+        return user is null
+            ? LocalRedirect(ReauthResultUrl("unavailable"))
+            : StartFlow(new GoogleFlow(RandomValue(), RandomValue(), null, false, user));
+    }
+
+    private RedirectResult StartFlow(GoogleFlow flow)
+    {
         Response.Cookies.Append(CookieName, Protector.Protect(JsonSerializer.Serialize(flow), Lifetime), CookieSettings());
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(flow.Verifier)));
         return Redirect(QueryHelpers.AddQueryString("https://accounts.google.com/o/oauth2/v2/auth",
@@ -90,6 +112,12 @@ public sealed class GoogleSignInController(
         }
 
         Response.Cookies.Delete(CookieName, CookieSettings());
+
+        if (flow.ReauthUser is { } reauthUser)
+        {
+            return await CompleteReauthAsync(reauthUser, code, flow.Verifier, cancellationToken);
+        }
+
         if (!Settings.Enabled || string.IsNullOrEmpty(code) || (linking && await GetSignedInUserAsync() != flow.LinkUser))
         {
             return LocalRedirect(LocalResult(linking));
@@ -134,6 +162,36 @@ public sealed class GoogleSignInController(
         }
 
         return LocalRedirect(LocalResult(linking));
+    }
+
+    private async Task<IActionResult> CompleteReauthAsync(Guid user, string? code, string verifier, CancellationToken cancellationToken)
+    {
+        if (!Settings.Enabled || string.IsNullOrEmpty(code) || await GetSignedInUserAsync() != user)
+        {
+            return LocalRedirect(ReauthResultUrl("failed"));
+        }
+
+        try
+        {
+            var profile = await GetProfileAsync(code, verifier, cancellationToken);
+            if (profile is not null)
+            {
+                var result = await HttpContext.RequestServices.GetRequiredService<IQueryHandler<ConfirmReauthGoogle, ReauthResult>>()
+                    .HandleAsync(new ConfirmReauthGoogle(user, profile.Subject), cancellationToken);
+                return LocalRedirect(ReauthResultUrl(result.SecondStepRequired ? "second" : "done"));
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException
+            && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Google confirmation failed while contacting Google ({ErrorType}).", exception.GetType().Name);
+        }
+        catch (CustomException)
+        {
+            // Another Google account than the connected one.
+        }
+
+        return LocalRedirect(ReauthResultUrl("failed"));
     }
 
     /// <summary>
@@ -260,10 +318,12 @@ public sealed class GoogleSignInController(
 
     private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
-    private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/login?google=failed";
+    private static string ReauthResultUrl(string result) => "/app/settings/security?reauth=" + result;
+
+    private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/google-failed";
 
     private sealed record LinkCookie(Guid Id, string Secret);
-    private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms);
+    private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms, Guid? ReauthUser = null);
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
     private sealed record UserInfoResponse(
         [property: JsonPropertyName("sub")] string? Subject,

@@ -91,9 +91,18 @@
       <app-screen-heading
         icon="lucideLink2Off"
         [title]="t('auth.notMe.expiredTitle')"
-        [lead]="t('auth.notMe.expiredText')"
       />
-      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
+      <app-auth-alert tone="info">
+        {{ t('auth.notMe.expiredInfo') }}
+      </app-auth-alert>
+      <a
+        z-button
+        data-testid="not-me-reset"
+        [routerLink]="forgotPath"
+        [class]="submitClass"
+        >{{ t('auth.notMe.expiredReset') }}</a
+      >
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
         t('auth.notMe.login')
       }}</a>
     }

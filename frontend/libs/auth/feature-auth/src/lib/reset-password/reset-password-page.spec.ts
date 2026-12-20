@@ -163,11 +163,16 @@ describe('ResetPasswordPage', () => {
     const { el } = await open('/reset-password');
     expect(el.textContent).toContain('Link do resetu hasła wygasł');
   });
-  describe('two-step account (KON-R02)', () => {
+  describe('two-step account (KON-R02, mockups a1-a7)', () => {
     const required = () =>
       new HttpErrorResponse({
         status: 400,
         error: { code: 'TWO_FACTOR_REQUIRED' },
+      });
+    const wrongCode = () =>
+      new HttpErrorResponse({
+        status: 400,
+        error: { code: 'INVALID_TWO_FACTOR_CODE' },
       });
 
     function typeCode(el: HTMLElement, value: string) {
@@ -176,27 +181,47 @@ describe('ResetPasswordPage', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     }
+    const click = async (el: HTMLElement, testId: string) => {
+      el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
 
-    async function askForCode() {
-      store.resetPassword.mockRejectedValueOnce(required());
+    /** The link check already says the account has a second step (a1). */
+    async function openAtStepOne() {
+      store.checkResetPassword.mockResolvedValue({ twoFactorRequired: true });
       const page = await open();
       await page.fill('password', 'haslo1234');
       await page.fill('confirmPassword', 'haslo1234');
+      return page;
+    }
+
+    async function openAtStepTwo() {
+      const page = await openAtStepOne();
       await page.submit();
       return page;
     }
 
-    it('asks for the code when the backend says it is needed, and sends it with the password', async () => {
-      const { el, submit, submitButton } = await askForCode();
-      expect(
-        el.querySelector('[data-testid="reset-code-block"]'),
-      ).not.toBeNull();
-      expect(submitButton()?.disabled).toBe(true);
+    it('shows "Krok 1 z 2" and "Dalej" upfront, and sends nothing before the code (a1)', async () => {
+      const { el, submitButton } = await openAtStepOne();
+      expect(el.textContent).toContain('Krok 1 z 2');
+      expect(el.textContent).toContain('poprosimy o kod');
+      expect(submitButton()?.textContent).toContain('Dalej');
+      expect(store.resetPassword).not.toHaveBeenCalled();
+    });
+
+    it('moves to "Krok 2 z 2" locally and sends the password with the code (a2)', async () => {
+      const { el, submit, submitButton } = await openAtStepTwo();
+      expect(store.resetPassword).not.toHaveBeenCalled();
+      expect(el.textContent).toContain('Krok 2 z 2');
+      expect(el.textContent).toContain('Wpisz kod z aplikacji');
+      expect(el.textContent).toContain('link z e-maila zostaje ważny');
+      expect(el.querySelector('#reset-password')).toBeNull();
+      expect(submitButton()?.textContent).toContain('Zmień hasło');
 
       store.resetPassword.mockResolvedValueOnce(undefined);
       typeCode(el, '123456');
       await submit();
-      expect(store.resetPassword).toHaveBeenLastCalledWith({
+      expect(store.resetPassword).toHaveBeenCalledExactlyOnceWith({
         token: 'tok',
         password: 'haslo1234',
         code: '123456',
@@ -204,53 +229,160 @@ describe('ResetPasswordPage', () => {
       expect(el.textContent).toContain('Hasło zostało zmienione');
     });
 
-    it('does not ask for the code on a plain account', async () => {
-      store.resetPassword.mockResolvedValue(undefined);
+    it('still asks for the code when the check did not say so, after the backend does', async () => {
+      store.resetPassword.mockRejectedValueOnce(required());
       const { el, fill, submit } = await open();
+      expect(el.textContent).not.toContain('Krok 1 z 2');
+      await fill('password', 'haslo1234');
+      await fill('confirmPassword', 'haslo1234');
+      await submit();
+      expect(
+        el.querySelector('[data-testid="reset-code-block"]'),
+      ).not.toBeNull();
+      expect(el.textContent).toContain('Krok 2 z 2');
+    });
+
+    it('does not ask for the code and shows no steps on a plain account (a1b)', async () => {
+      store.resetPassword.mockResolvedValue(undefined);
+      const { el, fill, submit, submitButton } = await open();
+      expect(el.textContent).not.toContain('Krok');
+      expect(submitButton()?.textContent).toContain('Zmień hasło');
       await fill('password', 'haslo1234');
       await fill('confirmPassword', 'haslo1234');
       await submit();
       expect(el.querySelector('[data-testid="reset-code-block"]')).toBeNull();
     });
 
-    it('shows a wrong code next to the field and keeps the form', async () => {
-      const { el, submit } = await askForCode();
-      store.resetPassword.mockRejectedValueOnce(
-        new HttpErrorResponse({
-          status: 400,
-          error: { code: 'INVALID_TWO_FACTOR_CODE' },
-        }),
-      );
-      typeCode(el, '000000');
+    it('shows a wrong app code as an alert and under the field, and keeps the field (a4)', async () => {
+      const { el, submit, submitButton } = await openAtStepTwo();
+      store.resetPassword.mockRejectedValueOnce(wrongCode());
+      typeCode(el, '111111');
       await submit();
-      expect(el.textContent).toContain('Nieprawidłowy kod');
-      expect(el.querySelector('#reset-code')).not.toBeNull();
+      expect(el.textContent).toContain('Ten kod nie pasuje.');
+      expect(el.textContent).toContain('Hasło nie zostało zmienione.');
+      expect(el.textContent).toContain('Sprawdź kod i zegar w telefonie.');
+      expect(el.querySelector<HTMLInputElement>('#reset-code')?.value).toBe(
+        '111111',
+      );
+      expect(submitButton()?.textContent).toContain('Spróbuj ponownie');
+      expect(el.textContent).not.toContain('link z e-maila zostaje ważny');
     });
 
-    it('switches to a recovery code', async () => {
-      const { el } = await askForCode();
-      el.querySelector<HTMLButtonElement>(
-        '[data-testid="reset-code-block"] button',
-      )?.click();
-      await new Promise((resolve) => setTimeout(resolve));
+    it('rejects a malformed app code on the page without a request (a6f for the app code)', async () => {
+      const { el, submit } = await openAtStepTwo();
+      typeCode(el, '12ab');
+      await submit();
+      expect(store.resetPassword).not.toHaveBeenCalled();
+      expect(el.textContent).toContain('Kod z aplikacji ma 6 cyfr.');
+    });
+
+    it('switches to a recovery code and back (a5)', async () => {
+      const { el } = await openAtStepTwo();
+      await click(el, 'reset-toggle-recovery');
       expect(
         el.querySelector<HTMLInputElement>('#reset-code')?.placeholder,
       ).toBe('xxxx-xxxx');
+      expect(el.textContent).toContain('Wpisz kod zapasowy');
+      expect(el.textContent).toContain('Każdy działa tylko raz.');
+      expect(el.textContent).toContain('Nie mam też kodów zapasowych');
+      await click(el, 'reset-toggle-recovery');
+      expect(el.textContent).toContain('Wpisz kod z aplikacji');
+      expect(el.textContent).not.toContain('Nie mam też kodów zapasowych');
     });
 
-    it('locks the form with a countdown after too many attempts', async () => {
-      const { el, submit, submitButton } = await askForCode();
+    it('rejects a recovery code in a wrong format before any request (a6f)', async () => {
+      const { el, submit } = await openAtStepTwo();
+      await click(el, 'reset-toggle-recovery');
+      typeCode(el, '7k3f-91');
+      await submit();
+      expect(store.resetPassword).not.toHaveBeenCalled();
+      expect(el.textContent).toContain('Kod zapasowy ma format xxxx-xxxx.');
+    });
+
+    it('says an unknown recovery code was not recognised and the password stays (a6)', async () => {
+      const { el, submit } = await openAtStepTwo();
+      await click(el, 'reset-toggle-recovery');
+      store.resetPassword.mockRejectedValueOnce(wrongCode());
+      typeCode(el, '7k3f-91qx');
+      await submit();
+      expect(store.resetPassword).toHaveBeenLastCalledWith({
+        token: 'tok',
+        password: 'haslo1234',
+        code: '7k3f-91qx',
+      });
+      expect(el.textContent).toContain('Nie rozpoznajemy tego kodu.');
+      expect(el.textContent).toContain('Wpisz inny kod zapasowy.');
+      expect(el.textContent).toContain('Nie mam kodów zapasowych');
+    });
+
+    it('opens the way for "no phone and no codes" and returns from it (a8 entry)', async () => {
+      const { el } = await openAtStepTwo();
+      await click(el, 'reset-toggle-recovery');
+      await click(el, 'reset-no-codes');
+      expect(el.querySelector('#no-second-step-title')).not.toBeNull();
+      expect(el.querySelector('#reset-code')).toBeNull();
+    });
+
+    it('shows a network failure with the retry and changes nothing (a2n)', async () => {
+      const { el, submit, submitButton } = await openAtStepTwo();
+      store.resetPassword.mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 0 }),
+      );
+      typeCode(el, '123456');
+      await submit();
+      expect(el.textContent).toContain('Nie udało się połączyć.');
+      expect(el.textContent).toContain('Nic nie zostało zmienione.');
+      expect(el.querySelector('#reset-code')).not.toBeNull();
+      expect(submitButton()?.textContent).toContain('Spróbuj ponownie');
+    });
+
+    it('shows the checking state while the code is sent (a3)', async () => {
+      const { el, submit, fill } = await openAtStepTwo();
+      let finish: () => void = () => undefined;
+      store.resetPassword.mockReturnValueOnce(
+        new Promise<void>((resolve) => (finish = resolve)),
+      );
+      typeCode(el, '123456');
+      const sending = submit();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(el.textContent).toContain('Sprawdzamy kod');
+      expect(el.textContent).toContain('Zmieniamy hasło…');
+      expect(el.textContent).toContain('dopiero po poprawnym kodzie');
+      expect(el.querySelector<HTMLInputElement>('#reset-code')?.disabled).toBe(
+        true,
+      );
+      finish();
+      await sending;
+      void fill;
+    });
+
+    it('locks with a server countdown, a disabled retry and a way back to sign-in (a7)', async () => {
+      const { el, submit } = await openAtStepTwo();
       store.resetPassword.mockRejectedValueOnce(
         new HttpErrorResponse({
           status: 429,
           error: { code: 'TOO_MANY_ATTEMPTS' },
-          headers: new HttpHeaders({ 'Retry-After': '120' }),
+          headers: new HttpHeaders({ 'Retry-After': '292' }),
         }),
       );
       typeCode(el, '000000');
       await submit();
-      expect(el.textContent).toContain('Zbyt wiele nieudanych prób');
-      expect(submitButton()?.disabled).toBe(true);
+      expect(el.textContent).toContain('Za dużo prób');
+      expect(el.textContent).toContain(
+        'Po przerwie ten sam link znowu zadziała.',
+      );
+      expect(el.querySelector('[role="timer"]')?.textContent?.trim()).toBe(
+        '4:52',
+      );
+      expect(
+        el.querySelector('[role="timer"]')?.getAttribute('aria-label'),
+      ).toBe('Pozostały czas blokady');
+      const retry = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Spróbuj ponownie'),
+      );
+      expect(retry?.hasAttribute('disabled')).toBe(true);
+      expect(el.querySelector('a[href="/login"]')).not.toBeNull();
+      expect(el.querySelector('#reset-code')).toBeNull();
     });
   });
 });

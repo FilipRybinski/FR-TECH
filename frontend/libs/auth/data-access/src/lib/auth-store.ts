@@ -27,7 +27,12 @@ import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { AuthApi } from './auth-api';
 import { authEvents } from './auth-events';
 import { authQueryKeys, sessionQueryOptions } from './auth-queries';
-import type { AuthStatus, SignInResult } from './models';
+import type {
+  AuthStatus,
+  ResetPasswordCheck,
+  SignInResult,
+  TwoFactorDisableCheck,
+} from './models';
 import { writeRememberedLoginEmail } from './remembered-login';
 
 /**
@@ -188,6 +193,11 @@ export const AuthStore = signalStore(
         return _api.startTwoFactorDisable(request);
       },
 
+      /** Which delay this browser gets (72 h trusted, 14 days otherwise), without starting the request. */
+      checkTwoFactorDisable(token: string): Promise<TwoFactorDisableCheck> {
+        return _api.checkTwoFactorDisable(token);
+      },
+
       /** Checks a "To nie ja" link without using it; when it stops working (ISO). */
       checkTwoFactorDisableNotMe(token: string): Promise<string> {
         return _api.checkTwoFactorDisableNotMe(token);
@@ -209,7 +219,7 @@ export const AuthStore = signalStore(
       },
 
       /** Asks whether a reset link still works, without using it. 400 InvalidAccountLink when it does not. */
-      checkResetPassword(token: string): Promise<void> {
+      checkResetPassword(token: string): Promise<ResetPasswordCheck> {
         return _api.checkResetPassword(token);
       },
 

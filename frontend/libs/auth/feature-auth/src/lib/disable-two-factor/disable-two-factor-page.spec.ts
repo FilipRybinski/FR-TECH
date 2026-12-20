@@ -8,7 +8,10 @@ import authPl from '../../i18n/pl.json';
 import { DisableTwoFactorPage } from './disable-two-factor-page';
 
 describe('DisableTwoFactorPage', () => {
-  const store = { startTwoFactorDisable: vi.fn() };
+  const store = {
+    startTwoFactorDisable: vi.fn(),
+    checkTwoFactorDisable: vi.fn(),
+  };
   const pending = {
     id: 'r1',
     mode: 'trusted',
@@ -20,6 +23,9 @@ describe('DisableTwoFactorPage', () => {
 
   beforeEach(() => {
     store.startTwoFactorDisable.mockReset();
+    store.checkTwoFactorDisable
+      .mockReset()
+      .mockResolvedValue({ trustedBrowser: true, passwordRequired: true });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -31,8 +37,12 @@ describe('DisableTwoFactorPage', () => {
 
   afterEach(() => history.replaceState(null, '', '/'));
 
-  async function render(hash = '#token=abc') {
-    history.replaceState({ secret: 'x' }, '', `/disable-two-factor${hash}`);
+  async function render(hash = '#token=abc', query = '') {
+    history.replaceState(
+      { secret: 'x' },
+      '',
+      `/disable-two-factor${query}${hash}`,
+    );
     const fixture = TestBed.createComponent(DisableTwoFactorPage);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
@@ -53,6 +63,81 @@ describe('DisableTwoFactorPage', () => {
     expect(store.startTwoFactorDisable).not.toHaveBeenCalled();
     expect(location.hash).toBe('');
     expect(el.textContent).toContain('72 godziny');
+    expect(store.checkTwoFactorDisable).toHaveBeenCalledWith('abc');
+  });
+
+  it('a8: a trusted browser gets the short wait and the password field', async () => {
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="disable-trusted"]')).not.toBeNull();
+    expect(el.textContent).toContain('Ta przeglądarka jest zaufana');
+    expect(el.querySelector('#disable-password')).not.toBeNull();
+    expect(el.querySelectorAll('ol li')).toHaveLength(4);
+    expect(el.textContent).toContain('Poproś o wyłączenie weryfikacji');
+  });
+
+  it('a8u: an unknown browser gets 14 days and no password field', async () => {
+    store.checkTwoFactorDisable.mockResolvedValue({
+      trustedBrowser: false,
+      passwordRequired: true,
+    });
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="disable-unknown"]')).not.toBeNull();
+    expect(el.textContent).toContain('zwłoka trwa 14 dni');
+    expect(el.querySelector('#disable-password')).toBeNull();
+  });
+
+  it('a8e: a failed check offers a retry and changes nothing', async () => {
+    store.checkTwoFactorDisable.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 0 }),
+    );
+    const { el } = await render();
+    expect(el.textContent).toContain('Nie udało się połączyć.');
+    store.checkTwoFactorDisable.mockResolvedValueOnce({
+      trustedBrowser: false,
+      passwordRequired: false,
+    });
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="disable-check-retry"]',
+    )?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(el.querySelector('[data-testid="disable-unknown"]')).not.toBeNull();
+  });
+
+  it('a8e: a failed send keeps the form and shows the network alert', async () => {
+    store.startTwoFactorDisable.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 0 }),
+    );
+    const { el, submit } = await render();
+    await submit('haslo1234');
+    expect(el.textContent).toContain('Nie udało się połączyć.');
+    expect(el.querySelector('form')).not.toBeNull();
+  });
+
+  it('a8c: the cancelled result screen offers securing the account', async () => {
+    const { el } = await render('', '?result=cancelled');
+    expect(el.textContent).toContain('Prośba anulowana');
+    expect(el.textContent).toContain(
+      'Weryfikacja dwuetapowa zostaje włączona.',
+    );
+    expect(
+      el.querySelector('[data-testid="disable-secure"]')?.getAttribute('href'),
+    ).toBe('/forgot-password');
+    expect(store.checkTwoFactorDisable).not.toHaveBeenCalled();
+  });
+
+  it('a8d: the disabled-after-wait result screen', async () => {
+    const { el } = await render('', '?result=disabled');
+    expect(el.textContent).toContain('Weryfikacja dwuetapowa wyłączona');
+    expect(el.textContent).toContain('Zwłoka minęła');
+    expect(el.querySelector('a[href="/login"]')).not.toBeNull();
+  });
+
+  it('a check on a dead link shows the dead link screen', async () => {
+    store.checkTwoFactorDisable.mockRejectedValueOnce(
+      failure(400, 'INVALID_ACCOUNT_LINK'),
+    );
+    const { el } = await render();
+    expect(el.textContent).toContain('Ten link już nie działa');
   });
 
   it('sends the request with the password and shows the deadline', async () => {
@@ -75,7 +160,8 @@ describe('DisableTwoFactorPage', () => {
     const { el, submit } = await render();
     await submit();
     expect(store.startTwoFactorDisable).toHaveBeenCalledWith({ token: 'abc' });
-    expect(el.textContent).toContain('Czekasz dłużej');
+    expect(el.textContent).toContain('Zwłoka trwa 14 dni');
+    expect(el.textContent).toContain('nie jest zaufana');
   });
 
   it('keeps the form after a wrong password', async () => {

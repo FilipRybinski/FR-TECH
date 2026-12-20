@@ -96,6 +96,15 @@ describe('NotMePage', () => {
     expect(el.textContent).toContain('Zabezpiecz konto');
   });
 
+  it('d7: the dead link explains why and offers a new password', async () => {
+    const { el } = await render('');
+    expect(el.textContent).toContain('działa jeden raz i przez 7 dni');
+    expect(
+      el.querySelector('[data-testid="not-me-reset"]')?.getAttribute('href'),
+    ).toBe('/forgot-password');
+    expect(el.textContent).toContain('Ustaw nowe hasło');
+  });
+
   it('without a token it is a dead link', async () => {
     const { el } = await render('');
     expect(store.checkTwoFactorDisableNotMe).not.toHaveBeenCalled();

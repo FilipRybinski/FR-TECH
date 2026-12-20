@@ -3,10 +3,12 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   form,
@@ -23,8 +25,10 @@ import {
   lucideCheck,
   lucideEye,
   lucideEyeOff,
+  lucideInfo,
   lucideLoaderCircle,
   lucideLock,
+  lucideShieldCheck,
 } from '@ng-icons/lucide';
 import {
   AuthStore,
@@ -40,6 +44,7 @@ import { ZardInputComponent } from '@zard/components/input';
 
 import { type AuthKey, isAuthKey } from '../auth-keys';
 import {
+  CENTER_LINK_CLASS,
   ERROR_CLASS,
   FIELD_CLASS,
   LABEL_CLASS,
@@ -51,6 +56,9 @@ import {
   resetPasswordSchema,
   type ResetPasswordModel,
 } from '../form-schemas';
+import { NoSecondStep } from '../login-form/no-second-step';
+import { AuthAlert } from '../shared/auth-alert';
+import { AuthSteps } from '../shared/auth-steps';
 import { createCooldown } from '../shared/cooldown';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { LinkExpired } from '../link-expired/link-expired';
@@ -58,6 +66,13 @@ import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
 
 type ResetState = 'checking' | 'form' | 'done' | 'expired';
+/** Step 1 is the new password, step 2 the code (only for an account with two-step verification); `noCodes` is "Nie masz telefonu ani kodów?". */
+type ResetStep = 'password' | 'code' | 'noCodes';
+/** Why the last try of the code failed: wrong app code (a4), unknown recovery code (a6), bad format (a6f), no connection (a2n). */
+type CodeFailure = 'wrong' | 'unknown' | 'format' | 'network';
+
+const APP_CODE = /^\d{6}$/;
+const RECOVERY_CODE = /^[0-9a-z]{4}-[0-9a-z]{4}$/i;
 type ResetField = keyof ResetPasswordModel;
 
 /**
@@ -80,14 +95,19 @@ type ResetField = keyof ResetPasswordModel;
     AuthLayout,
     LinkExpired,
     ScreenHeading,
+    AuthAlert,
+    AuthSteps,
+    NoSecondStep,
   ],
   viewProviders: [
     provideIcons({
       lucideCheck,
       lucideEye,
       lucideEyeOff,
+      lucideInfo,
       lucideLoaderCircle,
       lucideLock,
+      lucideShieldCheck,
     }),
   ],
   templateUrl: './reset-password-page.html',
@@ -136,10 +156,16 @@ export class ResetPasswordPage {
           : undefined,
       );
     },
-    { submission: { action: () => this.save() } },
+    { submission: { action: () => this.submit() } },
   );
 
   constructor() {
+    // A new step starts at its field: the keyboard and screen reader user lands on the code input.
+    effect(() => {
+      const input = this.codeInput();
+      if (input && !this.lockedOut())
+        untracked(() => input.nativeElement.focus());
+    });
     effect(() => {
       const token = this.linkToken();
       if (token) untracked(() => void this.check(token));
@@ -159,7 +185,9 @@ export class ResetPasswordPage {
   private async check(token: string): Promise<void> {
     this.verdict.set('checking');
     try {
-      await this.store.checkResetPassword(token);
+      const result = await this.store.checkResetPassword(token);
+      // The answer says upfront whether a code will be asked for, so the page shows "Krok 1 z 2" from the start.
+      if (result?.twoFactorRequired) this.needsCode.set(true);
       this.verdict.set('usable');
     } catch (error) {
       this.verdict.set(isInvalidAccountLink(error) ? 'dead' : 'usable');
@@ -184,19 +212,36 @@ export class ResetPasswordPage {
    * changes nothing (KON-R02); the form then asks for a code from the app or a recovery code.
    */
   protected readonly needsCode = signal<boolean>(false);
+  protected readonly step = signal<ResetStep>('password');
   protected readonly recovery = signal<boolean>(false);
   protected readonly code = signal<string>('');
-  protected readonly codeError = signal<AuthKey | null>(null);
-  /** 429 TOO_MANY_ATTEMPTS: the code cannot be tried until the countdown ends. */
+  protected readonly failure = signal<CodeFailure | null>(null);
+  /** 429 TOO_MANY_ATTEMPTS: the code cannot be tried until the countdown ends (a7). */
   protected readonly lockout = createCooldown();
+  protected readonly lockedOut = signal<boolean>(false);
+  private readonly codeInput = viewChild('codeInput', { read: ElementRef });
+  /** The text under the code field for the last failure (a4, a6, a6f). */
+  protected readonly codeError = computed<AuthKey | null>(() => {
+    switch (this.failure()) {
+      case 'wrong':
+        return 'auth.reset.wrongField';
+      case 'unknown':
+        return 'auth.reset.unknownField';
+      case 'format':
+        return this.recovery()
+          ? 'auth.reset.formatField'
+          : 'auth.reset.codeFormat';
+      default:
+        return null;
+    }
+  });
 
-  protected readonly canSubmit = computed(
-    () =>
-      this.rules().every((rule) => rule.met) &&
-      !this.mismatch() &&
-      this.model().confirmPassword !== '' &&
-      (!this.needsCode() || this.code().trim() !== '') &&
-      !this.lockout.active(),
+  protected readonly canSubmit = computed(() =>
+    this.step() === 'code'
+      ? this.code().trim() !== '' && !this.lockout.active()
+      : this.rules().every((rule) => rule.met) &&
+        !this.mismatch() &&
+        this.model().confirmPassword !== '',
   );
 
   protected readonly loginPath = APP_PATHS.login;
@@ -205,6 +250,7 @@ export class ResetPasswordPage {
   protected readonly errorClass = ERROR_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
   protected readonly linkClass = LINK_CLASS;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
 
   protected error(name: ResetField): AuthKey | null {
     if (name === 'confirmPassword' && this.mismatch()) {
@@ -215,13 +261,38 @@ export class ResetPasswordPage {
 
   protected setCode(value: string): void {
     this.code.set(value);
-    this.codeError.set(null);
+    this.failure.set(null);
   }
 
   protected toggleRecovery(): void {
     this.recovery.update((on) => !on);
     this.code.set('');
-    this.codeError.set(null);
+    this.failure.set(null);
+  }
+
+  /** "Nie mam też kodów zapasowych": the way through the mailbox (delayed switch-off), and back. */
+  protected showNoCodes(): void {
+    this.step.set('noCodes');
+  }
+
+  protected backToCode(): void {
+    this.step.set('code');
+  }
+
+  /** After the pause (a7) the same link works again: back to the code step. */
+  protected retryAfterLock(): void {
+    if (this.lockout.active()) return;
+    this.lockedOut.set(false);
+    this.failure.set(null);
+  }
+
+  /** Step 1 only moves on when the account has a second step (nothing is sent yet); otherwise it saves. */
+  private async submit(): Promise<ValidationError.WithOptionalFieldTree[]> {
+    if (this.step() === 'password' && this.needsCode()) {
+      this.step.set('code');
+      return [];
+    }
+    return this.save();
   }
 
   private async save(): Promise<ValidationError.WithOptionalFieldTree[]> {
@@ -231,12 +302,23 @@ export class ResetPasswordPage {
       return [];
     }
     if (this.lockout.active()) return [];
-    this.codeError.set(null);
+    this.failure.set(null);
+    const code = this.code().trim();
+    if (this.step() === 'code') {
+      // The format is checked here: a typo costs no attempt (a6f).
+      const valid = this.recovery()
+        ? RECOVERY_CODE.test(code)
+        : APP_CODE.test(code);
+      if (!valid) {
+        this.failure.set('format');
+        return [];
+      }
+    }
     try {
       await this.store.resetPassword({
         token,
         password: this.model().password,
-        ...(this.needsCode() ? { code: this.code().trim() } : {}),
+        ...(this.needsCode() && this.step() === 'code' ? { code } : {}),
       });
       this.saved.set('done');
       return [];
@@ -247,18 +329,25 @@ export class ResetPasswordPage {
       }
       if (isTwoFactorRequired(error)) {
         this.needsCode.set(true);
+        this.step.set('code');
         return [];
       }
       const failure = toAuthError(error);
       if (failure.code === 'tooManyAttempts') {
         this.lockout.start(failure.retryAfter);
+        this.lockedOut.set(true);
         return [];
       }
       if (apiErrorCode(error) === 'INVALID_TWO_FACTOR_CODE') {
-        this.codeError.set('auth.errors.wrongCode');
+        this.failure.set(this.recovery() ? 'unknown' : 'wrong');
         return [];
       }
-      const { fields } = toAuthError(error);
+      if (failure.code === 'unexpected') {
+        this.failure.set('network');
+        return [];
+      }
+      const { fields } = failure;
+      if (fields.password) this.step.set('password');
       return fields.password
         ? [
             {

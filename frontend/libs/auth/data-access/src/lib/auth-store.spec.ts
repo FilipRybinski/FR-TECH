@@ -347,8 +347,20 @@ describe('AuthStore', () => {
     const req = http.expectOne('/Identity/ResetPassword/Check');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ token: 't' });
-    req.flush(null, { status: 204, statusText: 'No Content' });
-    await expect(done).resolves.toBeUndefined();
+    req.flush({ twoFactorRequired: true });
+    await expect(done).resolves.toEqual({ twoFactorRequired: true });
+  });
+
+  it('asks upfront how this browser is trusted before a two-factor switch-off', async () => {
+    const done = store.checkTwoFactorDisable('t');
+    const req = http.expectOne('/Identity/TwoFactor/DisableRequest/Check');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token: 't' });
+    req.flush({ trustedBrowser: true, passwordRequired: true });
+    await expect(done).resolves.toEqual({
+      trustedBrowser: true,
+      passwordRequired: true,
+    });
   });
 
   it('sends the cookie to the other gateway services too', async () => {
