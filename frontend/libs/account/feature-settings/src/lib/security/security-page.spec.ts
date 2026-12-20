@@ -10,7 +10,10 @@ import { SettingsActions } from '../actions/settings-actions';
 import { ReauthFlow } from '../reauth/reauth-flow';
 import { SecurityPage } from './security-page';
 
-const reauth = { require: vi.fn(async () => false) };
+const reauth = {
+  require: vi.fn(async () => false),
+  announceConfirmed: vi.fn(),
+};
 const open = vi.fn();
 
 function setup(options: {
@@ -119,6 +122,8 @@ describe('SecurityPage – Google account', () => {
     setup({ available: false, linked: true, reauth: 'done', ctx: 'dis' });
     await render();
     expect(open).toHaveBeenCalledWith('unlink');
+    // cact: only announced to screen readers; the page shows no notification.
+    expect(reauth.announceConfirmed).toHaveBeenCalled();
   });
 
   it('opens the wrong-account screen after a Google mismatch', async () => {

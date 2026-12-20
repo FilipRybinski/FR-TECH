@@ -390,8 +390,7 @@
     "disabledMailTo": "We sent a message to {{email}} with a \"Not me\" button.",
     "cancelRequest": "Cancel the request",
     "cancelFailed": "The request was not cancelled. Try again.",
-    "contactWrite": "Write to the administrator",
-    "contactNote": "Contact the fr-tech.pl administrator; the answer takes up to 7 working days."
+    "contactWrite": "Write to the administrator"
   },
   "notMe": {
     "title": "Not you?",

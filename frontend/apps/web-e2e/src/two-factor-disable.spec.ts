@@ -51,12 +51,12 @@ test('"Anuluj prośbę" on the confirmation screen cancels through the link (a8c
   );
 });
 
-test('without a configured address the administrator note replaces the link', async ({
+test('without a configured address nothing about the administrator is shown', async ({
   page,
 }) => {
   await mockIdentity(page, { twoFactorEnabled: true });
   await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
-  await expect(page.getByTestId('admin-contact-note')).toBeVisible();
+  await expect(page.getByTestId('admin-contact-note')).toHaveCount(0);
   await expect(page.getByTestId('admin-contact-link')).toHaveCount(0);
 });
 

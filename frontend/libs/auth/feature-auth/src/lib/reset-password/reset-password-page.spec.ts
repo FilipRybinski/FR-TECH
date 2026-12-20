@@ -69,6 +69,25 @@ describe('ResetPasswordPage', () => {
     expect(submitButton()?.disabled).toBe(false);
   });
 
+  it('a1e: the password error comes before the requirements list and is part of the field description', async () => {
+    const { el, fill, submit } = await open();
+    await fill('password', 'hasloslowo');
+    await fill('confirmPassword', 'hasloslowo');
+    await submit();
+    const error = el.querySelector('#reset-password-error');
+    const rules = el.querySelector('#reset-password-rules');
+    if (!error || !rules) throw new Error('error or rules list missing');
+    expect(
+      error.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      el
+        .querySelector('#reset-password')
+        ?.getAttribute('aria-describedby')
+        ?.split(' '),
+    ).toEqual(['reset-password-error', 'reset-password-rules']);
+  });
+
   it('saves the new password with the token', async () => {
     store.resetPassword.mockResolvedValue(undefined);
     const { el, fill, submit } = await open();

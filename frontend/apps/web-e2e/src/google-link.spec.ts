@@ -152,7 +152,7 @@ test('b9: Google sign-in failed', async ({ page }) => {
   );
   await expect(page.getByTestId('google-failed-code')).toHaveAttribute(
     'href',
-    '/login',
+    '/login?method=code',
   );
 });
 

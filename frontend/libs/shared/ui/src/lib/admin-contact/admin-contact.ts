@@ -4,7 +4,7 @@ import { lucideMail } from '@ng-icons/lucide';
 
 /**
  * "Napisz do administratora" (mockups a8, a8u, c5n). With a configured address it is a mail link; without one
- * (`AdminContactConfiguration.Email` empty) the link is hidden and only `fallback` is shown. The address is never made up
+ * (`AdminContactConfiguration.Email` empty) nothing is rendered. The address is never made up
  * here: it comes from the backend through the host, which also owns the texts (its own i18n scope).
  */
 @Component({
@@ -21,13 +21,6 @@ import { lucideMail } from '@ng-icons/lucide';
         <ng-icon name="lucideMail" size="16" aria-hidden="true" />
         {{ label() }}
       </a>
-    } @else {
-      <p
-        data-testid="admin-contact-note"
-        class="m-0 text-center text-[0.8125rem] text-muted-foreground"
-      >
-        {{ fallback() }}
-      </p>
     }
   `,
   host: { class: 'contents' },
@@ -36,8 +29,6 @@ export class AdminContact {
   /** The configured address, or null/empty while none is configured. */
   readonly email = input<string | null>(null);
   readonly label = input.required<string>();
-  /** Shown instead of the link while no address is configured. */
-  readonly fallback = input.required<string>();
 
   protected readonly href = computed(() => {
     const email = this.email()?.trim();

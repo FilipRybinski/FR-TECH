@@ -390,8 +390,7 @@
     "disabledMailTo": "Wysłaliśmy wiadomość na {{email}} z przyciskiem \"To nie ja\".",
     "cancelRequest": "Anuluj prośbę",
     "cancelFailed": "Prośba nie została anulowana. Spróbuj ponownie.",
-    "contactWrite": "Napisz do administratora",
-    "contactNote": "Skontaktuj się z administratorem fr-tech.pl, odpowiedź do 7 dni roboczych."
+    "contactWrite": "Napisz do administratora"
   },
   "notMe": {
     "title": "To nie Ty?",

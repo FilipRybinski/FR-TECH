@@ -1,8 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
@@ -28,6 +31,7 @@ export type AuthMode = 'login' | 'register';
  * binds `mode`).
  * After requesting the registration link the card shows "Prośba przyjęta"
  * (screen 26/34, always the same text; SPEC § 4.4c).
+ * `/login?method=code` opens the code tab (the link of mockup b9).
  */
 @Component({
   selector: 'app-auth-page',
@@ -46,6 +50,8 @@ export class AuthPage {
   private readonly router = inject(Router);
   private readonly store = inject(AuthStore);
   private readonly transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly headingClass = HEADING_CLASS;
 
@@ -53,6 +59,8 @@ export class AuthPage {
   readonly mode = input<AuthMode>('login');
   /** Query parameter `terms=changed`: return after the Terms changed (screen 39 warning). */
   readonly terms = input<string | undefined>(undefined);
+  /** Query parameter `method=password|code`: the tab to open (mockup b9 "Zaloguj kodem z e-maila"). */
+  readonly method = input<string | undefined>(undefined);
   /** Query parameter: where to go after signing in. */
   readonly returnUrl = input<string | undefined>(undefined);
 
@@ -73,6 +81,20 @@ export class AuthPage {
 
   constructor() {
     effect(() => {
+      const method = this.method();
+      if (method === undefined) return;
+      if (method === 'code' || method === 'password') {
+        this.startMethod.set(method);
+        if (method === 'code') this.focusCodeEmail();
+      }
+      // Like `terms`: the marker must not stay in the address.
+      void this.router.navigate([], {
+        queryParams: { method: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
+    effect(() => {
       if (this.terms() !== 'changed') return;
       this.termsChanged.set(true);
       // The marker must not stay in the address (refresh, copying, history).
@@ -81,6 +103,13 @@ export class AuthPage {
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
+    });
+  }
+
+  /** After the jump to the code tab the focus goes to its first field. */
+  private focusCodeEmail(): void {
+    afterNextRender(() => this.document.getElementById('code-email')?.focus(), {
+      injector: this.injector,
     });
   }
 

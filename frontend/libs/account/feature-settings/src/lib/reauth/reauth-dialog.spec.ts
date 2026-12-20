@@ -31,7 +31,7 @@ describe('ReauthDialog', () => {
 
   const adminContact = vi.fn(async (): Promise<string | null> => null);
 
-  async function render(): Promise<HTMLElement> {
+  async function renderFixture() {
     TestBed.configureTestingModule({
       providers: [
         provideTanStackQuery(() => new QueryClient()),
@@ -47,7 +47,11 @@ describe('ReauthDialog', () => {
         },
       ],
     });
-    const fixture = TestBed.createComponent(ReauthDialog);
+    return TestBed.createComponent(ReauthDialog);
+  }
+
+  async function render(): Promise<HTMLElement> {
+    const fixture = await renderFixture();
     await fixture.whenStable();
     fixture.detectChanges();
     await fixture.whenStable();
@@ -100,6 +104,27 @@ describe('ReauthDialog', () => {
     expect(body.querySelector('[role="timer"]')?.textContent).toContain('2:05');
   });
 
+  it('c5n/cx: Escape closes the window and the focus goes back to the button that opened it', async () => {
+    flow.context.set(null);
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    flow.cancel.mockImplementationOnce(() => flow.context.set(null));
+    const fixture = await renderFixture();
+    flow.context.set('email');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await vi.waitFor(() => expect(flow.cancel).toHaveBeenCalled());
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
+    opener.remove();
+  });
+
   it('closes through the flow on cancel', async () => {
     const body = await render();
     const cancel = [...body.querySelectorAll('button')].find(
@@ -109,13 +134,12 @@ describe('ReauthDialog', () => {
     expect(flow.cancel).toHaveBeenCalled();
   });
 
-  it('c5n: without a configured address the note replaces the contact link', async () => {
+  it('c5n: without a configured address nothing about the administrator is shown', async () => {
     flow.view.set('noCodes');
     const body = await render();
     expect(body.querySelector('[data-testid="admin-contact-link"]')).toBeNull();
-    expect(
-      body.querySelector('[data-testid="admin-contact-note"]')?.textContent,
-    ).toContain('odpowiedź do 7 dni roboczych');
+    expect(body.querySelector('[data-testid="admin-contact-note"]')).toBeNull();
+    expect(body.textContent).not.toContain('administrator');
   });
 
   it('c5n: a configured address shows "Napisz do administratora"', async () => {

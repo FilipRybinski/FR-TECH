@@ -131,7 +131,7 @@ export class SecurityPage {
           ? await this.reauth.require(context, 'second')
           : result === 'done';
     if (!confirmed) return;
-    if (result === 'done') this.actions.notify('settings.reauth.confirmed');
+    if (result === 'done') this.reauth.announceConfirmed();
     this.resume(context);
   }
 

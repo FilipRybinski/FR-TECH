@@ -184,10 +184,10 @@ describe('DisableTwoFactorPage', () => {
     ).toBe('mailto:admin@example.test');
   });
 
-  it('a8: without an address the note replaces the administrator link', async () => {
+  it('a8: without an address nothing about the administrator is shown', async () => {
     const { el } = await render();
     expect(el.querySelector('[data-testid="admin-contact-link"]')).toBeNull();
-    expect(el.textContent).toContain('odpowiedź do 7 dni roboczych');
+    expect(el.textContent).not.toContain('administrator');
   });
 
   it('a check on a dead link shows the dead link screen', async () => {

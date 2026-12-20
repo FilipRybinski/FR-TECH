@@ -1,7 +1,7 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { AccountApi } from '@myapp/account/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
 import { apiAttemptsLeft, toApiError } from '@myapp/shared/util-config';
 import type { ReauthResult } from '@myapp/shared/util-api-contracts/identity/types';
 
@@ -48,7 +48,7 @@ const NEEDS_CONFIRMATION = new Set(['REAUTH_REQUIRED', 'REAUTH_EXPIRED']);
 @Injectable()
 export class ReauthFlow {
   private readonly api = inject(AccountApi);
-  private readonly snackbar = inject(SnackbarStore);
+  private readonly announcer = inject(LiveAnnouncer);
   private readonly i18n = inject(TranslocoService);
 
   readonly context = signal<ReauthContext | null>(null);
@@ -194,10 +194,18 @@ export class ReauthFlow {
     this.finish(false);
   }
 
-  /** Shown on success: the window closes and the person sees the action again (cact). */
+  /** On success the window closes, the focus goes back to the action (cact); the message is only announced, politely, to screen readers. */
   private confirmed(): void {
-    this.snackbar.success(this.i18n.translate('settings.reauth.confirmed'));
+    this.announceConfirmed();
     this.finish(true);
+  }
+
+  /** The polite screen-reader message of cact; also used when the confirmation comes back from Google. */
+  announceConfirmed(): void {
+    void this.announcer.announce(
+      this.i18n.translate('settings.reauth.confirmed'),
+      'polite',
+    );
   }
 
   private async answer(

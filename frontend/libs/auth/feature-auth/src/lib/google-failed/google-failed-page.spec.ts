@@ -27,7 +27,10 @@ describe('GoogleFailedPage', () => {
       el
         .querySelector('[data-testid="google-failed-code"]')
         ?.getAttribute('href'),
-    ).toBe('/login');
+    ).toBe('/login?method=code');
+    const code = el.querySelector('[data-testid="google-failed-code"]');
+    expect(code?.getAttribute('role')).toBeNull();
+    expect(code?.tagName).toBe('A');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe(
       'noindex',
     );

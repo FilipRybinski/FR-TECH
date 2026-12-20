@@ -97,6 +97,52 @@ describe('AuthPage', () => {
   });
 });
 
+describe('AuthPage with ?method=', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ matcher: authMatcher, component: AuthPage }],
+          withComponentInputBinding(),
+        ),
+        provideI18nTesting({ auth: authPl }),
+        { provide: AuthStore, useValue: { register: vi.fn() } },
+      ],
+    });
+  });
+
+  it('b9: method=code opens the code tab, focuses its field and leaves the address', async () => {
+    const harness = await RouterTestingHarness.create('/login?method=code');
+    await harness.fixture.whenStable();
+    const el = routeElement(harness);
+    expect(
+      el
+        .querySelector('[data-testid="method-code"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    const field = el.querySelector<HTMLInputElement>('#code-email');
+    expect(field).not.toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it.each(['password', 'google'])(
+    'method=%s keeps the password tab and the marker leaves the address',
+    async (method) => {
+      const harness = await RouterTestingHarness.create(
+        `/login?method=${method}`,
+      );
+      await harness.fixture.whenStable();
+      expect(
+        routeElement(harness)
+          .querySelector('[data-testid="method-password"]')
+          ?.getAttribute('aria-pressed'),
+      ).toBe('true');
+      expect(TestBed.inject(Router).url).toBe('/login');
+    },
+  );
+});
+
 describe('AuthPage after registration', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({

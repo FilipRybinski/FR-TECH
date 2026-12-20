@@ -1,7 +1,7 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { AccountApi } from '@myapp/account/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import settingsPl from '../../i18n/pl.json';
@@ -37,14 +37,14 @@ describe('ReauthFlow', () => {
     reauthEmailCode: vi.fn(),
     reauthTwoFactor: vi.fn(),
   };
-  const snackbar = { success: vi.fn() };
+  const announcer = { announce: vi.fn(async () => undefined) };
 
   function create(): ReauthFlow {
     TestBed.configureTestingModule({
       providers: [
         ReauthFlow,
         { provide: AccountApi, useValue: api },
-        { provide: SnackbarStore, useValue: snackbar },
+        { provide: LiveAnnouncer, useValue: announcer },
         provideI18nTesting({ settings: settingsPl }),
       ],
     });
@@ -74,7 +74,10 @@ describe('ReauthFlow', () => {
     });
     await flow.submitPassword('Secret123');
     expect(await result).toBe(true);
-    expect(snackbar.success).toHaveBeenCalled();
+    expect(announcer.announce).toHaveBeenCalledWith(
+      expect.stringContaining('Potwierdzone.'),
+      'polite',
+    );
     expect(flow.context()).toBeNull();
   });
 
