@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216182751_Initial : Migration
+public partial class _20261220124832_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -285,6 +285,30 @@ public partial class _20261216182751_Initial : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "GoogleLinkRequests",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                Subject = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
+                Email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
+                SecretHash = table.Column<byte[]>(type: "bytea", maxLength: 32, nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                ExpiresAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                UsedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_GoogleLinkRequests", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_GoogleLinkRequests_Identities_UserId",
+                    column: x => x.UserId,
+                    principalTable: "Identities",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "KnownBrowsers",
             columns: table => new
             {
@@ -541,6 +565,16 @@ public partial class _20261216182751_Initial : Migration
             columns: new[] { "TargetUserId", "At", "Id" });
 
         migrationBuilder.CreateIndex(
+            name: "IX_GoogleLinkRequests_ExpiresAt",
+            table: "GoogleLinkRequests",
+            column: "ExpiresAt");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_GoogleLinkRequests_UserId",
+            table: "GoogleLinkRequests",
+            column: "UserId");
+
+        migrationBuilder.CreateIndex(
             name: "IX_Identities_AccessChangedAt",
             table: "Identities",
             column: "AccessChangedAt");
@@ -729,6 +763,9 @@ public partial class _20261216182751_Initial : Migration
 
         migrationBuilder.DropTable(
             name: "DataProtectionKeys");
+
+        migrationBuilder.DropTable(
+            name: "GoogleLinkRequests");
 
         migrationBuilder.DropTable(
             name: "KnownBrowsers");

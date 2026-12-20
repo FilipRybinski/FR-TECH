@@ -731,5 +731,9 @@ namespace Identity.Core.Resources {
         public static string TwoFactorDisableUnavailable => ResourceManager.GetString("TwoFactorDisableUnavailable", resourceCulture);
 
         public static string TwoFactorDisableCooldown => ResourceManager.GetString("TwoFactorDisableCooldown", resourceCulture);
+
+        public static string GoogleLinkExpired => ResourceManager.GetString("GoogleLinkExpired", resourceCulture);
+
+        public static string GoogleLinkUnavailable => ResourceManager.GetString("GoogleLinkUnavailable", resourceCulture);
     }
 }

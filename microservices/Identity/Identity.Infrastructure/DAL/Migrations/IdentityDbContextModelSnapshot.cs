@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216182751_Initial";
+    public override string LastMigrationId => "20261220124832_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -179,6 +179,47 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExpiresAt");
 
                 b.ToTable("SignInCodeRequests");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.GoogleLinkRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<byte[]>("SecretHash")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("bytea");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime?>("UsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("GoogleLinkRequests");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>
@@ -981,6 +1022,15 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Identity.Core.Entities.EmailSignInCode", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.GoogleLinkRequest", b =>
             {
                 b.HasOne("Identity.Core.Entities._Identity", null)
                     .WithMany()

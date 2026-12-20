@@ -1096,7 +1096,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         time.SetUtcNow(DateTimeOffset.UtcNow);
         var kit = new SessionKit(new FakeUserRepository(), time);
         var signIn = new GoogleAccountSignIn(new PostgresGoogleAccountRepository(db), new PostgresUserIdentityRepository(db),
-            new PostgresRoleRepository(db), new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
+            new PostgresRoleRepository(db), new PostgresGoogleLinkRepository(db), new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
             kit.Flow, TimeProvider.System);
         return (signIn, kit);
     }

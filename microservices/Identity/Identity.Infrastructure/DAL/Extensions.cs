@@ -19,6 +19,7 @@ internal static class Extensions
         services.AddScoped<IUserIdentityRepository, PostgresUserIdentityRepository>();
         services.AddScoped<IAccountRepository, PostgresAccountRepository>();
         services.AddScoped<IGoogleAccountRepository, PostgresGoogleAccountRepository>();
+        services.AddScoped<IGoogleLinkRepository, PostgresGoogleLinkRepository>();
         services.AddScoped<IRoleRepository, PostgresRoleRepository>();
         services.AddScoped<IUserPreferencesRepository, PostgresUserPreferencesRepository>();
         services.AddScoped<IAdminUserRepository, PostgresAdminUserRepository>();

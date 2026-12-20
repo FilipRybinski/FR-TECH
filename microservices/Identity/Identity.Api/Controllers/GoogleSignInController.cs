@@ -4,13 +4,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Identity.Application.Account;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
+using Shared.Core.Abstractions;
 using Shared.Core.Policies;
 
 namespace Identity.Api.Controllers;
@@ -27,6 +30,7 @@ public sealed class GoogleSignInController(
     ILogger<GoogleSignInController> logger) : ControllerBase
 {
     private const string CookieName = "__Host-frtech-google";
+    private const string LinkCookieName = "__Host-frtech-google-link";
     private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
@@ -102,6 +106,14 @@ public sealed class GoogleSignInController(
                 return LocalRedirect(linking ? "/app/settings/security?google=linked" : "/app");
             }
 
+            if (result.Link is { } ticket)
+            {
+                // The address already has an account: nothing is connected until its owner signs in the usual way.
+                var value = Protector.Protect(JsonSerializer.Serialize(new LinkCookie(ticket.RequestId, ticket.Secret)), Lifetime);
+                Response.Cookies.Append(LinkCookieName, value, CookieSettings(DateTimeOffset.UtcNow + Lifetime));
+                return LocalRedirect("/link-google");
+            }
+
             if (result.TwoFactorChallenge is { } challenge)
             {
                 // Two-step verification (KON-R01): the challenge goes in the fragment, so it never reaches a server or a log;
@@ -122,6 +134,46 @@ public sealed class GoogleSignInController(
         }
 
         return LocalRedirect(LocalResult(linking));
+    }
+
+    /// <summary>
+    /// Page <c>/link-google</c>: 200 <c>{ state, email?, hasPassword? }</c>, <c>state</c> = <c>ready</c>, <c>expired</c> or
+    /// <c>unavailable</c> (no request in this browser, or it was used). The address is shown only to the holder of the cookie.
+    /// </summary>
+    [HttpGet("Link")]
+    public async Task<ActionResult<GoogleLinkDto>> Link([FromServices] IQueryHandler<GetGoogleLink, GoogleLinkDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var cookie = ReadLink();
+        return Ok(await handler.HandleAsync(new GetGoogleLink(cookie?.Id, cookie?.Secret), cancellationToken));
+    }
+
+    /// <summary>
+    /// 204: Google connected to the signed-in account (the one that owns the address, signed in after the request, with the
+    /// second step when it has one). 400 <c>GOOGLE_LINK_EXPIRED</c>, <c>GOOGLE_LINK_UNAVAILABLE</c>.
+    /// </summary>
+    [HttpPost("Link/Confirm")]
+    [Authorize(Policy = AuthPolicies.External)]
+    public async Task<IActionResult> ConfirmLink([FromServices] ICommandHandler<ConfirmGoogleLink> handler,
+        CancellationToken cancellationToken)
+    {
+        var cookie = ReadLink();
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+                                ?? throw new InvalidOperationException("Missing user id claim."));
+        await handler.HandleAsync(new ConfirmGoogleLink(userId, cookie?.Id, cookie?.Secret), cancellationToken);
+        Response.Cookies.Delete(LinkCookieName, CookieSettings());
+        return NoContent();
+    }
+
+    /// <summary>"Nie teraz" (or leaving): 204, the request is used up and the cookie removed.</summary>
+    [HttpPost("Link/Decline")]
+    public async Task<IActionResult> DeclineLink([FromServices] ICommandHandler<DeclineGoogleLink> handler,
+        CancellationToken cancellationToken)
+    {
+        var cookie = ReadLink();
+        await handler.HandleAsync(new DeclineGoogleLink(cookie?.Id, cookie?.Secret), cancellationToken);
+        Response.Cookies.Delete(LinkCookieName, CookieSettings());
+        return NoContent();
     }
 
     private async Task<GoogleProfile?> GetProfileAsync(string code, string verifier, CancellationToken cancellationToken)
@@ -173,6 +225,23 @@ public sealed class GoogleSignInController(
         }
     }
 
+    private LinkCookie? ReadLink()
+    {
+        if (!Request.Cookies.TryGetValue(LinkCookieName, out var cookie))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<LinkCookie>(Protector.Unprotect(cookie));
+        }
+        catch (Exception exception) when (exception is CryptographicException or JsonException)
+        {
+            return null;
+        }
+    }
+
     private async Task<Guid?> GetSignedInUserAsync()
     {
         var result = await HttpContext.AuthenticateAsync(AuthPolicies.External);
@@ -180,8 +249,9 @@ public sealed class GoogleSignInController(
             ? id : null;
     }
 
-    private static CookieOptions CookieSettings() => new()
+    private static CookieOptions CookieSettings(DateTimeOffset? expires = null) => new()
     {
+        Expires = expires,
         Path = "/",
         Secure = true,
         HttpOnly = true,
@@ -192,6 +262,7 @@ public sealed class GoogleSignInController(
 
     private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/login?google=failed";
 
+    private sealed record LinkCookie(Guid Id, string Secret);
     private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms);
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
     private sealed record UserInfoResponse(

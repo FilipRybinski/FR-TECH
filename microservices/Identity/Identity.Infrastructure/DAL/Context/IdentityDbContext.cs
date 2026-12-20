@@ -29,6 +29,7 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> dbCo
     public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes { get; set; }
     public DbSet<TwoFactorDisableRequest> TwoFactorDisableRequests { get; set; }
     public DbSet<TwoFactorDisableLink> TwoFactorDisableLinks { get; set; }
+    public DbSet<GoogleLinkRequest> GoogleLinkRequests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

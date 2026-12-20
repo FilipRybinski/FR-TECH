@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Identity.Infrastructure.DAL.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261216182751_Initial")]
-partial class _20261216182751_Initial
+[Migration("20261220124832_Initial")]
+partial class _20261220124832_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -177,6 +177,47 @@ partial class _20261216182751_Initial
                 b.HasIndex("ExpiresAt");
 
                 b.ToTable("SignInCodeRequests");
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.GoogleLinkRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("character varying(254)");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<byte[]>("SecretHash")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("bytea");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<DateTime?>("UsedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("GoogleLinkRequests");
             });
 
         modelBuilder.Entity("Identity.Core.Entities.KnownBrowser", b =>
@@ -979,6 +1020,15 @@ partial class _20261216182751_Initial
             });
 
         modelBuilder.Entity("Identity.Core.Entities.EmailSignInCode", b =>
+            {
+                b.HasOne("Identity.Core.Entities._Identity", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Identity.Core.Entities.GoogleLinkRequest", b =>
             {
                 b.HasOne("Identity.Core.Entities._Identity", null)
                     .WithMany()

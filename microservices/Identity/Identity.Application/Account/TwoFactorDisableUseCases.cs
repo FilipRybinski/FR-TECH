@@ -364,6 +364,18 @@ public sealed class IssueTwoFactorDisableLinkHandler(
                 page = links.Value.DisableTwoFactorUrl;
                 lifetime = settings.ProofLifetime;
             }
+            else if (link.RequestId is null)
+            {
+                // "To nie ja" of the "Google połączone" mail: only while that very connection still exists.
+                if (user.GoogleSubject is null || user.GoogleLinkedAt is not { } linkedAt
+                    || Math.Abs((linkedAt - link.CreatedAt).TotalSeconds) > 1)
+                {
+                    return;
+                }
+
+                page = links.Value.NotMeUrl;
+                lifetime = settings.NotMeLifetime;
+            }
             else
             {
                 // "To nie ja" belongs to a request that still waits; a mail for a cancelled or finished one is not sent.

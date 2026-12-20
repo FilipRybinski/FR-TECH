@@ -312,7 +312,7 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
         await SeedAsync(email, denied ? "confirmed-modules" : "confirmed", a => a.LinkGoogle(subject, email));
         await using var set = NewSet();
         var google = new GoogleAccountSignIn(new PostgresGoogleAccountRepository(set.Db), new PostgresUserIdentityRepository(set.Db),
-            new PostgresRoleRepository(set.Db), set.Passwords, new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
+            new PostgresRoleRepository(set.Db), new PostgresGoogleLinkRepository(set.Db), set.Passwords, new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
             set.Flow, TimeProvider.System);
 
         var result = await google.CompleteAsync(new GoogleProfile(subject, email), null, false, default);

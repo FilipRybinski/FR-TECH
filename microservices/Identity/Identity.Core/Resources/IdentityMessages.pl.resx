@@ -260,4 +260,10 @@
   <data name="TwoFactorDisableCooldown" xml:space="preserve">
     <value>Nowy wniosek nie jest jeszcze możliwy. Spróbuj później.</value>
   </data>
+  <data name="GoogleLinkExpired" xml:space="preserve">
+    <value>Prośba o połączenie z Google wygasła. Nic nie zostało połączone.</value>
+  </data>
+  <data name="GoogleLinkUnavailable" xml:space="preserve">
+    <value>Tej prośby nie da się dokończyć. Została zaczęta w innej przeglądarce albo została już użyta.</value>
+  </data>
 </root>

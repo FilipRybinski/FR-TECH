@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Security.Cryptography;
+using Identity.Application.Account;
 using Identity.Application.Services;
 using Identity.Core.Configuration;
 using Identity.Core.Entities;
@@ -15,16 +16,24 @@ public sealed record GoogleProfile(string Subject, string Email);
 /// How a Google sign-in ended: signed in, or "Aktywuj konto" with this ticket (D-U8), or the second step is needed
 /// (<see cref="TwoFactorChallenge"/>, KON-R01), or failed.
 /// </summary>
-public sealed record GoogleSignInResult(bool Success, string? Reactivation = null, string? TwoFactorChallenge = null)
+public sealed record GoogleSignInResult(bool Success, string? Reactivation = null, string? TwoFactorChallenge = null,
+    GoogleLinkTicket? Link = null)
 {
     public static readonly GoogleSignInResult Failed = new(false);
     public static readonly GoogleSignInResult SignedIn = new(true);
 }
 
+/// <summary>
+/// The verified Google address already belongs to an account that is not connected to Google: the browser gets this request
+/// (its id and secret go into a cookie) and the owner confirms in the usual way before anything is connected.
+/// </summary>
+public sealed record GoogleLinkTicket(Guid RequestId, string Secret);
+
 public sealed class GoogleAccountSignIn(
     IGoogleAccountRepository googleAccounts,
     IUserIdentityRepository users,
     IRoleRepository roles,
+    IGoogleLinkRepository linkRequests,
     IPasswordManager passwords,
     IRequestLanguage language,
     IOptions<TermsConfiguration> terms,
@@ -53,7 +62,13 @@ public sealed class GoogleAccountSignIn(
         }
 
         var user = await googleAccounts.FindAsync(profile.Subject, cancellationToken);
-        if (user is null && acceptTerms && await users.GetByEmailAsync(email, cancellationToken) is null)
+        if (user is null && await users.GetByEmailAsync(email, cancellationToken) is { } owner)
+        {
+            // Never merged by the address alone: the owner has to sign in first (docs/ARCHITECTURE.md § 3.2 D-U6).
+            return await RequestLinkAsync(owner, profile.Subject, email, now, cancellationToken);
+        }
+
+        if (user is null && acceptTerms)
         {
             var role = await roles.GetDefaultRoleAsync(cancellationToken);
             var newUser = new _Identity(email, passwords.Secure(Convert.ToHexString(RandomNumberGenerator.GetBytes(32))),
@@ -86,6 +101,21 @@ public sealed class GoogleAccountSignIn(
         return outcome.User is not null
             ? GoogleSignInResult.SignedIn
             : new GoogleSignInResult(false, outcome.Step?.Reactivation, outcome.Step?.Challenge);
+    }
+
+    private async Task<GoogleSignInResult> RequestLinkAsync(_Identity owner, string subject, string email, DateTime now,
+        CancellationToken cancellationToken)
+    {
+        // An account of another Google id, a blocked, unconfirmed, deactivated or deleted one gets the same plain failure.
+        if (!owner.IsEmailConfirmed || owner.IsBlockedAt(now) || owner.GoogleSubject is not null || owner.IsDeactivated || owner.IsDeleted)
+        {
+            return GoogleSignInResult.Failed;
+        }
+
+        var secret = GoogleLinkSecrets.NewSecret();
+        var request = new GoogleLinkRequest(owner.Id, subject, email, GoogleLinkSecrets.Hash(secret), now);
+        await linkRequests.AddAsync(request, now, cancellationToken);
+        return new GoogleSignInResult(false, Link: new GoogleLinkTicket(request.Id, secret));
     }
 
 }

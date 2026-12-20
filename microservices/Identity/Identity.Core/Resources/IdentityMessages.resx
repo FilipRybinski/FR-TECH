@@ -293,4 +293,10 @@
   <data name="TwoFactorDisableCooldown" xml:space="preserve">
     <value>A new request is not possible yet. Try again later.</value>
   </data>
+  <data name="GoogleLinkExpired" xml:space="preserve">
+    <value>The request to connect Google has expired. Nothing was connected.</value>
+  </data>
+  <data name="GoogleLinkUnavailable" xml:space="preserve">
+    <value>This request cannot be finished. It was started in another browser or has already been used.</value>
+  </data>
 </root>

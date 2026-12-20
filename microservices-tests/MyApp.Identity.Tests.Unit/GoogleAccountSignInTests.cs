@@ -158,7 +158,7 @@ public sealed class GoogleAccountSignInTests
     {
         var sessions = new SessionKit(_users, _clock);
         var signIn = new GoogleAccountSignIn(new GoogleAccounts(_users), _users, new FakeRoleRepository(),
-            new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
+            new FakeGoogleLinkRepository(), new FakePasswordManager(), new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
             sessions.Flow, _clock);
         return (signIn, sessions);
     }
