@@ -247,6 +247,34 @@ public class ReauthTests
         await Assert.ThrowsAsync<ReauthRequiredException>(RequireAsync);
     }
 
+    // ---- Google (c10 / c11) ----
+
+    [Fact]
+    public async Task The_connected_google_account_confirms_and_another_one_does_not()
+    {
+        var handler = new ConfirmReauthGoogleHandler(_kit.Actions, Proofs);
+        await Assert.ThrowsAsync<ReauthMethodUnavailableException>(() => handler.HandleAsync(new ConfirmReauthGoogle(_user.Id, "google-1"), default));
+        _user.LinkGoogle("google-1", "anna@gmail.com");
+
+        await Assert.ThrowsAsync<ReauthMethodUnavailableException>(() => handler.HandleAsync(new ConfirmReauthGoogle(_user.Id, "google-2"), default));
+        await Assert.ThrowsAsync<ReauthRequiredException>(RequireAsync);
+
+        Assert.Equal(new ReauthResult(true, false, Now.AddMinutes(10)), await handler.HandleAsync(new ConfirmReauthGoogle(_user.Id, "google-1"), default));
+        await RequireAsync();
+    }
+
+    [Fact]
+    public async Task With_two_step_google_is_only_the_first_way()
+    {
+        EnableTwoFactor();
+        _user.LinkGoogle("google-1", "anna@gmail.com");
+
+        var result = await new ConfirmReauthGoogleHandler(_kit.Actions, Proofs).HandleAsync(new ConfirmReauthGoogle(_user.Id, "google-1"), default);
+
+        Assert.Equal(new ReauthResult(false, true, null), result);
+        await Assert.ThrowsAsync<ReauthRequiredException>(RequireAsync);
+    }
+
     // ---- the actions that need the proof ----
 
     [Fact]

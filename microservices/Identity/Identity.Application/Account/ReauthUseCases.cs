@@ -135,3 +135,22 @@ public sealed class ConfirmReauthTwoFactorHandler(AccountActions actions, TwoFac
         return await proofs.CompleteSecondStepAsync(user, cancellationToken);
     }
 }
+
+/// <summary>First way 3: the signed-in Google account the dialog sent the person to (the same one that is connected).</summary>
+public sealed record ConfirmReauthGoogle(Guid UserId, string Subject) : IQuery<ReauthResult>;
+
+public sealed class ConfirmReauthGoogleHandler(AccountActions actions, ReauthProofs proofs)
+    : IQueryHandler<ConfirmReauthGoogle, ReauthResult>
+{
+    public async Task<ReauthResult> HandleAsync(ConfirmReauthGoogle query, CancellationToken cancellationToken)
+    {
+        var user = await actions.LoadAsync(query.UserId, cancellationToken);
+        // Another Google account than the connected one proves nothing.
+        if (user.GoogleSubject is null || !string.Equals(user.GoogleSubject, query.Subject, StringComparison.Ordinal))
+        {
+            throw new ReauthMethodUnavailableException();
+        }
+
+        return await proofs.CompleteFirstStepAsync(user, cancellationToken);
+    }
+}
