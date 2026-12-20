@@ -85,6 +85,8 @@ export const PreferencesStore = signalStore(
       const document = inject(DOCUMENT);
       const root = document.documentElement;
       const transloco = inject(TranslocoService);
+      // The first route can subscribe to translations before the effects run.
+      transloco.setActiveLang(store.language());
       watchSystemTheme(document, injectDispatch(preferencesEvents));
       // Separate effects: a theme switch must not re-run the language
       // switch (Transloco re-emits and every translated text re-renders).
@@ -99,7 +101,9 @@ export const PreferencesStore = signalStore(
       effect(() => {
         const language = store.language();
         root.lang = language;
-        transloco.setActiveLang(language);
+        if (transloco.getActiveLang() !== language) {
+          transloco.setActiveLang(language);
+        }
       });
       effect(() => {
         root.dataset['textScale'] = store.textScale();

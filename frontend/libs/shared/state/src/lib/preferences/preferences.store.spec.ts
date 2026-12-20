@@ -69,6 +69,13 @@ describe('PreferencesStore', () => {
     expect(store.language()).toBe('en');
   });
 
+  it('initializes the translator from the stored language before views subscribe', () => {
+    localStorage.setItem('lang', 'en');
+    TestBed.configureTestingModule({ providers: [provideI18nTesting()] });
+    TestBed.inject(PreferencesStore);
+    expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
+  });
+
   it('ignores invalid stored values', () => {
     localStorage.setItem('theme', 'purple');
     localStorage.setItem('lang', 'de');
