@@ -102,7 +102,7 @@ test('the reset link sets a new password', async ({ page }) => {
   await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await page.getByRole('button', { name: 'Zmień hasło' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Hasło zostało zmienione',
   );
@@ -114,13 +114,16 @@ test('the reset link of a two-step account asks for a code and keeps the form on
   await page.goto(`/reset-password#token=${TWO_FACTOR_TOKEN}`);
   await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
-  await expect(page.getByTestId('reset-code')).toBeVisible();
+  await expect(page.getByText('Krok 1 z 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Dalej' }).click();
+  await expect(page.getByText('Krok 2 z 2')).toBeVisible();
   await page.getByTestId('reset-code').fill('000000');
-  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
-  await expect(page.getByText('Nieprawidłowy kod.')).toBeVisible();
+  await page.getByRole('button', { name: 'Zmień hasło' }).click();
+  await expect(page.getByText('Ten kod nie pasuje.').first()).toBeVisible();
   await page.getByTestId('reset-code').fill(TWO_FACTOR_CODE);
-  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
+  await page
+    .getByRole('button', { name: /Spróbuj ponownie|Zmień hasło/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Hasło zostało zmienione',
   );

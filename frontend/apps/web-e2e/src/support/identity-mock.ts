@@ -113,6 +113,8 @@ interface MockOptions {
   twoFactorEnabled?: boolean;
   /** A request to turn two-step verification off is waiting from the start. */
   disablePending?: boolean;
+  /** The browser of the "no second step" link is trusted for the account (a8 vs a8u); default true. */
+  disableTrustedBrowser?: boolean;
   /** Flags of GET /FeatureFlags/GetFeatureFlags that are not on (default: everything on). */
   featureFlags?: Partial<FeatureFlagsConfiguration>;
 }
@@ -269,6 +271,14 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   // Delayed switch-off of two-step verification (D1): link by e-mail, request, cancel, "To nie ja".
   await page.route('**/Identity/TwoFactor/DisableRequest/Link', (route) =>
     route.fulfill({ status: 204 }),
+  );
+  await page.route('**/Identity/TwoFactor/DisableRequest/Check', (route) =>
+    tokenBodySchema.parse(route.request().postDataJSON()).token === VALID_TOKEN
+      ? json(route, 200, {
+          trustedBrowser: options.disableTrustedBrowser ?? true,
+          passwordRequired: true,
+        })
+      : json(route, 400, { code: 'INVALID_ACCOUNT_LINK' }),
   );
   await page.route('**/Identity/TwoFactor/DisableRequest', (route) => {
     const method = route.request().method();
@@ -569,7 +579,7 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await page.route('**/Identity/ResetPassword/Check', (route) => {
     const body = tokenBodySchema.parse(route.request().postDataJSON());
     return body.token === VALID_TOKEN || body.token === TWO_FACTOR_TOKEN
-      ? route.fulfill({ status: 204 })
+      ? json(route, 200, { twoFactorRequired: body.token === TWO_FACTOR_TOKEN })
       : json(route, 400, invalidLink);
   });
   await page.route('**/Identity/Unsubscribe', (route) => {

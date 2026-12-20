@@ -25,18 +25,36 @@ test('"I can\'t use the second step" mails a link, the link starts the delayed s
 
   await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
   await expect(page).not.toHaveURL(/token/);
-  await page.getByLabel('Hasło (opcjonalnie)').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Poproś o wyłączenie' }).click();
+  await expect(page.getByTestId('disable-trusted')).toBeVisible();
+  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
+  await page
+    .getByRole('button', { name: 'Poproś o wyłączenie weryfikacji' })
+    .click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Prośba przyjęta',
   );
   await expect(page.getByTestId('disable-deadline')).toBeVisible();
 });
 
+test('an unknown browser gets the 14 days form without a password field', async ({
+  page,
+}) => {
+  await mockIdentity(page, {
+    twoFactorEnabled: true,
+    disableTrustedBrowser: false,
+  });
+  await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
+  await expect(page.getByTestId('disable-unknown')).toBeVisible();
+  await expect(page.getByLabel('Hasło', { exact: true })).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Poproś o wyłączenie weryfikacji' })
+    .click();
+  await expect(page.getByText('Zwłoka trwa 14 dni')).toBeVisible();
+});
+
 test('a used link on /disable-two-factor is a dead link', async ({ page }) => {
   await mockIdentity(page, { twoFactorEnabled: true });
   await page.goto('/disable-two-factor#token=stary');
-  await page.getByRole('button', { name: 'Poproś o wyłączenie' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Ten link już nie działa',
   );
