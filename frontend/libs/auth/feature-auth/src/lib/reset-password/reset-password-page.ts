@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   form,
@@ -22,6 +23,7 @@ import {
   lucideCheck,
   lucideEye,
   lucideEyeOff,
+  lucideLoaderCircle,
   lucideLock,
 } from '@ng-icons/lucide';
 import {
@@ -55,14 +57,15 @@ import { LinkExpired } from '../link-expired/link-expired';
 import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
 
-type ResetState = 'form' | 'done' | 'expired';
+type ResetState = 'checking' | 'form' | 'done' | 'expired';
 type ResetField = keyof ResetPasswordModel;
 
 /**
  * /reset-password#token=…: the new password form (the older ?token=… link works too). The token
- * leaves the address bar at once and stays in this tab's memory only. The backend cannot check
- * the token without using it, so the form shows at once and an expired link
- * comes out on save (400 InvalidAccountLink → "Link wygasł"). SPEC § 4.7.
+ * leaves the address bar at once and stays in this tab's memory only. A read-only check
+ * (`ResetPassword/Check`, the link is not used) runs first, so a used or expired link shows
+ * "Link wygasł" before the user types a password. When the check itself fails (network, 5xx)
+ * the form shows anyway and the save decides (400 InvalidAccountLink → "Link wygasł"). SPEC § 4.7.
  */
 @Component({
   selector: 'app-reset-password-page',
@@ -79,7 +82,13 @@ type ResetField = keyof ResetPasswordModel;
     ScreenHeading,
   ],
   viewProviders: [
-    provideIcons({ lucideCheck, lucideEye, lucideEyeOff, lucideLock }),
+    provideIcons({
+      lucideCheck,
+      lucideEye,
+      lucideEyeOff,
+      lucideLoaderCircle,
+      lucideLock,
+    }),
   ],
   templateUrl: './reset-password-page.html',
   host: { class: 'contents' },
@@ -97,11 +106,21 @@ export class ResetPasswordPage {
     () => this.fromHash() ?? this.token() ?? null,
   );
 
-  /** Without a token in the link there is nothing to save: "Link wygasł" at once. */
+  /** The link check: pending until the answer; a failed check lets the form show (the save decides). */
+  private readonly verdict = signal<'checking' | 'usable' | 'dead'>('checking');
   private readonly saved = signal<'done' | 'expired' | null>(null);
-  protected readonly state = computed<ResetState>(
-    () => this.saved() ?? (this.linkToken() ? 'form' : 'expired'),
-  );
+  /** Without a token in the link there is nothing to save: "Link wygasł" at once. */
+  protected readonly state = computed<ResetState>(() => {
+    const saved = this.saved();
+    if (saved) return saved;
+    if (!this.linkToken()) return 'expired';
+    const verdict = this.verdict();
+    return verdict === 'dead'
+      ? 'expired'
+      : verdict === 'usable'
+        ? 'form'
+        : 'checking';
+  });
 
   private readonly model = signal<ResetPasswordModel>({
     password: '',
@@ -122,6 +141,10 @@ export class ResetPasswordPage {
 
   constructor() {
     effect(() => {
+      const token = this.linkToken();
+      if (token) untracked(() => void this.check(token));
+    });
+    effect(() => {
       const legacy = this.token();
       if (!legacy) return;
       this.fromHash.set(legacy);
@@ -131,6 +154,16 @@ export class ResetPasswordPage {
         replaceUrl: true,
       });
     });
+  }
+
+  private async check(token: string): Promise<void> {
+    this.verdict.set('checking');
+    try {
+      await this.store.checkResetPassword(token);
+      this.verdict.set('usable');
+    } catch (error) {
+      this.verdict.set(isInvalidAccountLink(error) ? 'dead' : 'usable');
+    }
   }
 
   protected readonly showPassword = signal<boolean>(false);

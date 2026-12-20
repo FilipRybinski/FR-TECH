@@ -13,10 +13,12 @@ import authPl from '../../i18n/pl.json';
 import { ResetPasswordPage } from './reset-password-page';
 
 describe('ResetPasswordPage', () => {
-  const store = { resetPassword: vi.fn() };
+  const store = { resetPassword: vi.fn(), checkResetPassword: vi.fn() };
 
   beforeEach(() => {
     store.resetPassword.mockReset();
+    store.checkResetPassword.mockReset();
+    store.checkResetPassword.mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       providers: [
         provideRouter(
@@ -31,6 +33,10 @@ describe('ResetPasswordPage', () => {
 
   async function open(url = '/reset-password?token=tok') {
     const harness = await RouterTestingHarness.create(url);
+    // The link check answers in a microtask; the form shows after it.
+    await harness.fixture.whenStable();
+    await Promise.resolve();
+    harness.detectChanges();
     const el = harness.routeNativeElement ?? document.createElement('div');
     const fill = async (id: string, value: string) => {
       const input = el.querySelector<HTMLInputElement>(`#reset-${id}`);
@@ -89,6 +95,40 @@ describe('ResetPasswordPage', () => {
     await fill('confirmPassword', 'haslo1234');
     await submit();
     expect(el.textContent).toContain('Link do resetu hasła wygasł');
+  });
+
+  describe('link check before the form', () => {
+    it('checks the token without using it and then shows the form', async () => {
+      const { el } = await open();
+      expect(store.checkResetPassword).toHaveBeenCalledExactlyOnceWith('tok');
+      expect(store.resetPassword).not.toHaveBeenCalled();
+      expect(el.querySelector('#reset-password')).not.toBeNull();
+    });
+
+    it('shows "Link wygasł" upfront for a used or expired link, with no form', async () => {
+      store.checkResetPassword.mockRejectedValue(
+        new HttpErrorResponse({
+          status: 400,
+          error: { code: 'InvalidAccountLink' },
+        }),
+      );
+      const { el } = await open();
+      expect(el.textContent).toContain('Link do resetu hasła wygasł');
+      expect(el.querySelector('#reset-password')).toBeNull();
+    });
+
+    it('shows the form when the check itself fails (the save decides)', async () => {
+      store.checkResetPassword.mockRejectedValue(
+        new HttpErrorResponse({ status: 503, headers: new HttpHeaders() }),
+      );
+      const { el } = await open();
+      expect(el.querySelector('#reset-password')).not.toBeNull();
+    });
+
+    it('does not call the backend without a token', async () => {
+      await open('/reset-password');
+      expect(store.checkResetPassword).not.toHaveBeenCalled();
+    });
   });
 
   describe('token in the address', () => {

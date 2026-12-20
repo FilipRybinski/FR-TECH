@@ -565,6 +565,13 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
         : json(route, 400, invalidLink);
     });
   }
+  // Read-only link check: the same answer shape for every link that does not work.
+  await page.route('**/Identity/ResetPassword/Check', (route) => {
+    const body = tokenBodySchema.parse(route.request().postDataJSON());
+    return body.token === VALID_TOKEN || body.token === TWO_FACTOR_TOKEN
+      ? route.fulfill({ status: 204 })
+      : json(route, 400, invalidLink);
+  });
   await page.route('**/Identity/Unsubscribe', (route) => {
     const body = tokenBodySchema.parse(route.request().postDataJSON());
     return body.token === VALID_TOKEN

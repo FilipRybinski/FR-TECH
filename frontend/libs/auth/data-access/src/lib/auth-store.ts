@@ -207,6 +207,11 @@ export const AuthStore = signalStore(
         return _api.forgotPassword(email);
       },
 
+      /** Asks whether a reset link still works, without using it. 400 InvalidAccountLink when it does not. */
+      checkResetPassword(token: string): Promise<void> {
+        return _api.checkResetPassword(token);
+      },
+
       /** Sets a new password from the e-mail link. Does not sign in. */
       resetPassword(request: ResetPassword): Promise<void> {
         return _api.resetPassword(request);

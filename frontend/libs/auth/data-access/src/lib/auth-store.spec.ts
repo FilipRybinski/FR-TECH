@@ -323,6 +323,15 @@ describe('AuthStore', () => {
     await done;
   });
 
+  it('checks a reset link through the read-only endpoint', async () => {
+    const done = store.checkResetPassword('t');
+    const req = http.expectOne('/Identity/ResetPassword/Check');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token: 't' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(done).resolves.toBeUndefined();
+  });
+
   it('sends the cookie to the other gateway services too', async () => {
     const client = TestBed.inject(HttpClient);
     const done = firstValueFrom(client.get('/Notification/unread-count'));

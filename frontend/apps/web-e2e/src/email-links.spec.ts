@@ -172,12 +172,23 @@ test('a server error shows a snackbar', async ({ page }) => {
   await expect(snackbar.getByRole('alert')).toHaveCount(0);
 });
 
-test('a used-up reset link says so after saving', async ({ page }) => {
+test('a used-up reset link says so upfront, without showing the form', async ({
+  page,
+}) => {
   await page.goto('/reset-password#token=used-up');
-  await page.getByLabel('Nowe hasło', { exact: true }).fill(TEST_PASSWORD);
-  await page.getByLabel('Powtórz nowe hasło').fill(TEST_PASSWORD);
-  await page.getByRole('button', { name: 'Zapisz nowe hasło' }).click();
   await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+  await expect(page.getByLabel('Nowe hasło', { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/reset-password$/);
+});
+
+test('a reset link whose check fails still shows the form', async ({
+  page,
+}) => {
+  await page.route('**/Identity/ResetPassword/Check', (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.goto(`/reset-password#token=${VALID_TOKEN}`);
+  await expect(page.getByLabel('Nowe hasło', { exact: true })).toBeVisible();
 });
 
 test('an older reset link with ?token= still works and the address is cleaned', async ({

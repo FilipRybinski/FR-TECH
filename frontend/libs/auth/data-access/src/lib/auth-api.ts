@@ -315,6 +315,17 @@ export class AuthApi {
     );
   }
 
+  /** Reset link check: changes nothing, the link stays usable. 400 InvalidAccountLink when unknown, used or expired. */
+  async checkResetPassword(token: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/ResetPassword/Check'),
+        { token },
+        { context: SILENT },
+      ),
+    );
+  }
+
   /**
    * True for requests to the backend (the Gateway: Identity, Notification...),
    * which need the session cookie. Used by the credentials interceptor.
