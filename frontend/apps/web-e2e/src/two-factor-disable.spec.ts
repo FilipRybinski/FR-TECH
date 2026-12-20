@@ -36,6 +36,30 @@ test('"I can\'t use the second step" mails a link, the link starts the delayed s
   await expect(page.getByTestId('disable-deadline')).toBeVisible();
 });
 
+test('"Anuluj prośbę" on the confirmation screen cancels through the link (a8c)', async ({
+  page,
+}) => {
+  await mockIdentity(page, { twoFactorEnabled: true });
+  await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
+  await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
+  await page
+    .getByRole('button', { name: 'Poproś o wyłączenie weryfikacji' })
+    .click();
+  await page.getByTestId('disable-cancel').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Prośba anulowana',
+  );
+});
+
+test('without a configured address the administrator note replaces the link', async ({
+  page,
+}) => {
+  await mockIdentity(page, { twoFactorEnabled: true });
+  await page.goto(`/disable-two-factor#token=${VALID_TOKEN}`);
+  await expect(page.getByTestId('admin-contact-note')).toBeVisible();
+  await expect(page.getByTestId('admin-contact-link')).toHaveCount(0);
+});
+
 test('an unknown browser gets the 14 days form without a password field', async ({
   page,
 }) => {

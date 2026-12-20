@@ -274,14 +274,37 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   await page.route('**/Identity/TwoFactor/DisableRequest/Check', (route) =>
     tokenBodySchema.parse(route.request().postDataJSON()).token === VALID_TOKEN
       ? json(route, 200, {
+          state: disablePending ? 'pending' : 'ask',
           trustedBrowser: options.disableTrustedBrowser ?? true,
           passwordRequired: true,
+          pending: disablePending,
+          maskedEmail: null,
         })
       : json(route, 400, { code: 'INVALID_ACCOUNT_LINK' }),
   );
+  // Cancel through the link of the mail (a8c) and the optional administrator address (a8 / a8u / c5n).
+  await page.route('**/Identity/TwoFactor/DisableRequest/Cancel', (route) => {
+    if (
+      tokenBodySchema.parse(route.request().postDataJSON()).token !==
+      VALID_TOKEN
+    )
+      return json(route, 400, { code: 'INVALID_ACCOUNT_LINK' });
+    disablePending = null;
+    return json(route, 200, {
+      state: 'cancelled',
+      trustedBrowser: true,
+      passwordRequired: true,
+      pending: null,
+      maskedEmail: null,
+    });
+  });
+  await page.route('**/Identity/Contact/Admin', (route) =>
+    json(route, 200, { email: '' }),
+  );
   await page.route('**/Identity/TwoFactor/DisableRequest', (route) => {
     const method = route.request().method();
-    if (method === 'GET') return json(route, 200, { pending: disablePending });
+    if (method === 'GET')
+      return json(route, 200, { pending: disablePending, maskedEmail: null });
     if (method === 'DELETE') {
       disablePending = null;
       return route.fulfill({ status: 204 });
@@ -297,7 +320,7 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
       ...DISABLE_PENDING,
       mode: body.password === undefined ? 'untrusted' : 'trusted',
     };
-    return json(route, 200, { pending: disablePending });
+    return json(route, 200, { pending: disablePending, maskedEmail: null });
   });
   await page.route(
     '**/Identity/TwoFactor/DisableRequest/NotMe/Check',
