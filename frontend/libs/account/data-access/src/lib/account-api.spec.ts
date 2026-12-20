@@ -223,12 +223,14 @@ describe('AccountApi delayed switch-off and trusted browsers', () => {
   it('reads the waiting request and null when none waits', async () => {
     const { api, backend } = setup();
     const waiting = api.twoFactorDisable();
-    backend.expectOne('/Identity/TwoFactor/DisableRequest').flush({ pending });
+    backend
+      .expectOne('/Identity/TwoFactor/DisableRequest')
+      .flush({ pending, maskedEmail: null });
     expect(await waiting).toEqual(pending);
     const none = api.twoFactorDisable();
     backend
       .expectOne('/Identity/TwoFactor/DisableRequest')
-      .flush({ pending: null });
+      .flush({ pending: null, maskedEmail: null });
     expect(await none).toBeNull();
   });
 
