@@ -18,4 +18,9 @@ namespace Identity.Application.Messages;
 /// queued before the budgets existed.
 /// </param>
 /// <param name="Language">The language chosen for a registration e-mail (<c>pl</c> or <c>en</c>); null = the default.</param>
-public sealed record SendSignInCode(Guid Id, string Email, DateTime ExpiresAt, bool Admitted = false, string? Language = null);
+/// <param name="Reauth">
+/// The code confirms a signed-in person for a sensitive action ("Potwierdź, że to Ty") instead of signing in: the e-mail
+/// says so. Only an existing, confirmed account is mailed, and never a registration.
+/// </param>
+public sealed record SendSignInCode(Guid Id, string Email, DateTime ExpiresAt, bool Admitted = false, string? Language = null,
+    bool Reauth = false);

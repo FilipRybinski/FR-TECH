@@ -292,7 +292,7 @@ public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<
 
         await using var stale = database.NewRequest(a.RawToken, dbOutbox: true);
         await Assert.ThrowsAsync<SessionExpiredException>(() =>
-            new UnlinkGoogleHandler(stale.Actions).HandleAsync(new UnlinkGoogle(userId, "current"), default));
+            new UnlinkGoogleHandler(stale.Actions, new AlwaysConfirmedProofs()).HandleAsync(new UnlinkGoogle(userId), default));
 
         Assert.Equal(stamp, await database.StampAsync(userId));
         Assert.NotNull(await database.GoogleSubjectAsync(userId));
@@ -312,7 +312,7 @@ public sealed class SignOutRaceTests(PostgresDatabase database) : IClassFixture<
         await using var request = database.NewRequest(b.RawToken, dbOutbox: true);
         var release = request.Gate.Hold();
 
-        var unlink = new UnlinkGoogleHandler(request.Actions).HandleAsync(new UnlinkGoogle(userId, "current"), default);
+        var unlink = new UnlinkGoogleHandler(request.Actions, new AlwaysConfirmedProofs()).HandleAsync(new UnlinkGoogle(userId), default);
         await request.Gate.Reached;
         Assert.Null(request.Cookies.Cookie);
         Assert.NotNull(await database.GoogleSubjectAsync(userId));

@@ -153,7 +153,7 @@ public class BrowserTrustTests
         await EnableTwoFactorAsync();
         await SignInWithSecondStepAsync();
         var hash = _kit.Sessions.CurrentBrowserHash()!;
-        var remove = new RemoveTrustedBrowserHandler(_kit.Browsers);
+        var remove = new RemoveTrustedBrowserHandler(_kit.Browsers, _kit.Actions, new AlwaysConfirmedProofs());
 
         await remove.HandleAsync(new RemoveTrustedBrowser(_user.Id, hash), default);
         Assert.False(await IsTrustedAsync());
@@ -162,7 +162,7 @@ public class BrowserTrustTests
 
         await SignInWithSecondStepAsync();
         Assert.True(await IsTrustedAsync());
-        await new RemoveAllTrustedBrowsersHandler(_kit.Browsers).HandleAsync(new RemoveAllTrustedBrowsers(_user.Id), default);
+        await new RemoveAllTrustedBrowsersHandler(_kit.Browsers, _kit.Actions, new AlwaysConfirmedProofs()).HandleAsync(new RemoveAllTrustedBrowsers(_user.Id), default);
         Assert.False(await IsTrustedAsync());
     }
 }

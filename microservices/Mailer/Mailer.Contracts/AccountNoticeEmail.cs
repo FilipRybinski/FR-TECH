@@ -86,6 +86,13 @@ public enum AccountNoticeKind
     /// <see cref="AccountNoticeEmail.Os"/> the browser. Carries "To nie ja" (link asked from Identity at send time, like the switch-off ones).
     /// </summary>
     GoogleLinked = 40,
+
+    /// <summary>
+    /// A code that confirms a signed-in person for a sensitive action (mockup group C, "Potwierdź, że to Ty"). Carried like
+    /// <see cref="SignInCode"/> (request id, <see cref="AccountNoticeEmail.UserId"/>, <see cref="AccountNoticeEmail.ExpiresAt"/>;
+    /// Mailer asks Identity for the code right before it sends), but the text does not talk about signing in.
+    /// </summary>
+    ReauthCode = 50,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>

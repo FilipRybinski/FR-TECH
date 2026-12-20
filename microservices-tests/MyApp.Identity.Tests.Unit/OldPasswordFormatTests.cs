@@ -150,7 +150,7 @@ public sealed class OldPasswordFormatTests(PostgresDatabase database) : IClassFi
 
     [PostgresTheory]
     [MemberData(nameof(Kinds))]
-    public async Task Changing_the_password_unlinking_Google_and_switching_off_two_step_refuse_an_old_hash_as_a_wrong_password(string kind)
+    public async Task Changing_the_password_confirming_and_switching_off_two_step_refuse_an_old_hash_as_a_wrong_password(string kind)
     {
         var email = Email();
         var seeded = OldHash(kind);
@@ -166,7 +166,8 @@ public sealed class OldPasswordFormatTests(PostgresDatabase database) : IClassFi
         var calls = new (string Name, Func<Task> Run)[]
         {
             ("change", () => new ChangePasswordHandler(set.Actions).HandleAsync(new ChangePassword(id, Password, "New-Synthetic-1!"), default)),
-            ("unlink", () => new UnlinkGoogleHandler(set.Actions).HandleAsync(new UnlinkGoogle(id, Password), default)),
+            ("confirm", () => new ConfirmReauthPasswordHandler(set.Actions, new ReauthProofs(new FakeReauthCookie(), set.Cookies, TimeProvider.System))
+                .HandleAsync(new ConfirmReauthPassword(id, Password), default)),
             ("disable", () => new DisableTwoFactorHandler(set.Actions, codes).HandleAsync(new DisableTwoFactor(id, Password, "000000"), default)),
         };
 

@@ -35,6 +35,6 @@ public class PlainEmailAddressTests
         Assert.False(new RequestEmailCodeValidator().Validate(new RequestEmailCode(tricky)).IsValid);
         Assert.False(new ForgotPasswordValidator().Validate(new ForgotPassword(tricky)).IsValid);
         Assert.False(new SignUpValidator().Validate(new SignUp(tricky)).IsValid);
-        Assert.False(new RequestEmailChangeRequestValidator().Validate(new RequestEmailChangeRequest(tricky, "password")).IsValid);
+        Assert.False(new RequestEmailChangeRequestValidator().Validate(new RequestEmailChangeRequest(tricky)).IsValid);
     }
 }

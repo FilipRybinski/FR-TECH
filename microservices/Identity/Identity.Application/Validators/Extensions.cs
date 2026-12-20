@@ -47,6 +47,9 @@ internal static class Extensions
         services.AddScopedValidator<DeactivateAccountRequest, DeactivateAccountRequestValidator>();
         services.AddScopedValidator<DeleteAccountRequest, DeleteAccountRequestValidator>();
         services.AddScopedValidator<ReactivateAccountRequest, ReactivateAccountRequestValidator>();
+        services.AddScopedValidator<ReauthPasswordRequest, ReauthPasswordRequestValidator>();
+        services.AddScopedValidator<ReauthCodeRequest, ReauthCodeRequestValidator>();
+        services.AddScopedValidator<ReauthTwoFactorRequest, ReauthTwoFactorRequestValidator>();
         return services;
     }
 }

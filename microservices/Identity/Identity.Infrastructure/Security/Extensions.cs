@@ -14,6 +14,7 @@ internal static class Extensions
             .AddSingleton<ISecretProtector, SecretProtector>()
             .AddSingleton<ISignInTickets, SignInTickets>()
             .AddSingleton<ISignInCodeKeys, SignInCodeKeys>()
+            .AddScoped<IReauthCookie, ReauthCookie>()
             .AddSingleton<IRequestClient, Http.RequestClient>();
         
         return services;

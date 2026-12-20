@@ -52,12 +52,12 @@ public sealed class AccountController : ControllerBase
 
     // ---- E-mail change (D-U3) ----
 
-    /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>EMAIL_UNCHANGED</c>, <c>EMAIL_TAKEN</c>.</summary>
+    /// <summary>204. 403 <c>REAUTH_REQUIRED</c>, <c>REAUTH_EXPIRED</c>; 400 <c>EMAIL_UNCHANGED</c>, <c>EMAIL_TAKEN</c>.</summary>
     [HttpPost("RequestEmailChange")]
     public async Task<IActionResult> RequestEmailChange(RequestEmailChangeRequest request,
         [FromServices] ICommandHandler<RequestEmailChange> handler, CancellationToken cancellationToken)
     {
-        await handler.HandleAsync(new RequestEmailChange(UserId, request.NewEmail, request.Password), cancellationToken);
+        await handler.HandleAsync(new RequestEmailChange(UserId, request.NewEmail), cancellationToken);
         return NoContent();
     }
 
@@ -180,7 +180,7 @@ public sealed class AccountController : ControllerBase
         [FromServices] IQueryHandler<GetTrustedBrowsers, IReadOnlyList<TrustedBrowserDto>> handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(new GetTrustedBrowsers(UserId), cancellationToken));
 
-    /// <summary>"Usuń": 204; 404 <c>TRUSTED_BROWSER_NOT_FOUND</c>.</summary>
+    /// <summary>"Usuń": 204; 403 <c>REAUTH_REQUIRED</c>, <c>REAUTH_EXPIRED</c>; 404 <c>TRUSTED_BROWSER_NOT_FOUND</c>.</summary>
     [HttpDelete("TwoFactor/TrustedBrowsers/{id}")]
     public async Task<IActionResult> RemoveTrustedBrowser(string id,
         [FromServices] ICommandHandler<RemoveTrustedBrowser> handler, CancellationToken cancellationToken)
@@ -189,7 +189,7 @@ public sealed class AccountController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>"Usuń wszystkie": 204 (also when none was trusted).</summary>
+    /// <summary>"Usuń wszystkie": 204 (also when none was trusted); 403 <c>REAUTH_REQUIRED</c>, <c>REAUTH_EXPIRED</c>.</summary>
     [HttpPost("TwoFactor/TrustedBrowsers/RemoveAll")]
     public async Task<IActionResult> RemoveAllTrustedBrowsers(
         [FromServices] ICommandHandler<RemoveAllTrustedBrowsers> handler, CancellationToken cancellationToken)
@@ -253,12 +253,12 @@ public sealed class AccountController : ControllerBase
 
     // ---- Google (D-U6) ----
 
-    /// <summary>204. 400 <c>INVALID_PASSWORD</c>, <c>PASSWORD_REQUIRED</c>, <c>GOOGLE_NOT_LINKED</c>.</summary>
+    /// <summary>204. 403 <c>REAUTH_REQUIRED</c>, <c>REAUTH_EXPIRED</c>; 400 <c>PASSWORD_REQUIRED</c>, <c>GOOGLE_NOT_LINKED</c>.</summary>
     [HttpPost("Google/Unlink")]
-    public async Task<IActionResult> UnlinkGoogle(PasswordRequest request,
+    public async Task<IActionResult> UnlinkGoogle(
         [FromServices] ICommandHandler<UnlinkGoogle> handler, CancellationToken cancellationToken)
     {
-        await handler.HandleAsync(new UnlinkGoogle(UserId, request.Password), cancellationToken);
+        await handler.HandleAsync(new UnlinkGoogle(UserId), cancellationToken);
         return NoContent();
     }
 
@@ -302,15 +302,14 @@ public sealed class AccountController : ControllerBase
 
     /// <summary>
     /// 200 <c>{ action: "delete", deletionAt }</c>: deleted in 30 days unless the user signs in, signed out.
-    /// 202: confirmation link sent (account without a password). 400 <c>INVALID_PASSWORD</c>,
-    /// <c>CONFIRMATION_MISMATCH</c>; 409 <c>LAST_ADMINISTRATOR</c>.
+    /// 403 <c>REAUTH_REQUIRED</c>, <c>REAUTH_EXPIRED</c>; 400 <c>CONFIRMATION_MISMATCH</c>; 409 <c>LAST_ADMINISTRATOR</c>.
     /// </summary>
     [HttpPost("DeleteAccount")]
     [ProducesResponseType<AccountActionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> DeleteAccount(DeleteAccountRequest request,
         [FromServices] IQueryHandler<DeleteAccount, AccountActionDto?> handler, CancellationToken cancellationToken) =>
-        await handler.HandleAsync(new DeleteAccount(UserId, request.Password, request.Confirmation), cancellationToken) is { } done
+        await handler.HandleAsync(new DeleteAccount(UserId, request.Confirmation), cancellationToken) is { } done
             ? Ok(done)
             : Accepted();
 

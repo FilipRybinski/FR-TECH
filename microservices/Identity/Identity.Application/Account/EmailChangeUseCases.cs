@@ -1,4 +1,5 @@
 using ActionTokens.Contracts;
+using Identity.Application.Security;
 using Identity.Application.Services;
 using Identity.Core.DTO;
 using Identity.Core.Entities;
@@ -10,9 +11,9 @@ using Shared.Core.Abstractions;
 namespace Identity.Application.Account;
 
 /// <summary>Body of <c>POST /Identity/RequestEmailChange</c> (D-U3).</summary>
-public sealed record RequestEmailChangeRequest(string NewEmail, string Password);
+public sealed record RequestEmailChangeRequest(string NewEmail);
 
-public sealed record RequestEmailChange(Guid UserId, string NewEmail, string Password) : ICommand;
+public sealed record RequestEmailChange(Guid UserId, string NewEmail) : ICommand;
 
 /// <summary>Sends the confirmation link to the pending address again (cooldown 1 per minute).</summary>
 public sealed record ResendEmailChange(Guid UserId) : ICommand;
@@ -23,10 +24,10 @@ public sealed record CancelEmailChange(Guid UserId) : ICommand;
 public sealed record ConfirmEmailChange(string Token) : IQuery<EmailChangedDto>;
 
 /// <summary>
-/// New address + current password → link to the new address (24 h), notice to the old one. The account keeps the old
+/// New address + a fresh confirmation ("Potwierdź, że to Ty") → link to the new address (24 h), notice to the old one. The account keeps the old
 /// address until the link is used.
 /// </summary>
-public sealed class RequestEmailChangeHandler(AccountActions actions, IAccountRepository accounts) : ICommandHandler<RequestEmailChange>
+public sealed class RequestEmailChangeHandler(AccountActions actions, IAccountRepository accounts, ReauthProofs proofs) : ICommandHandler<RequestEmailChange>
 {
     public async Task HandleAsync(RequestEmailChange command, CancellationToken cancellationToken)
     {
@@ -37,8 +38,8 @@ public sealed class RequestEmailChangeHandler(AccountActions actions, IAccountRe
             throw new EmailUnchangedException();
         }
 
-        await actions.EnsurePasswordAsync(user, command.Password, cancellationToken);
-        // Checked after the password, so the form cannot be used to probe addresses (HANDOFF "Otwarte", EMAIL_TAKEN).
+        await proofs.RequireAsync(user, cancellationToken);
+        // Checked after the confirmation, so the form cannot be used to probe addresses (HANDOFF "Otwarte", EMAIL_TAKEN).
         if (await accounts.IsEmailTakenAsync(newEmail, user.Id, cancellationToken))
         {
             throw new EmailTakenByAnotherException();

@@ -248,4 +248,18 @@ public class HourlyAccountLimitTests
 
         Assert.Equal([true, true, true, true, true, false], results);
     }
+
+    [Theory]
+    [InlineData("/Identity/Reauth/Password", 10)]
+    [InlineData("/Identity/Reauth/EmailCode", 10)]
+    [InlineData("/Identity/Reauth/TwoFactor", 10)]
+    [InlineData("/Identity/Reauth/EmailCode/Request", 5)]
+    public void The_confirmation_dialog_posts_have_a_per_address_minute_limit(string path, int limit)
+    {
+        using var limiter = Edge.CreateGlobalLimiter(new RateLimitingConfiguration());
+        var results = Enumerable.Range(0, limit + 1).Select(_ => Allowed(limiter, Post(path, "203.0.113.20"))).ToArray();
+
+        Assert.All(results.Take(limit), Assert.True);
+        Assert.False(results[^1]);
+    }
 }

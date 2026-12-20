@@ -16,7 +16,7 @@ namespace Identity.Application.Account;
 public sealed record DeactivateAccountRequest(string? Password);
 
 /// <param name="Confirmation"><c>USUŃ</c> or <c>DELETE</c>, any case.</param>
-public sealed record DeleteAccountRequest(string? Password, string Confirmation);
+public sealed record DeleteAccountRequest(string Confirmation);
 
 public sealed record TokenRequest(string Token);
 
@@ -26,7 +26,7 @@ public sealed record ReactivateAccountRequest(string Reactivation);
 public sealed record DeactivateAccount(Guid UserId, string? Password) : IQuery<bool>;
 
 /// <summary>Null when a confirmation link was sent instead (202).</summary>
-public sealed record DeleteAccount(Guid UserId, string? Password, string Confirmation) : IQuery<AccountActionDto?>;
+public sealed record DeleteAccount(Guid UserId, string Confirmation) : IQuery<AccountActionDto?>;
 
 public sealed record ConfirmAccountAction(string Token) : IQuery<AccountActionDto>;
 
@@ -106,20 +106,14 @@ public sealed class DeactivateAccountHandler(AccountActions actions, AccountLife
     }
 }
 
-public sealed class DeleteAccountHandler(AccountActions actions, AccountLifecycle lifecycle) : IQueryHandler<DeleteAccount, AccountActionDto?>
+public sealed class DeleteAccountHandler(AccountActions actions, AccountLifecycle lifecycle, ReauthProofs proofs) : IQueryHandler<DeleteAccount, AccountActionDto?>
 {
     public async Task<AccountActionDto?> HandleAsync(DeleteAccount query, CancellationToken cancellationToken)
     {
         var user = await actions.LoadAsync(query.UserId, cancellationToken);
         await lifecycle.EnsureNotLastAdministratorAsync(user, cancellationToken);
-        if (!user.HasPassword)
-        {
-            await actions.SendLinkAsync(user, Messages.AccountEmailKind.AccountDeletion, cancellationToken);
-            await actions.SaveAsync(cancellationToken);
-            return null;
-        }
-
-        await actions.EnsurePasswordAsync(user, query.Password, cancellationToken);
+        // Every account confirms in the dialog: with the password, an e-mail code or Google (no link to the mailbox any more).
+        await proofs.RequireAsync(user, cancellationToken);
         return await lifecycle.DeleteAsync(user, fromThisBrowser: true, cancellationToken);
     }
 }

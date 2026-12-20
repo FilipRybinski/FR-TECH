@@ -59,7 +59,6 @@ internal sealed class RequestEmailChangeRequestValidator : AbstractValidator<Req
             .NotEmpty()
             .MaximumLength(AccountRules.EmailMaxLength)
             .MustBePlainEmailAddress();
-        RuleFor(r => r.Password).CurrentPassword();
     }
 }
 
@@ -125,7 +124,6 @@ internal sealed class DeleteAccountRequestValidator : AbstractValidator<DeleteAc
 
     public DeleteAccountRequestValidator()
     {
-        RuleFor(r => r.Password).MaximumLength(AccountRules.SignInPasswordMaxLength);
         RuleFor(r => r.Confirmation)
             .Must(IsConfirmation)
             .WithErrorCode(ValidationCodes.ConfirmationMismatch)

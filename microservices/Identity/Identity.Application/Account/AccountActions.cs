@@ -49,7 +49,7 @@ public sealed class AccountActions(
         if (string.IsNullOrEmpty(password) || passwords.Verify(password, user.Password) is PasswordVerification.Failed)
         {
             throttle.ThrowIfLocked(attempt);
-            throw new InvalidPasswordException();
+            throw new InvalidPasswordException(throttle.AttemptsLeft(attempt));
         }
         await throttle.ReleaseAsync(attempt, clearEarlier: false, cancellationToken);
     }

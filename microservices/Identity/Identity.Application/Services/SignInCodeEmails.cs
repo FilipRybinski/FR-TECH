@@ -52,7 +52,7 @@ internal sealed class SignInCodeEmails(
         // A deactivated account or one the user deleted themselves gets the code too: signing in is how it is restored (D-U8).
         // The reason goes to the log with the request id only: never the address and never the code.
         var user = await accounts.GetForSignInAsync(message.Email, cancellationToken);
-        if (features.Value.SignUpEnabled && user is not { IsEmailConfirmed: true })
+        if (features.Value.SignUpEnabled && !message.Reauth && user is not { IsEmailConfirmed: true })
         {
             return await SignUpAsync(message, user, now, cancellationToken);
         }
@@ -73,7 +73,8 @@ internal sealed class SignInCodeEmails(
 
         // Mailer fetches the code from Identity at delivery. The notice carries only the request reference.
         await publisher.PublishAsync(
-            new AccountNoticeEmail(message.Id, user.Email, AccountNoticeKind.SignInCode,
+            new AccountNoticeEmail(message.Id, user.Email,
+                message.Reauth ? AccountNoticeKind.ReauthCode : AccountNoticeKind.SignInCode,
                 Language: PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage),
                 UserId: user.Id, ExpiresAt: message.ExpiresAt),
             message.Id, cancellationToken);

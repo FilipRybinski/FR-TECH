@@ -38,6 +38,7 @@ public class AccountSettingsTests
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
     private AccountActions Actions => _kit.Actions;
+    private static ReauthProofs Confirmed => new AlwaysConfirmedProofs();
     private TwoFactorCodes Codes => new(_protector, _time);
 
     private AccountLifecycle Lifecycle => new(Actions, _admins, _kit.Sessions, _kit.DisableRequests,
@@ -153,8 +154,8 @@ public class AccountSettingsTests
     [Fact]
     public async Task Requesting_an_e_mail_change_keeps_the_old_address_until_the_link_is_opened()
     {
-        await new RequestEmailChangeHandler(Actions, _kit.Accounts)
-            .HandleAsync(new RequestEmailChange(_user.Id, " New@Example.com ", "password"), default);
+        await new RequestEmailChangeHandler(Actions, _kit.Accounts, Confirmed)
+            .HandleAsync(new RequestEmailChange(_user.Id, " New@Example.com "), default);
 
         Assert.Equal("anna@example.com", _user.Email);
         Assert.Equal("new@example.com", _user.PendingEmail);
@@ -167,12 +168,12 @@ public class AccountSettingsTests
     public async Task E_mail_change_to_the_same_or_a_taken_address_is_refused()
     {
         _users.AddUser("taken@example.com");
-        var handler = new RequestEmailChangeHandler(Actions, _kit.Accounts);
+        var handler = new RequestEmailChangeHandler(Actions, _kit.Accounts, Confirmed);
 
         await Assert.ThrowsAsync<EmailUnchangedException>(() =>
-            handler.HandleAsync(new RequestEmailChange(_user.Id, "ANNA@example.com", "password"), default));
+            handler.HandleAsync(new RequestEmailChange(_user.Id, "ANNA@example.com"), default));
         await Assert.ThrowsAsync<EmailTakenByAnotherException>(() =>
-            handler.HandleAsync(new RequestEmailChange(_user.Id, "taken@example.com", "password"), default));
+            handler.HandleAsync(new RequestEmailChange(_user.Id, "taken@example.com"), default));
         Assert.Null(_user.PendingEmail);
     }
 
@@ -581,8 +582,8 @@ public class AccountSettingsTests
     [Fact]
     public async Task Deletion_waits_30_days_and_signing_in_restores_the_account()
     {
-        var result = await new DeleteAccountHandler(Actions, Lifecycle)
-            .HandleAsync(new DeleteAccount(_user.Id, "password", "USUŃ"), default);
+        var result = await new DeleteAccountHandler(Actions, Lifecycle, Confirmed)
+            .HandleAsync(new DeleteAccount(_user.Id, "USUŃ"), default);
 
         Assert.Equal(("delete", Now.AddDays(30)), (result!.Action, result.DeletionAt));
         Assert.True(_user.IsDeletedBySelf);
@@ -598,15 +599,21 @@ public class AccountSettingsTests
     }
 
     [Fact]
-    public async Task An_account_without_a_password_confirms_deletion_by_e_mail()
+    public async Task Deletion_without_a_fresh_confirmation_is_refused_for_every_account()
     {
         _user.MarkPasswordUnknown();
+        var handler = new DeleteAccountHandler(Actions, Lifecycle, _kit.Proofs);
 
-        Assert.Null(await new DeleteAccountHandler(Actions, Lifecycle).HandleAsync(new DeleteAccount(_user.Id, null, "delete"), default));
+        await Assert.ThrowsAsync<ReauthRequiredException>(() => handler.HandleAsync(new DeleteAccount(_user.Id, "delete"), default));
 
         Assert.False(_user.IsDeleted);
-        Assert.Equal(AccountEmailKind.AccountDeletion, Assert.Single(Published<SendAccountEmail>()).Kind);
+        Assert.Empty(Published<SendAccountEmail>());
+    }
 
+    [Fact]
+    public async Task An_old_deletion_link_still_deletes()
+    {
+        _user.MarkPasswordUnknown();
         _tokens.Valid[(ActionTokenPurpose.AccountDeletion, "t")] = _user.Id;
         var done = await new ConfirmAccountActionHandler(_tokens, _kit.Accounts, Lifecycle, _kit.UnitOfWork)
             .HandleAsync(new ConfirmAccountAction("t"), default);
@@ -655,7 +662,7 @@ public class AccountSettingsTests
     [InlineData("usun", false)]
     [InlineData("", false)]
     public void Deletion_needs_the_typed_word(string confirmation, bool valid) =>
-        Assert.Equal(valid, new DeleteAccountRequestValidator().Validate(new DeleteAccountRequest("password", confirmation)).IsValid);
+        Assert.Equal(valid, new DeleteAccountRequestValidator().Validate(new DeleteAccountRequest(confirmation)).IsValid);
 
     // ---- Google (package 8) ----
 
@@ -664,13 +671,13 @@ public class AccountSettingsTests
     {
         _user.LinkGoogle("google-1", "anna@gmail.com");
         _user.MarkPasswordUnknown();
-        var handler = new UnlinkGoogleHandler(Actions);
+        var handler = new UnlinkGoogleHandler(Actions, Confirmed);
 
-        await Assert.ThrowsAsync<PasswordRequiredException>(() => handler.HandleAsync(new UnlinkGoogle(_user.Id, "x"), default));
+        await Assert.ThrowsAsync<PasswordRequiredException>(() => handler.HandleAsync(new UnlinkGoogle(_user.Id), default));
 
         _user.SetPassword("hash", Now);
-        await handler.HandleAsync(new UnlinkGoogle(_user.Id, "password"), default);
+        await handler.HandleAsync(new UnlinkGoogle(_user.Id), default);
         Assert.Null(_user.GoogleSubject);
-        await Assert.ThrowsAsync<GoogleNotLinkedException>(() => handler.HandleAsync(new UnlinkGoogle(_user.Id, "password"), default));
+        await Assert.ThrowsAsync<GoogleNotLinkedException>(() => handler.HandleAsync(new UnlinkGoogle(_user.Id), default));
     }
 }

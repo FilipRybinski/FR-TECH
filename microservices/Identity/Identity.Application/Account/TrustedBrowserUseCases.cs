@@ -39,10 +39,12 @@ public sealed class GetTrustedBrowsersHandler(IKnownBrowserRepository browsers, 
     }
 }
 
-public sealed class RemoveTrustedBrowserHandler(IKnownBrowserRepository browsers) : ICommandHandler<RemoveTrustedBrowser>
+public sealed class RemoveTrustedBrowserHandler(IKnownBrowserRepository browsers, AccountActions actions, ReauthProofs proofs)
+    : ICommandHandler<RemoveTrustedBrowser>
 {
     public async Task HandleAsync(RemoveTrustedBrowser command, CancellationToken cancellationToken)
     {
+        await proofs.RequireAsync(await actions.LoadAsync(command.UserId, cancellationToken), cancellationToken);
         if (!await browsers.RemoveTrustAsync(command.UserId, command.BrowserId, cancellationToken))
         {
             throw new TrustedBrowserNotFoundException();
@@ -50,8 +52,12 @@ public sealed class RemoveTrustedBrowserHandler(IKnownBrowserRepository browsers
     }
 }
 
-public sealed class RemoveAllTrustedBrowsersHandler(IKnownBrowserRepository browsers) : ICommandHandler<RemoveAllTrustedBrowsers>
+public sealed class RemoveAllTrustedBrowsersHandler(IKnownBrowserRepository browsers, AccountActions actions, ReauthProofs proofs)
+    : ICommandHandler<RemoveAllTrustedBrowsers>
 {
-    public async Task HandleAsync(RemoveAllTrustedBrowsers command, CancellationToken cancellationToken) =>
+    public async Task HandleAsync(RemoveAllTrustedBrowsers command, CancellationToken cancellationToken)
+    {
+        await proofs.RequireAsync(await actions.LoadAsync(command.UserId, cancellationToken), cancellationToken);
         await browsers.ClearTrustAsync(command.UserId, cancellationToken);
+    }
 }

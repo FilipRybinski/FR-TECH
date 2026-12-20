@@ -60,6 +60,9 @@ public sealed class SignInThrottle(
         return attempt;
     }
 
+    /// <summary>Failures left before the lockout, counting the reserved <paramref name="attempt"/> (the dialogs say "Zostały 4 próby").</summary>
+    public int AttemptsLeft(Attempt attempt) => (int)Math.Max(0, options.Value.MaxFailedAttempts - attempt.Number);
+
     /// <summary>The reserved attempt already counts. When it started the lockout, the failure returns 429.</summary>
     public void ThrowIfLocked(Attempt attempt)
     {

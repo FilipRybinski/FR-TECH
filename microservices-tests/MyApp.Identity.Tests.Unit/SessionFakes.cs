@@ -226,6 +226,8 @@ internal sealed class FakeKnownBrowserRepository(Func<string, Guid?>? userByEmai
 internal sealed class SessionKit(FakeUserRepository users, TimeProvider time)
 {
     public FakeHttpContextTokenService Cookies { get; } = new();
+    public FakeReauthCookie ReauthCookie { get; } = new();
+    public ReauthProofs Proofs => new(ReauthCookie, Cookies, time);
     public FakeAuthenticator Authenticator { get; } = new();
     public FakeRefreshTokenRepository RefreshTokens { get; } = new(id => users.Users.FirstOrDefault(u => u.Id == id)?.AccessStamp);
     public FakeSignInAttemptRepository Attempts { get; } = new();

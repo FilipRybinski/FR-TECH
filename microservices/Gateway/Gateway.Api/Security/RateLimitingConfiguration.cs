@@ -50,6 +50,11 @@ public sealed class RateLimitingConfiguration
         ["/Identity/TwoFactor/DisableRequest/NotMe"] = 10,
         ["/Identity/TwoFactor/DisableRequest/NotMe/Check"] = 20,
         ["/Identity/Google/Unlink"] = 10,
+        // "Potwierdź, że to Ty": a wrong password or code counts toward the lockout too; asking for a code sends an e-mail.
+        ["/Identity/Reauth/Password"] = 10,
+        ["/Identity/Reauth/EmailCode/Request"] = 5,
+        ["/Identity/Reauth/EmailCode"] = 10,
+        ["/Identity/Reauth/TwoFactor"] = 10,
         ["/Identity/DeactivateAccount"] = 10,
         ["/Identity/DeleteAccount"] = 10,
         ["/Identity/SendSetPasswordLink"] = 5,
