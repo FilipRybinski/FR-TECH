@@ -25,6 +25,10 @@ export const zAdminBlockDto = z.object({
     blockedBy: z.nullable(zActorDto)
 });
 
+export const zAdminContactDto = z.object({
+    email: z.nullable(z.string())
+});
+
 export const zAdminPreferencesDto = z.object({
     language: z.enum(['pl', 'en']),
     emailNotifications: z.boolean()
@@ -127,6 +131,10 @@ export const zBulkUserRequest = z.object({
     action: z.string(),
     ids: z.array(z.uuid()),
     block: z.nullish(zBlockUserRequest)
+});
+
+export const zCancelTwoFactorDisableByLink = z.object({
+    token: z.string()
 });
 
 export const zChangePasswordRequest = z.object({
@@ -411,11 +419,6 @@ export const zTrustedBrowserDto = z.object({
     current: z.boolean()
 });
 
-export const zTwoFactorDisableCheckDto = z.object({
-    trustedBrowser: z.boolean(),
-    passwordRequired: z.boolean()
-});
-
 export const zTwoFactorDisableNotMeDto = z.object({
     expiresAt: z.iso.datetime({ offset: true })
 });
@@ -440,8 +443,22 @@ export const zAccountDto = z.object({
     twoFactorDisable: z.nullable(zTwoFactorDisablePendingDto)
 });
 
+export const zTwoFactorDisableCheckDto = z.object({
+    trustedBrowser: z.boolean(),
+    passwordRequired: z.boolean(),
+    state: z.enum([
+        'ask',
+        'pending',
+        'cancelled',
+        'disabled'
+    ]),
+    pending: z.nullable(zTwoFactorDisablePendingDto),
+    maskedEmail: z.nullable(z.string())
+});
+
 export const zTwoFactorDisableStatusDto = z.object({
-    pending: z.nullable(zTwoFactorDisablePendingDto)
+    pending: z.nullable(zTwoFactorDisablePendingDto),
+    maskedEmail: z.nullable(z.string())
 });
 
 export const zTwoFactorSetupDto = z.object({
@@ -539,6 +556,13 @@ export const zPostIdentityTwoFactorDisableRequestCheckBody = zValidateTwoFactorD
  */
 export const zPostIdentityTwoFactorDisableRequestCheckResponse = zTwoFactorDisableCheckDto;
 
+export const zPostIdentityTwoFactorDisableRequestCancelBody = zCancelTwoFactorDisableByLink;
+
+/**
+ * OK
+ */
+export const zPostIdentityTwoFactorDisableRequestCancelResponse = zTwoFactorDisableCheckDto;
+
 export const zPostIdentityTwoFactorDisableRequestNotMeCheckBody = zValidateTwoFactorDisableNotMe;
 
 /**
@@ -621,6 +645,11 @@ export const zPostIdentityReactivateAccountBody = zReactivateAccountRequest;
  * OK
  */
 export const zPostIdentityReactivateAccountResponse = zIdentityDto;
+
+/**
+ * OK
+ */
+export const zGetIdentityContactAdminResponse = zAdminContactDto;
 
 export const zGetIdentityAdminUsersQuery = z.object({
     query: z.optional(z.string()),

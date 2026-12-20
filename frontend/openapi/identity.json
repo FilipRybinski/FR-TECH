@@ -579,6 +579,66 @@
         }
       }
     },
+    "/Identity/TwoFactor/DisableRequest/Cancel": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelTwoFactorDisableByLink"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelTwoFactorDisableByLink"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelTwoFactorDisableByLink"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorDisableCheckDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/Identity/TwoFactor/DisableRequest/NotMe/Check": {
       "post": {
         "tags": [
@@ -1301,6 +1361,35 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IdentityDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/Identity/Contact/Admin": {
+      "get": {
+        "tags": [
+          "AdminContact"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContactDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContactDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContactDto"
                 }
               }
             }
@@ -3248,6 +3337,19 @@
         },
         "additionalProperties": false
       },
+      "AdminContactDto": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "AdminPreferencesDto": {
         "required": [
           "emailNotifications",
@@ -3668,6 +3770,18 @@
               }
             ],
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CancelTwoFactorDisableByLink": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -4612,7 +4726,10 @@
       },
       "TwoFactorDisableCheckDto": {
         "required": [
+          "maskedEmail",
           "passwordRequired",
+          "pending",
+          "state",
           "trustedBrowser"
         ],
         "type": "object",
@@ -4622,6 +4739,27 @@
           },
           "passwordRequired": {
             "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "ask",
+              "pending",
+              "cancelled",
+              "disabled"
+            ],
+            "type": "string"
+          },
+          "pending": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TwoFactorDisablePendingDto"
+              }
+            ],
+            "nullable": true
+          },
+          "maskedEmail": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4672,6 +4810,7 @@
       },
       "TwoFactorDisableStatusDto": {
         "required": [
+          "maskedEmail",
           "pending"
         ],
         "type": "object",
@@ -4682,6 +4821,10 @@
                 "$ref": "#/components/schemas/TwoFactorDisablePendingDto"
               }
             ],
+            "nullable": true
+          },
+          "maskedEmail": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -4825,6 +4968,9 @@
   "tags": [
     {
       "name": "Account"
+    },
+    {
+      "name": "AdminContact"
     },
     {
       "name": "AdminUsers"

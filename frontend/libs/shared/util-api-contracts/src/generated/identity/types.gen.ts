@@ -40,6 +40,10 @@ export type AdminBlockDto = {
     blockedBy: ActorDto | null;
 };
 
+export type AdminContactDto = {
+    email: string | null;
+};
+
 export type AdminPreferencesDto = {
     language: 'pl' | 'en';
     emailNotifications: boolean;
@@ -130,6 +134,10 @@ export type BulkUserRequest = {
     action: string;
     ids: Array<string>;
     block?: BlockUserRequest | null;
+};
+
+export type CancelTwoFactorDisableByLink = {
+    token: string;
 };
 
 export type ChangePasswordRequest = {
@@ -397,6 +405,9 @@ export type TrustedBrowserDto = {
 export type TwoFactorDisableCheckDto = {
     trustedBrowser: boolean;
     passwordRequired: boolean;
+    state: 'ask' | 'pending' | 'cancelled' | 'disabled';
+    pending: TwoFactorDisablePendingDto | null;
+    maskedEmail: string | null;
 };
 
 export type TwoFactorDisableNotMeDto = {
@@ -412,6 +423,7 @@ export type TwoFactorDisablePendingDto = {
 
 export type TwoFactorDisableStatusDto = {
     pending: TwoFactorDisablePendingDto | null;
+    maskedEmail: string | null;
 };
 
 export type TwoFactorSetupDto = {
@@ -679,6 +691,22 @@ export type PostIdentityTwoFactorDisableRequestCheckResponses = {
 };
 
 export type PostIdentityTwoFactorDisableRequestCheckResponse = PostIdentityTwoFactorDisableRequestCheckResponses[keyof PostIdentityTwoFactorDisableRequestCheckResponses];
+
+export type PostIdentityTwoFactorDisableRequestCancelData = {
+    body?: CancelTwoFactorDisableByLink;
+    path?: never;
+    query?: never;
+    url: '/Identity/TwoFactor/DisableRequest/Cancel';
+};
+
+export type PostIdentityTwoFactorDisableRequestCancelResponses = {
+    /**
+     * OK
+     */
+    200: TwoFactorDisableCheckDto;
+};
+
+export type PostIdentityTwoFactorDisableRequestCancelResponse = PostIdentityTwoFactorDisableRequestCancelResponses[keyof PostIdentityTwoFactorDisableRequestCancelResponses];
 
 export type PostIdentityTwoFactorDisableRequestNotMeCheckData = {
     body?: ValidateTwoFactorDisableNotMe;
@@ -951,6 +979,22 @@ export type PostIdentityReactivateAccountResponses = {
 };
 
 export type PostIdentityReactivateAccountResponse = PostIdentityReactivateAccountResponses[keyof PostIdentityReactivateAccountResponses];
+
+export type GetIdentityContactAdminData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/Identity/Contact/Admin';
+};
+
+export type GetIdentityContactAdminResponses = {
+    /**
+     * OK
+     */
+    200: AdminContactDto;
+};
+
+export type GetIdentityContactAdminResponse = GetIdentityContactAdminResponses[keyof GetIdentityContactAdminResponses];
 
 export type GetIdentityAdminUsersData = {
     body?: never;
