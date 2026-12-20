@@ -93,15 +93,12 @@ describe('AccountApi security and account actions', () => {
     expect(await codes).toEqual(['ABCD-EFGH']);
   });
 
-  it('distinguishes mail confirmation, deactivation and deletion', async () => {
+  it('separates deactivation (mail link or done) from deletion', async () => {
     const { api, backend } = setup();
-    const emailed = api.deleteAccount(null, 'DELETE');
-    const emailRequest = backend.expectOne('/Identity/DeleteAccount');
-    expect(emailRequest.request.body).toEqual({
-      password: null,
-      confirmation: 'DELETE',
-    });
-    emailRequest.flush(null, { status: 202, statusText: 'Accepted' });
+    const emailed = api.deactivateAccount(null);
+    backend
+      .expectOne('/Identity/DeactivateAccount')
+      .flush(null, { status: 202, statusText: 'Accepted' });
     expect(await emailed).toEqual({ kind: 'emailed' });
 
     const deactivated = api.deactivateAccount('password1');
@@ -110,12 +107,84 @@ describe('AccountApi security and account actions', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     expect(await deactivated).toEqual({ kind: 'done', deletionAt: null });
 
-    const deleted = api.deleteAccount('password1', 'DELETE');
+    const deleted = api.deleteAccount('DELETE');
     const deletionAt = '2027-01-07T10:00:00Z';
-    backend
-      .expectOne('/Identity/DeleteAccount')
-      .flush({ action: 'delete', deletionAt });
+    const request = backend.expectOne('/Identity/DeleteAccount');
+    expect(request.request.body).toEqual({ confirmation: 'DELETE' });
+    request.flush({ action: 'delete', deletionAt });
     expect(await deleted).toEqual({ kind: 'done', deletionAt });
+  });
+
+  it('sends no password with the e-mail change and the Google unlink', async () => {
+    const { api, backend } = setup();
+    const change = api.requestEmailChange('new@example.com');
+    const request = backend.expectOne('/Identity/RequestEmailChange');
+    expect(request.request.body).toEqual({ newEmail: 'new@example.com' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await change;
+    const unlink = api.unlinkGoogle();
+    backend
+      .expectOne('/Identity/Google/Unlink')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await unlink;
+  });
+});
+
+describe('AccountApi re-authentication', () => {
+  const result = {
+    confirmed: true,
+    secondStepRequired: false,
+    validUntil: '2026-12-20T12:10:00Z',
+  };
+
+  it('reads the status of the confirmation', async () => {
+    const { api, backend } = setup();
+    const status = api.reauthStatus();
+    backend.expectOne('/Identity/Reauth').flush({
+      confirmed: false,
+      validUntil: null,
+      expired: true,
+      firstStepDone: false,
+      hasPassword: true,
+      googleLinked: false,
+      twoFactor: true,
+      hasRecoveryCodes: true,
+    });
+    expect(await status).toMatchObject({ expired: true, twoFactor: true });
+  });
+
+  it('confirms with the password, an e-mail code and the second step', async () => {
+    const { api, backend } = setup();
+    const password = api.reauthPassword('password1');
+    const first = backend.expectOne('/Identity/Reauth/Password');
+    expect(first.request.body).toEqual({ password: 'password1' });
+    first.flush(result);
+    expect(await password).toEqual(result);
+
+    const sent = api.requestReauthCode();
+    backend
+      .expectOne('/Identity/Reauth/EmailCode/Request')
+      .flush({ resendInSeconds: 60 });
+    expect(await sent).toBe(60);
+
+    const code = api.reauthEmailCode('204816');
+    const second = backend.expectOne('/Identity/Reauth/EmailCode');
+    expect(second.request.body).toEqual({ code: '204816' });
+    second.flush({ ...result, secondStepRequired: true, confirmed: false });
+    expect(await code).toMatchObject({ secondStepRequired: true });
+
+    const app = api.reauthTwoFactor({ recoveryCode: '7k3f-91qp' });
+    const third = backend.expectOne('/Identity/Reauth/TwoFactor');
+    expect(third.request.body).toEqual({ recoveryCode: '7k3f-91qp' });
+    third.flush(result);
+    expect(await app).toEqual(result);
+  });
+
+  it('rejects an answer that is not the contract', async () => {
+    const { api, backend } = setup();
+    const status = api.reauthStatus();
+    backend.expectOne('/Identity/Reauth').flush({ confirmed: 'yes' });
+    await expect(status).rejects.toThrow();
   });
 });
 

@@ -3,6 +3,8 @@ import { inject, Service } from '@angular/core';
 import type {
   AccountDto,
   ChangePasswordRequest,
+  ReauthResult,
+  ReauthStatus,
   SessionDto,
   TrustedBrowserDto,
   TwoFactorDisablePendingDto,
@@ -11,6 +13,9 @@ import type {
 import {
   zAccountActionDto,
   zAccountDto,
+  zReauthCodeSentDto,
+  zReauthResult,
+  zReauthStatus,
   zRecoveryCodesDto,
   zRevokedSessionsDto,
   zSessionDto,
@@ -56,8 +61,9 @@ export class AccountApi {
 
   // ---- e-mail (D-U3) ----
 
-  requestEmailChange(newEmail: string, password: string): Promise<void> {
-    return this.send('Identity/RequestEmailChange', { newEmail, password });
+  /** Needs a current confirmation (`reauth*`): 403 `REAUTH_REQUIRED` / `REAUTH_EXPIRED` without it. */
+  requestEmailChange(newEmail: string): Promise<void> {
+    return this.send('Identity/RequestEmailChange', { newEmail });
   }
 
   resendEmailChange(): Promise<void> {
@@ -144,8 +150,51 @@ export class AccountApi {
 
   // ---- Google (D-U6) ----
 
-  unlinkGoogle(password: string): Promise<void> {
-    return this.send('Identity/Google/Unlink', { password });
+  /** Needs a current confirmation (`reauth*`). */
+  unlinkGoogle(): Promise<void> {
+    return this.send('Identity/Google/Unlink', null);
+  }
+
+  // ---- "Potwierdź, że to Ty" (re-authentication, docs/ARCHITECTURE.md § 3.2) ----
+
+  async reauthStatus(): Promise<ReauthStatus> {
+    return zReauthStatus.parse(
+      await firstValueFrom(
+        this.http.get<unknown>(this.url('Identity/Reauth'), {
+          context: FORM_ERRORS,
+        }),
+      ),
+    );
+  }
+
+  /** First way 1. 400 `INVALID_PASSWORD` (`attemptsLeft`), 429 with `Retry-After`. */
+  async reauthPassword(password: string): Promise<ReauthResult> {
+    return zReauthResult.parse(
+      await this.post('Identity/Reauth/Password', { password }),
+    );
+  }
+
+  /** First way 2, step 1: e-mails a code; the answer is the seconds until another may be asked for. */
+  async requestReauthCode(): Promise<number> {
+    return zReauthCodeSentDto.parse(
+      await this.post('Identity/Reauth/EmailCode/Request', null),
+    ).resendInSeconds;
+  }
+
+  /** First way 2, step 2. 400 `INVALID_SIGN_IN_CODE`. */
+  async reauthEmailCode(code: string): Promise<ReauthResult> {
+    return zReauthResult.parse(
+      await this.post('Identity/Reauth/EmailCode', { code }),
+    );
+  }
+
+  /** The second step: a code from the app or a recovery code. 400 `INVALID_TWO_FACTOR_CODE`. */
+  async reauthTwoFactor(
+    proof: { code: string } | { recoveryCode: string },
+  ): Promise<ReauthResult> {
+    return zReauthResult.parse(
+      await this.post('Identity/Reauth/TwoFactor', proof),
+    );
   }
 
   // ---- sessions (D-U7) ----
@@ -186,14 +235,11 @@ export class AccountApi {
     );
   }
 
-  /** 200 `{ deletionAt }`: deleted in 30 days (signed out); 202: link e-mailed. */
-  deleteAccount(
-    password: string | null,
-    confirmation: string,
-  ): Promise<AccountActionOutcome> {
+  /** 200 `{ deletionAt }`: deleted in 30 days (signed out). Needs a current confirmation (`reauth*`). */
+  deleteAccount(confirmation: string): Promise<AccountActionOutcome> {
     return this.accountAction(
       'Identity/DeleteAccount',
-      { password, confirmation },
+      { confirmation },
       (body) => zAccountActionDto.parse(body).deletionAt ?? null,
     );
   }

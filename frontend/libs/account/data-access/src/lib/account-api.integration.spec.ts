@@ -23,21 +23,22 @@ describe('AccountApi using HTTP', () => {
     });
   });
 
-  it('sends the delete confirmation and interprets an accepted email flow', async () => {
+  it('sends the delete confirmation and reads the deletion date', async () => {
     server.use(
       http.post(origin + '/Identity/DeleteAccount', async ({ request }) => {
-        expect(await request.json()).toEqual({
-          password: null,
-          confirmation: 'USUŃ',
+        expect(await request.json()).toEqual({ confirmation: 'USUŃ' });
+        return HttpResponse.json({
+          action: 'delete',
+          deletionAt: '2027-01-07T10:00:00Z',
         });
-        return new HttpResponse(null, { status: 202 });
       }),
     );
 
     await expect(
-      TestBed.inject(AccountApi).deleteAccount(null, 'USUŃ'),
+      TestBed.inject(AccountApi).deleteAccount('USUŃ'),
     ).resolves.toEqual({
-      kind: 'emailed',
+      kind: 'done',
+      deletionAt: '2027-01-07T10:00:00Z',
     });
   });
 
