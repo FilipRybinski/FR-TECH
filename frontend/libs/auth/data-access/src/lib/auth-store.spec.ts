@@ -356,11 +356,44 @@ describe('AuthStore', () => {
     const req = http.expectOne('/Identity/TwoFactor/DisableRequest/Check');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ token: 't' });
-    req.flush({ trustedBrowser: true, passwordRequired: true });
-    await expect(done).resolves.toEqual({
+    req.flush({
+      state: 'ask',
+      trustedBrowser: true,
+      passwordRequired: true,
+      pending: null,
+      maskedEmail: null,
+    });
+    await expect(done).resolves.toMatchObject({
+      state: 'ask',
       trustedBrowser: true,
       passwordRequired: true,
     });
+  });
+
+  it('cancels a switch-off request through the link of its mail', async () => {
+    const done = store.cancelTwoFactorDisableByLink('t');
+    const req = http.expectOne('/Identity/TwoFactor/DisableRequest/Cancel');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ token: 't' });
+    req.flush({
+      state: 'cancelled',
+      trustedBrowser: true,
+      passwordRequired: true,
+      pending: null,
+      maskedEmail: 'a***@example.com',
+    });
+    await expect(done).resolves.toMatchObject({ state: 'cancelled' });
+  });
+
+  it('reads the configured administrator address, null when empty', async () => {
+    const done = store.adminContact();
+    http.expectOne('/Identity/Contact/Admin').flush({ email: '' });
+    await expect(done).resolves.toBeNull();
+    const second = store.adminContact();
+    http
+      .expectOne('/Identity/Contact/Admin')
+      .flush({ email: 'a@example.test' });
+    await expect(second).resolves.toBe('a@example.test');
   });
 
   it('sends the cookie to the other gateway services too', async () => {

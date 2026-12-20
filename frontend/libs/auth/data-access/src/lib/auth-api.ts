@@ -13,15 +13,20 @@ import type {
   SignInWithEmailCode,
   SignUp,
   StartTwoFactorDisable,
-  TwoFactorDisablePendingDto,
+  TwoFactorDisableCheckDto,
+  TwoFactorDisableStatusDto,
+  ResetPasswordCheckDto,
   UpdatePreferences,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import {
   zAccountActionDto,
+  zAdminContactDto,
   zEmailChangedDto,
   zIdentityDto,
   zPreferencesDto,
+  zResetPasswordCheckDto,
   zSignInStepDto,
+  zTwoFactorDisableCheckDto,
   zTwoFactorDisableNotMeDto,
   zTwoFactorDisableStatusDto,
   zUnsubscribedDto,
@@ -29,11 +34,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 
-import type {
-  ResetPasswordCheck,
-  SignInResult,
-  TwoFactorDisableCheck,
-} from './models';
+import type { SignInResult } from './models';
 
 /**
  * Forms show their 4xx errors (wrong password, taken e-mail, expired link)
@@ -209,7 +210,7 @@ export class AuthApi {
    */
   async startTwoFactorDisable(
     request: StartTwoFactorDisable,
-  ): Promise<TwoFactorDisablePendingDto | null> {
+  ): Promise<TwoFactorDisableStatusDto> {
     const body = await firstValueFrom(
       this.http.post<unknown>(
         this.url('Identity/TwoFactor/DisableRequest'),
@@ -217,21 +218,53 @@ export class AuthApi {
         { context: SILENT },
       ),
     );
-    return zTwoFactorDisableStatusDto.parse(body).pending;
+    return zTwoFactorDisableStatusDto.parse(body);
   }
 
   /**
    * Which delay this browser would get, before the request: `trustedBrowser` (its own cookie is trusted for the account and the
-   * account has a password: with the password the wait is 72 h) and `passwordRequired`. Changes nothing. 400 INVALID_ACCOUNT_LINK, 503.
+   * account has a password: with the password the wait is 72 h) and `passwordRequired`. Changes nothing. A link that was already
+   * used answers with the outcome of its request (`state`: pending, cancelled, disabled; `maskedEmail`). 400
+   * INVALID_ACCOUNT_LINK, 503.
    */
-  async checkTwoFactorDisable(token: string): Promise<TwoFactorDisableCheck> {
-    return await firstValueFrom(
-      this.http.post<TwoFactorDisableCheck>(
+  async checkTwoFactorDisable(
+    token: string,
+  ): Promise<TwoFactorDisableCheckDto> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(
         this.url('Identity/TwoFactor/DisableRequest/Check'),
         { token },
         { context: SILENT },
       ),
     );
+    return zTwoFactorDisableCheckDto.parse(body);
+  }
+
+  /**
+   * "Anuluj prośbę" on the page of the used mailbox link: cancels its pending request and answers with the outcome
+   * (the same shape as the check). 400 INVALID_ACCOUNT_LINK.
+   */
+  async cancelTwoFactorDisableByLink(
+    token: string,
+  ): Promise<TwoFactorDisableCheckDto> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(
+        this.url('Identity/TwoFactor/DisableRequest/Cancel'),
+        { token },
+        { context: SILENT },
+      ),
+    );
+    return zTwoFactorDisableCheckDto.parse(body);
+  }
+
+  /** The configured address of "Napisz do administratora"; null while none is configured (the link is then hidden). */
+  async adminContact(): Promise<string | null> {
+    const body = await firstValueFrom(
+      this.http.get<unknown>(this.url('Identity/Contact/Admin'), {
+        context: SILENT,
+      }),
+    );
+    return zAdminContactDto.parse(body).email?.trim() || null;
   }
 
   /** "To nie ja" link check: changes nothing; when the link stops working (ISO). 400 INVALID_ACCOUNT_LINK. */
@@ -337,14 +370,15 @@ export class AuthApi {
    * Reset link check: changes nothing, the link stays usable. 400 InvalidAccountLink when unknown, used or expired.
    * `twoFactorRequired`: the account has a second step, so the page shows "Krok 1 z 2" upfront.
    */
-  async checkResetPassword(token: string): Promise<ResetPasswordCheck> {
-    return await firstValueFrom(
-      this.http.post<ResetPasswordCheck>(
+  async checkResetPassword(token: string): Promise<ResetPasswordCheckDto> {
+    const body = await firstValueFrom(
+      this.http.post<unknown>(
         this.url('Identity/ResetPassword/Check'),
         { token },
         { context: SILENT },
       ),
     );
+    return zResetPasswordCheckDto.parse(body);
   }
 
   /**

@@ -20,19 +20,16 @@ import type {
   SignInWithEmailCode,
   SignUp,
   StartTwoFactorDisable,
-  TwoFactorDisablePendingDto,
+  ResetPasswordCheckDto,
+  TwoFactorDisableCheckDto,
+  TwoFactorDisableStatusDto,
 } from '@myapp/shared/util-api-contracts/identity/types';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { AuthApi } from './auth-api';
 import { authEvents } from './auth-events';
 import { authQueryKeys, sessionQueryOptions } from './auth-queries';
-import type {
-  AuthStatus,
-  ResetPasswordCheck,
-  SignInResult,
-  TwoFactorDisableCheck,
-} from './models';
+import type { AuthStatus, SignInResult } from './models';
 import { writeRememberedLoginEmail } from './remembered-login';
 
 /**
@@ -189,13 +186,25 @@ export const AuthStore = signalStore(
       /** Starts the delayed switch-off from the mailbox link; the request the server accepted. */
       startTwoFactorDisable(
         request: StartTwoFactorDisable,
-      ): Promise<TwoFactorDisablePendingDto | null> {
+      ): Promise<TwoFactorDisableStatusDto> {
         return _api.startTwoFactorDisable(request);
       },
 
       /** Which delay this browser gets (72 h trusted, 14 days otherwise), without starting the request. */
-      checkTwoFactorDisable(token: string): Promise<TwoFactorDisableCheck> {
+      checkTwoFactorDisable(token: string): Promise<TwoFactorDisableCheckDto> {
         return _api.checkTwoFactorDisable(token);
+      },
+
+      /** "Anuluj prośbę" on the page of the used mailbox link: cancels its pending request, answers with the outcome. */
+      cancelTwoFactorDisableByLink(
+        token: string,
+      ): Promise<TwoFactorDisableCheckDto> {
+        return _api.cancelTwoFactorDisableByLink(token);
+      },
+
+      /** The address of "Napisz do administratora", or null while none is configured. */
+      adminContact(): Promise<string | null> {
+        return _api.adminContact();
       },
 
       /** Checks a "To nie ja" link without using it; when it stops working (ISO). */
@@ -219,7 +228,7 @@ export const AuthStore = signalStore(
       },
 
       /** Asks whether a reset link still works, without using it. 400 InvalidAccountLink when it does not. */
-      checkResetPassword(token: string): Promise<ResetPasswordCheck> {
+      checkResetPassword(token: string): Promise<ResetPasswordCheckDto> {
         return _api.checkResetPassword(token);
       },
 
