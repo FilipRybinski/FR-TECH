@@ -148,3 +148,30 @@ test('the welcome hint can be dismissed', async ({ page }) => {
     .click();
   await expect(page.getByTestId('welcome-hint')).toHaveCount(0);
 });
+
+test(
+  'signing out forgets the remembered address and "Zapamiętaj mnie" (shared computer)',
+  { tag: '@desktop' },
+  async ({ page }) => {
+    await page.addInitScript(
+      ([key, email]) => {
+        if (!sessionStorage.getItem('seeded')) {
+          sessionStorage.setItem('seeded', '1');
+          localStorage.setItem(key, email);
+        }
+      },
+      ['myapp.login.email', TEST_USER.email],
+    );
+    await page.goto('/app/dashboard');
+    expect(
+      await page.evaluate(() => localStorage.getItem('myapp.login.email')),
+    ).toBe(TEST_USER.email);
+    await signOut(page);
+    expect(
+      await page.evaluate(() => localStorage.getItem('myapp.login.email')),
+    ).toBeNull();
+    await page.goto('/login');
+    await expect(page.getByLabel('E-mail')).toHaveValue('');
+    await expect(page.getByLabel('Zapamiętaj mnie')).not.toBeChecked();
+  },
+);

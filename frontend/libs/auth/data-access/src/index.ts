@@ -8,4 +8,5 @@ export * from './lib/auth-store';
 export * from './lib/credentials.interceptor';
 export * from './lib/guards';
 export * from './lib/preferences-sync';
+export * from './lib/remembered-login';
 export * from './lib/session-renewal.interceptor';

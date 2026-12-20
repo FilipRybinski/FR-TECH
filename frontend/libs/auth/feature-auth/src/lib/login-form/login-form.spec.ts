@@ -7,11 +7,15 @@ import {
   Router,
 } from '@angular/router';
 import { TERMS_VERSION } from '@myapp/shared/util-models';
-import { AuthApi, AuthStore } from '@myapp/auth/data-access';
+import {
+  AuthApi,
+  AuthStore,
+  REMEMBERED_LOGIN_EMAIL,
+} from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import authPl from '../../i18n/pl.json';
-import { LoginForm, REMEMBERED_LOGIN_EMAIL } from './login-form';
+import { LoginForm } from './login-form';
 
 describe('LoginForm', () => {
   const googleAvailable = vi.fn(async () => false);

@@ -28,6 +28,7 @@ import { AuthApi } from './auth-api';
 import { authEvents } from './auth-events';
 import { authQueryKeys, sessionQueryOptions } from './auth-queries';
 import type { AuthStatus, SignInResult } from './models';
+import { writeRememberedLoginEmail } from './remembered-login';
 
 /**
  * Who is signed in (NgRx SignalStore). The session itself is the HttpOnly
@@ -218,7 +219,8 @@ export const AuthStore = signalStore(
       },
 
       /**
-       * Signs out. Local state and every cached response of the user are
+       * Signs out. Local state, every cached response of the user and the address
+       * remembered for sign-in ("Zapamiętaj mnie": the device may be shared) are
        * cleared even when the request fails.
        */
       async logout(): Promise<void> {
@@ -233,6 +235,7 @@ export const AuthStore = signalStore(
             predicate: (query) =>
               !global.some((key) => key === query.queryKey[0]),
           });
+          writeRememberedLoginEmail(null);
           setSession(null);
           _dispatch.signedOut();
         }

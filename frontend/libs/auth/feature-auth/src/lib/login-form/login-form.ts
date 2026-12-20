@@ -27,7 +27,9 @@ import {
   type AccountBlock,
   AuthApi,
   AuthStore,
+  readRememberedLoginEmail,
   toAuthError,
+  writeRememberedLoginEmail,
 } from '@myapp/auth/data-access';
 import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
@@ -53,28 +55,6 @@ import { InboxStatus } from '../shared/inbox-status';
 import { EmailCodeLogin } from './email-code-login';
 import { type LoginMethod, LoginMethodSwitch } from './login-method-switch';
 import { SignInStepPanel } from './sign-in-step';
-
-export const REMEMBERED_LOGIN_EMAIL = 'myapp.login.email';
-
-function readRememberedEmail(): string {
-  try {
-    return globalThis.localStorage?.getItem(REMEMBERED_LOGIN_EMAIL) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function updateRememberedEmail(email: string | null): void {
-  try {
-    if (email) {
-      globalThis.localStorage?.setItem(REMEMBERED_LOGIN_EMAIL, email);
-    } else {
-      globalThis.localStorage?.removeItem(REMEMBERED_LOGIN_EMAIL);
-    }
-  } catch {
-    // Storage may be disabled by the browser. The session still works.
-  }
-}
 
 type LoginField = 'email' | 'password';
 
@@ -181,7 +161,7 @@ export class LoginForm {
   /** Form data; starts again from the prefilled e-mail when it changes. */
   private readonly model = linkedSignal<LoginModel>(() => {
     const prefilledEmail = this.email();
-    const rememberedEmail = readRememberedEmail();
+    const rememberedEmail = readRememberedLoginEmail();
     return {
       email: prefilledEmail || rememberedEmail,
       password: '',
@@ -265,7 +245,7 @@ export class LoginForm {
   /** A code sign-in without a second step: "Zapamiętaj mnie" also keeps the address, like the password one. */
   protected codeSignedIn(): void {
     const { email, remember } = this.model();
-    updateRememberedEmail(remember ? email.trim() : null);
+    writeRememberedLoginEmail(remember ? email.trim() : null);
     this.loggedIn.emit();
   }
 
@@ -275,7 +255,8 @@ export class LoginForm {
 
   /** The step finished the sign-in. */
   protected stepSignedIn(): void {
-    if (!this.stepFromGoogle()) updateRememberedEmail(this.rememberedAfterStep);
+    if (!this.stepFromGoogle())
+      writeRememberedLoginEmail(this.rememberedAfterStep);
     this.loggedIn.emit();
   }
 
@@ -325,7 +306,7 @@ export class LoginForm {
         this.step.set(result.step);
         return;
       }
-      updateRememberedEmail(remember ? email.trim() : null);
+      writeRememberedLoginEmail(remember ? email.trim() : null);
       this.loggedIn.emit();
     } catch (error) {
       const { code, block, retryAfter } = toAuthError(error);

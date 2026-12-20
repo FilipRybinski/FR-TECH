@@ -17,6 +17,11 @@ import { authQueryKeys } from './auth-queries';
 import { AuthStore } from './auth-store';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import { credentialsInterceptor } from './credentials.interceptor';
+import {
+  readRememberedLoginEmail,
+  REMEMBERED_LOGIN_EMAIL,
+  writeRememberedLoginEmail,
+} from './remembered-login';
 import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
 
 const user: IdentityDto = {
@@ -272,6 +277,20 @@ describe('AuthStore', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
     await expect(done).resolves.toBeUndefined();
     expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('forgets the remembered address and "Zapamiętaj mnie" on logout, even when it fails', async () => {
+    writeRememberedLoginEmail('anna@example.pl');
+    expect(readRememberedLoginEmail()).toBe('anna@example.pl');
+
+    const done = store.logout();
+    http
+      .expectOne({ method: 'POST', url: '/Identity/Logout' })
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await done;
+
+    expect(readRememberedLoginEmail()).toBe('');
+    expect(localStorage.getItem(REMEMBERED_LOGIN_EMAIL)).toBeNull();
   });
 
   it('clears the user and cached data on logout, even when it fails', async () => {
