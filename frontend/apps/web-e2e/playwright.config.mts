@@ -3,6 +3,8 @@ import { nxE2EPreset } from '@nx/playwright/preset';
 import { getReadyUrl, workspaceRoot } from '@nx/devkit';
 
 const isCI = !!process.env['CI'];
+// The live harness (src/live, real stack on :8080) runs only with LIVE_E2E=1 and never in the default e2e.
+const live = !!process.env['LIVE_E2E'];
 // For CI, you may want to set BASE_URL to the deployed application.
 // getReadyUrl moves the address to the port the dev server task reported.
 const baseURL = process.env['BASE_URL'] || getReadyUrl('http://localhost:4200');
@@ -68,24 +70,39 @@ export default defineConfig({
     serviceWorkers: 'block',
     storageState: cookieConsent,
   },
-  webServer: {
-    command: isCI ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
-    url: getReadyUrl('http://localhost:4200'),
-    reuseExistingServer: true,
-    cwd: workspaceRoot,
-  },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-      // Tests tagged @mobile need the mobile layout.
-      grepInvert: /@mobile/,
-    },
-    {
-      name: 'mobile',
-      use: { ...devices['Pixel 5'] },
-      // Tests tagged @desktop need the desktop layout.
-      grepInvert: /@desktop/,
-    },
-  ],
+  webServer: live
+    ? undefined
+    : {
+        command: isCI ? 'npx nx run web:serve-static' : 'npx nx run web:serve',
+        url: getReadyUrl('http://localhost:4200'),
+        reuseExistingServer: true,
+        cwd: workspaceRoot,
+      },
+  projects: live
+    ? [
+        {
+          name: 'live',
+          testDir: './src/live',
+          testMatch: /.*\.live\.ts$/,
+          use: { ...devices['Desktop Chrome'], actionTimeout: 15_000 },
+          workers: 1,
+          timeout: 120_000,
+        },
+      ]
+    : [
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'] },
+          testIgnore: /\/live\//,
+          // Tests tagged @mobile need the mobile layout.
+          grepInvert: /@mobile/,
+        },
+        {
+          name: 'mobile',
+          use: { ...devices['Pixel 5'] },
+          testIgnore: /\/live\//,
+          // Tests tagged @desktop need the desktop layout.
+          grepInvert: /@desktop/,
+        },
+      ],
 });
