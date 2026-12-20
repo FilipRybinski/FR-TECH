@@ -433,8 +433,8 @@
       "restart": "Start again with Google"
     },
     "unavailable": {
-      "title": "We cannot finish the connection",
-      "text": "This request was started in another browser or was already used. It works only once.",
+      "title": "We cannot finish connecting",
+      "text": "This request was started in another browser or has already been used. It works only once.",
       "lead": "Sign in and connect Google in Settings.",
       "login": "Sign in"
     },
