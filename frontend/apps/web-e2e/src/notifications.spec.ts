@@ -1,26 +1,23 @@
 import { expect, test } from '@playwright/test';
 
-import {
-  mockIdentity,
-  PUBLIC_NOTIFICATION,
-  USER_NOTIFICATION,
-} from './support/identity-mock';
+import { mockIdentity, USER_NOTIFICATION } from './support/identity-mock';
 
-test('a guest sees public notifications and a hint to sign in', async ({
+test('a guest has no bell and opens no notification stream', async ({
   page,
 }) => {
+  const hubRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/Notification/hub')) {
+      hubRequests.push(request.url());
+    }
+  });
   await mockIdentity(page);
   await page.goto('/login');
-  const bell = page
-    .getByRole('button', { name: /^Powiadomienia/ })
-    .filter({ visible: true });
-  await expect(bell).toHaveAccessibleName('Powiadomienia, nowe: 1');
-  await bell.click();
-  const panel = page.getByRole('dialog', { name: 'Powiadomienia' });
-  await expect(panel).toContainText(PUBLIC_NOTIFICATION.title);
-  await expect(panel.getByRole('link', { name: 'Zaloguj się' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await expect(page.locator('form').first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Powiadomienia/ }),
+  ).toHaveCount(0);
+  expect(hubRequests).toEqual([]);
 });
 
 test(
