@@ -136,6 +136,51 @@ public class AccountFlowsTests
         if (withStamp) _tokens.Stamps[(ActionTokenPurpose.PasswordReset, token)] = user.AccessStamp;
     }
 
+    private ValidateResetPasswordHandler CheckHandler => new(_tokens, Kit.Accounts);
+
+    [Fact]
+    public async Task Reset_check_accepts_a_working_link_and_changes_nothing()
+    {
+        var user = _users.AddUser();
+        var stamp = user.AccessStamp;
+        ResetToken(user);
+
+        Assert.True(await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default));
+        Assert.True(await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default));
+
+        Assert.Equal("hash", user.Password);
+        Assert.Equal(stamp, user.AccessStamp);
+        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")));
+        Assert.Equal(0, _unitOfWork.Commits);
+        Assert.Empty(_publisher.Published);
+    }
+
+    [Fact]
+    public async Task Reset_check_gives_the_same_refusal_for_unknown_used_stale_unconfirmed_and_other_purpose_links()
+    {
+        var used = _users.AddUser("used@example.com");
+        ResetToken(used, "used");
+        await ResetHandler.HandleAsync(new ResetPassword("used", "newpassword1"), default);
+        var stale = _users.AddUser("stale@example.com");
+        ResetToken(stale, "stale");
+        stale.SetPassword("hashed:changed-meanwhile", _time.GetUtcNow().UtcDateTime);
+        var unconfirmed = _users.AddUser("new@example.com", confirmed: false);
+        ResetToken(unconfirmed, "unconfirmed");
+        var unstamped = _users.AddUser("old@example.com");
+        ResetToken(unstamped, "unstamped", withStamp: false);
+        var other = _users.AddUser("other@example.com");
+        _tokens.Valid[(ActionTokenPurpose.EmailConfirmation, "other")] = other.Id;
+        _tokens.Valid[(ActionTokenPurpose.PasswordReset, "ghost")] = Guid.NewGuid();
+        _tokens.Stamps[(ActionTokenPurpose.PasswordReset, "ghost")] = Guid.NewGuid();
+
+        foreach (var token in new[] { "unknown", "used", "stale", "unconfirmed", "unstamped", "other", "ghost" })
+        {
+            var failure = await Assert.ThrowsAsync<InvalidAccountLinkException>(
+                () => CheckHandler.HandleAsync(new ValidateResetPassword(token), default));
+            Assert.Equal(new InvalidAccountLinkException().Message, failure.Message);
+        }
+    }
+
     [Fact]
     public async Task Reset_password_sets_the_new_hash_and_renews_the_stamp()
     {

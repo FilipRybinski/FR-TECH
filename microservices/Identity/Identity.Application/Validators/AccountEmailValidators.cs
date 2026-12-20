@@ -46,6 +46,12 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPassword>
     }
 }
 
+internal sealed class ValidateResetPasswordValidator : AbstractValidator<ValidateResetPassword>
+{
+    public ValidateResetPasswordValidator() =>
+        RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
+}
+
 internal sealed class UnsubscribeValidator : AbstractValidator<Unsubscribe>
 {
     public UnsubscribeValidator() =>

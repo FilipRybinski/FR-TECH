@@ -27,6 +27,7 @@ internal static class Extensions
         services.AddScopedValidator<SignInWithEmailCode, SignInWithEmailCodeValidator>();
         services.AddScopedValidator<ForgotPassword, ForgotPasswordValidator>();
         services.AddScopedValidator<ResetPassword, ResetPasswordValidator>();
+        services.AddScopedValidator<ValidateResetPassword, ValidateResetPasswordValidator>();
         services.AddScopedValidator<UpdatePreferences, UpdatePreferencesValidator>();
         services.AddScopedValidator<Unsubscribe, UnsubscribeValidator>();
         services.AddScopedValidator<ChangeRoleRequest, ChangeRoleRequestValidator>();

@@ -30,7 +30,8 @@ public sealed class IdentityController(
     ICommandHandler<ForgotPassword> forgotPasswordHandler,
     ICommandHandler<ResetPassword> resetPasswordHandler,
     IQueryHandler<UpdatePreferences, PreferencesDto> updatePreferencesHandler,
-    IQueryHandler<Unsubscribe, UnsubscribedDto> unsubscribeHandler)
+    IQueryHandler<Unsubscribe, UnsubscribedDto> unsubscribeHandler,
+    IQueryHandler<ValidateResetPassword, bool> validateResetPasswordHandler)
     : ControllerBase
 {
     /// <summary>Requests a registration e-mail. 204 for every admitted address; 429 for the network limit or 503 while disabled.</summary>
@@ -101,6 +102,20 @@ public sealed class IdentityController(
     public async Task<ActionResult> ForgotPassword(ForgotPassword command, CancellationToken cancellationToken)
     {
         await forgotPasswordHandler.HandleAsync(command, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Asks whether a reset link still works, so the page shows "Link wygasł" upfront. Read only: the link is not used up, and an
+    /// unknown, used or expired link, or one of a missing account, all give the same 400 <c>InvalidAccountLink</c>. 204 otherwise.
+    /// </summary>
+    [HttpPost("/Identity/ResetPassword/Check")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult> CheckResetPassword(ValidateResetPassword query, CancellationToken cancellationToken)
+    {
+        await validateResetPasswordHandler.HandleAsync(query, cancellationToken);
         return NoContent();
     }
 

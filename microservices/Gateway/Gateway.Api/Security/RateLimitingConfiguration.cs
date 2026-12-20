@@ -32,6 +32,7 @@ public sealed class RateLimitingConfiguration
         ["/Identity/SignUp"] = 5,
         ["/Identity/ForgotPassword"] = 5,
         ["/Identity/ResetPassword"] = 10,
+        ["/Identity/ResetPassword/Check"] = 20,
         ["/Identity/SignUp/Complete"] = 10,
         ["/Identity/Unsubscribe"] = 10,
 

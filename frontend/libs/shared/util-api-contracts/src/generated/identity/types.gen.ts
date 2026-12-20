@@ -397,6 +397,10 @@ export type UserAccessChanged = {
     changedAt: string;
 };
 
+export type ValidateResetPassword = {
+    token: string;
+};
+
 export type ValidateTwoFactorDisableNotMe = {
     token: string;
 };
@@ -1358,6 +1362,35 @@ export type PostIdentityForgotPasswordResponses = {
      */
     200: unknown;
 };
+
+export type PostIdentityResetPasswordCheckData = {
+    body?: ValidateResetPassword;
+    path?: never;
+    query?: never;
+    url: '/Identity/ResetPassword/Check';
+};
+
+export type PostIdentityResetPasswordCheckErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetails;
+};
+
+export type PostIdentityResetPasswordCheckError = PostIdentityResetPasswordCheckErrors[keyof PostIdentityResetPasswordCheckErrors];
+
+export type PostIdentityResetPasswordCheckResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type PostIdentityResetPasswordCheckResponse = PostIdentityResetPasswordCheckResponses[keyof PostIdentityResetPasswordCheckResponses];
 
 export type PostIdentityResetPasswordData = {
     body?: ResetPassword;

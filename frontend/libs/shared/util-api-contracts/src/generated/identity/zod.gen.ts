@@ -427,6 +427,10 @@ export const zUserAccessChanged = z.object({
     changedAt: z.iso.datetime({ offset: true })
 });
 
+export const zValidateResetPassword = z.object({
+    token: z.string()
+});
+
 export const zValidateTwoFactorDisableNotMe = z.object({
     token: z.string()
 });
@@ -748,6 +752,13 @@ export const zPostIdentityLogoutResponse = z.boolean();
 export const zGetIdentityIsAuthorizedResponse = zIdentityDto;
 
 export const zPostIdentityForgotPasswordBody = zForgotPassword;
+
+export const zPostIdentityResetPasswordCheckBody = zValidateResetPassword;
+
+/**
+ * No Content
+ */
+export const zPostIdentityResetPasswordCheckResponse = z.void();
 
 export const zPostIdentityResetPasswordBody = zResetPassword;
 
