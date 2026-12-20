@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -18,7 +18,10 @@ import {
   toAuthError,
   toTwoFactorDisableFailure,
 } from '@myapp/auth/data-access';
-import type { TwoFactorDisablePendingDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type {
+  TwoFactorDisableCheckDto,
+  TwoFactorDisablePendingDto,
+} from '@myapp/shared/util-api-contracts/identity/types';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
@@ -38,11 +41,14 @@ import { createCooldown } from '../shared/cooldown';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
 import { ScreenHeading } from '../shared/screen-heading';
+import { AdminContact } from '@myapp/shared/ui';
 import { LocalDatePipe } from '@myapp/shared/util-i18n';
 
 /**
  * Mockups a8 (trusted browser) / a8u (unknown browser) = `ask`, a8e = `ask` with a network failure, a8w = `done`,
- * a8c = `cancelled`, a8d = `disabled`, plus the dead-link, cooldown and "not available" screens.
+ * a8c = `cancelled`, a8d = `disabled`, plus the dead-link, cooldown and "not available" screens. a8c and a8d come from real
+ * flows: "Anuluj prośbę" on `done`, or opening the same mail link again once the request was cancelled or carried out (the
+ * check of a used link answers with the outcome of its request).
  */
 type DisableState =
   | 'checking'
@@ -59,11 +65,13 @@ type DisableState =
  * /disable-two-factor#token=…: the mailbox link of "Nie mam dostępu do drugiego kroku". Opening it changes nothing;
  * the button sends the request. The password is optional: with it from a trusted browser the wait is 72 hours, without it
  * (or without a password on the account) 14 days; the server decides the deadline. The token lives only in this tab's
- * memory, so a reload shows "Link jest niedostępny" like the registration link.
+ * memory (it stays after the request only to cancel it: a used link can do nothing else), so a reload shows "Link jest
+ * niedostępny" like the registration link, and opening the mail link again shows the outcome of its request.
  */
 @Component({
   selector: 'app-disable-two-factor-page',
   imports: [
+    AdminContact,
     LocalDatePipe,
     AuthAlert,
     FormField,
@@ -95,18 +103,21 @@ export class DisableTwoFactorPage {
   private readonly document = inject(DOCUMENT);
   private token: string | null = takeTokenFromHash(this.document);
 
-  /** `?result=cancelled|disabled`: result screens a8c / a8d. */
-  private readonly result = new URLSearchParams(
-    this.document.location.search,
-  ).get('result');
-
   protected readonly state = signal<DisableState>(
-    this.result === 'cancelled' || this.result === 'disabled'
-      ? this.result
-      : this.token
-        ? 'checking'
-        : 'unavailable',
+    this.token ? 'checking' : 'unavailable',
   );
+  /** The panel of the mockup: "Czas na reakcję" while it is open, "Gotowe" once the request is cancelled or carried out. */
+  protected readonly intro = computed<'wait' | 'done'>(() =>
+    this.state() === 'cancelled' || this.state() === 'disabled'
+      ? 'done'
+      : 'wait',
+  );
+  /** The account address as the server masks it (a***@example.com), for the "we sent a message" lines. */
+  protected readonly maskedEmail = signal<string | null>(null);
+  /** The configured address of "Napisz do administratora"; null hides the link (the page then says how long the answer takes). */
+  protected readonly adminEmail = signal<string | null>(null);
+  protected readonly cancelling = signal<boolean>(false);
+  protected readonly cancelFailed = signal<boolean>(false);
   /** The link check: a trusted browser + an account password mean the short wait (72 h) and the password field. */
   protected readonly trusted = signal<boolean>(false);
   /** The request could not reach the server (a8e): nothing was changed, the user can retry. */
@@ -139,6 +150,10 @@ export class DisableTwoFactorPage {
   constructor() {
     keepOutOfSearch();
     if (this.state() === 'checking') void this.check();
+    void this.store.adminContact().then(
+      (email) => this.adminEmail.set(email),
+      () => this.adminEmail.set(null),
+    );
   }
 
   /** Reads the trust of this browser from the server before the user decides (the link is not used up). */
@@ -149,7 +164,7 @@ export class DisableTwoFactorPage {
     try {
       const result = await this.store.checkTwoFactorDisable(token);
       this.trusted.set(result.trustedBrowser && result.passwordRequired);
-      this.state.set('ask');
+      this.apply(result);
     } catch (error) {
       switch (toTwoFactorDisableFailure(error)) {
         case 'invalidLink':
@@ -166,10 +181,54 @@ export class DisableTwoFactorPage {
     }
   }
 
-  /** Token and password out of memory (done, dead link, leaving the page). */
+  /** The screen of an answer of the server: the link asks, or its request is pending, cancelled or carried out. */
+  private apply(result: TwoFactorDisableCheckDto): void {
+    this.maskedEmail.set(result.maskedEmail);
+    switch (result.state) {
+      case 'pending':
+        this.pending.set(result.pending);
+        this.state.set(result.pending ? 'done' : 'unavailable');
+        break;
+      case 'cancelled':
+        this.finish('cancelled');
+        break;
+      case 'disabled':
+        this.finish('disabled');
+        break;
+      default:
+        this.state.set('ask');
+    }
+  }
+
+  private finish(state: 'cancelled' | 'disabled'): void {
+    this.clear();
+    this.state.set(state);
+  }
+
+  /** Token and password out of memory (a final screen, dead link, leaving the page). */
   protected clear(): void {
     this.token = null;
     this.model.set({ password: '' });
+  }
+
+  /** "Anuluj prośbę" (a8w): the pending request stays as it was started, nothing else changes; the answer is a8c. */
+  protected async cancel(): Promise<void> {
+    const token = this.token;
+    if (!token || this.cancelling()) return;
+    this.cancelling.set(true);
+    this.cancelFailed.set(false);
+    try {
+      this.apply(await this.store.cancelTwoFactorDisableByLink(token));
+    } catch (error) {
+      if (toTwoFactorDisableFailure(error) === 'invalidLink') {
+        this.clear();
+        this.state.set('unavailable');
+      } else {
+        this.cancelFailed.set(true);
+      }
+    } finally {
+      this.cancelling.set(false);
+    }
   }
 
   private async send(): Promise<void> {
@@ -179,12 +238,14 @@ export class DisableTwoFactorPage {
     this.netError.set(false);
     const password = this.model().password;
     try {
-      const pending = await this.store.startTwoFactorDisable({
+      const status = await this.store.startTwoFactorDisable({
         token,
         ...(password ? { password } : {}),
       });
-      this.pending.set(pending);
-      this.clear();
+      this.pending.set(status.pending);
+      this.maskedEmail.set(status.maskedEmail);
+      // The password goes out of memory at once; the used link stays only to cancel the request.
+      this.model.set({ password: '' });
       this.state.set('done');
     } catch (error) {
       this.showError(error);

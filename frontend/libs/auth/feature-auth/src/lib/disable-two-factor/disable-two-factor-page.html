@@ -1,4 +1,4 @@
-<app-auth-layout *transloco="let t">
+<app-auth-layout *transloco="let t" [intro]="intro()">
   @switch (state()) {
     @case ('checking') {
       <app-screen-heading
@@ -132,6 +132,11 @@
           {{ t('auth.disable.askSend') }}
         </button>
       </form>
+      <app-admin-contact
+        [email]="adminEmail()"
+        [label]="t('auth.disable.contactWrite')"
+        [fallback]="t('auth.disable.contactNote')"
+      />
       <a [routerLink]="loginPath" [class]="centerLinkClass">{{
         t('auth.disable.backToLogin')
       }}</a>
@@ -163,7 +168,13 @@
         >
           <li>{{ t('auth.disable.pendingStill') }}</li>
           <li>{{ t('auth.disable.cancelsOnSignInShort') }}</li>
-          <li>{{ t('auth.disable.pendingMail') }}</li>
+          <li>
+            @if (maskedEmail(); as email) {
+              {{ t('auth.disable.pendingMailTo', { email }) }}
+            } @else {
+              {{ t('auth.disable.pendingMail') }}
+            }
+          </li>
           @if (pending()?.mode !== 'trusted') {
             <li>{{ t('auth.disable.pendingWhy') }}</li>
           }
@@ -172,9 +183,28 @@
           {{ t('auth.disable.pendingCancel') }}
         </p>
       </div>
-      <a z-button [routerLink]="loginPath" [class]="submitClass">{{
-        t('auth.disable.login')
-      }}</a>
+      @if (cancelFailed()) {
+        <app-auth-alert tone="err" [title]="t('auth.disable.netTitle')">
+          {{ t('auth.disable.cancelFailed') }}
+        </app-auth-alert>
+      }
+      <button
+        z-button
+        type="button"
+        data-testid="disable-cancel"
+        [zLoading]="cancelling()"
+        [class]="submitClass"
+        (click)="cancel()"
+      >
+        {{ t('auth.disable.cancelRequest') }}
+      </button>
+      <a
+        z-button
+        zType="outline"
+        [routerLink]="loginPath"
+        [class]="submitClass"
+        >{{ t('auth.disable.login') }}</a
+      >
     }
     @case ('cancelled') {
       <div role="status" class="contents">
@@ -187,7 +217,11 @@
           {{ t('auth.disable.cancelledOn') }}
         </app-auth-alert>
         <p class="m-0 text-sm text-muted-foreground">
-          {{ t('auth.disable.cancelledMail') }}
+          @if (maskedEmail(); as email) {
+            {{ t('auth.disable.cancelledMailTo', { email }) }}
+          } @else {
+            {{ t('auth.disable.cancelledMail') }}
+          }
         </p>
         <p class="m-0 text-sm">{{ t('auth.disable.cancelledLead') }}</p>
       </div>
@@ -215,7 +249,13 @@
           class="m-0 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground"
         >
           <li>{{ t('auth.disable.disabledTrusted') }}</li>
-          <li>{{ t('auth.disable.disabledMail') }}</li>
+          <li>
+            @if (maskedEmail(); as email) {
+              {{ t('auth.disable.disabledMailTo', { email }) }}
+            } @else {
+              {{ t('auth.disable.disabledMail') }}
+            }
+          </li>
         </ul>
         <p class="m-0 text-sm">{{ t('auth.disable.disabledLead') }}</p>
       </div>

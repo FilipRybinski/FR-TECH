@@ -36,7 +36,7 @@ import {
   isTwoFactorRequired,
   toAuthError,
 } from '@myapp/auth/data-access';
-import { apiErrorCode } from '@myapp/shared/util-config';
+import { apiAttemptsLeft, apiErrorCode } from '@myapp/shared/util-config';
 import { fieldErrorKey } from '@myapp/shared/util-i18n';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
@@ -213,9 +213,24 @@ export class ResetPasswordPage {
    */
   protected readonly needsCode = signal<boolean>(false);
   protected readonly step = signal<ResetStep>('password');
+  /** Panel of the mockup: a1/a10 the new password, a2-a7 the second step, a9 done. */
+  protected readonly intro = computed<'reset' | 'secondStep' | 'done'>(() =>
+    this.state() === 'done'
+      ? 'done'
+      : this.step() === 'password'
+        ? 'reset'
+        : 'secondStep',
+  );
   protected readonly recovery = signal<boolean>(false);
   protected readonly code = signal<string>('');
   protected readonly failure = signal<CodeFailure | null>(null);
+  /** Tries left before the pause (a4: "Zostały 3 próby"), from the same counter as the sign-in; null = not told. */
+  protected readonly attemptsLeft = signal<number | null>(null);
+  protected readonly attemptsKey = computed<AuthKey>(() =>
+    this.attemptsLeft() === 1
+      ? 'auth.reset.attemptsOne'
+      : 'auth.reset.attemptsMany',
+  );
   /** 429 TOO_MANY_ATTEMPTS: the code cannot be tried until the countdown ends (a7). */
   protected readonly lockout = createCooldown();
   protected readonly lockedOut = signal<boolean>(false);
@@ -262,12 +277,14 @@ export class ResetPasswordPage {
   protected setCode(value: string): void {
     this.code.set(value);
     this.failure.set(null);
+    this.attemptsLeft.set(null);
   }
 
   protected toggleRecovery(): void {
     this.recovery.update((on) => !on);
     this.code.set('');
     this.failure.set(null);
+    this.attemptsLeft.set(null);
   }
 
   /** "Nie mam też kodów zapasowych": the way through the mailbox (delayed switch-off), and back. */
@@ -339,6 +356,7 @@ export class ResetPasswordPage {
         return [];
       }
       if (apiErrorCode(error) === 'INVALID_TWO_FACTOR_CODE') {
+        this.attemptsLeft.set(apiAttemptsLeft(error));
         this.failure.set(this.recovery() ? 'unknown' : 'wrong');
         return [];
       }

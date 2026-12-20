@@ -25,19 +25,28 @@
         "lead": ""
       },
       "google": {
-        "claim": "Jedno konto,",
-        "accent": "kilka sposobów wejścia",
+        "title": "Jedno konto, kilka sposobów wejścia",
         "lead": "Połączymy Google z Twoim kontem, ale dopiero po tym, jak potwierdzisz, że to Ty."
       },
       "secondStep": {
-        "claim": "Drugi etap",
-        "accent": "zostaje",
+        "title": "Drugi etap zostaje",
         "lead": "Sama skrzynka e-mail nie wystarczy, żeby wejść na konto z weryfikacją dwuetapową."
       },
       "done": {
-        "claim": "Gotowe",
-        "accent": "",
+        "title": "Gotowe",
         "lead": "Konto jest bezpieczne."
+      },
+      "reset": {
+        "title": "Nowe hasło, to samo konto",
+        "lead": "Zmieniamy hasło tylko wtedy, gdy to naprawdę Ty."
+      },
+      "wait": {
+        "title": "Czas na reakcję",
+        "lead": "Zanim cokolwiek się zmieni, dostajesz powiadomienie i czas, żeby je zauważyć."
+      },
+      "alarm": {
+        "title": "To nie Ty? Zabezpieczymy konto",
+        "lead": "Wylogujemy wszystkie urządzenia i wstrzymamy zmiany."
       }
     }
   },
@@ -205,6 +214,8 @@
     "retry": "Spróbuj ponownie",
     "wrongTitle": "Ten kod nie pasuje.",
     "wrongText": "Hasło nie zostało zmienione. Spróbuj kolejnego kodu z aplikacji.",
+    "attemptsOne": "Została {{count}} próba.",
+    "attemptsMany": "Zostały {{count}} próby.",
     "wrongField": "Sprawdź kod i zegar w telefonie.",
     "recoveryHeading": "Wpisz kod zapasowy",
     "recoveryLead": "Użyj jednego z kodów zapisanych przy włączaniu weryfikacji dwuetapowej. Każdy działa tylko raz.",
@@ -375,7 +386,14 @@
     "disabledTrusted": "Zaufane przeglądarki trzeba potwierdzić ponownie.",
     "disabledMail": "Wysłaliśmy wiadomość na adres konta z przyciskiem \"To nie ja\".",
     "disabledLead": "Zaloguj się i włącz weryfikację dwuetapową ponownie.",
-    "loading": "Sprawdzamy link…"
+    "loading": "Sprawdzamy link…",
+    "pendingMailTo": "Wysłaliśmy powiadomienie na {{email}} i do zalogowanych sesji.",
+    "cancelledMailTo": "Wysłaliśmy potwierdzenie na {{email}}.",
+    "disabledMailTo": "Wysłaliśmy wiadomość na {{email}} z przyciskiem \"To nie ja\".",
+    "cancelRequest": "Anuluj prośbę",
+    "cancelFailed": "Prośba nie została anulowana. Spróbuj ponownie.",
+    "contactWrite": "Napisz do administratora",
+    "contactNote": "Skontaktuj się z administratorem fr-tech.pl, odpowiedź do 7 dni roboczych."
   },
   "notMe": {
     "title": "To nie Ty?",

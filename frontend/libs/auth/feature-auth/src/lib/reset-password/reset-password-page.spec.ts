@@ -299,6 +299,21 @@ describe('ResetPasswordPage', () => {
       expect(el.textContent).toContain('Kod zapasowy ma format xxxx-xxxx.');
     });
 
+    it('a4: shows how many attempts are left after a wrong code', async () => {
+      const { el, submit } = await openAtStepTwo();
+      store.resetPassword.mockRejectedValueOnce(
+        new HttpErrorResponse({
+          status: 400,
+          error: { code: 'INVALID_TWO_FACTOR_CODE', attemptsLeft: 2 },
+        }),
+      );
+      typeCode(el, '123456');
+      await submit();
+      expect(
+        el.querySelector('[data-testid="reset-attempts"]')?.textContent,
+      ).toContain('2');
+    });
+
     it('says an unknown recovery code was not recognised and the password stays (a6)', async () => {
       const { el, submit } = await openAtStepTwo();
       await click(el, 'reset-toggle-recovery');

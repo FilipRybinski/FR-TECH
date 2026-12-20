@@ -1,4 +1,7 @@
-<app-auth-layout *transloco="let t">
+<app-auth-layout
+  *transloco="let t"
+  [intro]="state() === 'done' ? 'done' : 'alarm'"
+>
   @switch (state()) {
     @case ('checking') {
       <div role="status" class="contents">

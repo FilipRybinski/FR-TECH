@@ -25,19 +25,28 @@
         "lead": ""
       },
       "google": {
-        "claim": "One account,",
-        "accent": "several ways in",
-        "lead": "We will connect Google to your account, but only after you confirm it's you."
+        "title": "One account, several ways in",
+        "lead": "We will connect Google to your account, but only after you confirm it is you."
       },
       "secondStep": {
-        "claim": "The second step",
-        "accent": "stays",
-        "lead": "An e-mail alone is not enough to get into an account with two-step verification."
+        "title": "Your second step stays",
+        "lead": "An inbox alone is not enough to get into an account with two-step verification."
       },
       "done": {
-        "claim": "Done",
-        "accent": "",
+        "title": "All set",
         "lead": "Your account is safe."
+      },
+      "reset": {
+        "title": "New password, same account",
+        "lead": "We only change your password when it is really you."
+      },
+      "wait": {
+        "title": "Time to react",
+        "lead": "Before anything changes you get a notification and time to notice it."
+      },
+      "alarm": {
+        "title": "Not you? We will secure the account",
+        "lead": "We will sign out every device and stop pending changes."
       }
     }
   },
@@ -205,6 +214,8 @@
     "retry": "Try again",
     "wrongTitle": "That code does not match.",
     "wrongText": "Your password was not changed. Try the next code from the app.",
+    "attemptsOne": "{{count}} attempt left.",
+    "attemptsMany": "{{count}} attempts left.",
     "wrongField": "Check the code and your phone clock.",
     "recoveryHeading": "Enter a recovery code",
     "recoveryLead": "Use one of the codes you saved when you turned on two-step verification. Each works only once.",
@@ -375,7 +386,14 @@
     "disabledTrusted": "Trusted browsers must be confirmed again.",
     "disabledMail": "We sent a message to the account address with a \"Not me\" button.",
     "disabledLead": "Sign in and turn two-step verification on again.",
-    "loading": "Checking the link…"
+    "loading": "Checking the link…",
+    "pendingMailTo": "We sent a notification to {{email}} and to signed-in sessions.",
+    "cancelledMailTo": "We sent a confirmation to {{email}}.",
+    "disabledMailTo": "We sent a message to {{email}} with a \"Not me\" button.",
+    "cancelRequest": "Cancel the request",
+    "cancelFailed": "The request was not cancelled. Try again.",
+    "contactWrite": "Write to the administrator",
+    "contactNote": "Contact the fr-tech.pl administrator; the answer takes up to 7 working days."
   },
   "notMe": {
     "title": "Not you?",

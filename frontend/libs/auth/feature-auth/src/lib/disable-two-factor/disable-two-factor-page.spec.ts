@@ -11,7 +11,16 @@ describe('DisableTwoFactorPage', () => {
   const store = {
     startTwoFactorDisable: vi.fn(),
     checkTwoFactorDisable: vi.fn(),
+    cancelTwoFactorDisableByLink: vi.fn(),
+    adminContact: vi.fn(),
   };
+  const ask = (trustedBrowser: boolean, passwordRequired: boolean) => ({
+    state: 'ask',
+    trustedBrowser,
+    passwordRequired,
+    pending: null,
+    maskedEmail: null,
+  });
   const pending = {
     id: 'r1',
     mode: 'trusted',
@@ -23,9 +32,9 @@ describe('DisableTwoFactorPage', () => {
 
   beforeEach(() => {
     store.startTwoFactorDisable.mockReset();
-    store.checkTwoFactorDisable
-      .mockReset()
-      .mockResolvedValue({ trustedBrowser: true, passwordRequired: true });
+    store.cancelTwoFactorDisableByLink.mockReset();
+    store.adminContact.mockReset().mockResolvedValue(null);
+    store.checkTwoFactorDisable.mockReset().mockResolvedValue(ask(true, true));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -76,10 +85,7 @@ describe('DisableTwoFactorPage', () => {
   });
 
   it('a8u: an unknown browser gets 14 days and no password field', async () => {
-    store.checkTwoFactorDisable.mockResolvedValue({
-      trustedBrowser: false,
-      passwordRequired: true,
-    });
+    store.checkTwoFactorDisable.mockResolvedValue(ask(false, true));
     const { el } = await render();
     expect(el.querySelector('[data-testid="disable-unknown"]')).not.toBeNull();
     expect(el.textContent).toContain('zwłoka trwa 14 dni');
@@ -92,10 +98,7 @@ describe('DisableTwoFactorPage', () => {
     );
     const { el } = await render();
     expect(el.textContent).toContain('Nie udało się połączyć.');
-    store.checkTwoFactorDisable.mockResolvedValueOnce({
-      trustedBrowser: false,
-      passwordRequired: false,
-    });
+    store.checkTwoFactorDisable.mockResolvedValueOnce(ask(false, false));
     el.querySelector<HTMLButtonElement>(
       '[data-testid="disable-check-retry"]',
     )?.click();
@@ -113,23 +116,78 @@ describe('DisableTwoFactorPage', () => {
     expect(el.querySelector('form')).not.toBeNull();
   });
 
-  it('a8c: the cancelled result screen offers securing the account', async () => {
-    const { el } = await render('', '?result=cancelled');
+  it('a8c: a link whose request was cancelled shows the cancelled screen', async () => {
+    store.checkTwoFactorDisable.mockResolvedValue({
+      ...ask(true, true),
+      state: 'cancelled',
+      maskedEmail: 'a***@example.com',
+    });
+    const { el } = await render();
     expect(el.textContent).toContain('Prośba anulowana');
     expect(el.textContent).toContain(
       'Weryfikacja dwuetapowa zostaje włączona.',
     );
+    expect(el.textContent).toContain('a***@example.com');
     expect(
       el.querySelector('[data-testid="disable-secure"]')?.getAttribute('href'),
     ).toBe('/forgot-password');
-    expect(store.checkTwoFactorDisable).not.toHaveBeenCalled();
   });
 
-  it('a8d: the disabled-after-wait result screen', async () => {
-    const { el } = await render('', '?result=disabled');
+  it('a8d: a link whose wait has passed shows the disabled screen', async () => {
+    store.checkTwoFactorDisable.mockResolvedValue({
+      ...ask(true, true),
+      state: 'disabled',
+    });
+    const { el } = await render();
     expect(el.textContent).toContain('Weryfikacja dwuetapowa wyłączona');
     expect(el.textContent).toContain('Zwłoka minęła');
     expect(el.querySelector('a[href="/login"]')).not.toBeNull();
+  });
+
+  it('a link of a pending request shows its deadline and the cancel button', async () => {
+    store.checkTwoFactorDisable.mockResolvedValue({
+      ...ask(true, true),
+      state: 'pending',
+      pending,
+    });
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="disable-deadline"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="disable-cancel"]')).not.toBeNull();
+  });
+
+  it('the cancel button cancels through the link and shows a8c', async () => {
+    store.startTwoFactorDisable.mockResolvedValue({
+      pending,
+      maskedEmail: null,
+    });
+    store.cancelTwoFactorDisableByLink.mockResolvedValue({
+      ...ask(true, true),
+      state: 'cancelled',
+    });
+    const { el, submit } = await render();
+    await submit('haslo1234');
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="disable-cancel"]',
+    )?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(store.cancelTwoFactorDisableByLink).toHaveBeenCalledWith('abc');
+    expect(el.textContent).toContain('Prośba anulowana');
+  });
+
+  it('a8: shows the administrator link only when an address is configured', async () => {
+    store.adminContact.mockResolvedValue('admin@example.test');
+    const { el } = await render();
+    expect(
+      el
+        .querySelector('[data-testid="admin-contact-link"]')
+        ?.getAttribute('href'),
+    ).toBe('mailto:admin@example.test');
+  });
+
+  it('a8: without an address the note replaces the administrator link', async () => {
+    const { el } = await render();
+    expect(el.querySelector('[data-testid="admin-contact-link"]')).toBeNull();
+    expect(el.textContent).toContain('odpowiedź do 7 dni roboczych');
   });
 
   it('a check on a dead link shows the dead link screen', async () => {
@@ -141,7 +199,10 @@ describe('DisableTwoFactorPage', () => {
   });
 
   it('sends the request with the password and shows the deadline', async () => {
-    store.startTwoFactorDisable.mockResolvedValue(pending);
+    store.startTwoFactorDisable.mockResolvedValue({
+      pending,
+      maskedEmail: 'a***@example.com',
+    });
     const { el, submit } = await render();
     await submit('haslo1234');
     expect(store.startTwoFactorDisable).toHaveBeenCalledWith({
@@ -154,8 +215,8 @@ describe('DisableTwoFactorPage', () => {
 
   it('sends no password field when it is left empty', async () => {
     store.startTwoFactorDisable.mockResolvedValue({
-      ...pending,
-      mode: 'untrusted',
+      pending: { ...pending, mode: 'untrusted' },
+      maskedEmail: null,
     });
     const { el, submit } = await render();
     await submit();
