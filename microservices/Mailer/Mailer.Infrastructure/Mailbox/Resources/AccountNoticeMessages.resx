@@ -321,4 +321,16 @@
   <data name="Compact_Footer" xml:space="preserve">
     <value>Sent automatically. FR-TECH never asks for your password or a code by e-mail. The &quot;It was not me&quot; button works once and changes nothing until you confirm it on the page.</value>
   </data>
+  <data name="GoogleLinked_Title" xml:space="preserve">
+    <value>A Google account was connected to your account</value>
+  </data>
+  <data name="GoogleLinked_P1" xml:space="preserve">
+    <value>From now on signing in with Google is possible. If it was not you, we disconnect Google and sign out every device.</value>
+  </data>
+  <data name="GoogleLinked_Facts" xml:space="preserve">
+    <value>Google account: {0}. When: {1}.</value>
+  </data>
+  <data name="GoogleLinked_Note" xml:space="preserve">
+    <value>FR-TECH never asks for a password or a code in an e-mail. The "Not me" button works once and changes nothing until you confirm it on the page.</value>
+  </data>
 </root>

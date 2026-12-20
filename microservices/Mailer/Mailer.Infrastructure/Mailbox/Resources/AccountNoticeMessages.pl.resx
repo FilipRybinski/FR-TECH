@@ -321,4 +321,16 @@
   <data name="Compact_Footer" xml:space="preserve">
     <value>Wiadomość wysłana automatycznie. FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk &quot;To nie ja&quot; działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.</value>
   </data>
+  <data name="GoogleLinked_Title" xml:space="preserve">
+    <value>Połączono konto Google z Twoim kontem</value>
+  </data>
+  <data name="GoogleLinked_P1" xml:space="preserve">
+    <value>Od teraz można się logować przez Google. Jeśli to nie Ty, odłączymy Google i wylogujemy urządzenia.</value>
+  </data>
+  <data name="GoogleLinked_Facts" xml:space="preserve">
+    <value>Konto Google: {0}. Kiedy: {1}.</value>
+  </data>
+  <data name="GoogleLinked_Note" xml:space="preserve">
+    <value>FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk „To nie ja” działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.</value>
+  </data>
 </root>

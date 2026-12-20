@@ -87,6 +87,11 @@ public class AccountNoticeGoldenTests
             ["TwoFactorDisableReminderFinal"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderFinal, l,
                 date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),
             ["TwoFactorDisableExecuted"] = l => Notice(AccountNoticeKind.TwoFactorDisableExecuted, l, securityUrl: ForgotUrl),
+            // Mockup d4: the Google account was connected; its "To nie ja" link comes from Identity at send time.
+            ["GoogleLinked"] = l => Notice(AccountNoticeKind.GoogleLinked, l, date: Moment, detail: "anna@gmail.com", securityUrl: ForgotUrl,
+                browser: "Chrome", os: "Windows"),
+            ["GoogleLinked-unknown-browser"] = l => Notice(AccountNoticeKind.GoogleLinked, l, date: Moment, detail: "anna@gmail.com",
+                securityUrl: ForgotUrl),
             // Both links are ordinary pages, never a token.
             ["AccountExists"] = l => Notice(AccountNoticeKind.AccountExists, l, actionUrl: "https://fr-tech.pl/login",
                 securityUrl: ForgotUrl),

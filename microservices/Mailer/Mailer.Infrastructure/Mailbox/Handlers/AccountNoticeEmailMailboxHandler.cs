@@ -169,7 +169,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
 
     private static bool IsDisableLink(AccountNoticeKind kind) => kind is AccountNoticeKind.TwoFactorDisableLink
         or AccountNoticeKind.TwoFactorDisableStarted or AccountNoticeKind.TwoFactorDisableReminderHalf
-        or AccountNoticeKind.TwoFactorDisableReminderFinal;
+        or AccountNoticeKind.TwoFactorDisableReminderFinal or AccountNoticeKind.GoogleLinked;
 
     private async Task SendRegistrationLinkAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
@@ -342,6 +342,27 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                 return new(T($"{kind}_Title"), [T($"{kind}_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableNotMe_P2")],
                     message.ValidFor is { } valid ? T("TwoFactorDisableNotMe_Note", language.FormatDuration(valid)) : null,
                     T("TwoFactorDisableNotMe_Cta"));
+            }
+            case AccountNoticeKind.GoogleLinked:
+            {
+                // Without the Google address and the time the mail would say nothing a stranger's connection could be recognised by.
+                if (message.Detail is not { Length: > 0 } google || message.Date is not { } linkedAt)
+                {
+                    throw new InvalidOperationException($"Google connected e-mail {message.Id} lacks its address or its time.");
+                }
+
+                var paragraphs = new List<string>
+                {
+                    T("GoogleLinked_P1"),
+                    T("GoogleLinked_Facts", google, language.FormatDateWithZone(linkedAt)),
+                };
+                if (message.Browser is { Length: > 0 } browser && message.Os is { Length: > 0 } os)
+                {
+                    paragraphs.Add(T("NewSignIn_Detail", browser, os));
+                }
+
+                return new(T("GoogleLinked_Title"), [.. paragraphs], T("GoogleLinked_Note"), T("TwoFactorDisableNotMe_Cta"),
+                    Footer: T("NewSignIn_Footer"));
             }
             case AccountNoticeKind.TwoFactorDisableExecuted:
                 return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],

@@ -79,6 +79,13 @@ public enum AccountNoticeKind
 
     /// <summary>D2: two-step verification was switched off after the delay. No link; sessions, trusted browsers and backup codes are gone.</summary>
     TwoFactorDisableExecuted = 30,
+
+    /// <summary>
+    /// A Google account was connected to the account after the owner signed in (mockup d4). <see cref="AccountNoticeEmail.Detail"/> is the
+    /// Google address, <see cref="AccountNoticeEmail.Date"/> the time, <see cref="AccountNoticeEmail.Browser"/> and
+    /// <see cref="AccountNoticeEmail.Os"/> the browser. Carries "To nie ja" (link asked from Identity at send time, like the switch-off ones).
+    /// </summary>
+    GoogleLinked = 40,
 }
 
 /// <summary>Tells the user about a change of their account (template <c>base</c>).</summary>
