@@ -94,7 +94,7 @@ describe('ResetPasswordPage', () => {
     await fill('password', 'haslo1234');
     await fill('confirmPassword', 'haslo1234');
     await submit();
-    expect(el.textContent).toContain('Link do resetu hasła wygasł');
+    expect(el.textContent).toContain('Ten link już nie działa');
   });
 
   describe('link check before the form', () => {
@@ -105,7 +105,7 @@ describe('ResetPasswordPage', () => {
       expect(el.querySelector('#reset-password')).not.toBeNull();
     });
 
-    it('shows "Link wygasł" upfront for a used or expired link, with no form', async () => {
+    it('offers a new link for a used or expired link, with no inline form', async () => {
       store.checkResetPassword.mockRejectedValue(
         new HttpErrorResponse({
           status: 400,
@@ -113,8 +113,13 @@ describe('ResetPasswordPage', () => {
         }),
       );
       const { el } = await open();
-      expect(el.textContent).toContain('Link do resetu hasła wygasł');
-      expect(el.querySelector('#reset-password')).toBeNull();
+      expect(el.querySelector('h1')?.textContent?.trim()).toBe(
+        'Ten link już nie działa',
+      );
+      expect(el.querySelector('form')).toBeNull();
+      expect(
+        el.querySelector('a[href="/forgot-password"]')?.textContent?.trim(),
+      ).toBe('Poproś o nowy link');
     });
 
     it('shows the form when the check itself fails (the save decides)', async () => {
@@ -161,7 +166,7 @@ describe('ResetPasswordPage', () => {
 
   it('shows "Link wygasł" at once without a token', async () => {
     const { el } = await open('/reset-password');
-    expect(el.textContent).toContain('Link do resetu hasła wygasł');
+    expect(el.textContent).toContain('Ten link już nie działa');
   });
   describe('two-step account (KON-R02, mockups a1-a7)', () => {
     const required = () =>

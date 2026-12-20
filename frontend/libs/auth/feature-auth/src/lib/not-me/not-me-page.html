@@ -91,10 +91,7 @@
       </button>
     }
     @default {
-      <app-screen-heading
-        icon="lucideLink2Off"
-        [title]="t('auth.notMe.expiredTitle')"
-      />
+      <h1 [class]="headingClass">{{ t('auth.notMe.expiredTitle') }}</h1>
       <app-auth-alert tone="info">
         {{ t('auth.notMe.expiredInfo') }}
       </app-auth-alert>
@@ -105,9 +102,6 @@
         [class]="submitClass"
         >{{ t('auth.notMe.expiredReset') }}</a
       >
-      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
-        t('auth.notMe.login')
-      }}</a>
     }
   }
 </app-auth-layout>

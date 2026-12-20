@@ -179,7 +179,9 @@ test('a used-up reset link says so upfront, without showing the form', async ({
   page,
 }) => {
   await page.goto('/reset-password#token=used-up');
-  await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ten link już nie działa' }),
+  ).toBeVisible();
   await expect(page.getByLabel('Nowe hasło', { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/\/reset-password$/);
 });
@@ -204,5 +206,9 @@ test('an older reset link with ?token= still works and the address is cleaned', 
 
 test('a reset link without a token is expired at once', async ({ page }) => {
   await page.goto('/reset-password');
-  await expect(page.getByText('Link do resetu hasła wygasł')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ten link już nie działa' }),
+  ).toBeVisible();
+  await page.getByText('Poproś o nowy link', { exact: true }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
 });

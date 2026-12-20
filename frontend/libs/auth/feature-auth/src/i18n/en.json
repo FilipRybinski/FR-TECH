@@ -170,12 +170,10 @@
     "sent": "If an account with this address exists, we sent a link to set a new password. It is valid for 60 minutes."
   },
   "expired": {
-    "submit": "Send a new link",
+    "submit": "Request a new link",
     "reset": {
-      "heading": "The password reset link has expired",
-      "lead": "For security, the password change link is valid for 60 minutes and works only once. This one has expired or was already used.",
-      "hint": "Enter your account's e-mail address.",
-      "sent": "If an account with this address exists, we sent a new password change link. It is valid for 60 minutes."
+      "heading": "This link no longer works",
+      "lead": "Reset links work once and only for a limited time. Ask for a new one."
     }
   },
   "reset": {

@@ -1,62 +1,42 @@
-import { Component, computed, input } from '@angular/core';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { provideIcons } from '@ng-icons/core';
-import { lucideClock } from '@ng-icons/lucide';
+import { APP_PATHS } from '@myapp/shared/util-models';
+import { ZardButtonComponent } from '@zard/components/button';
 
-import type { AuthKey } from '../auth-keys';
-import { AuthFooterLinks } from '../shared/auth-footer-links';
-import { ScreenHeading } from '../shared/screen-heading';
-import { type LinkKind, SendLinkForm } from '../shared/send-link-form';
-
-interface ExpiredTexts {
-  heading: AuthKey;
-  lead: AuthKey;
-  hint: AuthKey;
-  sent: AuthKey;
-}
-
-const TEXTS: Readonly<Record<LinkKind, ExpiredTexts>> = {
-  reset: {
-    heading: 'auth.expired.reset.heading',
-    lead: 'auth.expired.reset.lead',
-    hint: 'auth.expired.reset.hint',
-    sent: 'auth.expired.reset.sent',
-  },
-  disableTwoFactor: {
-    heading: 'auth.disable.deadTitle',
-    lead: 'auth.disable.deadText',
-    hint: 'auth.disable.hint',
-    sent: 'auth.disable.sent',
-  },
-};
+import {
+  CENTER_LINK_CLASS,
+  HEADING_CLASS,
+  SUBMIT_CLASS,
+} from '../field-classes';
+import { AuthAlert } from '../shared/auth-alert';
 
 /**
- * "Link wygasł": the e-mail link was wrong, expired or already used
- * (400 InvalidAccountLink). Offers a new link (SPEC § 4.7).
+ * M1 A10: an invalid, expired or already used password reset link.
  */
 @Component({
   selector: 'app-link-expired',
-  imports: [TranslocoDirective, AuthFooterLinks, ScreenHeading, SendLinkForm],
-  viewProviders: [provideIcons({ lucideClock })],
+  imports: [AuthAlert, RouterLink, TranslocoDirective, ZardButtonComponent],
   template: `
     <ng-container *transloco="let t">
-      <app-screen-heading
-        icon="lucideClock"
-        [title]="t(texts().heading)"
-        [lead]="t(texts().lead)"
-      />
-      <app-send-link-form
-        [kind]="kind()"
-        [hint]="texts().hint"
-        submitLabel="auth.expired.submit"
-        [sentText]="texts().sent"
-      />
-      <app-auth-footer-links />
+      <h1 [class]="headingClass">{{ t('auth.expired.reset.heading') }}</h1>
+      <app-auth-alert tone="info">{{
+        t('auth.expired.reset.lead')
+      }}</app-auth-alert>
+      <a z-button [routerLink]="forgotPath" [class]="submitClass">{{
+        t('auth.expired.submit')
+      }}</a>
+      <a [routerLink]="loginPath" [class]="centerLinkClass">{{
+        t('auth.layout.footerBack')
+      }}</a>
     </ng-container>
   `,
   host: { class: 'contents' },
 })
 export class LinkExpired {
-  readonly kind = input.required<LinkKind>();
-  protected readonly texts = computed(() => TEXTS[this.kind()]);
+  protected readonly forgotPath = APP_PATHS.forgotPassword;
+  protected readonly loginPath = APP_PATHS.login;
+  protected readonly headingClass = HEADING_CLASS;
+  protected readonly submitClass = SUBMIT_CLASS;
+  protected readonly centerLinkClass = CENTER_LINK_CLASS;
 }

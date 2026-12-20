@@ -170,12 +170,10 @@
     "sent": "Jeśli konto o tym adresie istnieje, wysłaliśmy link do ustawienia nowego hasła. Jest ważny przez 60 minut."
   },
   "expired": {
-    "submit": "Wyślij nowy link",
+    "submit": "Poproś o nowy link",
     "reset": {
-      "heading": "Link do resetu hasła wygasł",
-      "lead": "Ze względów bezpieczeństwa link do zmiany hasła jest ważny przez 60 minut i działa tylko raz. Ten wygasł albo został już użyty.",
-      "hint": "Podaj adres e-mail swojego konta.",
-      "sent": "Jeśli konto o tym adresie istnieje, wysłaliśmy nowy link do zmiany hasła. Jest ważny przez 60 minut."
+      "heading": "Ten link już nie działa",
+      "lead": "Linki resetu działają jeden raz i przez ograniczony czas. Poproś o nowy."
     }
   },
   "reset": {

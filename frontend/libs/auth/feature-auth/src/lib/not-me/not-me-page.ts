@@ -6,7 +6,6 @@ import { provideIcons } from '@ng-icons/core';
 import {
   lucideCheck,
   lucideCircleAlert,
-  lucideLink2Off,
   lucideLoaderCircle,
   lucideShieldAlert,
 } from '@ng-icons/lucide';
@@ -14,7 +13,7 @@ import { AuthStore, toTwoFactorDisableFailure } from '@myapp/auth/data-access';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
-import { CENTER_LINK_CLASS, SUBMIT_CLASS } from '../field-classes';
+import { HEADING_CLASS, SUBMIT_CLASS } from '../field-classes';
 import { AuthAlert } from '../shared/auth-alert';
 import { AuthLayout } from '../shared/auth-layout';
 import { takeTokenFromHash } from '../shared/fragment-token';
@@ -45,7 +44,6 @@ type NotMeState = 'checking' | 'confirm' | 'done' | 'expired' | 'error';
     provideIcons({
       lucideCheck,
       lucideCircleAlert,
-      lucideLink2Off,
       lucideLoaderCircle,
       lucideShieldAlert,
     }),
@@ -63,7 +61,7 @@ export class NotMePage implements OnInit {
   protected readonly sending = signal<boolean>(false);
   protected readonly loginPath = APP_PATHS.login;
   protected readonly forgotPath = APP_PATHS.forgotPassword;
-  protected readonly centerLinkClass = CENTER_LINK_CLASS;
+  protected readonly headingClass = HEADING_CLASS;
   protected readonly submitClass = SUBMIT_CLASS;
 
   constructor() {
