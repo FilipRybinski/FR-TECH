@@ -315,7 +315,7 @@ public sealed class SignInCorrectionTests(PostgresDatabase database) : IClassFix
             new PostgresRoleRepository(set.Db), new PostgresGoogleLinkRepository(set.Db), set.Passwords, new FakeRequestLanguage(), Options.Create(new TermsConfiguration()),
             set.Flow, TimeProvider.System);
 
-        var result = await google.CompleteAsync(new GoogleProfile(subject, email), null, false, default);
+        var result = await google.CompleteAsync(new GoogleProfile(subject, email), false, default);
 
         Assert.True(result.Success);
         Assert.Equal(denied ? [Module] : [], Assert.Single(set.Authenticator.DeniedModules));

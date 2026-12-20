@@ -125,6 +125,83 @@ public sealed class ConfirmGoogleLinkHandler(
     }
 }
 
+/// <summary>"Połącz z Google" from the settings: the Google account that came back from Google for the signed-in account.</summary>
+public sealed record LinkGoogleFromSettings(Guid UserId, GoogleProfile Profile) : ICommand;
+
+/// <summary>
+/// Connects Google from the settings (docs/ARCHITECTURE.md § 3.2 D-U6, D-U12). The confirmation "Potwierdź, że to Ty" is checked
+/// again here, on the locked row, at the moment of the write (the proof of 10 minutes may have run out while the person was at
+/// Google). The connection, the "Google połączone" e-mail and its "To nie ja" link are one save, like in
+/// <see cref="ConfirmGoogleLinkHandler"/>; any refusal rolls all of it back.
+/// </summary>
+/// <exception cref="ReauthExpiredException">The confirmation ran out.</exception>
+/// <exception cref="ReauthRequiredException">There is none, or it no longer fits the account, the session or the stamp.</exception>
+/// <exception cref="GoogleLinkUnavailableException">Anything else that makes the connection impossible.</exception>
+public sealed class LinkGoogleFromSettingsHandler(
+    IGoogleAccountRepository googleAccounts,
+    IAccountRepository accounts,
+    ITwoFactorDisableRepository notMeLinks,
+    IUserSessionRepository sessions,
+    SessionService sessionService,
+    ReauthProofs proofs,
+    IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider) : ICommandHandler<LinkGoogleFromSettings>
+{
+    public async Task HandleAsync(LinkGoogleFromSettings command, CancellationToken cancellationToken)
+    {
+        if (command.Profile.Normalize() is not { } profile)
+        {
+            throw new GoogleLinkUnavailableException();
+        }
+
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var user = await accounts.GetForUpdateLockedAsync(command.UserId, ct) ?? throw new GoogleLinkUnavailableException();
+            if (!user.IsEmailConfirmed || user.IsBlockedAt(now) || user.IsDeactivated || user.IsDeleted)
+            {
+                throw new GoogleLinkUnavailableException();
+            }
+
+            await proofs.RequireAsync(user, ct);
+
+            var sessionId = await sessionService.CurrentSessionIdAsync(ct);
+            var session = sessionId is { } sid
+                ? (await sessions.GetActiveAsync(user.Id, now, ct)).FirstOrDefault(s => s.Id == sid)
+                : null;
+            if (session is null)
+            {
+                throw new GoogleLinkUnavailableException();
+            }
+
+            if (user.GoogleSubject is not null)
+            {
+                // The same Google account again (a repeated return): nothing to write and nothing to send.
+                if (user.GoogleSubject != profile.Subject)
+                {
+                    throw new GoogleLinkUnavailableException();
+                }
+
+                return;
+            }
+
+            if (!await googleAccounts.LinkAsync(user.Id, profile.Subject, profile.Email, now, ct))
+            {
+                throw new GoogleLinkUnavailableException();
+            }
+
+            var notMe = new TwoFactorDisableLink(Guid.CreateVersion7(), user.Id, TwoFactorDisableLinkKind.NotMe, null, now);
+            notMeLinks.Add(notMe);
+            await publisher.PublishAsync(
+                new AccountNoticeEmail(notMe.Id, user.Email, AccountNoticeKind.GoogleLinked, Language: TwoFactorDisableRules.Language(user),
+                    Date: now, Detail: profile.Email, Browser: session.Browser, Os: session.Os, UserId: user.Id),
+                notMe.Id, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
+    }
+}
+
 /// <summary>"Nie teraz": the request is used up; nothing is connected.</summary>
 public sealed record DeclineGoogleLink(Guid? RequestId, string? Secret) : ICommand;
 

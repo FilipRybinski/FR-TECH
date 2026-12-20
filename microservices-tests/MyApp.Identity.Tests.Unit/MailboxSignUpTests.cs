@@ -1129,7 +1129,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         await using var googleDb = database.NewContext(gate);
         var (google, _) = RealGoogle(googleDb);
         var release = gate.Hold();
-        var signingIn = google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default);
+        var signingIn = google.CompleteAsync(GoogleOf(email), acceptTerms: true, default);
         await gate.Reached;
 
         await using var claim = new Rig(database);
@@ -1160,7 +1160,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
 
         await using var googleDb = database.NewContext();
         var (google, kit) = RealGoogle(googleDb);
-        var signingIn = google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default);
+        var signingIn = google.CompleteAsync(GoogleOf(email), acceptTerms: true, default);
         await database.WaitUntilBlockedAsync();
         Assert.False(signingIn.IsCompleted);
         release();
@@ -1183,7 +1183,7 @@ public sealed class MailboxSignUpTests(PostgresDatabase database) : IClassFixtur
         await using var googleDb = database.NewContext();
         var (google, kit) = RealGoogle(googleDb);
 
-        Assert.False((await google.CompleteAsync(GoogleOf(email), null, acceptTerms: true, default)).Success);
+        Assert.False((await google.CompleteAsync(GoogleOf(email), acceptTerms: true, default)).Success);
 
         Assert.Null(kit.Cookies.RefreshToken);
         var after = Assert.Single(await AccountsAsync(email));

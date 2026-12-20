@@ -10,7 +10,17 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Application.Security;
 
-public sealed record GoogleProfile(string Subject, string Email);
+public sealed record GoogleProfile(string Subject, string Email)
+{
+    /// <summary>The profile with its address normalized, or null when the subject or the address is not acceptable.</summary>
+    public GoogleProfile? Normalize()
+    {
+        var email = _Identity.NormalizeEmail(Email);
+        return Subject.Length is 0 or > 255 || email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
+            ? null
+            : this with { Email = email };
+    }
+}
 
 /// <summary>
 /// How a Google sign-in ended: signed in, or "Aktywuj konto" with this ticket (D-U8), or the second step is needed
@@ -40,26 +50,15 @@ public sealed class GoogleAccountSignIn(
     SignInFlow flow,
     TimeProvider clock)
 {
-    public async Task<GoogleSignInResult> CompleteAsync(GoogleProfile profile, Guid? linkUser, bool acceptTerms,
-        CancellationToken cancellationToken)
+    /// <summary>Sign-in or sign-up with Google. Connecting Google to a signed-in account is <see cref="LinkGoogleFromSettingsHandler"/>.</summary>
+    public async Task<GoogleSignInResult> CompleteAsync(GoogleProfile profile, bool acceptTerms, CancellationToken cancellationToken)
     {
-        var email = _Identity.NormalizeEmail(profile.Email);
-        if (profile.Subject.Length is 0 or > 255 || email.Length > 254
-            || !MailAddress.TryCreate(email, out var address) || address.Address != email)
+        if (profile.Normalize() is not { Email: var email })
         {
             return GoogleSignInResult.Failed;
         }
 
         var now = clock.GetUtcNow().UtcDateTime;
-        if (linkUser is Guid userId)
-        {
-            // The signed-in user proves both accounts, so the Google address may differ from the account's e-mail.
-            var existing = await users.GetSessionUserAsync(userId, cancellationToken);
-            return existing is { IsEmailConfirmed: true } && !existing.IsBlockedAt(now)
-                && await googleAccounts.LinkAsync(userId, profile.Subject, email, now, cancellationToken)
-                ? GoogleSignInResult.SignedIn
-                : GoogleSignInResult.Failed;
-        }
 
         var user = await googleAccounts.FindAsync(profile.Subject, cancellationToken);
         if (user is null && await users.GetByEmailAsync(email, cancellationToken) is { } owner)

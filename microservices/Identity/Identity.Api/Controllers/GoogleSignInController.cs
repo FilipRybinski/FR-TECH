@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using Identity.Application.Account;
 using Identity.Application.Security;
 using Identity.Core.Configuration;
+using Identity.Core.Exceptions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -137,12 +138,17 @@ public sealed class GoogleSignInController(
         try
         {
             var profile = await GetProfileAsync(code, flow.Verifier, cancellationToken);
+            if (flow.LinkUser is { } linkUser)
+            {
+                return profile is null ? LocalRedirect(LocalResult(true)) : await LinkFromSettingsAsync(linkUser, profile, cancellationToken);
+            }
+
             var result = profile is null
                 ? GoogleSignInResult.Failed
-                : await accounts.CompleteAsync(profile, flow.LinkUser, flow.AcceptTerms, cancellationToken);
+                : await accounts.CompleteAsync(profile, flow.AcceptTerms, cancellationToken);
             if (result.Success)
             {
-                return LocalRedirect(linking ? "/app/settings/security?google=linked" : "/app");
+                return LocalRedirect("/app");
             }
 
             if (result.Link is { } ticket)
@@ -173,6 +179,25 @@ public sealed class GoogleSignInController(
         }
 
         return LocalRedirect(LocalResult(linking));
+    }
+
+    /// <summary>The confirmation is checked again at the write: if it ran out meanwhile, the window "Potwierdź, że to Ty" comes back.</summary>
+    private async Task<IActionResult> LinkFromSettingsAsync(Guid userId, GoogleProfile profile, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await HttpContext.RequestServices.GetRequiredService<ICommandHandler<LinkGoogleFromSettings>>()
+                .HandleAsync(new LinkGoogleFromSettings(userId, profile), cancellationToken);
+            return LocalRedirect("/app/settings/security?google=linked");
+        }
+        catch (Exception exception) when (exception is ReauthExpiredException or ReauthRequiredException)
+        {
+            return LocalRedirect(ReauthResultUrl("required", "link"));
+        }
+        catch (GoogleLinkUnavailableException)
+        {
+            return LocalRedirect(LocalResult(true));
+        }
     }
 
     private async Task<IActionResult> CompleteReauthAsync(Guid user, string? context, string? code, string verifier, CancellationToken cancellationToken)

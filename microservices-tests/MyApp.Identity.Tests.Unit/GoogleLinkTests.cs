@@ -45,7 +45,7 @@ public sealed class GoogleLinkTests
 
     private async Task<GoogleLinkTicket> StartAsync()
     {
-        var result = await GoogleSignIn().CompleteAsync(Profile, null, false, default);
+        var result = await GoogleSignIn().CompleteAsync(Profile, false, default);
         Assert.False(result.Success);
         return result.Link!;
     }
@@ -156,7 +156,7 @@ public sealed class GoogleLinkTests
     {
         _owner.LinkGoogle("someone-else", "else@gmail.com", Now);
 
-        var result = await GoogleSignIn().CompleteAsync(Profile, null, false, default);
+        var result = await GoogleSignIn().CompleteAsync(Profile, false, default);
 
         Assert.False(result.Success);
         Assert.Null(result.Link);
@@ -189,6 +189,152 @@ public sealed class GoogleLinkTests
         _owner.UnlinkGoogle(Now);
         Assert.Null(await issuer.HandleAsync(new IssueTwoFactorDisableLink(mail.Id), default));
     }
+
+    // ---- "Połącz z Google" from the settings: the proof is checked at the write, and the mail D4 goes with it ----
+
+    private static readonly GoogleProfile SettingsProfile = new("settings-sub", "filip@gmail.com");
+
+    private LinkGoogleFromSettingsHandler Linker(IGoogleAccountRepository? googleAccounts = null) => new(
+        googleAccounts ?? new LinkingGoogleAccounts(_users), _kit.Accounts, _kit.DisableRequests, _kit.SessionsRepository, _kit.Sessions,
+        _kit.Proofs, _kit.Publisher, _kit.UnitOfWork, _time);
+
+    private Task LinkFromSettingsAsync(GoogleProfile? profile = null, IGoogleAccountRepository? googleAccounts = null) =>
+        Linker(googleAccounts).HandleAsync(new LinkGoogleFromSettings(_owner.Id, profile ?? SettingsProfile), default);
+
+    /// <summary>The owner signs in and confirms "Potwierdź, że to Ty" with the password, in this browser.</summary>
+    private async Task ConfirmedSessionAsync()
+    {
+        _kit.Cookies.SignedInUserId = _owner.Id;
+        await SignInAsync();
+        await new ConfirmReauthPasswordHandler(_kit.Actions, _kit.Proofs).HandleAsync(new ConfirmReauthPassword(_owner.Id, "password"), default);
+    }
+
+    private IEnumerable<AccountNoticeEmail> LinkedMails =>
+        _kit.Publisher.Published.OfType<AccountNoticeEmail>().Where(m => m.Kind == AccountNoticeKind.GoogleLinked);
+
+    private IEnumerable<TwoFactorDisableLink> NotMeLinks => _kit.DisableRequests.Links.Where(l => l.Kind == TwoFactorDisableLinkKind.NotMe);
+
+    private void AssertNothingChanged()
+    {
+        Assert.Null(_owner.GoogleSubject);
+        Assert.Empty(LinkedMails);
+        Assert.Empty(NotMeLinks);
+    }
+
+    [Fact]
+    public async Task A_valid_proof_connects_google_from_the_settings_with_one_mail_and_one_not_me_link()
+    {
+        await ConfirmedSessionAsync();
+        var savesBefore = _kit.UnitOfWork.Saves;
+
+        await LinkFromSettingsAsync();
+
+        Assert.Equal(1, _kit.UnitOfWork.Saves - savesBefore);
+        Assert.Equal(SettingsProfile.Subject, _owner.GoogleSubject);
+        var mail = Assert.Single(LinkedMails);
+        Assert.Equal((AccountNoticeKind.GoogleLinked, _owner.Email, SettingsProfile.Email, _owner.Id), (mail.Kind, mail.Email, mail.Detail, mail.UserId));
+        var link = Assert.Single(NotMeLinks);
+        Assert.Equal((TwoFactorDisableLinkKind.NotMe, mail.Id), (link.Kind, link.Id));
+    }
+
+    [Fact]
+    public async Task A_proof_that_ran_out_between_the_start_and_the_return_refuses_and_changes_nothing()
+    {
+        await ConfirmedSessionAsync();
+        _time.Advance(ReauthProofs.Validity + TimeSpan.FromSeconds(1));
+
+        await Assert.ThrowsAsync<ReauthExpiredException>(() => LinkFromSettingsAsync());
+
+        AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task A_proof_of_another_sign_in_refuses_and_changes_nothing()
+    {
+        await ConfirmedSessionAsync();
+        _kit.ReauthCookie.Proof = _kit.ReauthCookie.Proof! with { SessionId = Guid.NewGuid() };
+
+        await Assert.ThrowsAsync<ReauthRequiredException>(() => LinkFromSettingsAsync());
+
+        AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task A_change_of_the_account_state_after_the_proof_refuses_and_changes_nothing()
+    {
+        await ConfirmedSessionAsync();
+        _owner.RenewSessions(Now);
+
+        await Assert.ThrowsAsync<ReauthRequiredException>(() => LinkFromSettingsAsync());
+
+        AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task A_session_that_was_ended_refuses_and_changes_nothing()
+    {
+        await ConfirmedSessionAsync();
+        await _kit.Sessions.EndAsync(default);
+
+        await Assert.ThrowsAnyAsync<Shared.Core.Exceptions.CustomException>(() => LinkFromSettingsAsync());
+
+        AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task A_block_or_a_deactivation_after_the_start_refuses_and_changes_nothing()
+    {
+        await ConfirmedSessionAsync();
+        _owner.Block(null, null, false, Guid.NewGuid(), Now);
+        await Assert.ThrowsAsync<GoogleLinkUnavailableException>(() => LinkFromSettingsAsync());
+        AssertNothingChanged();
+
+        _owner.Unblock(Now);
+        _owner.Deactivate(Now);
+        await Assert.ThrowsAsync<GoogleLinkUnavailableException>(() => LinkFromSettingsAsync());
+        AssertNothingChanged();
+    }
+
+    [Fact]
+    public async Task Coming_back_again_with_the_same_google_account_sends_nothing_and_another_one_is_refused()
+    {
+        await ConfirmedSessionAsync();
+        await LinkFromSettingsAsync();
+
+        await LinkFromSettingsAsync();
+
+        Assert.Single(LinkedMails);
+        Assert.Single(NotMeLinks);
+        await Assert.ThrowsAsync<GoogleLinkUnavailableException>(() => LinkFromSettingsAsync(new GoogleProfile("another-sub", "another@gmail.com")));
+        Assert.Equal(SettingsProfile.Subject, _owner.GoogleSubject);
+        Assert.Single(LinkedMails);
+    }
+
+    [Fact]
+    public async Task A_google_account_that_belongs_to_another_account_is_refused_and_sends_nothing()
+    {
+        await ConfirmedSessionAsync();
+
+        await Assert.ThrowsAsync<GoogleLinkUnavailableException>(() => LinkFromSettingsAsync(googleAccounts: new TakenGoogleAccounts()));
+
+        AssertNothingChanged();
+        Assert.Equal(1, _kit.UnitOfWork.Rollbacks);
+    }
+
+    [Fact]
+    public async Task The_not_me_link_of_the_settings_mail_works_only_while_the_google_account_is_connected()
+    {
+        await ConfirmedSessionAsync();
+        await LinkFromSettingsAsync();
+        var mail = LinkedMails.Single();
+        var issuer = new IssueTwoFactorDisableLinkHandler(_kit.DisableRequests, _kit.Accounts, _kit.UnitOfWork,
+            Options.Create(new TwoFactorDisableConfiguration { Enabled = true }), Options.Create(_kit.Links), _time);
+
+        Assert.StartsWith("https://fr-tech.pl/not-me#token=", (await issuer.HandleAsync(new IssueTwoFactorDisableLink(mail.Id), default))!.Url);
+
+        _owner.UnlinkGoogle(Now);
+        Assert.Null(await issuer.HandleAsync(new IssueTwoFactorDisableLink(mail.Id), default));
+    }
 }
 
 internal sealed class FakeGoogleLinkRepository : IGoogleLinkRepository
@@ -216,6 +362,15 @@ internal sealed class FakeGoogleLinkRepository : IGoogleLinkRepository
         typeof(GoogleLinkRequest).GetProperty(nameof(GoogleLinkRequest.UsedAt))!.SetValue(request, now);
         return Task.FromResult(true);
     }
+}
+
+/// <summary>The Google account is already connected to another account (the unique index refuses it).</summary>
+internal sealed class TakenGoogleAccounts : IGoogleAccountRepository
+{
+    public Task<_Identity?> FindAsync(string subject, CancellationToken cancellationToken) => Task.FromResult<_Identity?>(null);
+
+    public Task<bool> LinkAsync(Guid userId, string subject, string email, DateTime now, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
 }
 
 internal sealed class LinkingGoogleAccounts(FakeUserRepository users) : IGoogleAccountRepository

@@ -24,33 +24,29 @@ public sealed class GoogleAccountSignInTests
         var user = _users.AddUser(Profile.Email);
         var (signIn, sessions) = CreateSignIn();
 
-        Assert.False((await signIn.CompleteAsync(Profile, null, true, default)).Success);
+        Assert.False((await signIn.CompleteAsync(Profile, true, default)).Success);
         Assert.Null(sessions.Cookies.RefreshToken);
         Assert.Null(user.GoogleSubject);
 
-        Assert.True((await signIn.CompleteAsync(Profile, user.Id, false, default)).Success);
-        Assert.Null(sessions.Cookies.RefreshToken);
+        // Connecting from the settings is LinkGoogleFromSettingsHandler (GoogleLinkTests); here the account is connected already.
+        user.LinkGoogle(Profile.Subject, Profile.Email, _clock.GetUtcNow().UtcDateTime);
 
-        Assert.True((await signIn.CompleteAsync(Profile, null, false, default)).Success);
+        Assert.True((await signIn.CompleteAsync(Profile, false, default)).Success);
         Assert.NotNull(sessions.Cookies.RefreshToken);
         Assert.Single(_users.Users);
     }
 
     [Fact]
-    public async Task A_signed_in_user_can_link_a_google_account_with_a_different_email()
+    public async Task A_google_account_connected_with_a_different_email_signs_in_to_the_account()
     {
         var user = _users.AddUser("filip@admin.pl");
         var (signIn, sessions) = CreateSignIn();
         Assert.False(user.ToDto().GoogleLinked);
-
-        Assert.True((await signIn.CompleteAsync(Profile, user.Id, false, default)).Success);
-        Assert.Equal(Profile.Subject, user.GoogleSubject);
+        user.LinkGoogle(Profile.Subject, Profile.Email, _clock.GetUtcNow().UtcDateTime);
         Assert.True(user.ToDto().GoogleLinked);
         Assert.Equal("filip@admin.pl", user.Email);
-        Assert.Null(sessions.Cookies.RefreshToken);
-        Assert.Empty(sessions.Publisher.Published.OfType<AccountNoticeEmail>());
 
-        Assert.True((await signIn.CompleteAsync(Profile, null, false, default)).Success);
+        Assert.True((await signIn.CompleteAsync(Profile, false, default)).Success);
         Assert.NotNull(sessions.Cookies.RefreshToken);
         var alert = Assert.Single(sessions.Publisher.Published.OfType<AccountNoticeEmail>());
         Assert.Equal((AccountNoticeKind.NewSignIn, user.Email), (alert.Kind, alert.Email));
@@ -62,22 +58,22 @@ public sealed class GoogleAccountSignInTests
     {
         var (signIn, sessions) = CreateSignIn();
 
-        Assert.False((await signIn.CompleteAsync(Profile, null, false, default)).Success);
+        Assert.False((await signIn.CompleteAsync(Profile, false, default)).Success);
         Assert.Empty(_users.Users);
 
-        Assert.True((await signIn.CompleteAsync(Profile, null, true, default)).Success);
+        Assert.True((await signIn.CompleteAsync(Profile, true, default)).Success);
         var user = Assert.Single(_users.Users);
         Assert.Equal(Profile.Subject, user.GoogleSubject);
         Assert.True(user.IsEmailConfirmed);
         Assert.NotNull(user.Preferences);
         Assert.NotNull(user.TermsVersion);
 
-        Assert.True((await signIn.CompleteAsync(Profile with { Email = "new@gmail.com" }, null, false, default)).Success);
+        Assert.True((await signIn.CompleteAsync(Profile with { Email = "new@gmail.com" }, false, default)).Success);
         Assert.Equal(2, sessions.RefreshTokens.Tokens.Count);
         Assert.Single(_users.Users);
 
         user.Block(null, null, false, Guid.NewGuid(), _clock.GetUtcNow().UtcDateTime);
-        Assert.False((await signIn.CompleteAsync(Profile, null, false, default)).Success);
+        Assert.False((await signIn.CompleteAsync(Profile, false, default)).Success);
         Assert.Equal(2, sessions.RefreshTokens.Tokens.Count);
     }
 
@@ -98,7 +94,7 @@ public sealed class GoogleAccountSignInTests
         var (user, recovery) = AddTwoFactorGoogleUser();
         var (signIn, sessions) = CreateSignIn();
 
-        var result = await signIn.CompleteAsync(Profile, null, false, default);
+        var result = await signIn.CompleteAsync(Profile, false, default);
 
         Assert.False(result.Success);
         Assert.NotNull(result.TwoFactorChallenge);
@@ -125,7 +121,7 @@ public sealed class GoogleAccountSignInTests
         _users.AddUser(Profile.Email).LinkGoogle(Profile.Subject, Profile.Email);
         var (signIn, sessions) = CreateSignIn();
 
-        var result = await signIn.CompleteAsync(Profile, null, false, default);
+        var result = await signIn.CompleteAsync(Profile, false, default);
 
         Assert.True(result.Success);
         Assert.Null(result.TwoFactorChallenge);
@@ -139,7 +135,7 @@ public sealed class GoogleAccountSignInTests
         user.Deactivate(_clock.GetUtcNow().UtcDateTime);
         var (signIn, sessions) = CreateSignIn();
 
-        var result = await signIn.CompleteAsync(Profile, null, false, default);
+        var result = await signIn.CompleteAsync(Profile, false, default);
 
         Assert.NotNull(result.TwoFactorChallenge);
         Assert.Null(result.Reactivation);
