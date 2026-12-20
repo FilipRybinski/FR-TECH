@@ -190,6 +190,8 @@
     "offlineTitle": "Could not connect.",
     "offlineBody": "Nothing was changed. Try again.",
     "failed": "Could not confirm. Nothing was changed. Try again.",
-    "googleFailed": "Could not confirm with Google. Choose another way."
+    "googleFailed": "Could not confirm with Google. Choose another way.",
+    "contactWrite": "Write to the administrator",
+    "contactNote": "Contact the fr-tech.pl administrator; the answer takes up to 7 working days."
   }
 }

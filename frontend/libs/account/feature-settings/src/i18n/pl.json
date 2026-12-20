@@ -190,6 +190,8 @@
     "offlineTitle": "Nie udało się połączyć.",
     "offlineBody": "Nic nie zostało zmienione. Spróbuj ponownie.",
     "failed": "Nie udało się potwierdzić. Nic nie zostało zmienione. Spróbuj ponownie.",
-    "googleFailed": "Nie udało się potwierdzić przez Google. Wybierz inny sposób."
+    "googleFailed": "Nie udało się potwierdzić przez Google. Wybierz inny sposób.",
+    "contactWrite": "Napisz do administratora",
+    "contactNote": "Skontaktuj się z administratorem fr-tech.pl, odpowiedź do 7 dni roboczych."
   }
 }

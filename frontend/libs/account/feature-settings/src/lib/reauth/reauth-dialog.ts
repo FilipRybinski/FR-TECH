@@ -19,6 +19,8 @@ import {
   isAppCode,
   isRecoveryCode,
 } from '@myapp/account/data-access';
+import { AuthStore } from '@myapp/auth/data-access';
+import { AdminContact } from '@myapp/shared/ui';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
@@ -37,6 +39,7 @@ const initial = { password: '', code: '', recovery: '' };
 @Component({
   selector: 'app-reauth-dialog',
   imports: [
+    AdminContact,
     FormField,
     FormRoot,
     NgIcon,
@@ -63,6 +66,9 @@ export class ReauthDialog {
   protected readonly flow = inject(ReauthFlow);
   protected readonly actions = inject(SettingsActions);
   private readonly accountApi = inject(AccountApi);
+  private readonly auth = inject(AuthStore);
+  /** The address of "Napisz do administratora"; null (nothing configured) shows the note instead of the link. */
+  protected readonly adminEmail = signal<string | null>(null);
   private readonly account = injectQuery(() =>
     accountQueryOptions(this.accountApi),
   );
@@ -124,6 +130,10 @@ export class ReauthDialog {
   );
 
   constructor() {
+    void this.auth
+      .adminContact()
+      .then((email) => this.adminEmail.set(email))
+      .catch(() => undefined);
     effect(() => {
       // Every screen starts with empty fields; the first field gets the focus.
       this.flow.view();

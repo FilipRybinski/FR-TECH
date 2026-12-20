@@ -1,9 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { AccountApi } from '@myapp/account/data-access';
 import { SnackbarStore } from '@myapp/shared/state';
-import { toApiError } from '@myapp/shared/util-config';
+import { apiAttemptsLeft, toApiError } from '@myapp/shared/util-config';
 import type { ReauthResult } from '@myapp/shared/util-api-contracts/identity/types';
 
 /** The windows of "Potwierdź, że to Ty" (mockup CTX); `trusted` is the removal of a trusted browser. */
@@ -247,7 +246,7 @@ export class ReauthFlow {
       problem.code === 'INVALID_SIGN_IN_CODE' ||
       problem.code === 'INVALID_TWO_FACTOR_CODE';
     this.problem.set(wrong ? kind : 'failed');
-    const left = attemptsLeftOf(error);
+    const left = apiAttemptsLeft(error);
     if (left !== null) this.attemptsLeft.set(left);
   }
 
@@ -283,13 +282,4 @@ export function needsConfirmation(error: unknown): string | null {
   return status === 403 && code !== null && NEEDS_CONFIRMATION.has(code)
     ? code
     : null;
-}
-
-/** `attemptsLeft` of a wrong-password answer (an extra field of the domain error). */
-function attemptsLeftOf(error: unknown): number | null {
-  if (!(error instanceof HttpErrorResponse)) return null;
-  const body: unknown = error.error;
-  if (typeof body !== 'object' || body === null || !('attemptsLeft' in body))
-    return null;
-  return typeof body.attemptsLeft === 'number' ? body.attemptsLeft : null;
 }

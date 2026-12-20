@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccountApi } from '@myapp/account/data-access';
+import { AuthStore } from '@myapp/auth/data-access';
 import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
@@ -28,12 +29,15 @@ describe('ReauthDialog', () => {
     startGoogle: vi.fn(),
   };
 
+  const adminContact = vi.fn(async (): Promise<string | null> => null);
+
   async function render(): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       providers: [
         provideTanStackQuery(() => new QueryClient()),
         provideI18nTesting({ settings: settingsPl }),
         { provide: ReauthFlow, useValue: flow },
+        { provide: AuthStore, useValue: { adminContact } },
         { provide: SettingsActions, useValue: { sendDisableLink: vi.fn() } },
         {
           provide: AccountApi,
@@ -103,5 +107,23 @@ describe('ReauthDialog', () => {
     );
     cancel?.click();
     expect(flow.cancel).toHaveBeenCalled();
+  });
+
+  it('c5n: without a configured address the note replaces the contact link', async () => {
+    flow.view.set('noCodes');
+    const body = await render();
+    expect(body.querySelector('[data-testid="admin-contact-link"]')).toBeNull();
+    expect(
+      body.querySelector('[data-testid="admin-contact-note"]')?.textContent,
+    ).toContain('odpowiedź do 7 dni roboczych');
+  });
+
+  it('c5n: a configured address shows "Napisz do administratora"', async () => {
+    adminContact.mockResolvedValueOnce('admin@example.test');
+    flow.view.set('noCodes');
+    const body = await render();
+    const link = body.querySelector('[data-testid="admin-contact-link"]');
+    expect(link?.getAttribute('href')).toBe('mailto:admin@example.test');
+    expect(link?.textContent).toContain('Napisz do administratora');
   });
 });
