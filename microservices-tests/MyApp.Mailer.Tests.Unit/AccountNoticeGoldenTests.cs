@@ -88,6 +88,9 @@ public class AccountNoticeGoldenTests
             ["TwoFactorDisableReminderFinal"] = l => Notice(AccountNoticeKind.TwoFactorDisableReminderFinal, l,
                 date: new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc), securityUrl: ForgotUrl),
             ["TwoFactorDisableExecuted"] = l => Notice(AccountNoticeKind.TwoFactorDisableExecuted, l, securityUrl: ForgotUrl),
+            // With a known user the mail carries its own "To nie ja" link from Identity; the cancel mail always does.
+            ["TwoFactorDisableExecuted-with-link"] = l => Notice(AccountNoticeKind.TwoFactorDisableExecuted, l, userId: UserId, securityUrl: ForgotUrl),
+            ["TwoFactorDisableCancelled"] = l => Notice(AccountNoticeKind.TwoFactorDisableCancelled, l, userId: UserId, securityUrl: ForgotUrl),
             // Mockup d4: the Google account was connected; its "To nie ja" link comes from Identity at send time.
             ["GoogleLinked"] = l => Notice(AccountNoticeKind.GoogleLinked, l, date: Moment, detail: "anna@gmail.com", securityUrl: ForgotUrl,
                 browser: "Chrome", os: "Windows"),

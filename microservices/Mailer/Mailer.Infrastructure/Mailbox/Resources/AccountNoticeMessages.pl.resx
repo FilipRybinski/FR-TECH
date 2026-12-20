@@ -306,6 +306,15 @@
   <data name="TwoFactorDisableExecuted_P2" xml:space="preserve">
     <value>Jeśli to nie Ty, zabezpiecz konto.</value>
   </data>
+  <data name="TwoFactorDisableCancelled_Title" xml:space="preserve">
+    <value>Prośba o wyłączenie weryfikacji dwuetapowej anulowana</value>
+  </data>
+  <data name="TwoFactorDisableCancelled_P1" xml:space="preserve">
+    <value>Anulowano prośbę o wyłączenie weryfikacji dwuetapowej. Zostaje włączona, a logowanie działa jak dotąd.</value>
+  </data>
+  <data name="TwoFactorDisableCancelled_P2" xml:space="preserve">
+    <value>Jeśli to nie Ty ją anulowałeś, zabezpiecz konto.</value>
+  </data>
   <data name="TwoFactorDisableNotMe_Note" xml:space="preserve">
     <value>Link działa przez {0} i tylko raz. Jeśli to Ty, nie musisz nic robić.</value>
   </data>

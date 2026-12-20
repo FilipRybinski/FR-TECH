@@ -67,7 +67,7 @@ public sealed class SessionPermissionTests
             .Order();
 
         // Each of them is reached through a link or a code the guest holds, none of them lists or ends sessions.
-        Assert.Equal(["CheckTwoFactorDisable", "CheckTwoFactorDisableNotMe", "ConfirmAccountAction", "ConfirmEmailChange", "ConfirmTwoFactorDisableNotMe", "ReactivateAccount",
+        Assert.Equal(["CancelTwoFactorDisableByLink", "CheckTwoFactorDisable", "CheckTwoFactorDisableNotMe", "ConfirmAccountAction", "ConfirmEmailChange", "ConfirmTwoFactorDisableNotMe", "ReactivateAccount",
             "RequestEmailCode", "RequestTwoFactorDisableLink", "SignInTwoFactor", "SignInWithEmailCode", "StartTwoFactorDisable"], open);
     }
 

@@ -89,7 +89,7 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             message = message with { Email = issued.Email, Language = issued.Language, ValidFor = left };
         }
 
-        var carriesDisableLink = IsDisableLink(message.Kind);
+        var carriesDisableLink = IsDisableLink(message);
         if (carriesDisableLink)
         {
             // D1: the one-time link is made now (Identity keeps only its hash), never carried by the queue or the outbox. Identity
@@ -167,9 +167,14 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         await sender.SendAsync(mime, cancellationToken);
     }
 
-    private static bool IsDisableLink(AccountNoticeKind kind) => kind is AccountNoticeKind.TwoFactorDisableLink
+    /// <summary>
+    /// "Hasło zmienione" and "Weryfikacja dwuetapowa wyłączona" carry their own "To nie ja" link when Identity made one for them
+    /// (it names the account in <see cref="AccountNoticeEmail.UserId"/>); without it they offer the password reset page.
+    /// </summary>
+    private static bool IsDisableLink(AccountNoticeEmail message) => message.Kind is AccountNoticeKind.TwoFactorDisableLink
         or AccountNoticeKind.TwoFactorDisableStarted or AccountNoticeKind.TwoFactorDisableReminderHalf
-        or AccountNoticeKind.TwoFactorDisableReminderFinal or AccountNoticeKind.GoogleLinked;
+        or AccountNoticeKind.TwoFactorDisableReminderFinal or AccountNoticeKind.GoogleLinked or AccountNoticeKind.TwoFactorDisableCancelled
+        || (message.Kind is AccountNoticeKind.PasswordChanged or AccountNoticeKind.TwoFactorDisableExecuted && message.UserId is not null);
 
     private async Task SendRegistrationLinkAsync(AccountNoticeEmail message, CancellationToken cancellationToken)
     {
@@ -263,7 +268,8 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             case AccountNoticeKind.PasswordSetLink:
                 return new(T("PasswordSetLink_Title"), [T("PasswordSetLink_P1")], linkNote, T("PasswordSetLink_Cta"));
             case AccountNoticeKind.PasswordChanged:
-                return new(T("PasswordChanged_Title"), [T("PasswordChanged_P1")], null, Security: true, Compact: true,
+                return new(T("PasswordChanged_Title"), [T("PasswordChanged_P1")], null,
+                    message.UserId is null ? null : T("TwoFactorDisableNotMe_Cta"), Security: true, Compact: true,
                     Footer: T("Compact_Footer"));
             case AccountNoticeKind.EmailChangeConfirm:
                 return new(T("EmailChangeConfirm_Title"), [T("EmailChangeConfirm_P1"), T("EmailChangeConfirm_P2")], linkNote,
@@ -366,7 +372,11 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             }
             case AccountNoticeKind.TwoFactorDisableExecuted:
                 return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],
-                    null, Security: true, Compact: true, Footer: T("Compact_Footer"));
+                    null, message.UserId is null ? null : T("TwoFactorDisableNotMe_Cta"), Security: true, Compact: true,
+                    Footer: T("Compact_Footer"));
+            case AccountNoticeKind.TwoFactorDisableCancelled:
+                return new(T("TwoFactorDisableCancelled_Title"), [T("TwoFactorDisableCancelled_P1"), T("TwoFactorDisableCancelled_P2")],
+                    null, T("TwoFactorDisableNotMe_Cta"), Security: true, Compact: true, Footer: T("Compact_Footer"));
             case AccountNoticeKind.SignInCode:
             case AccountNoticeKind.ReauthCode:
             {

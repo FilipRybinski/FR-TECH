@@ -755,4 +755,77 @@ public class TwoFactorDisableTests
         await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
             NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(TwoFactorDisableSecrets.NewToken()), default));
     }
+
+    // ----- the outcome of a used link, cancel by link, the "To nie ja" of the other mails (a8c, a8d, d2, d3) ----------------
+
+    private CancelTwoFactorDisableByLinkHandler Canceller() => new(Requests, _kit.Accounts, _kit.Publisher, _kit.UnitOfWork, _time);
+
+    [Fact]
+    public async Task A_used_link_reports_its_request_and_the_start_returns_the_masked_address()
+    {
+        await TrustThisBrowserAsync();
+        var token = await ProofTokenAsync();
+        var status = await Starter().HandleAsync(new StartTwoFactorDisable(token, "password"), default);
+        Assert.False(string.IsNullOrEmpty(status.MaskedEmail));
+        Assert.DoesNotContain(_user.Email, status.MaskedEmail);
+
+        var check = await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default);
+        Assert.Equal(TwoFactorDisableCheckDto.PendingState, check.State);
+        Assert.Equal(status.Pending!.Id, check.Pending!.Id);
+        Assert.Equal(status.MaskedEmail, check.MaskedEmail);
+    }
+
+    [Fact]
+    public async Task Cancelling_by_the_link_cancels_once_and_sends_the_cancel_mail_with_a_not_me_link()
+    {
+        await TrustThisBrowserAsync();
+        var token = await ProofTokenAsync();
+        var pending = (await Starter().HandleAsync(new StartTwoFactorDisable(token, "password"), default)).Pending!;
+
+        var outcome = await Canceller().HandleAsync(new CancelTwoFactorDisableByLink(token), default);
+        Assert.Equal(TwoFactorDisableCheckDto.Cancelled, outcome.State);
+        Assert.Equal((TwoFactorDisableState.Cancelled, TwoFactorDisableRequest.Reasons.User),
+            (Requests.Requests.Single(r => r.Id == pending.Id).State, Requests.Requests.Single(r => r.Id == pending.Id).CancelReason));
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableCancelled));
+        Assert.True(_user.IsTwoFactorEnabled);
+
+        // Again: nothing new is sent, the answer stays.
+        Assert.Equal(TwoFactorDisableCheckDto.Cancelled, (await Canceller().HandleAsync(new CancelTwoFactorDisableByLink(token), default)).State);
+        Assert.Single(Notices(AccountNoticeKind.TwoFactorDisableCancelled));
+        Assert.Equal(TwoFactorDisableCheckDto.Cancelled, (await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default)).State);
+
+        // The "To nie ja" of that mail leads to the not-me page and works.
+        var notMe = await NotMeTokenAsync(AccountNoticeKind.TwoFactorDisableCancelled);
+        Assert.NotEmpty(notMe);
+        await NotMe().HandleAsync(new ConfirmTwoFactorDisableNotMe(notMe), default);
+    }
+
+    [Fact]
+    public async Task Cancelling_by_a_link_that_was_never_used_or_is_garbage_is_refused()
+    {
+        await EnableTwoFactorAsync();
+        Assert.True(await Mails().SendAsync(new SendTwoFactorDisableLink(Guid.NewGuid(), _user.Email), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => Canceller().HandleAsync(new CancelTwoFactorDisableByLink("nope"), default));
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() =>
+            Canceller().HandleAsync(new CancelTwoFactorDisableByLink(TwoFactorDisableSecrets.NewToken()), default));
+    }
+
+    [Fact]
+    public async Task The_old_link_shows_the_disabled_outcome_after_the_deadline()
+    {
+        await TrustThisBrowserAsync();
+        var token = await ProofTokenAsync();
+        await Starter().HandleAsync(new StartTwoFactorDisable(token, "password"), default);
+        _time.Advance(TimeSpan.FromHours(48));
+        await Executor().RunAsync(default);
+        _time.Advance(TimeSpan.FromHours(25));
+        await Executor().RunAsync(default);
+        Assert.False(_user.IsTwoFactorEnabled);
+
+        var check = await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default);
+        Assert.Equal(TwoFactorDisableCheckDto.Disabled, check.State);
+        Assert.False(string.IsNullOrEmpty(check.MaskedEmail));
+        // And the executed mail has a not-me link of its own.
+        Assert.Contains("/not-me#token=", (await Issuer().HandleAsync(new IssueTwoFactorDisableLink(Notices(AccountNoticeKind.TwoFactorDisableExecuted).Last().Id), default))!.Url);
+    }
 }

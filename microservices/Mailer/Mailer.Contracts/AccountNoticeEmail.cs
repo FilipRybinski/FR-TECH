@@ -80,6 +80,9 @@ public enum AccountNoticeKind
     /// <summary>D2: two-step verification was switched off after the delay. No link; sessions, trusted browsers and backup codes are gone.</summary>
     TwoFactorDisableExecuted = 30,
 
+    /// <summary>The request to switch two-step verification off was cancelled (from the page after the request). Carries "To nie ja".</summary>
+    TwoFactorDisableCancelled = 31,
+
     /// <summary>
     /// A Google account was connected to the account after the owner signed in (mockup d4). <see cref="AccountNoticeEmail.Detail"/> is the
     /// Google address, <see cref="AccountNoticeEmail.Date"/> the time, <see cref="AccountNoticeEmail.Browser"/> and

@@ -735,5 +735,13 @@ namespace Identity.Core.Resources {
         public static string GoogleLinkExpired => ResourceManager.GetString("GoogleLinkExpired", resourceCulture);
 
         public static string GoogleLinkUnavailable => ResourceManager.GetString("GoogleLinkUnavailable", resourceCulture);
+
+        public static string ReauthRequired => ResourceManager.GetString("ReauthRequired", resourceCulture);
+
+        public static string ReauthExpired => ResourceManager.GetString("ReauthExpired", resourceCulture);
+
+        public static string ReauthMethodUnavailable => ResourceManager.GetString("ReauthMethodUnavailable", resourceCulture);
+
+        public static string ReauthFirstStepRequired => ResourceManager.GetString("ReauthFirstStepRequired", resourceCulture);
     }
 }

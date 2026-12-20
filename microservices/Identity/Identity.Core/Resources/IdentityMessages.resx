@@ -299,4 +299,16 @@
   <data name="GoogleLinkUnavailable" xml:space="preserve">
     <value>This request cannot be finished. It was started in another browser or has already been used.</value>
   </data>
+  <data name="ReauthRequired" xml:space="preserve">
+    <value>Confirm that it is you to continue.</value>
+  </data>
+  <data name="ReauthExpired" xml:space="preserve">
+    <value>The confirmation has expired. Confirm that it is you again.</value>
+  </data>
+  <data name="ReauthMethodUnavailable" xml:space="preserve">
+    <value>This way of confirming is not available for your account.</value>
+  </data>
+  <data name="ReauthFirstStepRequired" xml:space="preserve">
+    <value>Confirm the first step before the second one.</value>
+  </data>
 </root>

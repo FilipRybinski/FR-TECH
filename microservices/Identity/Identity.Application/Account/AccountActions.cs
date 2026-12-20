@@ -218,6 +218,17 @@ public sealed class AccountActions(
             SecurityUrl: string.IsNullOrWhiteSpace(links.Value.ForgotPasswordUrl) ? null : links.Value.ForgotPasswordUrl),
             cancellationToken);
 
+    /// <summary>
+    /// <see cref="NoticeAsync"/> of a change that already happened, with its own "To nie ja" link (mockup d3): the link row is
+    /// written by the next save, Mailer asks Identity for its secret when it sends.
+    /// </summary>
+    public Task NoticeAsync(_Identity user, ITwoFactorDisableRepository? requests, AccountNoticeKind kind,
+        CancellationToken cancellationToken) =>
+        requests is null
+            ? NoticeAsync(user, kind, cancellationToken)
+            : TwoFactorDisableRules.QueueNoticeWithNotMeAsync(requests, publisher, user, kind, Now,
+                string.IsNullOrWhiteSpace(links.Value.ForgotPasswordUrl) ? null : links.Value.ForgotPasswordUrl, null, cancellationToken);
+
     /// <summary>Queues an e-mail with a link (the token is issued in the background, <see cref="Messages.SendAccountEmail"/>).</summary>
     public Task SendLinkAsync(_Identity user, Messages.AccountEmailKind kind, CancellationToken cancellationToken) =>
         publisher.PublishAsync(new Messages.SendAccountEmail(Guid.CreateVersion7(), user.Id, kind), cancellationToken);

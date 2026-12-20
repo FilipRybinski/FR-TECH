@@ -62,8 +62,10 @@ public sealed class ResetPasswordTwoFactorTests(PostgresDatabase database) : ICl
 
         await using (var request = Request())
         {
-            await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
+            var wrong = await Assert.ThrowsAsync<InvalidTwoFactorCodeException>(() =>
                 Handler(request, tokens).HandleAsync(new ResetPassword("l1", "new-password-1", "ABCD-EFGH"), default));
+            // The reset page says how many tries are left: the same counter as the sign-in, one failure is already counted.
+            Assert.True(wrong.Details!["attemptsLeft"] is int left and >= 0);
         }
 
         Assert.Equal(password, await database.PasswordAsync(userId));

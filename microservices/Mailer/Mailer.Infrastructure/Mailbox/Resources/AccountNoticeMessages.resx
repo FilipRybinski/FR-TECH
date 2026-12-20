@@ -306,6 +306,15 @@
   <data name="TwoFactorDisableExecuted_P2" xml:space="preserve">
     <value>If it was not you, secure your account.</value>
   </data>
+  <data name="TwoFactorDisableCancelled_Title" xml:space="preserve">
+    <value>Request to turn off two-step verification cancelled</value>
+  </data>
+  <data name="TwoFactorDisableCancelled_P1" xml:space="preserve">
+    <value>You cancelled the request to turn off two-step verification. It stays on and your sign-in works as before.</value>
+  </data>
+  <data name="TwoFactorDisableCancelled_P2" xml:space="preserve">
+    <value>If you did not cancel it, secure your account.</value>
+  </data>
   <data name="TwoFactorDisableNotMe_Note" xml:space="preserve">
     <value>The link works for {0} and only once. If it was you, you do not need to do anything.</value>
   </data>

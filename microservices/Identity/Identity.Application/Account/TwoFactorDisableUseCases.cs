@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Identity.Application.Messages;
 using Identity.Application.Security;
 using Identity.Application.Services;
@@ -25,6 +26,40 @@ internal static class TwoFactorDisableRules
         PreferenceValues.ToValue(user.Preferences?.Language ?? UserPreferences.DefaultLanguage);
 
     /// <summary>An account that may have a request: confirmed, live, active, not blocked and with two-step verification on.</summary>
+    /// <summary>
+    /// Queues a notice of a change that already happened together with its own "To nie ja" link row (mail id = link id; Mailer asks
+    /// Identity for the secret right before it sends). Both are written by the caller's next save.
+    /// </summary>
+    public static Task QueueNoticeWithNotMeAsync(ITwoFactorDisableRepository requests, IMessagePublisher publisher, _Identity user,
+        AccountNoticeKind kind, DateTime now, string? securityUrl, DateTime? date, CancellationToken cancellationToken)
+    {
+        var link = new TwoFactorDisableLink(Guid.CreateVersion7(), user.Id, TwoFactorDisableLinkKind.NotMeChange, null, now);
+        requests.Add(link);
+        return publisher.PublishAsync(
+            new AccountNoticeEmail(link.Id, user.Email, kind, Date: date, Language: Language(user), SecurityUrl: securityUrl, UserId: user.Id),
+            link.Id, cancellationToken);
+    }
+
+    /// <summary>What became of the request a used mailbox link started; <see cref="InvalidAccountLinkException"/> when it started none.</summary>
+    public static async Task<TwoFactorDisableCheckDto> OutcomeAsync(TwoFactorDisableLink link, ITwoFactorDisableRepository requests,
+        IAccountRepository accounts, CancellationToken cancellationToken)
+    {
+        if (link.UsedAt is null || link.RequestId is not { } requestId
+            || await requests.GetAsync(requestId, cancellationToken) is not { } request || request.UserId != link.UserId
+            || await accounts.GetUntrackedAsync(link.UserId, cancellationToken) is not { } user)
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var state = request.State switch
+        {
+            TwoFactorDisableState.Pending => TwoFactorDisableCheckDto.PendingState,
+            TwoFactorDisableState.Executed => TwoFactorDisableCheckDto.Disabled,
+            _ => TwoFactorDisableCheckDto.Cancelled,
+        };
+        return new TwoFactorDisableCheckDto(false, false, state, request.IsPending ? ToDto(request) : null, EmailMask.Mask(user.Email));
+    }
+
     public static bool CanRequest(_Identity user, DateTime now) =>
         user.IsEmailConfirmed && !user.IsDeleted && !user.IsDeactivated && !user.IsBlockedAt(now) && user.IsTwoFactorEnabled;
 
@@ -140,7 +175,26 @@ public sealed class TwoFactorDisableLinkMails(
 /// <summary>What the page of the mailbox link may show before the request: which delay this browser would get.</summary>
 /// <param name="TrustedBrowser">This browser (its own cookie) is trusted for the account: with the password the delay is short.</param>
 /// <param name="PasswordRequired">The account has a password to prove the short delay with (an account without one always waits long).</param>
-public sealed record TwoFactorDisableCheckDto(bool TrustedBrowser, bool PasswordRequired);
+/// <param name="State">
+/// <c>ask</c>: the link is new, nothing was requested yet. After the request the same link tells what became of it:
+/// <c>pending</c> (<paramref name="Pending"/> has the deadline), <c>cancelled</c> or <c>disabled</c> (the delay ended, two-step
+/// verification is off). <paramref name="TrustedBrowser"/> and <paramref name="PasswordRequired"/> matter only for <c>ask</c>.
+/// </param>
+/// <param name="MaskedEmail">The account address as "a•••@host" for the screens after the request; null for <c>ask</c>.</param>
+public sealed record TwoFactorDisableCheckDto(
+    bool TrustedBrowser,
+    bool PasswordRequired,
+    [property: AllowedValues(TwoFactorDisableCheckDto.Ask, TwoFactorDisableCheckDto.PendingState, TwoFactorDisableCheckDto.Cancelled,
+        TwoFactorDisableCheckDto.Disabled)]
+    string State = TwoFactorDisableCheckDto.Ask,
+    TwoFactorDisablePendingDto? Pending = null,
+    string? MaskedEmail = null)
+{
+    public const string Ask = "ask";
+    public const string PendingState = "pending";
+    public const string Cancelled = "cancelled";
+    public const string Disabled = "disabled";
+}
 
 /// <summary>Step 2a: opening the page of the mailbox link. Read only: nothing is used up, no counter moves.</summary>
 public sealed record ValidateTwoFactorDisable(string Token) : IQuery<TwoFactorDisableCheckDto>;
@@ -155,18 +209,24 @@ public sealed class ValidateTwoFactorDisableHandler(
 {
     public async Task<TwoFactorDisableCheckDto> HandleAsync(ValidateTwoFactorDisable query, CancellationToken cancellationToken)
     {
-        if (!options.Value.Enabled)
-        {
-            throw new TwoFactorDisableUnavailableException();
-        }
-
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var link = TwoFactorDisableSecrets.IsToken(query.Token)
             ? await requests.PeekLinkByHashAsync(TwoFactorDisableSecrets.Hash(query.Token), cancellationToken)
             : null;
-        if (link is not { Kind: TwoFactorDisableLinkKind.MailboxProof } || !link.IsUsableAt(now))
+        if (link is not { Kind: TwoFactorDisableLinkKind.MailboxProof })
         {
             throw new InvalidAccountLinkException();
+        }
+
+        if (!link.IsUsableAt(now))
+        {
+            // A link that already started a request keeps telling what became of it (also after it stopped working).
+            return await TwoFactorDisableRules.OutcomeAsync(link, requests, accounts, cancellationToken);
+        }
+
+        if (!options.Value.Enabled)
+        {
+            throw new TwoFactorDisableUnavailableException();
         }
 
         var user = await accounts.GetUntrackedAsync(link.UserId, cancellationToken) ?? throw new InvalidAccountLinkException();
@@ -233,9 +293,11 @@ public sealed class StartTwoFactorDisableHandler(
         }
 
         TwoFactorDisablePendingDto? result = null;
+        string? maskedEmail = null;
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var user = await accounts.GetForUpdateLockedAsync(link.UserId, ct) ?? throw new InvalidAccountLinkException();
+            maskedEmail = EmailMask.Mask(user.Email);
             var tracked = await requests.GetLinkAsync(link.Id, ct);
             if (tracked is not { Kind: TwoFactorDisableLinkKind.MailboxProof } || !tracked.IsUsableAt(now)
                 || !TwoFactorDisableRules.CanRequest(user, now))
@@ -253,6 +315,7 @@ public sealed class StartTwoFactorDisableHandler(
             if (await requests.GetPendingAsync(user.Id, ct) is { } existing)
             {
                 tracked.MarkUsed(now);
+                tracked.AttachRequest(existing.Id);
                 await unitOfWork.SaveChangesAsync(ct);
                 result = TwoFactorDisableRules.ToDto(existing);
                 return;
@@ -267,6 +330,7 @@ public sealed class StartTwoFactorDisableHandler(
             requests.Add(request);
             requests.Add(notMe);
             tracked.MarkUsed(now);
+            tracked.AttachRequest(request.Id);
 
             // The request and its "started" mail are written by the same save: both or neither (the outbox).
             await publisher.PublishAsync(
@@ -277,7 +341,7 @@ public sealed class StartTwoFactorDisableHandler(
             result = TwoFactorDisableRules.ToDto(request);
         }, cancellationToken);
 
-        return new TwoFactorDisableStatusDto(result);
+        return new TwoFactorDisableStatusDto(result, maskedEmail);
     }
 
     /// <summary>P2: a new request waits 24 hours after a cancelled one, and there are at most three in 30 days.</summary>
@@ -320,6 +384,50 @@ public sealed class GetTwoFactorDisableHandler(ITwoFactorDisableRepository reque
 {
     public async Task<TwoFactorDisableStatusDto> HandleAsync(GetTwoFactorDisable query, CancellationToken cancellationToken) =>
         new(await requests.PeekPendingAsync(query.UserId, cancellationToken) is { } pending ? TwoFactorDisableRules.ToDto(pending) : null);
+}
+
+/// <summary>
+/// "Anuluj prośbę" on the page after the request (anonymous): the mailbox link that started the request cancels it while it waits.
+/// The answer is what became of it (<c>cancelled</c>; <c>disabled</c> when the delay ended first). Cancelling only keeps
+/// two-step verification on, so the link may do it for as long as its row exists. The owner gets a confirmation e-mail.
+/// </summary>
+public sealed record CancelTwoFactorDisableByLink(string Token) : IQuery<TwoFactorDisableCheckDto>;
+
+public sealed class CancelTwoFactorDisableByLinkHandler(
+    ITwoFactorDisableRepository requests,
+    IAccountRepository accounts,
+    IMessagePublisher publisher,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider) : IQueryHandler<CancelTwoFactorDisableByLink, TwoFactorDisableCheckDto>
+{
+    public async Task<TwoFactorDisableCheckDto> HandleAsync(CancelTwoFactorDisableByLink query, CancellationToken cancellationToken)
+    {
+        var link = TwoFactorDisableSecrets.IsToken(query.Token)
+            ? await requests.PeekLinkByHashAsync(TwoFactorDisableSecrets.Hash(query.Token), cancellationToken)
+            : null;
+        if (link is not { Kind: TwoFactorDisableLinkKind.MailboxProof, UsedAt: not null, RequestId: not null })
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            // The account row is locked first, like every writer: a request being executed now is either done or sees the cancel.
+            var user = await accounts.GetForUpdateLockedAsync(link.UserId, ct) ?? throw new InvalidAccountLinkException();
+            if (await requests.GetAsync(link.RequestId.Value, ct) is not { IsPending: true } request || request.UserId != user.Id)
+            {
+                return;
+            }
+
+            request.Cancel(TwoFactorDisableRequest.Reasons.User, now);
+            await TwoFactorDisableRules.QueueNoticeWithNotMeAsync(requests, publisher, user, AccountNoticeKind.TwoFactorDisableCancelled,
+                now, null, null, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
+
+        return await TwoFactorDisableRules.OutcomeAsync(link, requests, accounts, cancellationToken);
+    }
 }
 
 /// <summary>The signed-in user cancels their own request; nothing waiting is not an error.</summary>
@@ -402,6 +510,12 @@ public sealed class IssueTwoFactorDisableLinkHandler(
 
                 page = links.Value.DisableTwoFactorUrl;
                 lifetime = settings.ProofLifetime;
+            }
+            else if (link.Kind == TwoFactorDisableLinkKind.NotMeChange)
+            {
+                // "To nie ja" of "Hasło zmienione" / "Weryfikacja dwuetapowa wyłączona": the change is done, the link only secures.
+                page = links.Value.NotMeUrl;
+                lifetime = settings.NotMeLifetime;
             }
             else if (link.RequestId is null)
             {

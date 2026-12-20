@@ -16,4 +16,5 @@ public sealed record TwoFactorDisablePendingDto(
 }
 
 /// <summary>Answer of <c>GET Identity/TwoFactor/DisableRequest</c>: the banner state; <paramref name="Pending"/> is null when nothing waits.</summary>
-public sealed record TwoFactorDisableStatusDto(TwoFactorDisablePendingDto? Pending);
+/// <param name="MaskedEmail">Only after the request of the mailbox link: the account address as "a•••@host", for the confirmation screen.</param>
+public sealed record TwoFactorDisableStatusDto(TwoFactorDisablePendingDto? Pending, string? MaskedEmail = null);

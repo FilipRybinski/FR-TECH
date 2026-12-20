@@ -266,4 +266,16 @@
   <data name="GoogleLinkUnavailable" xml:space="preserve">
     <value>Tej prośby nie da się dokończyć. Została zaczęta w innej przeglądarce albo została już użyta.</value>
   </data>
+  <data name="ReauthRequired" xml:space="preserve">
+    <value>Potwierdź, że to Ty, aby kontynuować.</value>
+  </data>
+  <data name="ReauthExpired" xml:space="preserve">
+    <value>Potwierdzenie wygasło. Potwierdź ponownie, że to Ty.</value>
+  </data>
+  <data name="ReauthMethodUnavailable" xml:space="preserve">
+    <value>Ten sposób potwierdzenia nie jest dostępny dla Twojego konta.</value>
+  </data>
+  <data name="ReauthFirstStepRequired" xml:space="preserve">
+    <value>Najpierw potwierdź pierwszy krok, potem drugi.</value>
+  </data>
 </root>

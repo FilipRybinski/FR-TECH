@@ -1,4 +1,5 @@
 using Identity.Core.Exceptions;
+using Identity.Core.Repositories;
 using Mailer.Contracts;
 using Shared.Core.Abstractions;
 
@@ -16,7 +17,7 @@ public sealed record SendSetPasswordLink(Guid UserId) : ICommand;
 /// Current + new password. The other devices are signed out (this one stays, with a new token), the user gets
 /// "Hasło zostało zmienione".
 /// </summary>
-public sealed class ChangePasswordHandler(AccountActions actions) : ICommandHandler<ChangePassword>
+public sealed class ChangePasswordHandler(AccountActions actions, ITwoFactorDisableRepository? requests = null) : ICommandHandler<ChangePassword>
 {
     public async Task HandleAsync(ChangePassword command, CancellationToken cancellationToken)
     {
@@ -24,7 +25,7 @@ public sealed class ChangePasswordHandler(AccountActions actions) : ICommandHand
         await actions.EnsurePasswordAsync(user, command.CurrentPassword, cancellationToken);
 
         user.SetPassword(actions.Secure(command.NewPassword), actions.Now);
-        await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, cancellationToken);
+        await actions.NoticeAsync(user, requests, AccountNoticeKind.PasswordChanged, cancellationToken);
         await actions.PublishAccessChangedAsync(user, reissueCurrent: false, cancellationToken);
         await actions.SaveAndEndSessionsAsync(user, keepCurrent: true, cancellationToken);
         // After the commit: a session ended in parallel gets no token (SaveAndEndSessionsAsync refused it).

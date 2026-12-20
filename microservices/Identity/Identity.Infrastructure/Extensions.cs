@@ -33,6 +33,7 @@ public static class Extensions
         services.AddRuntimeHostedService<ExpiredBlocksService>();
         services.AddRuntimeHostedService<TwoFactorDisableService>();
         services.Configure<RefreshTokenConfiguration>(configuration.GetSection(nameof(RefreshTokenConfiguration)));
+        services.Configure<AdminContactConfiguration>(configuration.GetSection(nameof(AdminContactConfiguration)));
         services.Configure<TwoFactorConfiguration>(configuration.GetSection(nameof(TwoFactorConfiguration)));
         services.Configure<TwoFactorDisableConfiguration>(configuration.GetSection(nameof(TwoFactorDisableConfiguration)));
         services.Configure<SignInThrottlingConfiguration>(configuration.GetSection(nameof(SignInThrottlingConfiguration)));

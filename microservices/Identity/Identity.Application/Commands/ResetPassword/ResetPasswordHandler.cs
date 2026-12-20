@@ -103,7 +103,7 @@ public sealed class ResetPasswordHandler(
 
                 if (!codes.TryUse(user, command.Code, null))
                 {
-                    throw new InvalidTwoFactorCodeException();
+                    throw new InvalidTwoFactorCodeException(throttle.AttemptsLeft(attempt));
                 }
 
                 // D1 (W2): a reset that verified the second step cancels a waiting request to switch two-step verification off.
@@ -117,7 +117,7 @@ public sealed class ResetPasswordHandler(
             user.SetPassword(securedPassword, now);
 
             // A new password ends every session: whoever knew the old one is signed out everywhere.
-            await actions.NoticeAsync(user, AccountNoticeKind.PasswordChanged, ct);
+            await actions.NoticeAsync(user, disableRequests, AccountNoticeKind.PasswordChanged, ct);
             await actions.PublishAccessChangedAsync(user, reissueCurrent: false, ct);
             await actions.SaveAndEndSessionsAsync(user, keepCurrent: false, ct);
 

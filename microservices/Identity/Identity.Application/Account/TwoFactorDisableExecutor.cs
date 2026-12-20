@@ -132,10 +132,8 @@ public sealed class TwoFactorDisableExecutor(
         await sessions.ClearTrustAsync(user.Id, cancellationToken);
 
         await publisher.PublishAsync(new UserAccessChanged(user.Id, user.AccessStamp, user.AccessChangedAt ?? now), cancellationToken);
-        await publisher.PublishAsync(
-            new AccountNoticeEmail(Guid.CreateVersion7(), user.Email, AccountNoticeKind.TwoFactorDisableExecuted,
-                Language: TwoFactorDisableRules.Language(user), Date: now, UserId: user.Id),
-            cancellationToken);
+        await TwoFactorDisableRules.QueueNoticeWithNotMeAsync(requests, publisher, user, AccountNoticeKind.TwoFactorDisableExecuted, now,
+            null, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 

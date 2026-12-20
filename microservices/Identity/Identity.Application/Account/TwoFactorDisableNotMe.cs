@@ -28,7 +28,7 @@ public sealed class ValidateTwoFactorDisableNotMeHandler(ITwoFactorDisableReposi
         var link = TwoFactorDisableSecrets.IsToken(query.Token)
             ? await requests.PeekLinkByHashAsync(TwoFactorDisableSecrets.Hash(query.Token), cancellationToken)
             : null;
-        if (link is not { Kind: TwoFactorDisableLinkKind.NotMe } || !link.IsUsableAt(timeProvider.GetUtcNow().UtcDateTime))
+        if (link is not { Kind: TwoFactorDisableLinkKind.NotMe or TwoFactorDisableLinkKind.NotMeChange } || !link.IsUsableAt(timeProvider.GetUtcNow().UtcDateTime))
         {
             throw new InvalidAccountLinkException();
         }
@@ -69,7 +69,7 @@ public sealed class ConfirmTwoFactorDisableNotMeHandler(
         var hash = TwoFactorDisableSecrets.Hash(command.Token);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var peek = await requests.PeekLinkByHashAsync(hash, cancellationToken);
-        if (peek is not { Kind: TwoFactorDisableLinkKind.NotMe } || !peek.IsUsableAt(now))
+        if (peek is not { Kind: TwoFactorDisableLinkKind.NotMe or TwoFactorDisableLinkKind.NotMeChange } || !peek.IsUsableAt(now))
         {
             throw new InvalidAccountLinkException();
         }
@@ -81,7 +81,7 @@ public sealed class ConfirmTwoFactorDisableNotMeHandler(
             // Locked first, like every writer of the account; the link is read again under the lock: a second click waits here.
             var user = await accounts.GetForUpdateLockedAsync(peek.UserId, ct) ?? throw new InvalidAccountLinkException();
             var link = await requests.GetLinkAsync(peek.Id, ct);
-            if (link is not { Kind: TwoFactorDisableLinkKind.NotMe } || !link.IsUsableAt(now))
+            if (link is not { Kind: TwoFactorDisableLinkKind.NotMe or TwoFactorDisableLinkKind.NotMeChange } || !link.IsUsableAt(now))
             {
                 throw new InvalidAccountLinkException();
             }
