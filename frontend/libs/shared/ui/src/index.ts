@@ -15,6 +15,7 @@ export * from './lib/snackbar';
 // of this barrel, which the app loads at start, so Motion stays in lazy chunks.
 export { provideMotion } from './lib/motion/motion-config';
 export * from './lib/module-art/module-art';
+export { AdminContact } from './lib/admin-contact/admin-contact';
 export { CheckBox } from './lib/check-box/check-box';
 export {
   SkeletonCards,
