@@ -5,6 +5,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideShield, lucideUser, lucideUserX } from '@ng-icons/lucide';
 
 import { SettingsActions } from '../actions/settings-actions';
+import { ReauthDialog } from '../reauth/reauth-dialog';
+import { ReauthFlow } from '../reauth/reauth-flow';
 import { SettingsDialog } from '../actions/settings-dialog';
 import type { SettingsKey } from '../settings-keys';
 
@@ -31,11 +33,12 @@ const TABS: readonly SettingsTab[] = [
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    ReauthDialog,
     SettingsDialog,
     TranslocoDirective,
     NgIcon,
   ],
-  providers: [SettingsActions],
+  providers: [SettingsActions, ReauthFlow],
   viewProviders: [provideIcons({ lucideShield, lucideUser, lucideUserX })],
   templateUrl: './settings-shell.html',
   host: { class: 'mx-auto flex w-full max-w-[880px] flex-col gap-5' },

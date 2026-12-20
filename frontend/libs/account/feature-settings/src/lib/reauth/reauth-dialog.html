@@ -1,0 +1,556 @@
+<ng-container *transloco="let t">
+  @if (flow.context(); as context) {
+    <z-dialog
+      [zVisible]="true"
+      [zClosable]="!flow.busy()"
+      [zMaskClosable]="!flow.busy()"
+      class="max-h-[calc(100dvh-1rem)] overflow-y-auto motion-reduce:transition-none"
+      (zVisibleChange)="visibility($event)"
+    >
+      <z-dialog-header>
+        <z-dialog-title data-testid="reauth-title">
+          @if (second()) {
+            {{ t('settings.reauth.titleTwoFactor') }}
+          } @else if (expiredHead()) {
+            {{ t('settings.reauth.titleAgain') }}
+          } @else {
+            {{ t('settings.reauth.title') }}
+          }
+        </z-dialog-title>
+        <z-dialog-description>{{
+          t('settings.reauth.context.' + context)
+        }}</z-dialog-description>
+      </z-dialog-header>
+
+      @switch (flow.view()) {
+        @case ('loading') {
+          <div
+            class="flex flex-col gap-3"
+            role="status"
+            [attr.aria-label]="t('settings.reauth.checking')"
+            data-testid="reauth-loading"
+          >
+            <z-skeleton class="h-4 w-3/4" />
+            <z-skeleton class="h-10 w-full" />
+            <z-skeleton class="h-10 w-full" />
+          </div>
+        }
+        @case ('locked') {
+          <div class="flex flex-col gap-3" data-testid="reauth-locked">
+            <div
+              role="alert"
+              class="flex items-start gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm"
+            >
+              <ng-icon
+                name="lucideTriangleAlert"
+                size="16"
+                class="mt-0.5 shrink-0 text-warning"
+                aria-hidden="true"
+              />
+              <p class="m-0">{{ t('settings.reauth.locked') }}</p>
+            </div>
+            <div
+              class="flex items-center justify-between gap-3 rounded-lg bg-muted p-3"
+            >
+              <span class="text-sm">{{ t('settings.reauth.lockedIn') }}</span>
+              <span
+                role="timer"
+                class="font-mono text-xl font-semibold tabular-nums"
+                [attr.aria-label]="t('settings.reauth.lockTimer')"
+                data-testid="reauth-timer"
+                >{{ timer(flow.lockLeft()) }}</span
+              >
+            </div>
+            <z-dialog-footer>
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                (click)="flow.cancel()"
+              >
+                {{ t('settings.reauth.close') }}
+              </button>
+              <button
+                z-button
+                type="button"
+                [zDisabled]="flow.lockLeft() > 0"
+                (click)="retry()"
+              >
+                {{ t('settings.reauth.tryAgain') }}
+              </button>
+            </z-dialog-footer>
+          </div>
+        }
+        @case ('google') {
+          <div class="flex flex-col gap-3" data-testid="reauth-google">
+            <p class="m-0">
+              {{ t('settings.reauth.googleLead') }}
+              <b>{{ masked() }}</b>.
+            </p>
+            <p role="status" class="m-0 flex items-center gap-2 text-sm">
+              <ng-icon
+                name="lucideLoaderCircle"
+                size="16"
+                class="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
+              {{ t('settings.reauth.googleOpening') }}
+            </p>
+            <z-dialog-footer>
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                (click)="flow.cancel()"
+              >
+                {{ t('settings.profile.cancel') }}
+              </button>
+            </z-dialog-footer>
+          </div>
+        }
+        @case ('googleWrong') {
+          <div class="flex flex-col gap-3" data-testid="reauth-google-wrong">
+            <div
+              role="alert"
+              class="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+            >
+              <p class="m-0 font-semibold">
+                {{ t('settings.reauth.googleWrongTitle') }}
+              </p>
+              <p class="m-0">{{ t('settings.reauth.googleWrong') }}</p>
+            </div>
+            <button z-button type="button" data-reauth-focus (click)="google()">
+              {{ t('settings.reauth.googleRetry') }}
+            </button>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              (click)="flow.sendEmailCode()"
+            >
+              <ng-icon name="lucideMail" size="16" aria-hidden="true" />
+              {{ t('settings.reauth.useEmailCode') }}
+            </button>
+          </div>
+        }
+        @case ('noCodes') {
+          <div class="flex flex-col gap-3" data-testid="reauth-no-codes">
+            <div
+              role="status"
+              class="rounded-lg border border-info/50 bg-info/10 p-3 text-sm"
+            >
+              <p class="m-0 font-semibold">
+                {{ t('settings.reauth.noCodesTitle') }}
+              </p>
+              <p class="m-0">{{ t('settings.reauth.noCodesBody') }}</p>
+            </div>
+            <button
+              z-button
+              type="button"
+              data-reauth-focus
+              (click)="askToSwitchOff()"
+            >
+              <ng-icon name="lucideClock" size="16" aria-hidden="true" />
+              {{ t('settings.reauth.askSwitchOff') }}
+            </button>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              (click)="flow.cancel()"
+            >
+              {{ t('settings.reauth.close') }}
+            </button>
+          </div>
+        }
+        @default {
+          <form
+            class="flex flex-col gap-3"
+            [formRoot]="form"
+            data-testid="reauth-form"
+          >
+            @if (expiredHead()) {
+              <div
+                role="status"
+                class="flex items-start gap-2 rounded-lg border border-info/50 bg-info/10 p-3 text-sm"
+                data-testid="reauth-expired"
+              >
+                <ng-icon
+                  name="lucideClock"
+                  size="16"
+                  class="mt-0.5 shrink-0 text-info"
+                  aria-hidden="true"
+                />
+                <p class="m-0">{{ t('settings.reauth.expired') }}</p>
+              </div>
+            }
+            @if (flow.problem() === 'network') {
+              <div
+                role="alert"
+                class="flex items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+                data-testid="reauth-offline"
+              >
+                <ng-icon
+                  name="lucideWifiOff"
+                  size="16"
+                  class="mt-0.5 shrink-0 text-destructive"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p class="m-0 font-semibold">
+                    {{ t('settings.reauth.offlineTitle') }}
+                  </p>
+                  <p class="m-0">{{ t('settings.reauth.offlineBody') }}</p>
+                </div>
+              </div>
+            } @else if (flow.problem() === 'failed') {
+              <div
+                role="alert"
+                class="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+              >
+                <p class="m-0">{{ t('settings.reauth.failed') }}</p>
+              </div>
+            }
+
+            @switch (flow.view()) {
+              @case ('password') {
+                <div class="flex flex-col gap-1">
+                  <label for="reauth-password">{{
+                    t('settings.dialog.password')
+                  }}</label>
+                  <input
+                    z-input
+                    id="reauth-password"
+                    type="password"
+                    autocomplete="current-password"
+                    data-reauth-focus
+                    [formField]="form.password"
+                    [attr.aria-invalid]="
+                      flow.problem() === 'password' ? true : null
+                    "
+                    aria-describedby="reauth-password-error"
+                  />
+                  <span
+                    id="reauth-password-error"
+                    class="text-sm text-destructive"
+                    data-testid="reauth-password-error"
+                  >
+                    @if (flow.problem() === 'password') {
+                      {{ t('settings.reauth.wrongPassword') }}
+                      @if (flow.attemptsLeft() !== null) {
+                        {{ t(attemptsKey(), { count: flow.attemptsLeft() }) }}
+                      }
+                    }
+                  </span>
+                </div>
+              }
+              @case ('methods') {
+                <p class="m-0">{{ t('settings.reauth.noPassword') }}</p>
+              }
+              @case ('emailCode') {
+                <p class="m-0" data-testid="reauth-code-sent">
+                  {{ t('settings.reauth.codeSent') }} <b>{{ masked() }}</b>.
+                </p>
+                @if (flow.problem() === 'emailCode') {
+                  <div
+                    role="alert"
+                    class="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+                  >
+                    <p class="m-0">{{ t('settings.reauth.wrongEmailCode') }}</p>
+                  </div>
+                }
+                <div class="flex flex-col gap-1">
+                  <label for="reauth-code">{{
+                    t('settings.reauth.emailCodeLabel')
+                  }}</label>
+                  <input
+                    z-input
+                    id="reauth-code"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="7"
+                    data-reauth-focus
+                    [formField]="form.code"
+                    [attr.aria-invalid]="
+                      flow.problem() === 'emailCode' ? true : null
+                    "
+                    aria-describedby="reauth-code-error"
+                  />
+                  <span id="reauth-code-error" class="text-sm text-destructive">
+                    @if (flow.problem() === 'emailCode') {
+                      {{ t('settings.reauth.wrongEmailCodeHint') }}
+                    }
+                  </span>
+                </div>
+              }
+              @case ('appCode') {
+                @if (flow.problem() === 'appCode') {
+                  <div
+                    role="alert"
+                    class="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+                  >
+                    <p class="m-0 font-semibold">
+                      {{ t('settings.reauth.wrongAppTitle') }}
+                    </p>
+                    <p class="m-0">{{ t('settings.reauth.wrongAppBody') }}</p>
+                  </div>
+                } @else {
+                  <p class="m-0">{{ t('settings.reauth.appLead') }}</p>
+                }
+                <div class="flex flex-col gap-1">
+                  <label for="reauth-app">{{
+                    t('settings.reauth.appCodeLabel')
+                  }}</label>
+                  <input
+                    z-input
+                    id="reauth-app"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="7"
+                    data-reauth-focus
+                    [formField]="form.code"
+                    [attr.aria-invalid]="
+                      flow.problem() === 'appCode' ? true : null
+                    "
+                    aria-describedby="reauth-app-error"
+                  />
+                  <span id="reauth-app-error" class="text-sm text-destructive">
+                    @if (flow.problem() === 'appCode') {
+                      {{ t('settings.reauth.wrongAppHint') }}
+                    }
+                  </span>
+                </div>
+              }
+              @case ('recovery') {
+                @if (flow.problem() === 'recovery') {
+                  <div
+                    role="alert"
+                    class="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm"
+                  >
+                    <p class="m-0 font-semibold">
+                      {{ t('settings.reauth.wrongRecoveryTitle') }}
+                    </p>
+                    <p class="m-0">
+                      {{ t('settings.reauth.wrongRecoveryBody') }}
+                    </p>
+                  </div>
+                } @else {
+                  <p class="m-0">{{ t('settings.reauth.recoveryLead') }}</p>
+                }
+                <div class="flex flex-col gap-1">
+                  <label for="reauth-recovery">{{
+                    t('settings.reauth.recoveryLabel')
+                  }}</label>
+                  <input
+                    z-input
+                    id="reauth-recovery"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    maxlength="12"
+                    data-reauth-focus
+                    [formField]="form.recovery"
+                    [attr.aria-invalid]="
+                      flow.problem() === 'recovery' ? true : null
+                    "
+                    aria-describedby="reauth-recovery-error"
+                  />
+                  <span
+                    id="reauth-recovery-error"
+                    class="text-sm text-destructive"
+                  >
+                    @if (flow.problem() === 'recovery') {
+                      {{ t('settings.reauth.wrongRecoveryHint') }}
+                    }
+                  </span>
+                </div>
+              }
+            }
+
+            @if (flow.view() !== 'methods') {
+              <button
+                z-button
+                type="submit"
+                [zLoading]="flow.busy()"
+                [zDisabled]="flow.busy()"
+              >
+                {{
+                  flow.busy()
+                    ? t('settings.reauth.checking')
+                    : flow.problem() === 'network'
+                      ? t('settings.reauth.tryAgain')
+                      : t('settings.dialog.confirm')
+                }}
+              </button>
+            }
+
+            @switch (flow.view()) {
+              @case ('password') {
+                <div
+                  class="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+                >
+                  {{ t('settings.reauth.or') }}
+                </div>
+                <div class="flex flex-col gap-2">
+                  <ng-container *ngTemplateOutlet="ways" />
+                </div>
+              }
+              @case ('methods') {
+                <div class="flex flex-col gap-2">
+                  <ng-container *ngTemplateOutlet="ways" />
+                </div>
+              }
+              @case ('emailCode') {
+                <button
+                  z-button
+                  zType="ghost"
+                  type="button"
+                  [zDisabled]="flow.resendLeft() > 0 || flow.busy()"
+                  (click)="flow.sendEmailCode()"
+                >
+                  @if (flow.resendLeft() > 0) {
+                    {{
+                      t('settings.reauth.resendIn', {
+                        time: timer(flow.resendLeft()),
+                      })
+                    }}
+                  } @else if (flow.problem() === 'emailCode') {
+                    {{ t('settings.reauth.sendNew') }}
+                  } @else {
+                    {{ t('settings.reauth.resend') }}
+                  }
+                </button>
+                <button
+                  z-button
+                  zType="ghost"
+                  type="button"
+                  (click)="choose(flow.hasPassword() ? 'password' : 'methods')"
+                >
+                  {{ t('settings.reauth.otherMethod') }}
+                </button>
+              }
+              @case ('appCode') {
+                @if (flow.hasRecoveryCodes()) {
+                  <button
+                    z-button
+                    zType="ghost"
+                    type="button"
+                    (click)="choose('recovery')"
+                  >
+                    {{ t('settings.reauth.useRecovery') }}
+                  </button>
+                } @else {
+                  <button
+                    z-button
+                    zType="ghost"
+                    type="button"
+                    (click)="choose('noCodes')"
+                  >
+                    {{ t('settings.reauth.noRecovery') }}
+                  </button>
+                }
+              }
+              @case ('recovery') {
+                <button
+                  z-button
+                  zType="ghost"
+                  type="button"
+                  (click)="choose('appCode')"
+                >
+                  {{ t('settings.reauth.backToApp') }}
+                </button>
+                <button
+                  z-button
+                  zType="ghost"
+                  type="button"
+                  (click)="choose('noCodes')"
+                >
+                  {{ t('settings.reauth.noRecovery') }}
+                </button>
+              }
+            }
+
+            @if (!second()) {
+              <p
+                class="m-0 flex items-center gap-2 text-sm text-muted-foreground"
+              >
+                <ng-icon name="lucideClock" size="16" aria-hidden="true" />
+                {{ t('settings.reauth.foot') }}
+              </p>
+            }
+            <z-dialog-footer>
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                [zDisabled]="flow.busy()"
+                (click)="flow.cancel()"
+              >
+                {{ t('settings.profile.cancel') }}
+              </button>
+            </z-dialog-footer>
+          </form>
+
+          <ng-template #ways>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="h-auto min-h-11 justify-start py-2"
+              [zDisabled]="flow.busy()"
+              (click)="flow.sendEmailCode()"
+              data-testid="reauth-way-email"
+            >
+              <ng-icon name="lucideMail" size="18" aria-hidden="true" />
+              <span class="flex flex-col items-start">
+                <b>{{ t('settings.reauth.emailCodeWay') }}</b>
+                <small class="font-normal text-muted-foreground">{{
+                  masked()
+                }}</small>
+              </span>
+            </button>
+            @if (googleOffered()) {
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                class="h-auto min-h-11 justify-start py-2"
+                [zDisabled]="flow.busy()"
+                (click)="google()"
+                data-testid="reauth-way-google"
+              >
+                <img src="/icons/google.svg" alt="" width="18" height="18" />
+                <span class="flex flex-col items-start">
+                  <b>{{ t('settings.reauth.googleWay') }}</b>
+                  <small class="font-normal text-muted-foreground">{{
+                    t('settings.reauth.googleWayHint')
+                  }}</small>
+                </span>
+              </button>
+            } @else if (googleDisabled()) {
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                class="h-auto min-h-11 justify-start py-2"
+                disabled
+                data-testid="reauth-way-google"
+              >
+                <img src="/icons/google.svg" alt="" width="18" height="18" />
+                <span class="flex flex-col items-start">
+                  <b>{{ t('settings.reauth.googleWay') }}</b>
+                  <small class="font-normal text-muted-foreground">{{
+                    t('settings.reauth.googleUnavailable')
+                  }}</small>
+                </span>
+              </button>
+            }
+          </ng-template>
+        }
+      }
+    </z-dialog>
+  }
+</ng-container>

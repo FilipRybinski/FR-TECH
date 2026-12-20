@@ -1,0 +1,181 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { FormField, FormRoot, form, validate } from '@angular/forms/signals';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideClock,
+  lucideLoaderCircle,
+  lucideMail,
+  lucideShieldCheck,
+  lucideTriangleAlert,
+  lucideWifiOff,
+} from '@ng-icons/lucide';
+import {
+  ACCOUNT_RULES,
+  AccountApi,
+  accountQueryOptions,
+  compactCode,
+  isAppCode,
+  isRecoveryCode,
+} from '@myapp/account/data-access';
+import { injectQuery } from '@tanstack/angular-query';
+import { ZardButtonComponent } from '@zard/components/button';
+import { ZardDialogImports } from '@zard/components/dialog';
+import { ZardInputComponent } from '@zard/components/input';
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
+
+import { SettingsActions } from '../actions/settings-actions';
+import { ReauthFlow, type ReauthView } from './reauth-flow';
+
+const initial = { password: '', code: '', recovery: '' };
+
+/**
+ * "Potwierdź, że to Ty" (mockup group C, screens c1–c13b): one window for every sensitive action. The state and the
+ * calls are in `ReauthFlow`; this component is the window, its fields and its texts.
+ */
+@Component({
+  selector: 'app-reauth-dialog',
+  imports: [
+    FormField,
+    FormRoot,
+    NgIcon,
+    NgTemplateOutlet,
+    TranslocoDirective,
+    ZardButtonComponent,
+    ZardDialogImports,
+    ZardInputComponent,
+    ZardSkeletonComponent,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideClock,
+      lucideLoaderCircle,
+      lucideMail,
+      lucideShieldCheck,
+      lucideTriangleAlert,
+      lucideWifiOff,
+    }),
+  ],
+  templateUrl: './reauth-dialog.html',
+})
+export class ReauthDialog {
+  protected readonly flow = inject(ReauthFlow);
+  protected readonly actions = inject(SettingsActions);
+  private readonly accountApi = inject(AccountApi);
+  private readonly account = injectQuery(() =>
+    accountQueryOptions(this.accountApi),
+  );
+
+  protected readonly fields = signal(initial);
+  protected readonly form = form(
+    this.fields,
+    (path) => {
+      validate(path.password, ({ value }) =>
+        this.flow.view() === 'password' &&
+        (!value() || value().length > ACCOUNT_RULES.currentPasswordMax)
+          ? { kind: 'password' }
+          : undefined,
+      );
+      validate(path.code, ({ value }) =>
+        (this.flow.view() === 'emailCode' || this.flow.view() === 'appCode') &&
+        !isAppCode(value())
+          ? { kind: 'code' }
+          : undefined,
+      );
+      validate(path.recovery, ({ value }) =>
+        this.flow.view() === 'recovery' && !isRecoveryCode(value())
+          ? { kind: 'recovery' }
+          : undefined,
+      );
+    },
+    { submission: { action: () => this.submit() } },
+  );
+
+  /** a***@example.com: the address is shown masked in the window (mockup MASK). */
+  protected readonly masked = computed(() => {
+    const email = this.account.data()?.email;
+    if (!email?.includes('@')) return '';
+    const [name, domain] = email.split('@');
+    return `${name.charAt(0)}***@${domain}`;
+  });
+
+  /** The Google way exists only where Google is connected, and never for disconnecting Google itself. */
+  protected readonly googleOffered = computed(
+    () => this.flow.googleLinked() && this.flow.context() !== 'dis',
+  );
+  protected readonly googleDisabled = computed(
+    () => this.flow.googleLinked() && this.flow.context() === 'dis',
+  );
+
+  protected readonly second = computed(() => {
+    const view = this.flow.view();
+    return view === 'appCode' || view === 'recovery' || view === 'noCodes';
+  });
+  protected readonly expiredHead = computed(
+    () =>
+      this.flow.expired() &&
+      (this.flow.view() === 'password' || this.flow.view() === 'methods'),
+  );
+  protected readonly attemptsKey = computed(() =>
+    this.flow.attemptsLeft() === 1
+      ? 'settings.reauth.attemptsOne'
+      : 'settings.reauth.attemptsMany',
+  );
+
+  constructor() {
+    effect(() => {
+      // Every screen starts with empty fields; the first field gets the focus.
+      this.flow.view();
+      this.form().reset(initial);
+      setTimeout(() =>
+        document
+          .querySelector<HTMLElement>('[data-reauth-focus]')
+          ?.focus({ preventScroll: true }),
+      );
+    });
+  }
+
+  protected visibility(visible: boolean): void {
+    if (!visible && !this.flow.busy()) this.flow.cancel();
+  }
+
+  protected timer(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  protected choose(view: ReauthView): void {
+    this.flow.goTo(view);
+  }
+
+  protected google(): void {
+    this.flow.startGoogle((url) => location.assign(url));
+  }
+
+  /** c5n: the way out of an account without a phone and codes is the delayed switch-off (A14); nothing is changed here. */
+  protected askToSwitchOff(): void {
+    const email = this.account.data()?.email;
+    this.flow.cancel();
+    if (email) void this.actions.sendDisableLink(email);
+  }
+
+  protected retry(): void {
+    this.flow.unlock();
+  }
+
+  private async submit(): Promise<void> {
+    const { password, code, recovery } = this.fields();
+    switch (this.flow.view()) {
+      case 'password':
+        return this.flow.submitPassword(password);
+      case 'emailCode':
+        return this.flow.submitEmailCode(compactCode(code));
+      case 'appCode':
+        return this.flow.submitApp(compactCode(code));
+      case 'recovery':
+        return this.flow.submitRecovery(compactCode(recovery));
+      default:
+        return undefined;
+    }
+  }
+}

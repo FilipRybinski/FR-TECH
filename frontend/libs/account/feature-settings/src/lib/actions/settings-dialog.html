@@ -65,9 +65,6 @@
                 )
               }}
             </p>
-            @if (!needsPassword()) {
-              <p>{{ t('settings.dialog.emailConfirm') }}</p>
-            }
           }
           @if (action === 'revoke' || action === 'revokeOthers') {
             <p>{{ t('settings.dialog.' + action) }}</p>

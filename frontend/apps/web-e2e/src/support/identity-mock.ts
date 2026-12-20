@@ -202,9 +202,8 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
   });
   await page.route('**/Identity/RequestEmailChange', (route) => {
     const body = z
-      .extend(credential, { newEmail: z.string() })
+      .object({ newEmail: z.string() })
       .parse(route.request().postDataJSON());
-    if (body.password !== password) return wrongPassword(route);
     pendingEmail = body.newEmail;
     return route.fulfill({ status: 204 });
   });
@@ -357,8 +356,9 @@ export async function mockIdentity(page: Page, options: MockOptions = {}) {
     return route.fulfill({ status: 204 });
   });
   await page.route('**/Identity/DeleteAccount', (route) => {
-    if (credential.parse(route.request().postDataJSON()).password !== password)
-      return wrongPassword(route);
+    z.object({ confirmation: z.string() }).parse(
+      route.request().postDataJSON(),
+    );
     signedIn = false;
     accountState = 'deleted';
     return json(route, 200, {

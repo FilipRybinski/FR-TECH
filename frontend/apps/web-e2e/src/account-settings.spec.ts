@@ -1,15 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 import { mockIdentity, TEST_PASSWORD } from './support/identity-mock';
+import { mockReauth, REAUTH_PASSWORD } from './support/reauth-mock';
 
 test('changes and cancels a pending email address', async ({ page }) => {
   await mockIdentity(page, { signedIn: true });
+  await mockReauth(page);
   await page.goto('/app/settings/profile');
 
   await page.getByRole('button', { name: 'Zmień adres' }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Obecne hasło').fill(REAUTH_PASSWORD);
+  await dialog.getByRole('button', { name: 'Potwierdź' }).click();
   await dialog.getByLabel('Nowy adres e-mail').fill('nowy@example.com');
-  await dialog.getByLabel('Obecne hasło').fill(TEST_PASSWORD);
   await dialog.getByRole('button', { name: 'Potwierdź' }).click();
 
   await expect(
@@ -63,11 +66,13 @@ test('enables two-step verification and revokes other sessions', async ({
 
 test('confirms account deletion and returns to sign in', async ({ page }) => {
   await mockIdentity(page, { signedIn: true });
+  await mockReauth(page);
   await page.goto('/app/settings/account');
 
   await page.getByRole('button', { name: 'Usuń konto' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Obecne hasło').fill(TEST_PASSWORD);
+  await dialog.getByLabel('Obecne hasło').fill(REAUTH_PASSWORD);
+  await dialog.getByRole('button', { name: 'Potwierdź' }).click();
   await dialog.getByLabel('Wpisz USUŃ').fill('USUŃ');
   await dialog.getByRole('button', { name: 'Potwierdź' }).click();
 

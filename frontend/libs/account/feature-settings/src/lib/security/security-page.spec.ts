@@ -7,22 +7,34 @@ import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
 
 import settingsPl from '../../i18n/pl.json';
 import { SettingsActions } from '../actions/settings-actions';
+import { ReauthFlow } from '../reauth/reauth-flow';
 import { SecurityPage } from './security-page';
+
+const reauth = { require: vi.fn(async () => false) };
+const open = vi.fn();
 
 function setup(options: {
   available: boolean;
   linked: boolean;
   google?: string;
+  email?: string;
+  reauth?: string;
+  ctx?: string;
   fragment?: string;
 }) {
   TestBed.configureTestingModule({
     providers: [
       provideTanStackQuery(() => new QueryClient()),
+      { provide: ReauthFlow, useValue: reauth },
       {
         provide: SettingsActions,
         useValue: {
+          open,
+          notify: vi.fn(),
           api: {
-            account: async () => ({ google: { linked: options.linked } }),
+            account: async () => ({
+              google: { linked: options.linked, email: options.email ?? null },
+            }),
             sessions: async () => [],
           },
         },
@@ -41,9 +53,11 @@ function setup(options: {
         useValue: {
           snapshot: {
             fragment: options.fragment ?? null,
-            queryParamMap: convertToParamMap(
-              options.google ? { google: options.google } : {},
-            ),
+            queryParamMap: convertToParamMap({
+              ...(options.google ? { google: options.google } : {}),
+              ...(options.reauth ? { reauth: options.reauth } : {}),
+              ...(options.ctx ? { ctx: options.ctx } : {}),
+            }),
           },
         },
       },
@@ -60,17 +74,57 @@ async function render() {
 }
 
 describe('SecurityPage – Google account', () => {
-  it('offers connecting Google as a button with the Google logo', async () => {
+  beforeEach(() => {
+    reauth.require.mockClear();
+    open.mockClear();
+  });
+
+  it('b10n: a not connected row with Połącz and the note', async () => {
     setup({ available: true, linked: false });
     const el = await render();
-    const link = el.querySelector<HTMLAnchorElement>(
-      'a[href="/Identity/Google/Start?link=true"]',
-    );
-    expect(link?.hasAttribute('z-button')).toBe(true);
-    expect(link?.textContent).toContain('Połącz z Google');
-    expect(link?.querySelector('img')?.getAttribute('src')).toBe(
+    const card = el.querySelector('[data-testid="google-card"]');
+    expect(card?.querySelector('h2')?.textContent).toContain('Połączone konta');
+    expect(card?.querySelector('img')?.getAttribute('src')).toBe(
       '/icons/google.svg',
     );
+    expect(card?.textContent).toContain('Niepołączone');
+    expect(card?.textContent).toContain(
+      'Połączenie zaczyna się od potwierdzenia, że to Ty.',
+    );
+    expect(el.querySelector('[data-testid="google-unlink"]')).toBeNull();
+    const connect = el.querySelector<HTMLButtonElement>(
+      '[data-testid="google-connect"]',
+    );
+    expect(connect?.textContent).toContain('Połącz');
+    connect?.click();
+    expect(reauth.require).toHaveBeenCalledWith('link');
+  });
+
+  it('b10: a connected row with the address, Odłącz and the note', async () => {
+    setup({ available: true, linked: true, email: 'anna@example.com' });
+    const el = await render();
+    const card = el.querySelector('[data-testid="google-card"]');
+    expect(card?.textContent).toContain('anna@example.com');
+    expect(card?.textContent).toContain(
+      'Odłączenie wymaga potwierdzenia hasłem lub kodem z e-maila.',
+    );
+    expect(el.querySelector('[data-testid="google-connect"]')).toBeNull();
+    el.querySelector<HTMLButtonElement>(
+      '[data-testid="google-unlink"]',
+    )?.click();
+    expect(open).toHaveBeenCalledWith('unlink');
+  });
+
+  it('resumes the action after a Google confirmation', async () => {
+    setup({ available: false, linked: true, reauth: 'done', ctx: 'dis' });
+    await render();
+    expect(open).toHaveBeenCalledWith('unlink');
+  });
+
+  it('opens the wrong-account screen after a Google mismatch', async () => {
+    setup({ available: false, linked: true, reauth: 'failed', ctx: 'email' });
+    await render();
+    expect(reauth.require).toHaveBeenCalledWith('email', 'googleWrong');
   });
 
   it('shows a connected account, and the fresh link after the redirect', async () => {

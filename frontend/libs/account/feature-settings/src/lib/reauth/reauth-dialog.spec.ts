@@ -1,0 +1,107 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { AccountApi } from '@myapp/account/data-access';
+import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
+
+import settingsPl from '../../i18n/pl.json';
+import { SettingsActions } from '../actions/settings-actions';
+import { ReauthDialog } from './reauth-dialog';
+import { ReauthFlow, type ReauthContext, type ReauthView } from './reauth-flow';
+
+describe('ReauthDialog', () => {
+  const flow = {
+    context: signal<ReauthContext | null>('email'),
+    view: signal<ReauthView>('password'),
+    expired: signal(false),
+    busy: signal(false),
+    problem: signal<string | null>(null),
+    attemptsLeft: signal<number | null>(null),
+    hasPassword: signal(true),
+    googleLinked: signal(true),
+    hasRecoveryCodes: signal(true),
+    lockLeft: signal(0),
+    resendLeft: signal(0),
+    submitPassword: vi.fn(async () => undefined),
+    goTo: vi.fn(),
+    cancel: vi.fn(),
+    startGoogle: vi.fn(),
+  };
+
+  async function render(): Promise<HTMLElement> {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTanStackQuery(() => new QueryClient()),
+        provideI18nTesting({ settings: settingsPl }),
+        { provide: ReauthFlow, useValue: flow },
+        { provide: SettingsActions, useValue: { sendDisableLink: vi.fn() } },
+        {
+          provide: AccountApi,
+          useValue: {
+            account: async () => ({ email: 'anna@example.com' }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ReauthDialog);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return document.body;
+  }
+
+  beforeEach(() => {
+    flow.context.set('email');
+    flow.view.set('password');
+    flow.expired.set(false);
+    flow.problem.set(null);
+    flow.attemptsLeft.set(null);
+    flow.lockLeft.set(0);
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('asks for the password under "Potwierdź, że to Ty" (c1)', async () => {
+    const body = await render();
+    expect(
+      body.querySelector('[data-testid="reauth-title"]')?.textContent,
+    ).toContain('Potwierdź, że to Ty');
+    expect(body.querySelector('#reauth-password')).not.toBeNull();
+  });
+
+  it('shows the wrong password with the attempts left (c6)', async () => {
+    flow.problem.set('password');
+    flow.attemptsLeft.set(2);
+    const body = await render();
+    const error = body.querySelector('[data-testid="reauth-password-error"]');
+    expect(error?.textContent).toContain('Hasło jest nieprawidłowe');
+    expect(
+      body.querySelector('#reauth-password')?.getAttribute('aria-invalid'),
+    ).toBe('true');
+  });
+
+  it('shows the offline notice and keeps the field (c1n)', async () => {
+    flow.problem.set('network');
+    const body = await render();
+    expect(body.querySelector('[data-testid="reauth-offline"]')).not.toBeNull();
+    expect(body.querySelector('#reauth-password')).not.toBeNull();
+  });
+
+  it('shows the timer when locked (c8)', async () => {
+    flow.view.set('locked');
+    flow.lockLeft.set(125);
+    const body = await render();
+    expect(body.querySelector('[role="timer"]')?.textContent).toContain('2:05');
+  });
+
+  it('closes through the flow on cancel', async () => {
+    const body = await render();
+    const cancel = [...body.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Anuluj',
+    );
+    cancel?.click();
+    expect(flow.cancel).toHaveBeenCalled();
+  });
+});

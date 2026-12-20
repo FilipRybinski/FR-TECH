@@ -7,6 +7,7 @@ import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import settingsPl from '../../i18n/pl.json';
 import { SettingsActions } from '../actions/settings-actions';
+import { ReauthFlow } from '../reauth/reauth-flow';
 import { SecurityPage } from './security-page';
 
 const pending = {
@@ -66,6 +67,7 @@ describe('SecurityPage – delayed switch-off and trusted browsers', () => {
       providers: [
         provideTanStackQuery(() => new QueryClient()),
         { provide: SettingsActions, useValue: actions },
+        { provide: ReauthFlow, useValue: { require: vi.fn(async () => true) } },
         provideI18nTesting({ settings: settingsPl }),
         { provide: AuthApi, useValue: { googleAvailable: async () => false } },
         { provide: AuthStore, useValue: { user: signal({}) } },

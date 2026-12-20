@@ -12,6 +12,7 @@ import { toApiError } from '@myapp/shared/util-config';
 import { APP_PATHS } from '@myapp/shared/util-models';
 import { QueryClient } from '@tanstack/angular-query';
 
+import { ReauthFlow, type ReauthContext } from '../reauth/reauth-flow';
 import { isSettingsKey, type SettingsKey } from '../settings-keys';
 
 type Action =
@@ -26,6 +27,13 @@ type Action =
   | 'deactivate'
   | 'delete';
 
+/** Actions that start with "Potwierdź, że to Ty" (a confirmation from the last 10 minutes passes at once). */
+const REAUTH_OF: Partial<Record<Action, ReauthContext>> = {
+  email: 'email',
+  delete: 'del',
+  unlink: 'dis',
+};
+
 @Injectable()
 export class SettingsActions {
   readonly api = inject(AccountApi);
@@ -35,6 +43,7 @@ export class SettingsActions {
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarStore);
   private readonly i18n = inject(TranslocoService);
+  readonly reauth = inject(ReauthFlow);
 
   readonly action = signal<Action | null>(null);
   readonly busy = signal(false);
@@ -63,7 +72,25 @@ export class SettingsActions {
       currentEmail?: string;
     },
   ): void {
-    if (this.busy()) return;
+    if (this.busy() || this.reauth.context()) return;
+    const context = REAUTH_OF[action];
+    if (context) {
+      void this.reauth.require(context).then((confirmed) => {
+        if (confirmed) this.show(action, options);
+      });
+      return;
+    }
+    this.show(action, options);
+  }
+
+  private show(
+    action: Action,
+    options?: {
+      sessionId?: string;
+      hasPassword?: boolean;
+      currentEmail?: string;
+    },
+  ): void {
     this.sessionId = options?.sessionId ?? '';
     this.hasPassword = options?.hasPassword ?? true;
     this.currentEmail = options?.currentEmail ?? '';
@@ -71,12 +98,20 @@ export class SettingsActions {
     this.action.set(action);
   }
 
-  async run<T>(operation: () => Promise<T>): Promise<{ value: T } | null> {
+  /** `context` marks a call that needs a confirmation: on REAUTH_* the window opens and the call is repeated once. */
+  async run<T>(
+    operation: () => Promise<T>,
+    context?: ReauthContext,
+  ): Promise<{ value: T } | null> {
     if (this.busy() || this.retryIn()) return null;
     this.busy.set(true);
     this.error.set(null);
     try {
-      return { value: await operation() };
+      return {
+        value: context
+          ? await this.reauth.withConfirmation(context, operation)
+          : await operation(),
+      };
     } catch (error) {
       const problem = toApiError(error);
       if (problem.retryAfter) {

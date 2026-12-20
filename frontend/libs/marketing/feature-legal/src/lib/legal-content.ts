@@ -73,6 +73,7 @@ type RowId =
   | 'browserId'
   | 'googleSignIn'
   | 'googleLink'
+  | 'reauth'
   | 'consent'
   | 'themeLanguage'
   | 'loginEmail'
@@ -111,6 +112,7 @@ const ROWS: readonly (readonly [
   ['browserId', 'browser_id', 'cookie', 'necessary'],
   ['googleSignIn', '__Host-frtech-google', 'cookie', 'necessary'],
   ['googleLink', '__Host-frtech-google-link', 'cookie', 'necessary'],
+  ['reauth', '__Host-frtech-reauth', 'cookie', 'necessary'],
   ['consent', 'cookie-consent', 'localStorage', 'necessary'],
   ['themeLanguage', 'theme, lang, textScale', 'localStorage', 'necessary'],
   ['loginEmail', 'myapp.login.email', 'localStorage', 'necessary'],

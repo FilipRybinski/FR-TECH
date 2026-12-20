@@ -47,9 +47,15 @@ export class SettingsDialog {
   protected readonly needsPassword = computed(() => {
     const action = this.actions.action();
     if (action === 'setup') return this.step() === 1;
-    if (action === 'deactivate' || action === 'delete')
-      return this.actions.hasPassword;
-    return action !== null && action !== 'revoke' && action !== 'revokeOthers';
+    if (action === 'deactivate') return this.actions.hasPassword;
+    return (
+      action !== null &&
+      action !== 'revoke' &&
+      action !== 'revokeOthers' &&
+      action !== 'email' &&
+      action !== 'unlink' &&
+      action !== 'delete'
+    );
   });
 
   protected readonly form = form(
@@ -201,37 +207,43 @@ export class SettingsDialog {
 
     if (action === 'deactivate' || action === 'delete') {
       const credential = this.actions.hasPassword ? password : null;
-      const result = await this.actions.run(() =>
+      const result =
         action === 'delete'
-          ? api.deleteAccount(credential, confirmation.trim())
-          : api.deactivateAccount(credential),
-      );
+          ? await this.actions.run(
+              () => api.deleteAccount(confirmation.trim()),
+              'del',
+            )
+          : await this.actions.run(() => api.deactivateAccount(credential));
       if (result) {
         this.close();
-        if (result.value.kind === 'emailed')
-          this.actions.notify('settings.linkSent');
-        else await this.actions.signedOut();
+        await this.actions.signedOut();
       }
       return;
     }
 
     if (action === null) return;
-    const result = await this.actions.run(async () => {
-      switch (action) {
-        case 'password':
-          return api.changePassword({ currentPassword: password, newPassword });
-        case 'email':
-          return api.requestEmailChange(email.trim(), password);
-        case 'disable':
-          return api.disableTwoFactor(password, compactCode(code));
-        case 'unlink':
-          return api.unlinkGoogle(password);
-        case 'revoke':
-          return api.revokeSession(this.actions.sessionId);
-        case 'revokeOthers':
-          return api.revokeOtherSessions();
-      }
-    });
+    const result = await this.actions.run(
+      async () => {
+        switch (action) {
+          case 'password':
+            return api.changePassword({
+              currentPassword: password,
+              newPassword,
+            });
+          case 'email':
+            return api.requestEmailChange(email.trim());
+          case 'disable':
+            return api.disableTwoFactor(password, compactCode(code));
+          case 'unlink':
+            return api.unlinkGoogle();
+          case 'revoke':
+            return api.revokeSession(this.actions.sessionId);
+          case 'revokeOthers':
+            return api.revokeOtherSessions();
+        }
+      },
+      action === 'email' ? 'email' : action === 'unlink' ? 'dis' : undefined,
+    );
     if (result) {
       this.actions.updated(
         action === 'password' || action === 'disable' || action === 'unlink',
