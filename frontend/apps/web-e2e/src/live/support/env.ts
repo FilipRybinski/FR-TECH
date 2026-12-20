@@ -10,11 +10,11 @@ export const MOCKUP =
 export const EVIDENCE =
   process.env['LIVE_EVIDENCE'] ?? path.resolve('m1-evidence');
 export const PASSWORD = 'Synthetic-Pass-1!';
-export const NEW_PASSWORD = 'Another-Pass-22!';
+const NEW_PASSWORD = 'Another-Pass-22!';
 export const TERMS_VERSION = '2026-12-07';
 
 export type Lang = 'pl' | 'en';
 export type Theme = 'light' | 'dark';
 export const WIDTHS = [320, 768, 1280] as const;
-export const LANGS: readonly Lang[] = ['pl', 'en'];
+const LANGS: readonly Lang[] = ['pl', 'en'];
 export const THEMES: readonly Theme[] = ['light', 'dark'];

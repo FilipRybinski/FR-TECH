@@ -1,8 +1,6 @@
 /* eslint-disable playwright/no-standalone-expect -- state steps run inside the matrix test */
-import { expect, request, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { BASE } from './support/env';
-import { pickupFiles } from './support/mail';
 import { readPool } from './support/pool';
 import { freshCode } from './support/totp';
 import { type LiveState } from './support/types';
@@ -19,11 +17,12 @@ let release: (() => void) | undefined;
 const startGoogle = async (page: Page, who: string) => {
   await page.goto('/login');
   await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: 'Google', exact: true }).click();
+  await page.getByRole('checkbox', { name: /regulamin|terms/i }).check();
   await page
-    .getByRole('button', { name: /Google/ })
-    .first()
+    .getByRole('link', { name: /Kontynuuj z Google|Continue with Google/ })
     .click();
-  await page.waitForURL(/8090|google-test/);
+  await page.waitForURL(/8090|google-test/, { timeout: 20_000 });
   await page.getByRole('link', { name: who }).click();
 };
 
@@ -68,6 +67,8 @@ export const STATES_GOOGLE: LiveState[] = [
     kind: 'L',
     session: 'g',
     reach: async ({ page }) => {
+      // The code view has no way back: a fresh Google round gives a new request to choose the password on.
+      await startGoogle(page, two().email);
       await page.getByTestId('google-link-by-password').click();
       await expect(page.getByTestId('google-link-password')).toBeVisible();
     },
@@ -162,8 +163,8 @@ export const STATES_GOOGLE: LiveState[] = [
     kind: 'L',
     session: 'g',
     reach: async ({ page }) => {
-      await page.goto('/app/settings/security');
-      await expect(page.getByTestId('google-linked')).toBeVisible();
+      await page.getByTestId('google-link-settings').click();
+      await expect(page.getByTestId('google-unlink')).toBeVisible();
     },
   },
   {
@@ -187,7 +188,7 @@ export const STATES_GOOGLE: LiveState[] = [
         .click();
       await page.waitForTimeout(1500);
       const again = page.getByRole('dialog').getByRole('button', {
-        name: /Odłącz|Disconnect|Unlink/i,
+        name: /^(Potwierdź|Confirm)$/,
       });
       if (await again.isVisible().catch(() => false)) await again.click();
       await expect(page.getByTestId('google-connect')).toBeVisible();
@@ -238,7 +239,3 @@ export const STATES_GOOGLE: LiveState[] = [
     },
   },
 ];
-
-void request;
-void BASE;
-void pickupFiles;

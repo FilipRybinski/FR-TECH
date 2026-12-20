@@ -10,6 +10,8 @@ const config: KnipConfig = {
     '.storybook/{main,preview,*.stories}.ts',
     'apps/web/src/**/*.spec.ts',
     'apps/web-e2e/playwright.config.mts',
+    // Live suite against the Docker stack (LIVE_E2E=1): run by Playwright, not imported.
+    'apps/web-e2e/src/live/*.live.ts',
     'apps/web/capacitor.config.ts',
     'libs/*/*/src/**/*.spec.ts',
     'libs/*/*/src/test-setup.ts',

@@ -3,14 +3,14 @@ import {
   type BrowserContext,
   request,
 } from '@playwright/test';
-import { BASE, type Lang, NEW_PASSWORD, PASSWORD, TERMS_VERSION } from './env';
+import { BASE, type Lang, PASSWORD, TERMS_VERSION } from './env';
 import { pickupFiles, waitForMail } from './mail';
 import { freshCode } from './totp';
 
 let counter = 0;
 const stamp = Date.now().toString(36);
 /** Synthetic address, unique per run and call: only `m1-*@example.test` is ever used. */
-export const syntheticEmail = (tag: string): string =>
+const syntheticEmail = (tag: string): string =>
   `m1-${tag}-${stamp}${counter++}@example.test`;
 
 export interface Account {
@@ -59,7 +59,7 @@ export async function registerAccount(
 }
 
 /** Signs in through the API of the given context, so its pages are authenticated. Returns the response status. */
-export async function signInApi(
+async function signInApi(
   api: APIRequestContext,
   account: Account,
   password = account.password,
@@ -102,16 +102,22 @@ export async function signInContext(
 ): Promise<void> {
   const r = await signInApi(context.request, account);
   if (r.status === 200 && r.body['code'] === 'TWO_FACTOR_REQUIRED') {
-    const tf = await context.request.post('/Identity/SignIn/TwoFactor', {
-      data: {
-        challenge: r.body['challenge'],
-        code: await freshCode(account.secret ?? ''),
-      },
-    });
-    if (!tf.ok()) throw new Error(`SignIn/TwoFactor ${tf.status()}`);
+    // The window may have been used by an earlier process (the server refuses a replay): retry in the next one.
+    let status = 0;
+    for (let attempt = 0; attempt < 3 && status !== 200; attempt++) {
+      const tf = await context.request.post('/Identity/SignIn/TwoFactor', {
+        data: {
+          challenge: (
+            (attempt === 0 ? r : await signInApi(context.request, account))
+              .body as Record<string, unknown>
+          )['challenge'],
+          code: await freshCode(account.secret ?? ''),
+        },
+      });
+      status = tf.status();
+    }
+    if (status !== 200) throw new Error(`SignIn/TwoFactor ${status}`);
   } else if (r.status !== 200) {
     throw new Error(`SignIn ${r.status}`);
   }
 }
-
-export { NEW_PASSWORD };

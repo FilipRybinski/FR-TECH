@@ -24,14 +24,14 @@ const ENGLISH =
   /\b(the|your|you|is|and|account|password|code|sign|back|go|address|link|not)\b/i;
 
 /** Heuristic language of a heading: true when the text does not look like the other language. */
-export function textMatchesLanguage(text: string, lang: Lang): boolean {
+function textMatchesLanguage(text: string, lang: Lang): boolean {
   const pl = POLISH.test(text);
   const en = ENGLISH.test(text) && !/[ąćęłńóśźż]/i.test(text);
   return lang === 'pl' ? pl || !en : !pl || en;
 }
 
 /** Waits until route changes and rendering settle (language is measured only afterwards). */
-export async function settle(page: Page): Promise<void> {
+async function settle(page: Page): Promise<void> {
   await page
     .locator('#splash')
     .waitFor({ state: 'detached', timeout: 10_000 })

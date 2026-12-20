@@ -54,7 +54,7 @@ export async function waitForMail(
   );
 }
 
-export function linkIn(mail: PickedMail, pathPart: string): string | null {
+function linkIn(mail: PickedMail, pathPart: string): string | null {
   const escaped = pathPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const m = new RegExp(`https?://localhost:8080/${escaped}[^\\s"'<>)]*`).exec(
     mail.text.replace(/&amp;/g, '&'),

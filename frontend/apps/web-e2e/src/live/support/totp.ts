@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 /** RFC 6238 code (SHA-1, 6 digits, 30 s) from a Base32 secret. `stepOffset` moves to a neighbouring window. */
-export function totp(secret: string, stepOffset = 0): string {
+function totp(secret: string, stepOffset = 0): string {
   const bits = [...secret.replace(/=+$/, '').toUpperCase()]
     .map((c) => ALPHABET.indexOf(c).toString(2).padStart(5, '0'))
     .join('');

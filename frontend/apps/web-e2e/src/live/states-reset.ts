@@ -26,7 +26,7 @@ export const STATES_RESET: LiveState[] = [
         .click();
       await expect(
         page.getByRole('heading', {
-          name: /Hasło zostało zmienione|Password (has been )?changed/i,
+          name: /Hasło zmienione|Password changed/i,
         }),
       ).toBeVisible();
       updatePassword('plain', DONE);

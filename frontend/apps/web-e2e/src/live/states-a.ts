@@ -147,7 +147,7 @@ export const STATES_A: LiveState[] = [
       await page
         .getByRole('button', { name: /Nie mam telefonu|No phone|don.t have/i })
         .click();
-      await page.locator('#reset-code').fill('abcd-efgh');
+      await page.locator('#reset-code').fill('abcd-ef01');
       await page.keyboard.press('Enter');
       await page.waitForTimeout(1200);
     },
@@ -176,7 +176,7 @@ export const STATES_A: LiveState[] = [
     reach: async ({ page }) => {
       await openResetForm(page, need('twofa'));
       await toCodeStep(page, NEW);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 8; i++) {
         if (
           await page
             .locator('#reset-code')

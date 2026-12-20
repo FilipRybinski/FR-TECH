@@ -26,12 +26,12 @@ const file = path.join(EVIDENCE, 'accounts.json');
 export const readPool = (): Partial<Record<PoolKey, Account>> =>
   fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 
-export function savePool(pool: Partial<Record<PoolKey, Account>>): void {
+function savePool(pool: Partial<Record<PoolKey, Account>>): void {
   fs.mkdirSync(EVIDENCE, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(pool, null, 1));
 }
 
-export async function poolAccount(
+async function poolAccount(
   key: PoolKey,
   create: () => Promise<Account>,
 ): Promise<Account> {

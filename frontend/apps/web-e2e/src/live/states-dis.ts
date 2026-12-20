@@ -120,7 +120,7 @@ export const STATES_DIS: LiveState[] = [
     kind: 'L',
     session: 'dt',
     reach: async ({ page }) => {
-      await page.goto('/app/dashboard');
+      await page.goto('/app/settings/security');
       await expect(page.getByTestId('two-factor-banner')).toContainText(
         /Trwa prośba|request/i,
       );

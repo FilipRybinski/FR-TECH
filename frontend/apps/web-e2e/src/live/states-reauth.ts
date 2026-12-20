@@ -1,9 +1,9 @@
 /* eslint-disable playwright/no-standalone-expect -- state steps run inside the matrix test */
 import { expect, type Page } from '@playwright/test';
 import { signInContext } from './support/accounts';
+import { awaitCooldown } from './support/flows';
 import { readPool, type PoolKey } from './support/pool';
-import { freshCode } from './support/totp';
-import { type LiveState, type ReachEnv } from './support/types';
+import { type LiveState } from './support/types';
 
 /**
  * c-series: the "confirm it is you" dialog, reached from Settings → Security → "Połącz" (context "link").
@@ -20,7 +20,31 @@ const account = (key: PoolKey) => {
 
 const openDialog = async (page: Page) => {
   await page.getByTestId('google-connect').click();
+  // entry animation: measured in the first frames, before it settles
+  const animations = await page.evaluate(
+    () =>
+      document
+        .querySelector('.cdk-overlay-container')
+        ?.getAnimations({ subtree: true }).length ?? 0,
+  );
+  expect(animations, 'entry animation of the dialog').toBeGreaterThan(0);
   await expect(page.getByTestId('reauth-title')).toBeVisible();
+};
+
+const insideDialog = (page: Page) =>
+  page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+
+/** Live proof: Tab and Shift+Tab stay in the dialog, Esc closes it and focus returns to the opener. */
+const keyboardCycle = async (page: Page) => {
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press(key);
+      expect(await insideDialog(page), key + ' step ' + i).toBe(true);
+    }
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByTestId('google-connect')).toBeFocused();
 };
 
 const submitPassword = async (page: Page, password: string) => {
@@ -58,13 +82,16 @@ function state(
 
 const wrongPassword = 'Wrong-Pass-1!z';
 const toAppCode = async (page: Page) => {
-  await submitPassword(page, account('twofa').password);
+  // a 2FA account is asked for the app code straight away; a password step may come first
+  if (await page.locator('#reauth-password').isVisible()) {
+    await submitPassword(page, account('twofa').password);
+  }
   await expect(page.locator('#reauth-app')).toBeVisible();
 };
 const toRecovery = async (page: Page) => {
   await toAppCode(page);
   await dialog(page)
-    .getByRole('button', { name: /kod zapasowy|backup code|recovery code/i })
+    .getByRole('button', { name: /kodu? zapasow|backup code|recovery code/i })
     .first()
     .click();
   await expect(page.locator('#reauth-recovery')).toBeVisible();
@@ -110,10 +137,12 @@ export const STATES_REAUTH: LiveState[] = [
     await expect(page.getByTestId('reauth-password-error')).toContainText(/\S/);
   }),
   state('c3', 'Kod na e-mail', 'L-poczta', 'plain', async (page) => {
+    await awaitCooldown('reauth:' + account('plain').email);
     await page.getByTestId('reauth-way-email').click();
     await expect(page.getByTestId('reauth-code-sent')).toBeVisible();
   }),
   state('c7', 'Błędny kod z e-maila', 'L-poczta', 'plain', async (page) => {
+    await awaitCooldown('reauth:' + account('plain').email);
     await page.getByTestId('reauth-way-email').click();
     await expect(page.getByTestId('reauth-code-sent')).toBeVisible();
     await dialog(page).locator('#reauth-code').fill('000000');
@@ -144,12 +173,20 @@ export const STATES_REAUTH: LiveState[] = [
     await toRecovery(page);
     await dialog(page)
       .getByRole('button', {
-        name: /nie mam kodów|don.t have (any )?(backup|recovery)/i,
+        name: /nie mam kodów|no backup|no recovery|don.t have/i,
       })
       .click();
     await expect(page.getByTestId('reauth-no-codes')).toBeVisible();
+    await keyboardCycle(page);
+    // the state is shown again, as it was before the keyboard proof closed it
+    await openDialog(page);
+    await toRecovery(page);
+    await dialog(page)
+      .getByRole('button', { name: /nie mam kodów|no recovery/i })
+      .click();
+    await expect(page.getByTestId('reauth-no-codes')).toBeVisible();
   }),
-  state('c8', 'Za dużo prób (blokada)', 'L', 'googleOne', async (page) => {
+  state('c8', 'Za dużo prób (blokada)', 'L', 'plain', async (page) => {
     for (let i = 0; i < 6; i++) {
       if (await page.getByTestId('reauth-locked').isVisible()) break;
       await submitPassword(page, wrongPassword);
@@ -158,6 +195,3 @@ export const STATES_REAUTH: LiveState[] = [
     await expect(page.getByTestId('reauth-locked')).toBeVisible();
   }),
 ];
-
-void freshCode;
-export type { ReachEnv };

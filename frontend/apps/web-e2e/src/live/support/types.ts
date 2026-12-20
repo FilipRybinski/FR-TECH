@@ -1,9 +1,9 @@
 import { type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { type Lang, type Theme } from './env';
 
-export type CellKind = 'L' | 'L-sieć' | 'L-czas' | 'L-poczta' | 'Z';
+type CellKind = 'L' | 'L-sieć' | 'L-czas' | 'L-poczta' | 'Z';
 
-export interface ReachEnv {
+interface ReachEnv {
   browser: Browser;
   context: BrowserContext;
   page: Page;
