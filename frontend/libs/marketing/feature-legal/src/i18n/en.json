@@ -145,6 +145,10 @@
         "purpose": "Protects sign-in with Google",
         "lifetime": "10 min"
       },
+      "googleLink": {
+        "purpose": "Connects a Google account to the FR-TECH account after you confirm it is you",
+        "lifetime": "10 min"
+      },
       "consent": {
         "purpose": "Your cookie choice",
         "lifetime": "12 months"
