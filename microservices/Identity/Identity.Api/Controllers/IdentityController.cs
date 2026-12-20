@@ -31,7 +31,7 @@ public sealed class IdentityController(
     ICommandHandler<ResetPassword> resetPasswordHandler,
     IQueryHandler<UpdatePreferences, PreferencesDto> updatePreferencesHandler,
     IQueryHandler<Unsubscribe, UnsubscribedDto> unsubscribeHandler,
-    IQueryHandler<ValidateResetPassword, bool> validateResetPasswordHandler)
+    IQueryHandler<ValidateResetPassword, ResetPasswordCheckDto> validateResetPasswordHandler)
     : ControllerBase
 {
     /// <summary>Requests a registration e-mail. 204 for every admitted address; 429 for the network limit or 503 while disabled.</summary>
@@ -107,17 +107,15 @@ public sealed class IdentityController(
 
     /// <summary>
     /// Asks whether a reset link still works, so the page shows "Link wygasł" upfront. Read only: the link is not used up, and an
-    /// unknown, used or expired link, or one of a missing account, all give the same 400 <c>InvalidAccountLink</c>. 204 otherwise.
+    /// unknown, used or expired link, or one of a missing account, all give the same 400 <c>InvalidAccountLink</c>. 200
+    /// <c>{ twoFactorRequired }</c> otherwise: the page then shows the two steps upfront.
     /// </summary>
     [HttpPost("/Identity/ResetPassword/Check")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ResetPasswordCheckDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-    public async Task<ActionResult> CheckResetPassword(ValidateResetPassword query, CancellationToken cancellationToken)
-    {
-        await validateResetPasswordHandler.HandleAsync(query, cancellationToken);
-        return NoContent();
-    }
+    public async Task<ActionResult<ResetPasswordCheckDto>> CheckResetPassword(ValidateResetPassword query, CancellationToken cancellationToken) =>
+        Ok(await validateResetPasswordHandler.HandleAsync(query, cancellationToken));
 
     /// <summary>Sets a new password. 400 <c>InvalidAccountLink</c> when the link is invalid, expired or used.</summary>
     [HttpPost]

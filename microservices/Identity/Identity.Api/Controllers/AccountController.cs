@@ -135,6 +135,17 @@ public sealed class AccountController : ControllerBase
         [FromServices] IQueryHandler<StartTwoFactorDisable, TwoFactorDisableStatusDto> handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(request, cancellationToken));
 
+    /// <summary>
+    /// D1, step 2a (anonymous): the page of the mailbox link asks which delay this browser would get, before the password is
+    /// typed. Read only: 200 <c>{ trustedBrowser, passwordRequired }</c> (trusted = this browser's own cookie is trusted for the
+    /// account and the account has a password); 400 <c>INVALID_ACCOUNT_LINK</c>; 503 <c>TWO_FACTOR_DISABLE_UNAVAILABLE</c>.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("TwoFactor/DisableRequest/Check")]
+    public async Task<ActionResult<TwoFactorDisableCheckDto>> CheckTwoFactorDisable(ValidateTwoFactorDisable request,
+        [FromServices] IQueryHandler<ValidateTwoFactorDisable, TwoFactorDisableCheckDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(request, cancellationToken));
+
     /// <summary>The banner (N2): 200 <c>{ pending: null | { id, mode, requestedAt, deadlineAt } }</c>; the same is in <c>Account.twoFactorDisable</c>.</summary>
     [HttpGet("TwoFactor/DisableRequest")]
     public async Task<ActionResult<TwoFactorDisableStatusDto>> TwoFactorDisableStatus(

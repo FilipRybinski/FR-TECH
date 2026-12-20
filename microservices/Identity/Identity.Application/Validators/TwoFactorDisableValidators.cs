@@ -27,3 +27,8 @@ internal sealed class ConfirmTwoFactorDisableNotMeValidator : AbstractValidator<
 {
     public ConfirmTwoFactorDisableNotMeValidator() => RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
 }
+
+internal sealed class ValidateTwoFactorDisableValidator : AbstractValidator<ValidateTwoFactorDisable>
+{
+    public ValidateTwoFactorDisableValidator() => RuleFor(p => p.Token).NotEmpty().MaximumLength(AccountRules.TokenMaxLength);
+}

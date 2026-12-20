@@ -137,6 +137,45 @@ public sealed class TwoFactorDisableLinkMails(
 // Step 2: the request itself (anonymous: the link is the proof of the mailbox).
 // ---------------------------------------------------------------------------------------------------------------------------
 
+/// <summary>What the page of the mailbox link may show before the request: which delay this browser would get.</summary>
+/// <param name="TrustedBrowser">This browser (its own cookie) is trusted for the account: with the password the delay is short.</param>
+/// <param name="PasswordRequired">The account has a password to prove the short delay with (an account without one always waits long).</param>
+public sealed record TwoFactorDisableCheckDto(bool TrustedBrowser, bool PasswordRequired);
+
+/// <summary>Step 2a: opening the page of the mailbox link. Read only: nothing is used up, no counter moves.</summary>
+public sealed record ValidateTwoFactorDisable(string Token) : IQuery<TwoFactorDisableCheckDto>;
+
+public sealed class ValidateTwoFactorDisableHandler(
+    ITwoFactorDisableRepository requests,
+    IAccountRepository accounts,
+    IKnownBrowserRepository browsers,
+    SessionService sessionService,
+    IOptions<TwoFactorDisableConfiguration> options,
+    TimeProvider timeProvider) : IQueryHandler<ValidateTwoFactorDisable, TwoFactorDisableCheckDto>
+{
+    public async Task<TwoFactorDisableCheckDto> HandleAsync(ValidateTwoFactorDisable query, CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled)
+        {
+            throw new TwoFactorDisableUnavailableException();
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var link = TwoFactorDisableSecrets.IsToken(query.Token)
+            ? await requests.PeekLinkByHashAsync(TwoFactorDisableSecrets.Hash(query.Token), cancellationToken)
+            : null;
+        if (link is not { Kind: TwoFactorDisableLinkKind.MailboxProof } || !link.IsUsableAt(now))
+        {
+            throw new InvalidAccountLinkException();
+        }
+
+        var user = await accounts.GetUntrackedAsync(link.UserId, cancellationToken) ?? throw new InvalidAccountLinkException();
+        var trusted = sessionService.CurrentBrowserHash() is { } browserHash
+                      && await browsers.IsTrustedAsync(user.Id, browserHash, now, cancellationToken);
+        return new TwoFactorDisableCheckDto(trusted && user.HasPassword, user.HasPassword);
+    }
+}
+
 /// <summary>
 /// The mailbox link (and the password, when the account has one and the user knows it) starts the delay. Without a correct
 /// password, or from a browser that is not trusted for the account, the long delay applies.

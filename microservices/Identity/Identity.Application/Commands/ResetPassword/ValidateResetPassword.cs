@@ -10,7 +10,10 @@ namespace Identity.Application.Commands.ResetPassword;
 /// Asks whether a password reset link still works, so the page can show "Link wygasł" before the user types a new password.
 /// Read only: the link is not consumed, nothing is changed and no counter moves (a mail scanner or a preview may open the page).
 /// </summary>
-public sealed record ValidateResetPassword(string Token) : IQuery<bool>;
+public sealed record ValidateResetPassword(string Token) : IQuery<ResetPasswordCheckDto>;
+
+/// <summary>What the reset page may know before the first send: whether a code from the second step will be asked for.</summary>
+public sealed record ResetPasswordCheckDto(bool TwoFactorRequired);
 
 /// <summary>
 /// The same checks as <see cref="ResetPasswordHandler"/> before it changes anything: the link exists for this purpose, carries a
@@ -18,9 +21,9 @@ public sealed record ValidateResetPassword(string Token) : IQuery<bool>;
 /// so an unknown, used or expired link and a link of a missing or changed account cannot be told apart.
 /// </summary>
 public sealed class ValidateResetPasswordHandler(IActionTokensClient actionTokens, IAccountRepository accounts)
-    : IQueryHandler<ValidateResetPassword, bool>
+    : IQueryHandler<ValidateResetPassword, ResetPasswordCheckDto>
 {
-    public async Task<bool> HandleAsync(ValidateResetPassword query, CancellationToken cancellationToken)
+    public async Task<ResetPasswordCheckDto> HandleAsync(ValidateResetPassword query, CancellationToken cancellationToken)
     {
         var checkedToken = await actionTokens.CheckStampedAsync(ActionTokenPurpose.PasswordReset, query.Token, cancellationToken);
         if (checkedToken is not { SubjectStamp: { } stamp })
@@ -34,6 +37,9 @@ public sealed class ValidateResetPasswordHandler(IActionTokensClient actionToken
             throw new InvalidAccountLinkException();
         }
 
-        return true;
+        var account = await accounts.GetAccountByStampAsync(user.Id, stamp, cancellationToken) ?? throw new InvalidAccountLinkException();
+
+        // The link is the proof here: the first send of the form would say the same ("a code is needed") without counting anything.
+        return new ResetPasswordCheckDto(account.TwoFactorEnabled);
     }
 }

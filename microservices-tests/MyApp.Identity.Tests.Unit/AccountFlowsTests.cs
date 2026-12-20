@@ -145,8 +145,8 @@ public class AccountFlowsTests
         var stamp = user.AccessStamp;
         ResetToken(user);
 
-        Assert.True(await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default));
-        Assert.True(await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default));
+        Assert.False((await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default)).TwoFactorRequired);
+        Assert.False((await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default)).TwoFactorRequired);
 
         Assert.Equal("hash", user.Password);
         Assert.Equal(stamp, user.AccessStamp);
@@ -305,6 +305,18 @@ public class AccountFlowsTests
     }
 
     private string CounterKey(_Identity user) => SignInThrottle.KeyFor(SignInCounter.TwoFactor, user.Email);
+
+    [Fact]
+    public async Task Reset_check_tells_upfront_that_a_two_factor_account_needs_a_code_without_counting_anything()
+    {
+        var (user, _) = TwoFactorUser();
+
+        Assert.True((await CheckHandler.HandleAsync(new ValidateResetPassword("t"), default)).TwoFactorRequired);
+
+        Assert.Equal(0, _unitOfWork.Commits);
+        Assert.True(_tokens.Valid.ContainsKey((ActionTokenPurpose.PasswordReset, "t")));
+        Assert.NotNull(user.TwoFactorSecret);
+    }
 
     [Fact]
     public async Task A_good_link_without_a_code_changes_nothing_on_a_two_factor_account()

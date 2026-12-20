@@ -73,6 +73,9 @@ public class TwoFactorDisableTests
     private StartTwoFactorDisableHandler Starter() =>
         new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, _kit.Throttle, _kit.Passwords, _kit.Publisher, _kit.UnitOfWork, Options_, _time);
 
+    private ValidateTwoFactorDisableHandler Checker() =>
+        new(Requests, _kit.Accounts, _kit.Browsers, _kit.Sessions, Options_, _time);
+
     private TwoFactorDisableExecutor Executor(IUnitOfWork? unitOfWork = null) =>
         new(Requests, _kit.Accounts, _kit.SessionsRepository, _kit.Publisher, unitOfWork ?? _kit.UnitOfWork, Options_, _time,
             NullLogger<TwoFactorDisableExecutor>.Instance);
@@ -135,6 +138,40 @@ public class TwoFactorDisableTests
         var pending = await StartAsync();
         Assert.Equal("trusted", pending.Mode);
         Assert.Equal(Now + TimeSpan.FromHours(72), pending.DeadlineAt);
+    }
+
+    [Fact]
+    public async Task The_check_tells_a_trusted_browser_upfront_and_changes_nothing()
+    {
+        await TrustThisBrowserAsync();
+        var token = await ProofTokenAsync();
+
+        var check = await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default);
+        Assert.Equal(new TwoFactorDisableCheckDto(true, true), check);
+        // Read only: the link still starts the request afterwards.
+        Assert.Equal("trusted", (await Starter().HandleAsync(new StartTwoFactorDisable(token, "password"), default)).Pending!.Mode);
+    }
+
+    [Fact]
+    public async Task The_check_calls_an_unknown_browser_and_a_passwordless_account_untrusted()
+    {
+        await TrustThisBrowserAsync();
+        var token = await ProofTokenAsync();
+        _kit.Cookies.BrowserId = BrowserId.Create();
+        Assert.False((await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default)).TrustedBrowser);
+
+        _user.MarkPasswordUnknown();
+        Assert.Equal(new TwoFactorDisableCheckDto(false, false), await Checker().HandleAsync(new ValidateTwoFactorDisable(token), default));
+    }
+
+    [Fact]
+    public async Task The_check_refuses_a_link_that_does_not_work_and_a_switched_off_feature()
+    {
+        await EnableTwoFactorAsync();
+        var token = await ProofTokenAsync();
+        await Assert.ThrowsAsync<InvalidAccountLinkException>(() => Checker().HandleAsync(new ValidateTwoFactorDisable("nope"), default));
+        _config.Enabled = false;
+        await Assert.ThrowsAsync<TwoFactorDisableUnavailableException>(() => Checker().HandleAsync(new ValidateTwoFactorDisable(token), default));
     }
 
     [Fact]
