@@ -34,6 +34,8 @@ public sealed class GoogleSignInController(
     private const string LinkCookieName = "__Host-frtech-google-link";
     private const string UserInfoUrl = "https://openidconnect.googleapis.com/v1/userinfo";
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
+    /// <summary>The windows of "Potwierdź, że to Ty" (mockup CTX) that may come back from Google; anything else is dropped.</summary>
+    private static readonly HashSet<string> ReauthContexts = ["email", "del", "dis", "link", "trusted"];
 
     private GoogleLoginConfiguration Settings => options.Value;
     private string CallbackUrl => Settings.PublicOrigin.TrimEnd('/') + GoogleLoginConfiguration.CallbackPath;
@@ -44,11 +46,11 @@ public sealed class GoogleSignInController(
 
     [HttpGet("Start")]
     public async Task<IActionResult> Start([FromQuery] bool acceptTerms = false, [FromQuery] string? termsVersion = null,
-        [FromQuery] bool link = false, [FromQuery] bool reauth = false)
+        [FromQuery] bool link = false, [FromQuery] bool reauth = false, [FromQuery] string? ctx = null)
     {
         if (reauth)
         {
-            return await StartReauthAsync();
+            return await StartReauthAsync(ctx);
         }
 
         if (!Settings.Enabled)
@@ -68,6 +70,14 @@ public sealed class GoogleSignInController(
             return LocalRedirect(LocalResult(link));
         }
 
+        // Connecting Google starts with "Potwierdź, że to Ty" (mockup c1/c2, Security O2-2).
+        if (userId is { } connecting && !(await HttpContext.RequestServices
+                .GetRequiredService<IQueryHandler<GetReauthStatus, ReauthStatus>>()
+                .HandleAsync(new GetReauthStatus(connecting), HttpContext.RequestAborted)).Confirmed)
+        {
+            return LocalRedirect(ReauthResultUrl("required", "link"));
+        }
+
         return StartFlow(new GoogleFlow(RandomValue(), RandomValue(), userId, acceptTerms));
     }
 
@@ -75,12 +85,13 @@ public sealed class GoogleSignInController(
     /// "Potwierdź, że to Ty" with Google (mockup c10): only for a signed-in account; the callback checks that the Google account
     /// is the connected one and leaves a proof (never a sign-in).
     /// </summary>
-    private async Task<IActionResult> StartReauthAsync()
+    private async Task<IActionResult> StartReauthAsync(string? ctx)
     {
+        var context = ReauthContexts.Contains(ctx ?? "") ? ctx : null;
         var user = Settings.Enabled ? await GetSignedInUserAsync() : null;
         return user is null
-            ? LocalRedirect(ReauthResultUrl("unavailable"))
-            : StartFlow(new GoogleFlow(RandomValue(), RandomValue(), null, false, user));
+            ? LocalRedirect(ReauthResultUrl("unavailable", context))
+            : StartFlow(new GoogleFlow(RandomValue(), RandomValue(), null, false, user, context));
     }
 
     private RedirectResult StartFlow(GoogleFlow flow)
@@ -115,7 +126,7 @@ public sealed class GoogleSignInController(
 
         if (flow.ReauthUser is { } reauthUser)
         {
-            return await CompleteReauthAsync(reauthUser, code, flow.Verifier, cancellationToken);
+            return await CompleteReauthAsync(reauthUser, flow.ReauthContext, code, flow.Verifier, cancellationToken);
         }
 
         if (!Settings.Enabled || string.IsNullOrEmpty(code) || (linking && await GetSignedInUserAsync() != flow.LinkUser))
@@ -164,11 +175,11 @@ public sealed class GoogleSignInController(
         return LocalRedirect(LocalResult(linking));
     }
 
-    private async Task<IActionResult> CompleteReauthAsync(Guid user, string? code, string verifier, CancellationToken cancellationToken)
+    private async Task<IActionResult> CompleteReauthAsync(Guid user, string? context, string? code, string verifier, CancellationToken cancellationToken)
     {
         if (!Settings.Enabled || string.IsNullOrEmpty(code) || await GetSignedInUserAsync() != user)
         {
-            return LocalRedirect(ReauthResultUrl("failed"));
+            return LocalRedirect(ReauthResultUrl("failed", context));
         }
 
         try
@@ -178,7 +189,7 @@ public sealed class GoogleSignInController(
             {
                 var result = await HttpContext.RequestServices.GetRequiredService<IQueryHandler<ConfirmReauthGoogle, ReauthResult>>()
                     .HandleAsync(new ConfirmReauthGoogle(user, profile.Subject), cancellationToken);
-                return LocalRedirect(ReauthResultUrl(result.SecondStepRequired ? "second" : "done"));
+                return LocalRedirect(ReauthResultUrl(result.SecondStepRequired ? "second" : "done", context));
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException
@@ -191,7 +202,7 @@ public sealed class GoogleSignInController(
             // Another Google account than the connected one.
         }
 
-        return LocalRedirect(ReauthResultUrl("failed"));
+        return LocalRedirect(ReauthResultUrl("failed", context));
     }
 
     /// <summary>
@@ -318,12 +329,13 @@ public sealed class GoogleSignInController(
 
     private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
-    private static string ReauthResultUrl(string result) => "/app/settings/security?reauth=" + result;
+    private static string ReauthResultUrl(string result, string? context) =>
+        "/app/settings/security?reauth=" + result + (context is null ? "" : "&ctx=" + context);
 
     private static string LocalResult(bool linking) => linking ? "/app/settings/security?google=failed" : "/google-failed";
 
     private sealed record LinkCookie(Guid Id, string Secret);
-    private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms, Guid? ReauthUser = null);
+    private sealed record GoogleFlow(string State, string Verifier, Guid? LinkUser, bool AcceptTerms, Guid? ReauthUser = null, string? ReauthContext = null);
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
     private sealed record UserInfoResponse(
         [property: JsonPropertyName("sub")] string? Subject,
