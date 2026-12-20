@@ -65,7 +65,6 @@ public class AccountNoticeTests
     }
 
     [Theory]
-    [InlineData(AccountNoticeKind.PasswordChanged, "Hasło zostało zmienione – FR-TECH")]
     [InlineData(AccountNoticeKind.TwoFactorEnabled, "Weryfikacja dwuetapowa włączona – FR-TECH")]
     [InlineData(AccountNoticeKind.TwoFactorDisabled, "Weryfikacja dwuetapowa wyłączona – FR-TECH")]
     [InlineData(AccountNoticeKind.RecoveryCodesRenewed, "Utworzono nowe kody zapasowe – FR-TECH")]
@@ -78,6 +77,38 @@ public class AccountNoticeTests
         var message = _sender.Sent.Single();
         Assert.Equal(subject, message.Subject);
         Assert.Contains("Jeśli to nie Ty, od razu zresetuj hasło: https://fr-tech.pl/forgot-password", message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(AccountNoticeKind.PasswordChanged, "pl", "Hasło do Twojego konta zostało zmienione – FR-TECH", "Przeglądarka: Chrome, Windows", "Kiedy:")]
+    [InlineData(AccountNoticeKind.TwoFactorDisableExecuted, "pl", "Weryfikacja dwuetapowa została wyłączona – FR-TECH", "Przeglądarka: Chrome, Windows", "Kiedy:")]
+    [InlineData(AccountNoticeKind.PasswordChanged, "en", "The password of your account was changed – FR-TECH", "Browser: Chrome, Windows", "When:")]
+    public async Task Compact_notices_have_facts_and_a_not_me_button_without_the_greeting(AccountNoticeKind kind, string language,
+        string subject, string browserFact, string whenFact)
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", kind, Language: language,
+            SecurityUrl: "https://fr-tech.pl/forgot-password", Browser: "Chrome", Os: "Windows"), default);
+
+        var message = _sender.Sent.Single();
+        Assert.Equal(subject, message.Subject);
+        Assert.Contains(browserFact, message.TextBody);
+        Assert.Contains(whenFact, message.TextBody);
+        Assert.Contains("https://fr-tech.pl/forgot-password", message.TextBody);
+        Assert.DoesNotContain("Cześć", message.TextBody);
+        Assert.DoesNotContain("font-size:28px", message.HtmlBody);
+        Assert.Contains("font-size:22px", message.HtmlBody);
+        Assert.DoesNotContain("Jeśli przycisk nie działa", message.HtmlBody);
+    }
+
+    [Fact]
+    public async Task Compact_notice_without_a_known_browser_lists_only_the_moment()
+    {
+        await Handler.HandleAsync(new AccountNoticeEmail(Guid.NewGuid(), "anna@example.com", AccountNoticeKind.PasswordChanged), default);
+
+        var text = _sender.Sent.Single().TextBody;
+        Assert.DoesNotContain("Przeglądarka", text);
+        Assert.Contains("Kiedy:", text);
+        Assert.Contains("Przycisk \"To nie ja\" działa jeden raz", text);
     }
 
     [Fact]

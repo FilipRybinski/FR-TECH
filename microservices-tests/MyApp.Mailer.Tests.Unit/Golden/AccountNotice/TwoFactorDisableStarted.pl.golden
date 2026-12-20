@@ -1,4 +1,4 @@
-Subject: Weryfikacja dwuetapowa zostanie wyłączona – FR-TECH
+Subject: Ktoś poprosił o wyłączenie weryfikacji dwuetapowej – FR-TECH
 To: anna@example.com
 Message-Id: (generated)
 ===== HTML =====
@@ -9,7 +9,7 @@ Message-Id: (generated)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Weryfikacja dwuetapowa zostanie wyłączona – FR-TECH</title>
+<title>Ktoś poprosił o wyłączenie weryfikacji dwuetapowej – FR-TECH</title>
 <style>
 body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%}
 table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
@@ -18,7 +18,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 </style>
 </head>
 <body class="bg" style="margin:0;padding:0;background:#F2F7FF">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Przyjęliśmy prośbę o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Zostanie wyłączona 18 grudnia 2026, 13:00 (czas polski, CET), chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">Wyłączymy ją: 18 grudnia 2026, 13:00 (czas polski, CET). Do tego czasu nic się nie zmienia.</div>
   <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F7FF" style="background:#F2F7FF">
     <tr><td align="center" style="padding:32px 16px">
       <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
@@ -29,20 +29,17 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
           </tr></table>
         </td></tr>
         <tr><td class="card" bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #D6E4F7;border-radius:16px;padding:40px 40px 36px;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word">
-            <p class="brand" style="margin:0 0 12px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;font-weight:600;letter-spacing:0.3px;color:#2563EB">Twoje konto</p>
-            <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">Weryfikacja dwuetapowa zostanie wyłączona</h1>
-            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Cześć,</p>
-            <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">Przyjęliśmy prośbę o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Zostanie wyłączona 18 grudnia 2026, 13:00 (czas polski, CET), chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</p><p style="margin:16px 0 0">Jeśli to nie Ty, użyj przycisku poniżej i potwierdź na następnej stronie. Prośba zostanie anulowana, a Ty ustawisz nowe hasło.</p></div>
+            <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">Ktoś poprosił o wyłączenie weryfikacji dwuetapowej</h1>
+            <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">Wyłączymy ją: 18 grudnia 2026, 13:00 (czas polski, CET). Do tego czasu nic się nie zmienia.</p><p style="margin:16px 0 0">Jeśli to Ty, nie musisz nic robić. Jeśli nie, użyj przycisku.</p></div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px"><tr>
+              <td class="box" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:14px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="mu" style="padding:3px 16px 3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#52607A;vertical-align:top">Kiedy</td><td class="tx" style="padding:3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;font-weight:600;color:#0A1628">15 grudnia 2026, 13:00 (czas polski, CET)</td></tr></table></td>
+            </tr></table>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px"><tr>
               <td bgcolor="#2563EB" style="border-radius:10px;background:#2563EB"><a href="https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px">To nie ja</a></td>
             </tr></table>
-            <p class="mu" style="margin:16px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#52607A">Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:<br><a href="https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" class="brand" style="color:#2563EB;word-break:break-all">https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</a></p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr>
-              <td class="box" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:16px 18px"><p class="mu" style="margin:0px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#52607A">Link działa przez 7 dni i tylko raz. Jeśli to Ty, nie musisz nic robić.</p></td>
-            </tr></table>
         </td></tr>
         <tr><td style="padding:24px 16px 8px;text-align:center">
-          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">Otrzymujesz tę wiadomość, bo dotyczy zmiany Twojego konta FR-TECH.
+          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">Wiadomość wysłana automatycznie. FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk &quot;To nie ja&quot; działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.
             </p>
           <p class="mu" style="margin:10px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">© 2026 FR-TECH · Proste narzędzia dla każdego<br><a href="https://fr-tech.pl" class="mu" style="color:#52607A;text-decoration:underline">fr-tech.pl</a></p>
         </td></tr>
@@ -53,18 +50,16 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 </html>
 
 ===== TEXT =====
-Weryfikacja dwuetapowa zostanie wyłączona
+Ktoś poprosił o wyłączenie weryfikacji dwuetapowej
 
-Cześć,
+Wyłączymy ją: 18 grudnia 2026, 13:00 (czas polski, CET). Do tego czasu nic się nie zmienia.
 
-Przyjęliśmy prośbę o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Zostanie wyłączona 18 grudnia 2026, 13:00 (czas polski, CET), chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.
+Jeśli to Ty, nie musisz nic robić. Jeśli nie, użyj przycisku.
 
-Jeśli to nie Ty, użyj przycisku poniżej i potwierdź na następnej stronie. Prośba zostanie anulowana, a Ty ustawisz nowe hasło.
+Kiedy: 15 grudnia 2026, 13:00 (czas polski, CET)
 
 To nie ja: https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 
-Link działa przez 7 dni i tylko raz. Jeśli to Ty, nie musisz nic robić.
-
 --
-Otrzymujesz tę wiadomość, bo dotyczy zmiany Twojego konta FR-TECH.
+Wiadomość wysłana automatycznie. FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk "To nie ja" działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.
 © 2026 FR-TECH · https://fr-tech.pl

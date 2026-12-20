@@ -109,21 +109,34 @@ internal sealed class AccountNoticeEmailMailboxHandler(
         var notice = Content(message, language, signInCode);
 
         var paragraphs = notice.Paragraphs.ToList();
-        if (notice.Security && notice.Warning is null && message.SecurityUrl is { Length: > 0 })
+        if (notice.Security && !notice.Compact && notice.Warning is null && message.SecurityUrl is { Length: > 0 })
         {
             paragraphs.Add(Text(language, "Common_ResetPasswordHint", message.SecurityUrl));
         }
 
         var securityUrl = message.SecurityUrl is { Length: > 0 } url ? url : null;
+        var facts = notice.Compact ? Facts(message, language, timeProvider.GetUtcNow().UtcDateTime) : null;
+        // A compact notice without its own one-time link offers "It was not me" through the password reset page: it changes
+        // nothing until the owner confirms there.
+        var ctaUrl = notice.CtaLabel is null ? null : message.ActionUrl;
+        var ctaLabel = notice.CtaLabel;
+        if (notice.Compact && ctaUrl is null && securityUrl is not null)
+        {
+            ctaUrl = securityUrl;
+            ctaLabel = Text(language, "TwoFactorDisableNotMe_Cta");
+        }
+
         var email = renderer.Render(EmailTemplate.Base, language, $"{notice.Title} – FR-TECH", new Dictionary<string, object?>
         {
             ["preheader"] = notice.Preheader ?? paragraphs[0],
-            ["label"] = Text(language, "Common_Label"),
+            ["label"] = notice.Compact ? null : Text(language, "Common_Label"),
             ["title"] = notice.Title,
-            ["greeting"] = Text(language, "Common_Greeting"),
+            ["greeting"] = notice.Compact ? null : Text(language, "Common_Greeting"),
+            ["compact"] = notice.Compact,
+            ["facts"] = facts,
             ["paragraphs"] = paragraphs,
-            ["cta_url"] = notice.CtaLabel is null ? null : message.ActionUrl,
-            ["cta_label"] = notice.CtaLabel,
+            ["cta_url"] = ctaUrl,
+            ["cta_label"] = ctaLabel,
             ["code"] = notice.Code,
             ["note"] = notice.Note,
             ["warning_text"] = notice.Warning?.Text,
@@ -203,7 +216,19 @@ internal sealed class AccountNoticeEmailMailboxHandler(
     /// <param name="Footer">Replaces the reason line of the footer.</param>
     private sealed record Notice(string Title, string[] Paragraphs, string? Note, string? CtaLabel = null,
         bool Security = false, bool ByAdministrator = false, Warning? Warning = null, string? Preheader = null,
-        string? Footer = null, string? Code = null);
+        string? Footer = null, string? Code = null, bool Compact = false);
+
+    private sealed record Fact(string Label, string Value);
+
+    /// <summary>The "what happened" box of a compact notice: the browser (when known) and the moment of sending.</summary>
+    private static List<Fact> Facts(AccountNoticeEmail message, EmailLanguage language, DateTime now)
+    {
+        var facts = new List<Fact>();
+        var browser = string.Join(", ", new[] { message.Browser, message.Os }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        if (browser.Length > 0) facts.Add(new Fact(Text(language, "Facts_Browser"), browser));
+        facts.Add(new Fact(Text(language, "Facts_When"), language.FormatDateWithZone(now)));
+        return facts;
+    }
 
     private sealed record Warning(string Text, string LinkLabel);
 
@@ -238,7 +263,8 @@ internal sealed class AccountNoticeEmailMailboxHandler(
             case AccountNoticeKind.PasswordSetLink:
                 return new(T("PasswordSetLink_Title"), [T("PasswordSetLink_P1")], linkNote, T("PasswordSetLink_Cta"));
             case AccountNoticeKind.PasswordChanged:
-                return new(T("PasswordChanged_Title"), [T("PasswordChanged_P1")], null, Security: true);
+                return new(T("PasswordChanged_Title"), [T("PasswordChanged_P1")], null, Security: true, Compact: true,
+                    Footer: T("Compact_Footer"));
             case AccountNoticeKind.EmailChangeConfirm:
                 return new(T("EmailChangeConfirm_Title"), [T("EmailChangeConfirm_P1"), T("EmailChangeConfirm_P2")], linkNote,
                     T("EmailChangeConfirm_Cta"));
@@ -306,13 +332,20 @@ internal sealed class AccountNoticeEmailMailboxHandler(
                     AccountNoticeKind.TwoFactorDisableReminderHalf => "TwoFactorDisableReminderHalf",
                     _ => "TwoFactorDisableReminderFinal",
                 };
+                if (message.Kind == AccountNoticeKind.TwoFactorDisableStarted)
+                {
+                    return new(T("TwoFactorDisableStarted_Title"),
+                        [T("TwoFactorDisableStarted_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableStarted_P2")], null,
+                        T("TwoFactorDisableNotMe_Cta"), Compact: true, Footer: T("Compact_Footer"));
+                }
+
                 return new(T($"{kind}_Title"), [T($"{kind}_P1", language.FormatDateWithZone(at)), T("TwoFactorDisableNotMe_P2")],
                     message.ValidFor is { } valid ? T("TwoFactorDisableNotMe_Note", language.FormatDuration(valid)) : null,
                     T("TwoFactorDisableNotMe_Cta"));
             }
             case AccountNoticeKind.TwoFactorDisableExecuted:
                 return new(T("TwoFactorDisableExecuted_Title"), [T("TwoFactorDisableExecuted_P1"), T("TwoFactorDisableExecuted_P2")],
-                    null, Security: true);
+                    null, Security: true, Compact: true, Footer: T("Compact_Footer"));
             case AccountNoticeKind.SignInCode:
             {
                 // A code mail without its code or validity would be useless: fail loudly (retry, then the error queue).

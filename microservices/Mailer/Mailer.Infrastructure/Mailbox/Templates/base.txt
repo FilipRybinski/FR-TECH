@@ -6,7 +6,9 @@
 
 {{/unless}}{{/each}}
 
-{{#if code}}{{code}}
+{{#each facts}}{{label}}: {{value}}
+{{/each}}{{#if facts}}
+{{/if}}{{#if code}}{{code}}
 
 {{/if}}{{#if cta_url}}{{cta_label}}: {{cta_url}}
 

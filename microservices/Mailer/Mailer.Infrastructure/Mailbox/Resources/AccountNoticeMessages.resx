@@ -79,10 +79,10 @@
     <value>Set a password</value>
   </data>
   <data name="PasswordChanged_Title" xml:space="preserve">
-    <value>Password changed</value>
+    <value>The password of your account was changed</value>
   </data>
   <data name="PasswordChanged_P1" xml:space="preserve">
-    <value>The password of your account has been changed. Other devices have been signed out.</value>
+    <value>We signed out all devices. If it was you, you do not need to do anything.</value>
   </data>
   <data name="EmailChangeConfirm_Title" xml:space="preserve">
     <value>Confirm your new e-mail address</value>
@@ -274,10 +274,10 @@
     <value>Continue</value>
   </data>
   <data name="TwoFactorDisableStarted_Title" xml:space="preserve">
-    <value>Two-step verification will be switched off</value>
+    <value>Someone asked to turn off two-step verification</value>
   </data>
   <data name="TwoFactorDisableStarted_P1" xml:space="preserve">
-    <value>We received a request to switch off two-step verification on your account. It will be switched off on {0}, unless the request is cancelled or you sign in with the second step before then.</value>
+    <value>We will turn it off on: {0}. Until then nothing changes.</value>
   </data>
   <data name="TwoFactorDisableReminderHalf_Title" xml:space="preserve">
     <value>Reminder: two-step verification will be switched off</value>
@@ -298,15 +298,27 @@
     <value>It was not me</value>
   </data>
   <data name="TwoFactorDisableExecuted_Title" xml:space="preserve">
-    <value>Two-step verification switched off</value>
+    <value>Two-step verification was turned off</value>
   </data>
   <data name="TwoFactorDisableExecuted_P1" xml:space="preserve">
-    <value>Two-step verification on your account was switched off as requested. All sessions were ended, trusted browsers were removed and the backup codes stopped working.</value>
+    <value>After the request and the waiting period we turned off the second sign-in step. Sign in and turn it on again.</value>
   </data>
   <data name="TwoFactorDisableExecuted_P2" xml:space="preserve">
-    <value>Sign in again. You can switch two-step verification on again in the account settings.</value>
+    <value>If it was not you, secure your account.</value>
   </data>
   <data name="TwoFactorDisableNotMe_Note" xml:space="preserve">
     <value>The link works for {0} and only once. If it was you, you do not need to do anything.</value>
+  </data>
+  <data name="TwoFactorDisableStarted_P2" xml:space="preserve">
+    <value>If it was you, you need do nothing. If not, use the button.</value>
+  </data>
+  <data name="Facts_Browser" xml:space="preserve">
+    <value>Browser</value>
+  </data>
+  <data name="Facts_When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Compact_Footer" xml:space="preserve">
+    <value>Sent automatically. FR-TECH never asks for your password or a code by e-mail. The &quot;It was not me&quot; button works once and changes nothing until you confirm it on the page.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-Subject: Two-step verification will be switched off – FR-TECH
+Subject: Someone asked to turn off two-step verification – FR-TECH
 To: anna@example.com
 Message-Id: (generated)
 ===== HTML =====
@@ -9,7 +9,7 @@ Message-Id: (generated)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Two-step verification will be switched off – FR-TECH</title>
+<title>Someone asked to turn off two-step verification – FR-TECH</title>
 <style>
 body{margin:0;padding:0;width:100%!important;-webkit-text-size-adjust:100%}
 table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
@@ -18,7 +18,7 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 </style>
 </head>
 <body class="bg" style="margin:0;padding:0;background:#F2F7FF">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">We received a request to switch off two-step verification on your account. It will be switched off on 18 December 2026, 13:00 (Polish time, CET), unless the request is cancelled or you sign in with the second step before then.</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">We will turn it off on: 18 December 2026, 13:00 (Polish time, CET). Until then nothing changes.</div>
   <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F2F7FF" style="background:#F2F7FF">
     <tr><td align="center" style="padding:32px 16px">
       <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
@@ -29,20 +29,17 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
           </tr></table>
         </td></tr>
         <tr><td class="card" bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #D6E4F7;border-radius:16px;padding:40px 40px 36px;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word">
-            <p class="brand" style="margin:0 0 12px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;font-weight:600;letter-spacing:0.3px;color:#2563EB">Your account</p>
-            <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">Two-step verification will be switched off</h1>
-            <p class="tx" style="margin:20px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#0A1628">Hi,</p>
-            <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">We received a request to switch off two-step verification on your account. It will be switched off on 18 December 2026, 13:00 (Polish time, CET), unless the request is cancelled or you sign in with the second step before then.</p><p style="margin:16px 0 0">If it was not you, use the button below, then confirm on the next page. The request will be cancelled and you will have to set a new password.</p></div>
+            <h1 class="tx h1" style="margin:0;font-family:'Space Grotesk',Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.5px;color:#0A1628">Someone asked to turn off two-step verification</h1>
+            <div class="tx" style="font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;line-height:26px;color:#0A1628"><p style="margin:16px 0 0">We will turn it off on: 18 December 2026, 13:00 (Polish time, CET). Until then nothing changes.</p><p style="margin:16px 0 0">If it was you, you need do nothing. If not, use the button.</p></div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px"><tr>
+              <td class="box" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:14px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="mu" style="padding:3px 16px 3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#52607A;vertical-align:top">When</td><td class="tx" style="padding:3px 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;font-weight:600;color:#0A1628">15 December 2026, 13:00 (Polish time, CET)</td></tr></table></td>
+            </tr></table>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px"><tr>
               <td bgcolor="#2563EB" style="border-radius:10px;background:#2563EB"><a href="https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:16px;font-weight:600;line-height:20px;color:#FFFFFF;text-decoration:none;border-radius:10px">It was not me</a></td>
             </tr></table>
-            <p class="mu" style="margin:16px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#52607A">If the button does not work, copy this link into your browser:<br><a href="https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" class="brand" style="color:#2563EB;word-break:break-all">https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</a></p>
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr>
-              <td class="box" bgcolor="#F2F7FF" style="background:#F2F7FF;border:1px solid #D6E4F7;border-radius:12px;padding:16px 18px"><p class="mu" style="margin:0px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#52607A">The link works for 7 days and only once. If it was you, you do not need to do anything.</p></td>
-            </tr></table>
         </td></tr>
         <tr><td style="padding:24px 16px 8px;text-align:center">
-          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">You are receiving this e-mail because of a change to your FR-TECH account.
+          <p class="mu" style="margin:0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">Sent automatically. FR-TECH never asks for your password or a code by e-mail. The &quot;It was not me&quot; button works once and changes nothing until you confirm it on the page.
             </p>
           <p class="mu" style="margin:10px 0 0;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#52607A">© 2026 FR-TECH · Simple tools for everyone<br><a href="https://fr-tech.pl" class="mu" style="color:#52607A;text-decoration:underline">fr-tech.pl</a></p>
         </td></tr>
@@ -53,18 +50,16 @@ table{border-collapse:collapse}img{border:0;display:block}a{color:#2563EB}
 </html>
 
 ===== TEXT =====
-Two-step verification will be switched off
+Someone asked to turn off two-step verification
 
-Hi,
+We will turn it off on: 18 December 2026, 13:00 (Polish time, CET). Until then nothing changes.
 
-We received a request to switch off two-step verification on your account. It will be switched off on 18 December 2026, 13:00 (Polish time, CET), unless the request is cancelled or you sign in with the second step before then.
+If it was you, you need do nothing. If not, use the button.
 
-If it was not you, use the button below, then confirm on the next page. The request will be cancelled and you will have to set a new password.
+When: 15 December 2026, 13:00 (Polish time, CET)
 
 It was not me: https://fr-tech.pl/not-me#token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 
-The link works for 7 days and only once. If it was you, you do not need to do anything.
-
 --
-You are receiving this e-mail because of a change to your FR-TECH account.
+Sent automatically. FR-TECH never asks for your password or a code by e-mail. The "It was not me" button works once and changes nothing until you confirm it on the page.
 © 2026 FR-TECH · https://fr-tech.pl

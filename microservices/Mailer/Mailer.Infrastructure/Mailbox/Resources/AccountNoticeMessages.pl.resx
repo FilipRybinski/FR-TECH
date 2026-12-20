@@ -79,10 +79,10 @@
     <value>Ustaw hasło</value>
   </data>
   <data name="PasswordChanged_Title" xml:space="preserve">
-    <value>Hasło zostało zmienione</value>
+    <value>Hasło do Twojego konta zostało zmienione</value>
   </data>
   <data name="PasswordChanged_P1" xml:space="preserve">
-    <value>Hasło do Twojego konta zostało zmienione. Pozostałe urządzenia zostały wylogowane.</value>
+    <value>Wylogowaliśmy wszystkie urządzenia. Jeśli to Ty, nie musisz nic robić.</value>
   </data>
   <data name="EmailChangeConfirm_Title" xml:space="preserve">
     <value>Potwierdź nowy adres e-mail</value>
@@ -274,10 +274,10 @@
     <value>Przejdź dalej</value>
   </data>
   <data name="TwoFactorDisableStarted_Title" xml:space="preserve">
-    <value>Weryfikacja dwuetapowa zostanie wyłączona</value>
+    <value>Ktoś poprosił o wyłączenie weryfikacji dwuetapowej</value>
   </data>
   <data name="TwoFactorDisableStarted_P1" xml:space="preserve">
-    <value>Przyjęliśmy prośbę o wyłączenie weryfikacji dwuetapowej na Twoim koncie. Zostanie wyłączona {0}, chyba że prośba zostanie anulowana albo wcześniej zalogujesz się z drugim krokiem.</value>
+    <value>Wyłączymy ją: {0}. Do tego czasu nic się nie zmienia.</value>
   </data>
   <data name="TwoFactorDisableReminderHalf_Title" xml:space="preserve">
     <value>Przypomnienie: weryfikacja dwuetapowa zostanie wyłączona</value>
@@ -298,15 +298,27 @@
     <value>To nie ja</value>
   </data>
   <data name="TwoFactorDisableExecuted_Title" xml:space="preserve">
-    <value>Weryfikacja dwuetapowa wyłączona</value>
+    <value>Weryfikacja dwuetapowa została wyłączona</value>
   </data>
   <data name="TwoFactorDisableExecuted_P1" xml:space="preserve">
-    <value>Weryfikacja dwuetapowa na Twoim koncie została wyłączona zgodnie z prośbą. Wszystkie sesje zakończono, zaufane przeglądarki usunięto, a kody zapasowe przestały działać.</value>
+    <value>Po prośbie i upływie zwłoki wyłączyliśmy drugi etap logowania. Zaloguj się i włącz go ponownie.</value>
   </data>
   <data name="TwoFactorDisableExecuted_P2" xml:space="preserve">
-    <value>Zaloguj się ponownie. Weryfikację dwuetapową możesz włączyć ponownie w ustawieniach konta.</value>
+    <value>Jeśli to nie Ty, zabezpiecz konto.</value>
   </data>
   <data name="TwoFactorDisableNotMe_Note" xml:space="preserve">
     <value>Link działa przez {0} i tylko raz. Jeśli to Ty, nie musisz nic robić.</value>
+  </data>
+  <data name="TwoFactorDisableStarted_P2" xml:space="preserve">
+    <value>Jeśli to Ty, nie musisz nic robić. Jeśli nie, użyj przycisku.</value>
+  </data>
+  <data name="Facts_Browser" xml:space="preserve">
+    <value>Przeglądarka</value>
+  </data>
+  <data name="Facts_When" xml:space="preserve">
+    <value>Kiedy</value>
+  </data>
+  <data name="Compact_Footer" xml:space="preserve">
+    <value>Wiadomość wysłana automatycznie. FR-TECH nigdy nie prosi w e-mailu o hasło ani kod. Przycisk &quot;To nie ja&quot; działa jeden raz i niczego nie zmienia, dopóki go nie potwierdzisz na stronie.</value>
   </data>
 </root>
