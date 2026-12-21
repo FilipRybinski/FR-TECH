@@ -16,7 +16,7 @@ test(
     await mockIdentity(page, { signedIn: true });
     await mockPhotoDrop(page);
     await page.goto('/app/photo-drop');
-    await page.getByRole('button', { name: 'Nowe wydarzenie' }).click();
+    await page.getByRole('link', { name: 'Utwórz zbiórkę' }).click();
     await expect(page).toHaveURL(/\/app\/photo-drop\/new/);
 
     await page.getByLabel('Nazwa wydarzenia').fill('Wesele Ani i Tomka');

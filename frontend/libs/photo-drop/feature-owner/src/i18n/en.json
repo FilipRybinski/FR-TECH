@@ -4,47 +4,49 @@
   },
   "breadcrumb": "Photo drop",
   "list": {
-    "crumbModules": "Modules",
-    "title": "Photo drop",
-    "lead": "Create an event, show guests a QR code or send a link – photos from their phones go straight to a folder in your cloud.",
-    "guide": "How to connect a cloud",
-    "new": "New event",
-    "tabsLabel": "Event status",
-    "tabs": {
+    "title": "Photo collection",
+    "lead": "Events and photos sent by guests.",
+    "new": "Create a collection",
+    "statusGroup": "Event status",
+    "viewGroup": "Event view",
+    "filter": {
+      "all": "All",
       "active": "Active",
-      "closed": "Closed",
-      "archived": "Archive"
+      "ended": "Closed"
     },
-    "hints": {
-      "active": "Events guests can add photos to right now.",
-      "closed": "The link and QR code do not work. You can reopen the drop – the same code will work again.",
-      "archived": "Finished events, view only. Photos stay in the cloud folder."
+    "view": {
+      "cards": "Cards",
+      "list": "List"
     },
-    "search": "Search events",
-    "eventsLabel": "Events",
-    "photos": "photos",
-    "people": "people",
-    "detailsAria": "{{ name }} – details",
+    "search": "Search",
+    "tag": {
+      "active": "Active",
+      "ended": "Closed",
+      "archived": "Archived",
+      "error": "No access"
+    },
+    "photosCount": {
+      "one": "{{ count }} photo",
+      "few": "{{ count }} photos",
+      "many": "{{ count }} photos",
+      "other": "{{ count }} photos"
+    },
+    "column": {
+      "event": "Event",
+      "status": "Status",
+      "date": "Date",
+      "photos": "Photos"
+    },
+    "compact": "Status: {{ status }} · Photos: {{ count }}",
     "noDate": "No date",
-    "notes": {
-      "autoClose": "Closes automatically: {{ date }}",
-      "noClose": "No closing date",
-      "closed": "Link and QR code inactive since {{ date }}",
-      "archived": "Photos stay in the cloud",
-      "storageError": "No access to the cloud – reconnect"
-    },
-    "actions": {
-      "qr": "QR code",
-      "copy": "Copy link",
-      "details": "Details",
-      "reopen": "Reopen",
-      "restore": "Restore"
+    "noResults": {
+      "title": "No matching events",
+      "clearSearch": "Clear search",
+      "showAll": "Show all"
     },
     "more": "Show more",
     "loadError": "Could not load events.",
-    "retry": "Try again",
-    "noResults": "No events match this search.",
-    "emptyTab": "Nothing here yet.",
+    "retry": "Retry",
     "empty": {
       "title": "You have no events yet",
       "step1": "Create an event",
@@ -52,10 +54,8 @@
       "step2": "Share with guests",
       "step2Text": "a QR code (printout, screen) or a link in a message.",
       "step3": "Photos arrive by themselves",
-      "step3Text": "in the folder. Guests do not need an account.",
-      "cta": "Create your first event"
-    },
-    "qrTitle": "QR code: {{ name }}"
+      "step3Text": "in the folder. Guests do not need an account."
+    }
   },
   "status": {
     "active": "Active",

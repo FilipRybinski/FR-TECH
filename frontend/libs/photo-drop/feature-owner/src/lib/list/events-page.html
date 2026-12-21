@@ -1,9 +1,6 @@
 <ng-container *transloco="let t">
-  <section class="flex flex-wrap items-end justify-between gap-4">
+  <header class="flex flex-wrap items-start justify-between gap-4">
     <div class="flex max-w-[680px] min-w-0 flex-col gap-1.5">
-      <p class="m-0 text-[0.8125rem] text-muted-foreground">
-        {{ t('photoDrop.list.crumbModules') }} / {{ t('photoDrop.breadcrumb') }}
-      </p>
       <h1
         class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
       >
@@ -13,30 +10,29 @@
         {{ t('photoDrop.list.lead') }}
       </p>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <a z-button zType="outline" [routerLink]="guidePath">{{
-        t('photoDrop.list.guide')
+    @if (!firstStart()) {
+      <a z-button class="max-sm:min-h-11" [routerLink]="newPath">{{
+        t('photoDrop.list.new')
       }}</a>
-      <a z-button [routerLink]="newPath">{{ t('photoDrop.list.new') }}</a>
-    </div>
-  </section>
+    }
+  </header>
 
   @if (events.isError()) {
-    <div class="flex flex-col items-start gap-2">
+    <div role="alert" class="flex flex-col items-start gap-2">
       <p class="m-0 text-sm text-destructive">
         {{ t('photoDrop.list.loadError') }}
       </p>
       <button
         z-button
         zType="outline"
-        zSize="sm"
         type="button"
+        class="max-sm:min-h-11"
         (click)="events.refetch()"
       >
         {{ t('photoDrop.list.retry') }}
       </button>
     </div>
-  } @else if (empty()) {
+  } @else if (firstStart()) {
     <section
       class="flex flex-col items-center gap-5 rounded-[14px] border border-border bg-card px-6 py-10 text-center shadow-card"
     >
@@ -60,232 +56,256 @@
           </li>
         }
       </ol>
-      <a z-button [routerLink]="newPath">{{ t('photoDrop.list.empty.cta') }}</a>
+      <a z-button class="max-sm:min-h-11" [routerLink]="newPath">{{
+        t('photoDrop.list.new')
+      }}</a>
     </section>
   } @else {
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div
-        role="tablist"
-        class="flex min-w-0 flex-1 gap-1 rounded-[10px] border border-border bg-muted p-1"
-        [attr.aria-label]="t('photoDrop.list.tabsLabel')"
+        role="group"
+        class="inline-flex gap-0.5 rounded-xl border border-border bg-muted p-0.5"
+        [attr.aria-label]="t('photoDrop.list.statusGroup')"
       >
-        @for (s of statuses; track s) {
+        @for (f of filters; track f) {
           <button
+            z-button
             type="button"
-            role="tab"
-            [attr.aria-selected]="tab() === s"
-            [class]="tabClass(tab() === s)"
-            class="flex-1 justify-center"
-            (click)="pick(s)"
+            class="max-sm:min-h-11"
+            [zType]="filter() === f ? 'secondary' : 'ghost'"
+            [attr.aria-pressed]="filter() === f"
+            (click)="setFilter(f)"
           >
-            {{ t('photoDrop.list.tabs.' + s) }}
-            @if (counts(); as c) {
-              <span
-                class="rounded-full bg-background px-1.5 text-xs text-muted-foreground tabular-nums"
-                >{{ c[s] }}</span
-              >
-            }
+            {{ t('photoDrop.list.filter.' + f) }}
           </button>
         }
       </div>
-      <input
-        z-input
-        type="search"
-        class="w-full"
-        [value]="searchText()"
-        [placeholder]="t('photoDrop.list.search')"
-        [attr.aria-label]="t('photoDrop.list.search')"
-        (input)="onSearch($event)"
-      />
-    </div>
-    <p class="-mt-3 mb-0 text-[0.8125rem] text-muted-foreground">
-      {{ t('photoDrop.list.hints.' + tab()) }}
-    </p>
-
-    @if (events.isPending()) {
-      <app-skeleton-cards />
-    } @else if (items().length === 0) {
-      <p class="m-0 text-sm text-muted-foreground">
-        {{
-          searchText()
-            ? t('photoDrop.list.noResults')
-            : t('photoDrop.list.emptyTab')
-        }}
-      </p>
-    } @else {
-      <section
-        class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
-        [attr.aria-label]="t('photoDrop.list.eventsLabel')"
+      <div
+        role="group"
+        class="inline-flex gap-0.5 rounded-xl border border-border bg-muted p-0.5"
+        [attr.aria-label]="t('photoDrop.list.viewGroup')"
       >
-        @for (item of items(); track item.id) {
-          @let n = note(item);
-          <article
-            class="flex flex-col overflow-hidden rounded-[14px] border border-border bg-card shadow-card"
-          >
-            <a
-              [routerLink]="[base, item.id]"
-              class="relative grid h-[132px] grid-cols-[2fr_1fr_1fr] grid-rows-2 gap-[3px] bg-card"
-              [class.opacity-60]="item.status !== 'active'"
-              [attr.aria-label]="
-                t('photoDrop.list.detailsAria', { name: item.name })
-              "
-            >
-              @if (cover(item); as src) {
-                <img
-                  [src]="src"
-                  alt=""
-                  class="col-span-3 row-span-2 size-full object-cover"
-                  loading="lazy"
-                />
-              } @else {
-                <span
-                  class="row-span-2 flex items-center justify-center bg-accent text-brand"
-                >
-                  <svg
-                    aria-hidden="true"
-                    width="28"
-                    height="28"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21"
-                    />
-                  </svg>
-                </span>
-                <span class="bg-muted"></span><span class="bg-sidebar"></span
-                ><span class="bg-sidebar"></span>
-                <span
-                  class="flex items-center justify-center bg-muted font-bold text-muted-foreground tabular-nums"
-                  >{{ item.photos > 3 ? '+' + (item.photos - 3) : '' }}</span
-                >
-              }
-              <app-status-pill
-                class="absolute start-2.5 top-2.5"
-                [label]="t(statusKey(item))"
-                [tone]="tone(item)"
-              />
-            </a>
-            <div class="flex flex-1 flex-col gap-2.5 p-4">
-              <div>
-                <h2 class="m-0 mb-1 text-base font-semibold">
-                  <a [routerLink]="[base, item.id]" class="hover:underline">{{
-                    item.name
-                  }}</a>
-                </h2>
-                <p class="m-0 text-[0.8125rem] text-muted-foreground">
-                  {{ date(item) }}
-                </p>
-              </div>
-              <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-[0.8125rem]">
-                <span
-                  ><b class="tabular-nums">{{ item.photos }}</b>
-                  {{ t('photoDrop.list.photos') }}</span
-                >
-                <span
-                  ><b class="tabular-nums">{{ item.guests }}</b>
-                  {{ t('photoDrop.list.people') }}</span
-                >
-                @if (item.provider) {
-                  <span class="text-muted-foreground">{{
-                    t('photoDrop.providers.' + item.provider)
-                  }}</span>
-                }
-              </div>
-              <p
-                class="m-0 text-[0.8125rem]"
-                [class]="n.warn ? 'text-warning' : 'text-muted-foreground'"
-              >
-                {{ n.text }}
-              </p>
-              <div class="mt-auto flex flex-wrap items-center gap-2 pt-1.5">
-                @switch (item.status) {
-                  @case ('active') {
-                    <a
-                      z-button
-                      zSize="sm"
-                      zType="outline"
-                      [routerLink]="[base, item.id]"
-                      fragment="share"
-                      >{{ t('photoDrop.list.actions.qr') }}</a
-                    >
-                    <button
-                      z-button
-                      zSize="sm"
-                      zType="outline"
-                      type="button"
-                      (click)="copy(item)"
-                    >
-                      {{ t('photoDrop.list.actions.copy') }}
-                    </button>
-                    <a
-                      z-button
-                      zSize="sm"
-                      zType="ghost"
-                      class="ms-auto"
-                      [routerLink]="[base, item.id]"
-                      >{{ t('photoDrop.list.actions.details') }}</a
-                    >
-                  }
-                  @case ('closed') {
-                    <a
-                      z-button
-                      zSize="sm"
-                      zType="outline"
-                      [routerLink]="[base, item.id, 'connect']"
-                      >{{ t('photoDrop.list.actions.reopen') }}</a
-                    >
-                    <a
-                      z-button
-                      zSize="sm"
-                      zType="ghost"
-                      class="ms-auto"
-                      [routerLink]="[base, item.id]"
-                      >{{ t('photoDrop.list.actions.details') }}</a
-                    >
-                  }
-                  @case ('archived') {
-                    <button
-                      z-button
-                      zSize="sm"
-                      zType="outline"
-                      type="button"
-                      (click)="restore(item)"
-                    >
-                      {{ t('photoDrop.list.actions.restore') }}
-                    </button>
-                    <a
-                      z-button
-                      zSize="sm"
-                      zType="ghost"
-                      class="ms-auto"
-                      [routerLink]="[base, item.id]"
-                      >{{ t('photoDrop.list.actions.details') }}</a
-                    >
-                  }
-                }
-              </div>
-            </div>
-          </article>
-        }
-      </section>
-      @if (events.hasNextPage()) {
-        <div class="flex justify-center">
+        @for (v of views; track v) {
           <button
             z-button
-            zType="outline"
             type="button"
-            [zDisabled]="events.isFetchingNextPage()"
-            (click)="events.fetchNextPage()"
+            class="max-sm:min-h-11"
+            [zType]="mode() === v ? 'secondary' : 'ghost'"
+            [attr.aria-pressed]="mode() === v"
+            (click)="setView(v)"
           >
-            {{ t('photoDrop.list.more') }}
+            {{ t('photoDrop.list.view.' + v) }}
           </button>
-        </div>
+        }
+      </div>
+      <label
+        class="flex items-center gap-2 text-sm font-medium max-sm:w-full sm:ms-auto"
+      >
+        {{ t('photoDrop.list.search') }}
+        <input
+          #search
+          z-input
+          type="search"
+          class="min-w-0 flex-1 max-sm:min-h-11 sm:w-64 sm:flex-none"
+          [value]="searchText()"
+          (input)="onSearch($event)"
+        />
+      </label>
+    </div>
+
+    <div [attr.aria-busy]="events.isPending()">
+      @if (events.isPending()) {
+        @if (mode() === 'cards') {
+          <app-skeleton-cards />
+        } @else {
+          <app-skeleton-list [rows]="4" />
+        }
+      } @else if (items().length === 0) {
+        <section
+          class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card"
+        >
+          <h2 class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.list.noResults.title') }}
+          </h2>
+          @if (phrase()) {
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="max-sm:min-h-11"
+              (click)="clearSearch()"
+            >
+              {{ t('photoDrop.list.noResults.clearSearch') }}
+            </button>
+          } @else {
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="max-sm:min-h-11"
+              (click)="showAll()"
+            >
+              {{ t('photoDrop.list.noResults.showAll') }}
+            </button>
+          }
+        </section>
+      } @else {
+        @if (mode() === 'cards') {
+          <div
+            class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,310px),1fr))] gap-4 motion-safe:duration-300 motion-safe:animate-in motion-safe:fade-in"
+          >
+            @for (item of items(); track item.id) {
+              <article
+                class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-card shadow-card"
+              >
+                <div class="aspect-[16/7] bg-accent text-brand">
+                  @if (cover(item); as src) {
+                    <img
+                      [src]="src"
+                      alt=""
+                      class="size-full object-cover"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <span
+                      aria-hidden="true"
+                      class="grid size-full place-items-center opacity-70"
+                    >
+                      <svg
+                        width="28"
+                        height="28"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path
+                          d="M3 3h18v18H3zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21"
+                        />
+                      </svg>
+                    </span>
+                  }
+                </div>
+                <div class="flex min-w-0 flex-col gap-1.5 px-4 pt-3 pb-4">
+                  <div class="flex flex-wrap items-start gap-x-3 gap-y-1.5">
+                    <h2
+                      class="m-0 min-w-0 flex-1 text-lg leading-snug font-bold [overflow-wrap:anywhere]"
+                    >
+                      <a
+                        class="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        [routerLink]="[base, item.id]"
+                        >{{ item.name }}</a
+                      >
+                    </h2>
+                    <app-status-pill
+                      [label]="t(tagKey(item))"
+                      [tone]="tone(item)"
+                    />
+                  </div>
+                  <p class="m-0 text-sm text-muted-foreground">
+                    {{ date(item) }} / {{ photos(item) }}
+                  </p>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div
+            class="hidden overflow-x-auto rounded-[14px] border border-border bg-card shadow-card md:block"
+          >
+            <table z-table>
+              <caption class="sr-only">
+                {{
+                  t('photoDrop.list.title')
+                }}
+              </caption>
+              <thead z-table-header>
+                <tr z-table-row>
+                  <th z-table-head scope="col">
+                    {{ t('photoDrop.list.column.event') }}
+                  </th>
+                  <th z-table-head scope="col">
+                    {{ t('photoDrop.list.column.status') }}
+                  </th>
+                  <th z-table-head scope="col">
+                    {{ t('photoDrop.list.column.date') }}
+                  </th>
+                  <th z-table-head scope="col" class="text-end">
+                    {{ t('photoDrop.list.column.photos') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody z-table-body>
+                @for (item of items(); track item.id) {
+                  <tr z-table-row>
+                    <th
+                      z-table-head
+                      scope="row"
+                      class="[overflow-wrap:anywhere] whitespace-normal"
+                    >
+                      <a
+                        class="hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        [routerLink]="[base, item.id]"
+                        >{{ item.name }}</a
+                      >
+                    </th>
+                    <td z-table-cell>
+                      <app-status-pill
+                        [label]="t(tagKey(item))"
+                        [tone]="tone(item)"
+                      />
+                    </td>
+                    <td z-table-cell>{{ date(item) }}</td>
+                    <td z-table-cell class="text-end tabular-nums">
+                      {{ item.photos }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <ul
+            class="m-0 flex list-none flex-col divide-y divide-border rounded-[14px] border border-border bg-card p-0 shadow-card md:hidden"
+          >
+            @for (item of items(); track item.id) {
+              <li class="flex min-w-0 flex-col gap-1 px-4 py-3">
+                <a
+                  class="min-h-6 text-base font-bold [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  [routerLink]="[base, item.id]"
+                  >{{ item.name }}</a
+                >
+                <p class="m-0 text-sm">
+                  {{
+                    t('photoDrop.list.compact', {
+                      status: t(tagKey(item)),
+                      count: item.photos,
+                    })
+                  }}
+                </p>
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{ date(item) }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+        @if (events.hasNextPage()) {
+          <div class="mt-4 flex justify-center">
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="max-sm:min-h-11"
+              [zDisabled]="events.isFetchingNextPage()"
+              (click)="events.fetchNextPage()"
+            >
+              {{ t('photoDrop.list.more') }}
+            </button>
+          </div>
+        }
       }
-    }
+    </div>
   }
 </ng-container>

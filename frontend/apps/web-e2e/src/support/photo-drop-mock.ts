@@ -264,8 +264,13 @@ export async function mockPhotoDrop(
       return json(route, 201, event);
     }
     const status =
-      new URL(route.request().url()).searchParams.get('status') ?? 'active';
-    const items = event && event.status === status ? [listItem(event)] : [];
+      new URL(route.request().url()).searchParams.get('status') ?? 'all';
+    const matches =
+      status === 'all' ||
+      (status === 'ended'
+        ? event?.status !== 'active'
+        : event?.status === status);
+    const items = event && matches ? [listItem(event)] : [];
     return json(route, 200, {
       items,
       nextCursor: null,

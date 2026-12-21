@@ -7,11 +7,12 @@ export function intlLocale(lang: string): string {
 export function formatEventDate(
   date: string | null,
   lang: string,
+  weekday = true,
 ): string | null {
   if (!date) return null;
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(intlLocale(lang), {
-    weekday: 'short',
+    weekday: weekday ? 'short' : undefined,
     day: 'numeric',
     month: 'long',
     year: 'numeric',

@@ -4,47 +4,49 @@
   },
   "breadcrumb": "Zbiórka zdjęć",
   "list": {
-    "crumbModules": "Moduły",
     "title": "Zbiórka zdjęć",
-    "lead": "Utwórz wydarzenie, pokaż gościom kod QR albo wyślij link – zdjęcia z telefonów trafią prosto do folderu w Twojej chmurze.",
-    "guide": "Jak połączyć chmurę",
-    "new": "Nowe wydarzenie",
-    "tabsLabel": "Status wydarzeń",
-    "tabs": {
+    "lead": "Wydarzenia i zdjęcia przesłane przez gości.",
+    "new": "Utwórz zbiórkę",
+    "statusGroup": "Status wydarzenia",
+    "viewGroup": "Widok wydarzeń",
+    "filter": {
+      "all": "Wszystkie",
       "active": "Aktywne",
-      "closed": "Zamknięte",
-      "archived": "Archiwum"
+      "ended": "Zakończone"
     },
-    "hints": {
-      "active": "Wydarzenia, do których goście mogą teraz dodawać zdjęcia.",
-      "closed": "Link i kod QR nie działają. Możesz otworzyć zbiórkę ponownie – ten sam kod zacznie działać.",
-      "archived": "Zakończone wydarzenia tylko do podglądu. Zdjęcia zostają w folderze w chmurze."
+    "view": {
+      "cards": "Karty",
+      "list": "Lista"
     },
-    "search": "Szukaj wydarzenia",
-    "eventsLabel": "Wydarzenia",
-    "photos": "zdjęć",
-    "people": "osób",
-    "detailsAria": "{{ name }} – szczegóły",
+    "search": "Szukaj",
+    "tag": {
+      "active": "Aktywna",
+      "ended": "Zakończona",
+      "archived": "Zarchiwizowana",
+      "error": "Brak dostępu"
+    },
+    "photosCount": {
+      "one": "{{ count }} zdjęcie",
+      "few": "{{ count }} zdjęcia",
+      "many": "{{ count }} zdjęć",
+      "other": "{{ count }} zdjęcia"
+    },
+    "column": {
+      "event": "Wydarzenie",
+      "status": "Status",
+      "date": "Data",
+      "photos": "Zdjęcia"
+    },
+    "compact": "Status: {{ status }} · Zdjęcia: {{ count }}",
     "noDate": "Bez daty",
-    "notes": {
-      "autoClose": "Zamknie się samo: {{ date }}",
-      "noClose": "Bez daty zamknięcia",
-      "closed": "Link i kod QR nieaktywne od {{ date }}",
-      "archived": "Zdjęcia zostają w chmurze",
-      "storageError": "Brak dostępu do chmury – połącz ponownie"
-    },
-    "actions": {
-      "qr": "Kod QR",
-      "copy": "Kopiuj link",
-      "details": "Szczegóły",
-      "reopen": "Otwórz ponownie",
-      "restore": "Przywróć"
+    "noResults": {
+      "title": "Brak pasujących wydarzeń",
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "showAll": "Pokaż wszystkie"
     },
     "more": "Pokaż więcej",
     "loadError": "Nie udało się wczytać wydarzeń.",
-    "retry": "Spróbuj ponownie",
-    "noResults": "Brak wydarzeń dla tego wyszukiwania.",
-    "emptyTab": "Nic tu jeszcze nie ma.",
+    "retry": "Ponów",
     "empty": {
       "title": "Nie masz jeszcze żadnego wydarzenia",
       "step1": "Utwórz wydarzenie",
@@ -52,10 +54,8 @@
       "step2": "Udostępnij gościom",
       "step2Text": "kod QR (wydruk, ekran) albo link w wiadomości.",
       "step3": "Zdjęcia same trafią",
-      "step3Text": "do folderu. Goście nie muszą zakładać konta.",
-      "cta": "Utwórz pierwsze wydarzenie"
-    },
-    "qrTitle": "Kod QR: {{ name }}"
+      "step3Text": "do folderu. Goście nie muszą zakładać konta."
+    }
   },
   "status": {
     "active": "Aktywna",
