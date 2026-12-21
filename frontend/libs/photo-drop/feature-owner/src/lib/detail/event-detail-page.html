@@ -14,15 +14,6 @@
         <span>{{
           t('photoDrop.detail.closedBanner', { date: short(e.closedAt) })
         }}</span>
-        @if (folderLink(e); as url) {
-          <a
-            class="inline-flex min-h-11 items-center font-medium text-brand hover:underline"
-            [href]="url"
-            target="_blank"
-            rel="noopener"
-            >{{ t('photoDrop.detail.openFolder') }}</a
-          >
-        }
       </div>
     } @else if (e.status === 'archived') {
       <div
@@ -32,61 +23,9 @@
         {{ t('photoDrop.detail.archivedBanner') }}
       </div>
     }
-    <div class="flex flex-wrap gap-2">
-      @switch (e.status) {
-        @case ('active') {
-          <a
-            z-button
-            zType="outline"
-            class="min-h-11"
-            [routerLink]="[base, e.id, 'edit']"
-            >{{ t('photoDrop.detail.edit') }}</a
-          >
-          <button
-            z-button
-            type="button"
-            class="min-h-11"
-            [zDisabled]="busy()"
-            (click)="closeArchive.set(false); closeOpen.set(true)"
-          >
-            {{ t('photoDrop.detail.close') }}
-          </button>
-        }
-        @case ('closed') {
-          <a
-            z-button
-            zType="outline"
-            class="min-h-11"
-            [routerLink]="[base, e.id, 'edit']"
-            >{{ t('photoDrop.detail.edit') }}</a
-          >
-          <button
-            z-button
-            zType="outline"
-            type="button"
-            class="min-h-11"
-            [zDisabled]="busy()"
-            (click)="archive()"
-          >
-            {{ t('photoDrop.detail.archive') }}
-          </button>
-          <a z-button class="min-h-11" [routerLink]="[base, e.id, 'connect']">{{
-            t('photoDrop.detail.reopen')
-          }}</a>
-        }
-        @case ('archived') {
-          <button
-            z-button
-            type="button"
-            class="min-h-11"
-            [zDisabled]="busy()"
-            (click)="restore()"
-          >
-            {{ t('photoDrop.detail.restore') }}
-          </button>
-        }
-      }
-    </div>
+    @if (e.status !== 'closed') {
+      <ng-container *ngTemplateOutlet="actions" />
+    }
 
     @if (e.status === 'active' && e.storage?.status === 'error') {
       <div
@@ -119,6 +58,69 @@
       [total]="stats.data()?.photos ?? e.stats.photos"
       (view)="galleryView.set($event)"
     />
+    @if (e.status === 'closed') {
+      <ng-container *ngTemplateOutlet="actions" />
+    }
+    <ng-template #actions>
+      <div class="flex flex-wrap gap-2">
+        @switch (e.status) {
+          @case ('active') {
+            <a
+              z-button
+              zType="outline"
+              class="min-h-11"
+              [routerLink]="[base, e.id, 'edit']"
+              >{{ t('photoDrop.detail.edit') }}</a
+            >
+            <button
+              z-button
+              type="button"
+              class="min-h-11"
+              [zDisabled]="busy()"
+              (click)="closeArchive.set(false); closeOpen.set(true)"
+            >
+              {{ t('photoDrop.detail.close') }}
+            </button>
+          }
+          @case ('closed') {
+            <a
+              z-button
+              zType="outline"
+              class="min-h-11"
+              [routerLink]="[base, e.id, 'edit']"
+              >{{ t('photoDrop.detail.edit') }}</a
+            >
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="min-h-11"
+              [zDisabled]="busy()"
+              (click)="archive()"
+            >
+              {{ t('photoDrop.detail.archive') }}
+            </button>
+            <a
+              z-button
+              class="min-h-11"
+              [routerLink]="[base, e.id, 'connect']"
+              >{{ t('photoDrop.detail.reopen') }}</a
+            >
+          }
+          @case ('archived') {
+            <button
+              z-button
+              type="button"
+              class="min-h-11"
+              [zDisabled]="busy()"
+              (click)="restore()"
+            >
+              {{ t('photoDrop.detail.restore') }}
+            </button>
+          }
+        }
+      </div>
+    </ng-template>
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div class="flex min-w-0 flex-col gap-5">

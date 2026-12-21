@@ -10,13 +10,13 @@
   </h1>
 
   <ol
-    class="m-0 grid list-none grid-cols-4 gap-1 p-0 @[430px]:gap-2"
+    class="m-0 grid list-none grid-cols-4 gap-1 p-0 @[520px]:gap-2"
     [attr.aria-label]="t('photoDrop.wizard.stepsLabel')"
   >
     @for (s of steps; track s.step) {
       @let state = stepState(s.step);
       <li
-        class="flex min-w-0 flex-col items-start gap-1 border-t-[3px] px-px pt-2 text-[0.6875rem] leading-tight @[430px]:flex-row @[430px]:items-center @[430px]:gap-2 @[430px]:px-1 @[430px]:text-[0.8125rem]"
+        class="flex min-w-0 flex-col items-start gap-1 border-t-[3px] px-px pt-2 text-[0.6875rem] leading-tight @[520px]:flex-row @[520px]:items-center @[520px]:gap-2 @[520px]:px-1 @[520px]:text-[0.8125rem]"
         [class]="
           state === 'current'
             ? 'border-primary font-semibold text-foreground'

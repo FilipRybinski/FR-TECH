@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -45,6 +46,7 @@ import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
 @Component({
   selector: 'app-photo-drop-detail',
   imports: [
+    NgTemplateOutlet,
     SkeletonList,
     SkeletonPage,
     PhotoDropBack,
