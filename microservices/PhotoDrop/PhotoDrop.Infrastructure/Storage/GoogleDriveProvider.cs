@@ -14,7 +14,7 @@ namespace PhotoDrop.Infrastructure.Storage;
 /// Google through a resumable session started by the server with the app's <c>Origin</c> (variant A, decision D1).
 /// Revoking a token ends the whole grant of the account, hence the revoke rule (§ 6.1).
 /// </summary>
-internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration settings, LimitsConfiguration limits, TimeProvider clock)
+internal sealed partial class GoogleDriveProvider(HttpClient http, ProviderConfiguration settings, LimitsConfiguration limits, TimeProvider clock)
     : IStorageProvider
 {
     private const string Name = "Google Drive";
@@ -193,11 +193,27 @@ internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration
         (await SendAsync(http, request, Name, Classify, cancellationToken)).Dispose();
     }
 
-    public async Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken)
+    public Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
+        ThumbnailAsync(accessToken, fileId, null, cancellationToken);
+
+    public Task<StorageContent?> GetPreviewAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
+        ThumbnailAsync(accessToken, fileId, PreviewSize, cancellationToken);
+
+    private const int PreviewSize = 1600;
+
+    private async Task<StorageContent?> ThumbnailAsync(string accessToken, string fileId, int? size, CancellationToken cancellationToken)
     {
         var file = await GetAsync(accessToken, $"{Api}/files/{Uri.EscapeDataString(fileId)}?fields=thumbnailLink", cancellationToken);
-        return file.String("thumbnailLink") is { } link ? await StreamAsync(accessToken, RequireContentUrl(link), cancellationToken) : null;
+        return file.String("thumbnailLink") is { } link
+            ? await StreamAsync(accessToken, RequireContentUrl(size is { } s ? WithSize(link, s) : link), cancellationToken)
+            : null;
     }
+
+    /// <summary>Replaces the <c>=s220</c> size suffix of a Drive thumbnail link; a link without the suffix stays as it is (the thumbnail).</summary>
+    internal static string WithSize(string link, int size) => SizeSuffix().Replace(link, $"=s{size}");
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"=s\d+$")]
+    private static partial System.Text.RegularExpressions.Regex SizeSuffix();
 
     public Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
         StreamAsync(accessToken, $"{Api}/files/{Uri.EscapeDataString(fileId)}?alt=media", cancellationToken);

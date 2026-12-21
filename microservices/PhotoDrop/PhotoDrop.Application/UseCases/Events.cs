@@ -432,13 +432,36 @@ public sealed record GetThumbnail(Guid UserId, Guid EventId, Guid UploadId) : IQ
 
 public sealed class GetThumbnailHandler(EventServices services, StorageAccess access) : IQueryHandler<GetThumbnail, StorageContent?>
 {
-    public async Task<StorageContent?> HandleAsync(GetThumbnail query, CancellationToken cancellationToken)
+    public Task<StorageContent?> HandleAsync(GetThumbnail query, CancellationToken cancellationToken) =>
+        UploadPictures.OpenAsync(services, access, query.UserId, query.EventId, query.UploadId,
+            (provider, token, fileId) => provider.GetThumbnailAsync(token, fileId, cancellationToken), cancellationToken);
+}
+
+/// <summary>Larger picture for the viewer (about 1600 px, never the original): the same checks as the thumbnail.</summary>
+public sealed record GetPreview(Guid UserId, Guid EventId, Guid UploadId) : IQuery<StorageContent?>;
+
+public sealed class GetPreviewHandler(EventServices services, StorageAccess access) : IQueryHandler<GetPreview, StorageContent?>
+{
+    public Task<StorageContent?> HandleAsync(GetPreview query, CancellationToken cancellationToken) =>
+        UploadPictures.OpenAsync(services, access, query.UserId, query.EventId, query.UploadId,
+            (provider, token, fileId) => provider.GetPreviewAsync(token, fileId, cancellationToken), cancellationToken);
+}
+
+internal static class UploadPictures
+{
+    /// <summary>
+    /// Owner, upload of this event (404 otherwise), finished, event still active with a token: only then the cloud is asked.
+    /// Anything else, and every cloud failure, is "no picture" (null).
+    /// </summary>
+    public static async Task<StorageContent?> OpenAsync(EventServices services, StorageAccess access, Guid userId, Guid eventId,
+        Guid uploadId, Func<IStorageProvider, string, string, Task<StorageContent?>> open, CancellationToken cancellationToken)
     {
-        var photoEvent = await services.GetAsync(query.UserId, query.EventId, cancellationToken);
-        var upload = await services.Events.GetUploadAsync(photoEvent.Id, query.UploadId, cancellationToken)
+        var photoEvent = await services.GetAsync(userId, eventId, cancellationToken);
+        var upload = await services.Events.GetUploadAsync(photoEvent.Id, uploadId, cancellationToken)
                      ?? throw new UploadNotFoundException();
         // Only while active: after closing we no longer have access to the cloud.
-        if (upload.DriveFileId is not { } fileId || !photoEvent.IsActive || photoEvent.Storage is not { HasToken: true } storage)
+        if (upload is not { Status: UploadStatus.Done, DriveFileId: { } fileId } || !photoEvent.IsActive
+            || photoEvent.Storage is not { HasToken: true } storage)
         {
             return null;
         }
@@ -446,7 +469,7 @@ public sealed class GetThumbnailHandler(EventServices services, StorageAccess ac
         try
         {
             var token = await access.AccessTokenAsync(storage, cancellationToken);
-            return await access.Provider(storage.Provider).GetThumbnailAsync(token, fileId, cancellationToken);
+            return await open(access.Provider(storage.Provider), token, fileId);
         }
         catch (StorageException)
         {

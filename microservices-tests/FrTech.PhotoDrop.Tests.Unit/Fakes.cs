@@ -122,6 +122,9 @@ internal sealed class ScriptedStorage(StorageProviderKey key = StorageProviderKe
     public Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
         Task.FromResult<StorageContent?>(null);
 
+    public Task<StorageContent?> GetPreviewAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
+        Task.FromResult<StorageContent?>(null);
+
     public Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
         Task.FromResult<StorageContent?>(null);
 }

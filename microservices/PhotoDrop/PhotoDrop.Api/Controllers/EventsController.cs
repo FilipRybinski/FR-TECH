@@ -142,6 +142,12 @@ public sealed class EventsController : PhotoDropControllerBase
         CancellationToken cancellationToken) =>
         PictureAsync(handler.HandleAsync(new GetThumbnail(UserId, id, uploadId), cancellationToken));
 
+    /// <summary>Larger picture (about 1600 px, never the original) for the viewer; same rules and 404 as the thumbnail.</summary>
+    [HttpGet("events/{id:guid}/uploads/{uploadId:guid}/preview")]
+    public Task<IActionResult> Preview(Guid id, Guid uploadId, [FromServices] IQueryHandler<GetPreview, StorageContent?> handler,
+        CancellationToken cancellationToken) =>
+        PictureAsync(handler.HandleAsync(new GetPreview(UserId, id, uploadId), cancellationToken));
+
     [HttpDelete("events/{id:guid}/uploads/{uploadId:guid}")]
     public async Task<IActionResult> DeleteUpload(Guid id, Guid uploadId, [FromServices] ICommandHandler<DeleteUpload> handler,
         CancellationToken cancellationToken)

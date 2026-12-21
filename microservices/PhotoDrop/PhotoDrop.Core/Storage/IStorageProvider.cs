@@ -68,6 +68,9 @@ public interface IStorageProvider
     /// <summary>Thumbnail streamed from the cloud; null when the cloud has none.</summary>
     Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken);
 
+    /// <summary>Larger preview (never the original) for the owner's viewer; falls back to the thumbnail when the cloud has no size to pick. Null when there is none.</summary>
+    Task<StorageContent?> GetPreviewAsync(string accessToken, string fileId, CancellationToken cancellationToken);
+
     /// <summary>Content of a small file (the cover); null when it is gone.</summary>
     Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken);
 }

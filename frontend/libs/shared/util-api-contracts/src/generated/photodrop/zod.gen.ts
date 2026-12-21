@@ -665,6 +665,11 @@ export const zGetPhotoDropEventsByIdUploadsByUploadIdThumbnailPath = z.object({
     uploadId: z.uuid()
 });
 
+export const zGetPhotoDropEventsByIdUploadsByUploadIdPreviewPath = z.object({
+    id: z.uuid(),
+    uploadId: z.uuid()
+});
+
 export const zDeletePhotoDropEventsByIdUploadsByUploadIdPath = z.object({
     id: z.uuid(),
     uploadId: z.uuid()

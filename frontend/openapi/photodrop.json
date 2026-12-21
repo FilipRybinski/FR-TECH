@@ -1606,6 +1606,38 @@
         }
       }
     },
+    "/PhotoDrop/events/{id}/uploads/{uploadId}/preview": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/PhotoDrop/events/{id}/uploads/{uploadId}": {
       "delete": {
         "tags": [

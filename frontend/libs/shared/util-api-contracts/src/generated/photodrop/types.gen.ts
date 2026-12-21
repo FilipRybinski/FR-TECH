@@ -888,6 +888,23 @@ export type GetPhotoDropEventsByIdUploadsByUploadIdThumbnailResponses = {
     200: unknown;
 };
 
+export type GetPhotoDropEventsByIdUploadsByUploadIdPreviewData = {
+    body?: never;
+    path: {
+        id: string;
+        uploadId: string;
+    };
+    query?: never;
+    url: '/PhotoDrop/events/{id}/uploads/{uploadId}/preview';
+};
+
+export type GetPhotoDropEventsByIdUploadsByUploadIdPreviewResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type DeletePhotoDropEventsByIdUploadsByUploadIdData = {
     body?: never;
     path: {

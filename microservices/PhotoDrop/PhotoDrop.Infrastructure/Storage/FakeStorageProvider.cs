@@ -134,6 +134,10 @@ internal sealed class FakeStorageProvider(FakeStorageStore store, PhotoDropConfi
         return Task.FromResult(store.Open(Root, fileId, imagesOnly: true));
     }
 
+    /// <summary>The simulator has no sizes: the preview is the same image as the thumbnail.</summary>
+    public Task<StorageContent?> GetPreviewAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
+        GetThumbnailAsync(accessToken, fileId, cancellationToken);
+
     public Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken)
     {
         Check(accessToken);
