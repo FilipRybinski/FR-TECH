@@ -144,3 +144,15 @@ For Mailgun delivery history, copy the Mailer routes from the repository Gateway
 - If previous images were built with `*_SETTINGS` or `SHARED_SETTINGS`, treat the values used in them as disclosed and rotate the credentials. Remove access to old artifacts and caches after keeping the data needed for restore. JWT rotation will sign users out. Rotate the AES keys while preserving the ability to decrypt tokens.
 - Rolling back a release means returning to the previous `APP_IMAGE_TAG` and recreating the services with that tag. Before starting the previous version check schema compatibility. With an incompatible migration restore the database according to the practised procedure and account for writes made since the backup.
 - Review results and host-dependent risks are described in [SECURITY-AUDIT.md](SECURITY-AUDIT.md).
+
+## 8. Before the first production release (operator checklist)
+
+Each item below is open until the owner confirms it. Nothing here has been done on production.
+
+- [ ] **Administrator e-mail** (`AdminContactConfiguration:Email`): fill in the address for "Napisz do administratora". Until then the link is hidden. The screen says the answer takes up to seven working days.
+- [ ] **Operator address**: fill in the postal address of FR-TECH (fr-tech.pl) for the legal pages. It is currently **[do uzupełnienia przed produkcją]**.
+- [ ] **PhotoDrop data**: confirm there is no PhotoDrop data that `scripts/align-photodrop.sh` would change. Run it only with `CONFIRM_EVENTS` listing the collections whose Drive folder never changed.
+- [ ] **Deploy order**: Mailer, then Identity (for the sign-in code and the end reminder), then PhotoDrop, then Notification (see [ARCHITECTURE.md](ARCHITECTURE.md) § 3.2 and § 5).
+- [ ] **Google**: check the real account chooser and the production OAuth client. Local tests use a stub only.
+- [ ] **Accessibility**: a screen-reader check (NVDA) and a phone check are still open.
+- [ ] **Known limits**: read the list in [ARCHITECTURE.md](ARCHITECTURE.md) § 9 before you accept the release.

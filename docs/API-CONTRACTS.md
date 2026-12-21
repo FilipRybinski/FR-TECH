@@ -56,6 +56,18 @@ Mailer calls the private `SignInCodeIssuerRpc.IssueSignUpLink` using its existin
 
 `PUT /PhotoDrop/events/{id}/end-reminder` takes `EndReminderRequest { enabled }` (required: a missing field is 400) and returns the whole `PhotoEventDto`, whose `endReminder` is `EndReminderDto { enabled, status: 'off' | 'scheduled' | 'sent', scheduledFor, sentAt }` (`scheduledFor` only while `scheduled`, `sentAt` only when `sent`). Errors: 409 `END_REMINDER_UNAVAILABLE` (enabling without a future end date, on a closed collection or after the reminder was sent), 409 `EVENT_ARCHIVED`, 404 for a collection of another user. Switching off after the reminder was sent is accepted and changes nothing (`status` stays `sent`). The reminder is never sent to guests and carries no address in any response.
 
+## PhotoDrop: owner gallery, preview, bulk delete and edit (final queue)
+
+| Endpoint | Contract | Notes |
+| --- | --- | --- |
+| `GET /PhotoDrop/events?status=all\|active\|ended` | `status` filter; `ended` = closed and archived | Unknown value: 400 `VALIDATION_FAILED`. |
+| `GET /PhotoDrop/events/{id}/uploads` | `UploadDto` has `fileName` (from `OriginalName`) and `completedAt` | Added fields only; the names are text, never HTML. |
+| `GET /PhotoDrop/events/{id}/uploads/{uploadId}/preview` | Larger Drive thumbnail (s1600) | Only for a ready upload of an active event; `no-store`; the original is never served. |
+| Bulk delete of uploads | At most 100 unique ids | Partial result: each record is either deleted or reported with its error. |
+| Edit of an existing collection | PIN change or disable invalidates guest tokens at once (`pinStamp`) | Folder change: guests get `STORAGE_CHANGED`. |
+
+The generated contract files for PhotoDrop under `libs/shared/util-api-contracts/src/generated/photodrop/` contain the new upload fields. Run `npm run api:spec && npm run api:generate` again if the backend DTOs change after this note. The regeneration was not re-run for this note.
+
 ## Example: notification inbox (Notification)
 
 `GET /Notification/inbox?status=all|unread&cursor=&limit=` returns `NotificationPageDto { items: NotificationDto[], nextCursor }` with the signed-in user's visible product updates, public announcements and personal messages, newest first. `status` defaults to `all` and `limit` to 20 (clamped to 1..50). An unknown status returns 400 `VALIDATION_FAILED` and echoes at most 32 characters. A malformed cursor returns 400. The response is `Cache-Control: no-store`.
