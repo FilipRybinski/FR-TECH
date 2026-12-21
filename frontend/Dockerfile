@@ -34,16 +34,24 @@ RUN npx playwright install --with-deps chromium
 
 # ---------------------------------------------------------------------------
 FROM deps AS verify
+# 1 = ignore the Nx cache (full verify): `docker build --build-arg NX_SKIP_CACHE=1`.
+ARG NX_SKIP_CACHE=0
 COPY . .
 
 # Same checks as `npm run check`, then e2e. No git in the image, so formatting
 # is checked on all files instead of the affected ones.
+# The Nx cache and its metadata DB (.nx/workspace-data) are cache mounts (not part of the image): a change in one project reuses the
+# results of the others. It is empty on a fresh builder (CI), where everything runs.
 RUN npx nx format:check --all
-RUN npx nx run-many -t lint test build typecheck --outputStyle=static
+RUN --mount=type=cache,id=fr-tech-nx,target=/app/.nx/cache \
+    --mount=type=cache,id=fr-tech-nx-db,target=/app/.nx/workspace-data \
+    npx nx run-many -t lint test build typecheck --outputStyle=static $([ "$NX_SKIP_CACHE" = 1 ] && echo --skip-nx-cache || true)
 RUN npm run deps
 RUN npm run knip
 # CI=true: Playwright serves the production build (web:serve-static), not the dev server.
-RUN npx nx e2e web-e2e --outputStyle=static
+RUN --mount=type=cache,id=fr-tech-nx,target=/app/.nx/cache \
+    --mount=type=cache,id=fr-tech-nx-db,target=/app/.nx/workspace-data \
+    npx nx e2e web-e2e --outputStyle=static $([ "$NX_SKIP_CACHE" = 1 ] && echo --skip-nx-cache || true)
 
 # ---------------------------------------------------------------------------
 FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS runtime

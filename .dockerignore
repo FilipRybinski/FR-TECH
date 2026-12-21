@@ -27,3 +27,9 @@ README.md
 /.claude/
 /.Codex/
 CLAUDE.local.md
+# Not part of any .NET image: a change there must not invalidate the build cache.
+/frontend/
+/docs/
+/scripts/
+/microservices-tests/*-proof/
+**/TestResults
