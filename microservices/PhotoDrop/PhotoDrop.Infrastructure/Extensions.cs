@@ -49,7 +49,9 @@ public static class Extensions
             services.AddSingleton<IPhotoDropCache, RedisPhotoDropCache>();
         }
 
-        services.AddHttpClient(StorageProviders.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5));
+        services.AddHttpClient(StorageProviders.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(5))
+            // Redirects are followed by hand where needed, so the Bearer token never reaches a host nobody checked.
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         if (environment.IsDevelopment())
         {
             services.AddSingleton(sp => new FakeStorageStore(sp.GetRequiredService<IOptions<PhotoDropConfiguration>>().Value));

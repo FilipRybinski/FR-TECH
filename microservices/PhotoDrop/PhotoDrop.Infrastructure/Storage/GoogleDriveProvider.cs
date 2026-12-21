@@ -196,19 +196,52 @@ internal sealed class GoogleDriveProvider(HttpClient http, ProviderConfiguration
     public async Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken)
     {
         var file = await GetAsync(accessToken, $"{Api}/files/{Uri.EscapeDataString(fileId)}?fields=thumbnailLink", cancellationToken);
-        return file.String("thumbnailLink") is { } link ? await StreamAsync(accessToken, link, cancellationToken) : null;
+        return file.String("thumbnailLink") is { } link ? await StreamAsync(accessToken, RequireContentUrl(link), cancellationToken) : null;
     }
 
     public Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
         StreamAsync(accessToken, $"{Api}/files/{Uri.EscapeDataString(fileId)}?alt=media", cancellationToken);
 
+    private const int MaxRedirects = 3;
+
+    /// <summary>
+    /// Streams a file with the Bearer token. The client does not follow redirects by itself: every hop is checked against
+    /// <see cref="IsContentUrl"/> before the token goes there, so a link or a redirect cannot lead the token to another host.
+    /// </summary>
     private async Task<StorageContent?> StreamAsync(string accessToken, string url, CancellationToken cancellationToken)
     {
-        var request = Bearer(HttpMethod.Get, url, accessToken);
-        var response = await SendAsync(http, request, Name, Classify, cancellationToken, HttpCompletionOption.ResponseHeadersRead);
-        return new StorageContent(new ResponseStream(response, await response.Content.ReadAsStreamAsync(cancellationToken)),
-            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        for (var hop = 0; hop <= MaxRedirects; hop++)
+        {
+            var request = Bearer(HttpMethod.Get, url, accessToken);
+            var response = await SendAsync(http, request, Name, Classify, cancellationToken, HttpCompletionOption.ResponseHeadersRead,
+                HttpStatusCode.Moved, HttpStatusCode.Found, HttpStatusCode.SeeOther, HttpStatusCode.TemporaryRedirect,
+                HttpStatusCode.PermanentRedirect);
+            if ((int)response.StatusCode is >= 300 and < 400)
+            {
+                var next = response.Headers.Location is { } location
+                    ? new Uri(new Uri(url), location).AbsoluteUri
+                    : null;
+                response.Dispose();
+                url = next is not null && IsContentUrl(next)
+                    ? next
+                    : throw new StorageException(StorageErrorKind.NotFound, $"{Name}: redirect to a foreign host");
+                continue;
+            }
+
+            return new StorageContent(new ResponseStream(response, await response.Content.ReadAsStreamAsync(cancellationToken)),
+                response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        }
+
+        throw new StorageException(StorageErrorKind.Failed, $"{Name}: too many redirects");
     }
+
+    /// <summary>Hosts the Bearer token may be sent to besides the Drive API: https on <c>*.googleusercontent.com</c> (default port, no credentials in the URL).</summary>
+    internal static bool IsContentUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri is { Scheme: "https", IsDefaultPort: true, UserInfo.Length: 0 }
+        && uri.Host.EndsWith(".googleusercontent.com", StringComparison.OrdinalIgnoreCase);
+
+    private static string RequireContentUrl(string url) =>
+        IsContentUrl(url) ? url : throw new StorageException(StorageErrorKind.NotFound, $"{Name}: thumbnail link on a foreign host");
 
     /// <summary>A value inside a quoted Drive query string: backslash and quote escaped, so it cannot end the string.</summary>
     internal static string QueryValue(string value) => value.Replace("\\", "\\\\").Replace("'", "\\'");
