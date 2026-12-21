@@ -15,7 +15,8 @@ description: Testing the MyApp backend - xunit unit tests with hand-written fake
 
 ```bash
 dotnet test microservices-tests/MyApp.X.Tests.Unit      # one service
-dotnet test MyApp.sln                                   # all (from the repo root)
+bash scripts/test-affected.sh                           # only the test projects the change reaches (via ProjectReferences)
+dotnet test MyApp.sln                                   # all (from the repo root), before "done"
 ```
 
 ## Live end-to-end

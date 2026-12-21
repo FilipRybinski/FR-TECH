@@ -22,6 +22,7 @@ bash .claude/skills/local-stack/rebuild.sh             # outdated images only (d
 bash .claude/skills/local-stack/rebuild.sh --dry-run   # what is outdated, nothing built
 bash .claude/skills/local-stack/rebuild.sh identity web  # these services
 bash .claude/skills/local-stack/rebuild.sh --all       # everything (e.g. base images, Docker cache cleared)
+bash .claude/skills/local-stack/rebuild.sh --full-verify web  # web with the Nx cache ignored: every lint/test/build/e2e runs (before production)
 ```
 
 The script:
@@ -32,6 +33,12 @@ The script:
 4. waits for `:8080/healthz` and `:5080/FeatureFlags/GetFeatureFlags`, lists containers, and greps the rebuilt services' logs for `fail:` / `crit:` / unhandled exceptions.
 
 Exit codes: 0 ok; 1 Docker not running; 2 unknown service; 3 frontend not formatted; 4 build failed (read the failing step: a test, lint, e2e in the image); 5 stack unhealthy or errors in logs (`docker compose --profile apps logs <service>` in `deploy/local`).
+
+## What is cached
+
+- .NET images: layer order is csproj files, `dotnet restore` (NuGet cache mount, `sharing=locked`), then sources. A frontend-only change leaves every .NET layer CACHED; a source change reruns only the build, the tests of that service and publish. `.dockerignore` keeps `frontend/`, `docs/` and `scripts/` out of the context.
+- `web` image: the Nx cache and its metadata (`.nx/cache`, `.nx/workspace-data`) are BuildKit cache mounts, so a change in one project reruns only the affected tasks. The cache mount is empty on a fresh builder (CI), where everything runs. `--full-verify` passes `NX_SKIP_CACHE=1` and runs everything: use it before production.
+- NuGet: only the global package folder is cached (no lock files, no `Directory.Build.props`).
 
 ## Before running
 

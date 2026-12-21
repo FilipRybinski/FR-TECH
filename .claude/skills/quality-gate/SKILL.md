@@ -11,12 +11,14 @@ A change is done when the checks that cover it are green and the diff passed the
 
 | Changed | Run (from) |
 | --- | --- |
-| C# in `microservices/` | `dotnet build MyApp.sln` and `dotnet test MyApp.sln` (root); live check per `backend-testing` when HTTP, DB or messaging changed |
+| C# in `microservices/` | `bash scripts/test-affected.sh` while working; `dotnet build MyApp.sln` and `dotnet test MyApp.sln` (root) before done; live check per `backend-testing` when HTTP, DB or messaging changed |
 | Endpoint, DTO, OpenAPI shape | `npm run api:spec && npm run api:generate` in `frontend/`, then the frontend row |
-| `frontend/` | `npx nx affected -t lint test build typecheck` while working; `npm run check` before done; `npx nx e2e web-e2e` when a route or flow changed; `npm run test:a11y` for UI changes |
+| `frontend/` | `npm run check:affected` while working (affected projects and the e2e specs of the changed areas); the full `npm run check` before done; `npx nx e2e web-e2e` when a route or flow changed; `npm run test:a11y` for UI changes |
 | Dockerfile, compose, nginx, CI | `docker compose config -q` in `deploy/local`; rebuild per `local-stack` (Docker commands need the user's approval) |
 | Skills or agent instructions | `node .agents/sync-skills.mjs` (pre-commit runs `--check`) |
 | Any finished code change | `local-stack` rebuild so the user can check http://localhost:8080 |
+
+The `affected` commands are for the loop only. Before "done" and before production run the full gates: `npm run check`, `npx nx e2e web-e2e`, `dotnet test MyApp.sln` and `rebuild.sh` (`--full-verify web` before production).
 
 Scale to the change: a typo in a doc needs no build; a shared library change needs the full `npm run check` or the whole solution test.
 
