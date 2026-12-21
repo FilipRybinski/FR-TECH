@@ -17,7 +17,7 @@ import { ZardIdDirective } from '@zard/core';
 import { mergeClasses } from '@zard/utils/merge-classes';
 import { noopFn } from '@zard/utils/noop';
 
-import { switchVariants, type ZardSwitchSizeVariants } from './switch.variants';
+import { switchThumbVariants, switchVariants, type ZardSwitchSizeVariants } from './switch.variants';
 
 type OnTouchedType = () => void;
 type OnChangeType = (value: boolean) => void;
@@ -41,7 +41,7 @@ type OnChangeType = (value: boolean) => void;
         <span
           [attr.data-size]="zSize()"
           [attr.data-state]="status()"
-          class="bg-background block rounded-full ring-0 transition-transform dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground data-[size=default]:size-4 data-[size=sm]:size-3 data-[state=unchecked]:translate-x-0 ltr:data-[state=checked]:translate-x-[calc(100%-2px)] rtl:data-[state=checked]:-translate-x-[calc(100%-2px)] pointer-events-none"
+          [class]="thumbClasses()"
         ></span>
       </button>
 
@@ -82,6 +82,7 @@ export class ZardSwitchComponent implements ControlValueAccessor {
   protected readonly status = computed(() => (this.zChecked() ? 'checked' : 'unchecked'));
   protected readonly classes = computed(() => mergeClasses(switchVariants({ zSize: this.zSize() }), this.class()));
 
+  protected readonly thumbClasses = computed(() => switchThumbVariants({ zSize: this.zSize() }));
   protected readonly formDisabled = signal(false);
 
   writeValue(val: boolean): void {

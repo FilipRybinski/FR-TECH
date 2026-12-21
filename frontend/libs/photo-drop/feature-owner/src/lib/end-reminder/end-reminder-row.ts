@@ -6,7 +6,7 @@ import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
 import { apiErrorCode } from '@fr-tech/shared/util-config';
 import { QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
-import { switchVariants } from '@zard/components/switch';
+import { switchThumbVariants, switchVariants } from '@zard/components/switch';
 import { mergeClasses } from '@zard/utils/merge-classes';
 
 import type { PhotoDropKey } from '../photo-drop-keys';
@@ -27,8 +27,7 @@ const TRACK = mergeClasses(
   switchVariants(),
   'after:-inset-y-[15px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 );
-const THUMB =
-  'pointer-events-none block size-4 rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground';
+const THUMB = switchThumbVariants();
 
 /**
  * "Przypomnij mi e-mailem 24 h przed końcem zbiórki" (rules card of the

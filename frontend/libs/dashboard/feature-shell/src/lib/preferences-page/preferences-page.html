@@ -241,12 +241,12 @@
       </span>
       <span
         aria-hidden="true"
-        class="relative h-[26px] w-11 flex-none rounded-full transition-colors"
+        class="flex h-[26px] w-11 flex-none items-center rounded-full p-[3px] transition-colors motion-reduce:transition-none"
         [class]="preferences.emailNotifications() ? 'bg-primary' : 'bg-border'"
       >
         <span
-          class="absolute start-[3px] top-[3px] size-5 rounded-full bg-primary-foreground transition-transform motion-reduce:transition-none"
-          [class.translate-x-[18px]]="preferences.emailNotifications()"
+          class="block size-5 shrink-0 rounded-full bg-primary-foreground transition-[margin] motion-reduce:transition-none"
+          [class.ms-[18px]]="preferences.emailNotifications()"
         ></span>
       </span>
     </button>
