@@ -214,10 +214,10 @@
               <ul class="m-0 flex list-none flex-col gap-2 p-0">
                 @for (item of items(); track item.id) {
                   <li
-                    class="flex items-center gap-3 rounded-xl border border-border p-3"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border p-3"
                   >
                     @let file = fileState(item);
-                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <div class="flex min-w-40 flex-1 flex-col gap-1">
                       <strong
                         class="truncate text-sm font-semibold"
                         [attr.title]="item.name"
