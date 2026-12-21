@@ -10,7 +10,10 @@ import {
   model,
   output,
   signal,
+  viewChild,
+  type ElementRef,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   PhotoDropApi,
@@ -26,20 +29,13 @@ import {
   ZardSelectItemComponent,
 } from '@zard/components/select';
 
-import { CloudGuidePage } from '../guide/cloud-guide-page';
 import { isPhotoDropKey, type PhotoDropKey } from '../photo-drop-keys';
 import { ConnectionTestRunner } from '../shared/connection-test';
 import { errorKey } from '../shared/errors';
 import { eventValue, intlLocale } from '../shared/format';
-import {
-  CARD,
-  CHOICE,
-  CHOICE_OFF,
-  CHOICE_ON,
-  FIELD_LABEL,
-  HINT,
-} from '../shared/styles';
+import { CARD, FIELD_LABEL, HINT } from '../shared/styles';
 import { isValidFolderName } from '../shared/folder-name';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import type {
   PendingConnectionDto,
   ProviderDto,
@@ -60,7 +56,7 @@ type FolderMode = 'new' | 'existing';
     SkeletonList,
     ZardSelectComponent,
     ZardSelectItemComponent,
-    CloudGuidePage,
+    RouterLink,
     TranslocoDirective,
     ZardButtonComponent,
     ZardInputComponent,
@@ -99,6 +95,13 @@ export class CloudStep {
   protected readonly busy = signal(false);
   protected readonly error = signal<PhotoDropKey | null>(null);
   protected readonly folderMode = signal<FolderMode>('new');
+  /** The folder was changed after it was saved: save it again and test again. */
+  protected readonly folderStale = signal(false);
+  protected readonly folderInvalid = signal(false);
+  protected readonly guidePath = APP_PATHS.photoDropClouds;
+  private readonly testTitle = viewChild<ElementRef<HTMLElement>>('testTitle');
+  private readonly folderField =
+    viewChild<ElementRef<HTMLElement>>('folderField');
   protected readonly folderId = signal<string>('');
   protected readonly folderName = signal<string>('');
   protected readonly folders = injectQuery(() => {
@@ -130,11 +133,18 @@ export class CloudStep {
       ? key
       : 'photoDrop.wizard.cloud.errors.OAUTH_FAILED';
   });
-  protected readonly folderSaved = computed(
-    () => this.connection()?.folder ?? null,
+  protected readonly folderSaved = computed(() =>
+    this.folderStale() ? null : (this.connection()?.folder ?? null),
   );
   protected readonly canTest = computed(
     () => this.folderSaved() !== null && !this.runner.running(),
+  );
+  protected readonly testFailKey = computed<PhotoDropKey>(() =>
+    this.tested()?.steps.some(
+      (s) => s.key === 'browserUpload' && s.status === 'fail',
+    )
+      ? 'photoDrop.wizard.cloud.testFailUpload'
+      : 'photoDrop.wizard.cloud.testFail',
   );
   protected readonly quotaText = computed(() => {
     const q = this.quota.data();
@@ -160,10 +170,6 @@ export class CloudStep {
     });
   }
 
-  protected choice(on: boolean): string {
-    return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
-  }
-
   protected providerName(key: ProviderDto['key']): string {
     return this.transloco.translate(`photoDrop.providers.${key}`);
   }
@@ -173,7 +179,30 @@ export class CloudStep {
   }
 
   protected pickFolder(id: string | string[]): void {
-    if (typeof id === 'string') this.folderId.set(id);
+    if (typeof id !== 'string') return;
+    this.folderId.set(id);
+    this.folderEdited();
+  }
+
+  protected setMode(mode: FolderMode): void {
+    if (this.folderMode() === mode) return;
+    this.folderMode.set(mode);
+    this.folderEdited();
+  }
+
+  protected setName(event: Event): void {
+    this.folderName.set(eventValue(event));
+    this.folderEdited();
+  }
+
+  /** Changing the folder after saving it drops the saved folder and the test. */
+  private folderEdited(): void {
+    this.folderInvalid.set(false);
+    if (this.connection()?.folder && !this.folderStale()) {
+      this.folderStale.set(true);
+      this.tested.set(null);
+      this.runner.reset();
+    }
   }
 
   protected value(event: Event): string {
@@ -200,10 +229,16 @@ export class CloudStep {
   /** "Zmień chmurę": the consent is revoked, the wizard goes back to the list. */
   protected async change(): Promise<void> {
     const id = this.pendingId();
+    this.folderStale.set(false);
     this.pendingId.set(null);
     this.tested.set(null);
     this.runner.reset();
     if (id) await this.api.cancelConnection(id).catch(() => undefined);
+  }
+
+  private rejectFolder(): void {
+    this.folderInvalid.set(true);
+    setTimeout(() => this.folderField()?.nativeElement.focus());
   }
 
   protected async saveFolder(): Promise<void> {
@@ -213,13 +248,10 @@ export class CloudStep {
     const existing = (this.folders.data() ?? []).find(
       (f) => f.id === this.folderId(),
     );
-    if (mode === 'existing' && !existing) return;
+    if (mode === 'existing' && !existing) return this.rejectFolder();
     const name =
       existing?.name ?? (this.folderName().trim() || this.eventName().trim());
-    if (!existing && !isValidFolderName(name)) {
-      this.error.set('photoDrop.errors.INVALID_FOLDER_NAME');
-      return;
-    }
+    if (!existing && !isValidFolderName(name)) return this.rejectFolder();
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -229,8 +261,12 @@ export class CloudStep {
         name,
       });
       this.connection.set(updated);
+      this.folderStale.set(false);
+      this.folderInvalid.set(false);
       this.tested.set(null);
       this.runner.reset();
+      // The path is shown now: the focus goes to the test.
+      setTimeout(() => this.testTitle()?.nativeElement.focus());
     } catch (error) {
       this.error.set(errorKey(error));
     } finally {

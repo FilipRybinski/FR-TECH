@@ -9,16 +9,12 @@
       id="pd-name"
       [formField]="f.name"
       [attr.maxlength]="limits.name"
-      aria-describedby="pd-name-hint"
       [attr.aria-invalid]="error('name') ? true : null"
+      [attr.aria-describedby]="error('name') ? 'pd-name-error' : null"
     />
     @if (error('name'); as key) {
-      <span class="text-sm text-destructive">{{
+      <span id="pd-name-error" class="text-sm text-destructive">{{
         t(key, { max: limits.name })
-      }}</span>
-    } @else {
-      <span id="pd-name-hint" [class]="hint">{{
-        t('photoDrop.wizard.event.nameHint')
       }}</span>
     }
   </div>
@@ -46,10 +42,13 @@
         id="pd-org"
         [formField]="f.organizerLabel"
         [attr.maxlength]="limits.organizerLabel"
-        [placeholder]="t('photoDrop.wizard.event.organizerPlaceholder')"
+        [attr.aria-invalid]="error('organizerLabel') ? true : null"
+        [attr.aria-describedby]="
+          error('organizerLabel') ? 'pd-org-error' : null
+        "
       />
       @if (error('organizerLabel'); as key) {
-        <span class="text-sm text-destructive">{{
+        <span id="pd-org-error" class="text-sm text-destructive">{{
           t(key, { max: limits.organizerLabel })
         }}</span>
       }
@@ -69,10 +68,11 @@
       rows="3"
       [formField]="f.greeting"
       [attr.maxlength]="limits.greeting"
-      [placeholder]="t('photoDrop.wizard.event.greetingPlaceholder')"
+      [attr.aria-invalid]="error('greeting') ? true : null"
+      [attr.aria-describedby]="error('greeting') ? 'pd-greeting-error' : null"
     ></textarea>
     @if (error('greeting'); as key) {
-      <span class="text-sm text-destructive">{{
+      <span id="pd-greeting-error" class="text-sm text-destructive">{{
         t(key, { max: limits.greeting })
       }}</span>
     }

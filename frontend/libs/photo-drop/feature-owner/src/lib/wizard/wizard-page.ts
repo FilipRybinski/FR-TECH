@@ -1,4 +1,5 @@
 import { PhotoDropBack } from '../shared/photo-drop-back';
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   computed,
@@ -16,6 +17,7 @@ import { PhotoDropApi, photoDropKeys } from '@fr-tech/photo-drop/data-access';
 import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
+import { ZardInputComponent } from '@zard/components/input';
 
 import { CloudStep } from '../cloud-step/cloud-step';
 import {
@@ -31,7 +33,9 @@ import type { PhotoDropKey } from '../photo-drop-keys';
 import { errorKey } from '../shared/errors';
 import { formatEventDate, formatShort } from '../shared/format';
 import { CARD } from '../shared/styles';
-import { SharePanel } from '../share-panel/share-panel';
+import { ShareActions } from '../shared/share-actions';
+import { WizardPreview } from './wizard-preview';
+import { Qr } from '@fr-tech/photo-drop/ui';
 import {
   clearDraft,
   dataUrlToFile,
@@ -46,29 +50,14 @@ import type {
 
 type Step = 1 | 2 | 3 | 4;
 
-const STEPS: readonly { step: Step; label: PhotoDropKey; sub: PhotoDropKey }[] =
-  [
-    {
-      step: 1,
-      label: 'photoDrop.wizard.steps.event',
-      sub: 'photoDrop.wizard.steps.eventSub',
-    },
-    {
-      step: 2,
-      label: 'photoDrop.wizard.steps.cloud',
-      sub: 'photoDrop.wizard.steps.cloudSub',
-    },
-    {
-      step: 3,
-      label: 'photoDrop.wizard.steps.rules',
-      sub: 'photoDrop.wizard.steps.rulesSub',
-    },
-    {
-      step: 4,
-      label: 'photoDrop.wizard.steps.share',
-      sub: 'photoDrop.wizard.steps.shareSub',
-    },
-  ];
+const STEPS: readonly { step: Step; label: PhotoDropKey }[] = [
+  { step: 1, label: 'photoDrop.wizard.steps.event' },
+  { step: 2, label: 'photoDrop.wizard.steps.cloud' },
+  { step: 3, label: 'photoDrop.wizard.steps.rules' },
+  { step: 4, label: 'photoDrop.wizard.steps.share' },
+];
+
+const COPIED_MS = 2000;
 
 function toStep(value: string | undefined): Step {
   return value === '2' ? 2 : value === '3' ? 3 : 1;
@@ -89,7 +78,9 @@ function toStep(value: string | undefined): Step {
     CloudStep,
     EventInfoFields,
     EventRulesFields,
-    SharePanel,
+    WizardPreview,
+    Qr,
+    ZardInputComponent,
   ],
   templateUrl: './wizard-page.html',
   host: { class: 'flex flex-col gap-6' },
@@ -99,6 +90,8 @@ export class WizardPage {
   private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
   private readonly transloco = inject(TranslocoService);
+  private readonly document = inject(DOCUMENT);
+  private readonly actions = inject(ShareActions);
 
   readonly step = input<string | undefined>(undefined);
   readonly pendingConnectionId = input<string | undefined>(undefined);
@@ -129,6 +122,7 @@ export class WizardPage {
   protected readonly saving = signal(false);
   protected readonly submitError = signal<PhotoDropKey | null>(null);
   protected readonly triedRules = signal(false);
+  protected readonly copied = signal(false);
 
   protected readonly steps = STEPS;
   protected readonly card = CARD;
@@ -189,16 +183,25 @@ export class WizardPage {
   protected go(step: Step): void {
     this.current.set(step);
     void this.router.navigate([], { queryParams: { step }, replaceUrl: true });
+    this.focusHeading();
+  }
+
+  private focusId(id: string): void {
+    setTimeout(() => this.document.getElementById(id)?.focus());
+  }
+
+  private focusHeading(): void {
+    this.focusId('pd-step-heading');
   }
 
   protected toCloud(): void {
     this.form.name().markAsTouched();
-    if (
-      this.form.name().invalid() ||
-      this.form.organizerLabel().invalid() ||
-      this.form.greeting().invalid()
-    )
-      return;
+    this.form.organizerLabel().markAsTouched();
+    this.form.greeting().markAsTouched();
+    // The focus goes to the first field with an error (P6).
+    if (this.form.name().invalid()) return this.focusId('pd-name');
+    if (this.form.organizerLabel().invalid()) return this.focusId('pd-org');
+    if (this.form.greeting().invalid()) return this.focusId('pd-greeting');
     this.go(2);
   }
 
@@ -217,13 +220,10 @@ export class WizardPage {
     this.triedRules.set(true);
     const pendingId = this.pendingId();
     const model = this.model();
-    if (
-      !pendingId ||
-      closesAtInPast(model) ||
-      pinMissing(model, false) ||
-      this.form.pin().invalid()
-    )
-      return;
+    if (!pendingId) return;
+    if (closesAtInPast(model)) return this.focusId('pd-closes');
+    if (pinMissing(model, false) || this.form.pin().invalid())
+      return this.focusId('pd-pin');
     this.saving.set(true);
     this.submitError.set(null);
     try {
@@ -237,10 +237,15 @@ export class WizardPage {
       clearDraft();
       this.created.set(event);
       this.current.set(4);
+      this.focusHeading();
       void this.queryClient.invalidateQueries({ queryKey: photoDropKeys.all });
     } catch (error) {
       const key = errorKey(error);
-      this.submitError.set(key);
+      this.submitError.set(
+        key === 'photoDrop.errors.generic'
+          ? 'photoDrop.wizard.rules.createError'
+          : key,
+      );
       if (
         key === 'photoDrop.errors.CONNECTION_NOT_TESTED' ||
         key === 'photoDrop.errors.CONNECTION_NOT_FOUND'
@@ -261,10 +266,35 @@ export class WizardPage {
   }
 
   protected closeText(event: PhotoEventDto): string {
-    return event.closesAt
+    const lang = this.transloco.getActiveLang();
+    const text = event.closesAt
       ? this.transloco.translate('photoDrop.wizard.done.closeAuto', {
-          date: formatShort(event.closesAt, this.transloco.getActiveLang()),
+          date: formatShort(event.closesAt, lang),
         })
       : this.transloco.translate('photoDrop.wizard.done.closeManual');
+    return event.rules.requiresPin
+      ? `${text} · ${this.transloco.translate('photoDrop.wizard.done.pinOn')}`
+      : text;
+  }
+
+  protected providerPath(event: PhotoEventDto): string {
+    const storage = event.storage;
+    if (!storage) return '';
+    return `${this.transloco.translate(`photoDrop.providers.${storage.provider}`)} / ${storage.folder.name}`;
+  }
+
+  protected selectAll(event: Event): void {
+    if (event.target instanceof HTMLInputElement) event.target.select();
+  }
+
+  protected async copy(url: string): Promise<void> {
+    if (await this.actions.copy(url)) {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), COPIED_MS);
+    }
+  }
+
+  protected png(event: PhotoEventDto): Promise<void> {
+    return this.actions.downloadPng(event.guestUrl, event.name);
   }
 }

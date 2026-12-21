@@ -38,6 +38,7 @@ const TONES: Record<TestStepView['status'], string> = {
       @for (step of steps(); track step.key) {
         <li
           class="flex items-start gap-3 rounded-[10px] border border-border bg-card p-3"
+          [attr.aria-current]="step.status === 'running' ? 'step' : null"
         >
           <span
             aria-hidden="true"
@@ -47,6 +48,9 @@ const TONES: Record<TestStepView['status'], string> = {
           >
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="text-sm font-semibold">{{ step.title }}</span>
+            @if (stateLabels()[step.status]; as state) {
+              <span class="text-xs text-muted-foreground">{{ state }}</span>
+            }
             @if (step.message) {
               <span
                 class="text-[0.8125rem] leading-normal text-muted-foreground"
@@ -67,6 +71,10 @@ const TONES: Record<TestStepView['status'], string> = {
 export class TestSteps {
   readonly steps = input.required<readonly TestStepView[]>();
   readonly label = input.required<string>();
+  /** Text of each state under the title ("Udana", "Błąd"...); none = marks only. */
+  readonly stateLabels = input<Partial<Record<TestStepView['status'], string>>>(
+    {},
+  );
 
   protected mark(step: TestStepView): string {
     return MARKS[step.status];

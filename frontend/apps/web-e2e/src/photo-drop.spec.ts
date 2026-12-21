@@ -19,38 +19,53 @@ test(
     await page.getByRole('link', { name: 'Utwórz zbiórkę' }).click();
     await expect(page).toHaveURL(/\/app\/photo-drop\/new/);
 
-    await page.getByLabel('Nazwa wydarzenia').fill('Wesele Ani i Tomka');
-    await page.getByRole('button', { name: 'Dalej: chmura' }).click();
+    await page.getByLabel('Nazwa zbiórki').fill('Wesele Ani i Tomka');
+    await page.getByRole('button', { name: 'Dalej: podłącz dysk' }).click();
 
     // Fake Google: the consent screen comes straight back with the connection.
-    await page.getByRole('button', { name: 'Połącz' }).first().click();
-    await expect(page.getByText('Połączono jako ala@gmail.com')).toBeVisible();
+    await page.getByRole('button', { name: 'Połącz Dysk Google' }).click();
+    await expect(page.getByText('Połączono z ala@gmail.com')).toBeVisible();
     const next = page.getByRole('button', { name: 'Dalej: zasady' });
     await expect(next).toBeDisabled();
 
     await page.getByRole('button', { name: 'Zapisz folder' }).click();
-    await page.getByRole('button', { name: 'Testuj połączenie' }).click();
-    await expect(page.getByText('Połączenie działa.')).toBeVisible();
-    const guide = page
-      .locator('summary')
-      .filter({ hasText: 'Instrukcja' })
-      .first();
-    await guide.click();
-    await expect(
-      page.getByRole('heading', { name: 'Dysk Google' }),
-    ).toBeVisible();
-    await expect(page).toHaveURL(/\/app\/photo-drop\/new/);
-    await guide.click();
+    await page.getByRole('button', { name: 'Sprawdź połączenie' }).click();
+    await expect(page.getByText('Test udany.')).toBeVisible();
     await expect(next).toBeEnabled();
     await next.click();
 
-    await page.getByRole('button', { name: 'Utwórz wydarzenie' }).click();
-    await expect(page.getByText('Gotowe – zbiórka trwa')).toBeVisible();
+    await page.getByRole('button', { name: 'Utwórz zbiórkę' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Zbiórka jest gotowa' }),
+    ).toBeVisible();
     await expect(page.locator('input[readonly]').first()).toHaveValue(
       new RegExp(`/e/${GUEST_CODE}$`),
     );
   },
 );
+
+test('the share view is its own route and a missing event shows the denied state', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { withEvent: true });
+  await page.goto(`/app/photo-drop/${EVENT_ID}/share`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Link dla gości' }),
+  ).toBeVisible();
+  await expect(page.locator('input[readonly]').first()).toHaveValue(
+    new RegExp(`/e/${GUEST_CODE}$`),
+  );
+
+  await mockPhotoDrop(page);
+  await page.goto(`/app/photo-drop/${EVENT_ID}/share`);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Nie masz dostępu do tego widoku',
+    }),
+  ).toBeVisible();
+});
 
 test('an organizer can return from collection screens without browser history', async ({
   page,
