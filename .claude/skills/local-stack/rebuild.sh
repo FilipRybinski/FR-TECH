@@ -6,6 +6,7 @@
 #   bash .claude/skills/local-stack/rebuild.sh --all      # every image
 #   bash .claude/skills/local-stack/rebuild.sh --dry-run  # only list what would be rebuilt
 #   bash .claude/skills/local-stack/rebuild.sh identity web   # these services
+#   bash .claude/skills/local-stack/rebuild.sh --full-verify web   # web: ignore the Nx cache (every check runs)
 #
 # An image is outdated when a file it is built from is newer than the image:
 # .NET service = its Api csproj with all ProjectReferences (transitively), its
@@ -17,6 +18,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 STACK="$ROOT/deploy/local"
 COMPOSE=(docker compose -f "$STACK/docker-compose.yml" --profile apps)
 
+# shellcheck source=../../../scripts/lib/dotnet-graph.sh
+source "$ROOT/scripts/lib/dotnet-graph.sh"
+
 # compose service -> microservices/<Dir>
 declare -A DOTNET=(
   [actiontokens]=ActionTokens [identity]=Identity [mailer]=Mailer
@@ -25,12 +29,13 @@ declare -A DOTNET=(
 )
 ALL_SERVICES=(actiontokens identity mailer notification photodrop featureflags gateway web)
 
-FORCE=0; DRY=0; ONLY=()
+FORCE=0; DRY=0; FULL_VERIFY=0; ONLY=()
 for arg in "$@"; do
   case "$arg" in
     --all) FORCE=1 ;;
     --dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    --full-verify) FULL_VERIFY=1 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) ONLY+=("$arg") ;;
   esac
 done
@@ -38,22 +43,6 @@ done
 if ! docker info >/dev/null 2>&1; then
   echo "Docker nie działa: uruchom Docker Desktop." >&2; exit 1
 fi
-
-# Directories of a csproj and of every project it references, transitively.
-project_dirs() {
-  local queue=("$1") seen="" csproj dir ref
-  while ((${#queue[@]})); do
-    csproj="${queue[0]}"; queue=("${queue[@]:1}")
-    csproj="$(realpath -m "$csproj")"
-    [[ " $seen " == *" $csproj "* ]] && continue
-    seen="$seen $csproj"
-    dir="$(dirname "$csproj")"
-    echo "$dir"
-    while IFS= read -r ref; do
-      [[ -n "$ref" ]] && queue+=("$dir/${ref//\\//}")
-    done < <(grep -oE 'ProjectReference Include="[^"]+"' "$csproj" 2>/dev/null | sed -E 's/.*Include="([^"]+)"/\1/')
-  done
-}
 
 sources_of() {
   local svc="$1"
@@ -116,7 +105,18 @@ fi
 
 if ((${#TARGETS[@]})); then
   echo "Buduję i podmieniam: ${TARGETS[*]}"
-  "${COMPOSE[@]}" up -d --build "${TARGETS[@]}" || { echo "Budowanie nie powiodło się." >&2; exit 4; }
+  # The web image reuses the Nx cache (cache mount); --full-verify runs every check from scratch.
+  # The image built here is the one started below (no second build, so no second cache lookup).
+  BUILD_TARGETS=("${TARGETS[@]}")
+  if ((FULL_VERIFY)) && [[ " ${TARGETS[*]} " == *" web "* ]]; then
+    "${COMPOSE[@]}" build --build-arg NX_SKIP_CACHE=1 web || { echo "Budowanie web (full verify) nie powiodło się." >&2; exit 4; }
+    BUILD_TARGETS=()
+    for svc in "${TARGETS[@]}"; do [[ "$svc" != web ]] && BUILD_TARGETS+=("$svc"); done
+    "${COMPOSE[@]}" up -d --no-build web || { echo "Start web nie powiódł się." >&2; exit 4; }
+  fi
+  if ((${#BUILD_TARGETS[@]})); then
+    "${COMPOSE[@]}" up -d --build "${BUILD_TARGETS[@]}" || { echo "Budowanie nie powiodło się." >&2; exit 4; }
+  fi
 else
   echo "Wszystkie obrazy aktualne."
 fi
