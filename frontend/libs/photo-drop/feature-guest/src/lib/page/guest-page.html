@@ -2,8 +2,9 @@
   <header
     class="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6"
   >
-    <app-logo [size]="24" />
-    <span class="truncate text-sm font-semibold text-muted-foreground"
+    <app-logo class="shrink-0 whitespace-nowrap" [size]="24" />
+    <span
+      class="min-w-0 text-sm leading-tight font-semibold text-muted-foreground"
       >· {{ t('guest.brand') }}</span
     >
     <span class="flex-1"></span>
@@ -35,7 +36,7 @@
               <img
                 [src]="coverUrl()"
                 [alt]="t('guest.coverAlt')"
-                class="aspect-[16/9] w-full rounded-[14px] border border-border bg-muted object-cover"
+                class="aspect-[16/6] w-full rounded-[14px] border border-border bg-muted object-cover sm:aspect-[16/9]"
               />
             }
             <app-status-pill [label]="t('guest.tag')" tone="success" />
@@ -58,13 +59,6 @@
             } @else if (e.organizerLabel) {
               <p class="m-0 text-sm text-muted-foreground">
                 {{ t('guest.organizer', { label: e.organizerLabel }) }}
-              </p>
-            }
-            @if (e.greeting) {
-              <p
-                class="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-line text-muted-foreground"
-              >
-                {{ e.greeting }}
               </p>
             }
           </header>
@@ -211,10 +205,10 @@
                   {{ t(note.key, note.params) }}
                 </p>
               }
-              <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              <ul class="m-0 flex list-none flex-col p-0">
                 @for (item of items(); track item.id) {
                   <li
-                    class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border p-3"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border py-3 last:border-b-0"
                   >
                     @let file = fileState(item);
                     <div class="flex min-w-40 flex-1 flex-col gap-1">
@@ -284,6 +278,14 @@
                 </p>
               }
             </section>
+          }
+
+          @if (e.greeting && !needsPin()) {
+            <p
+              class="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-line text-muted-foreground"
+            >
+              {{ e.greeting }}
+            </p>
           }
 
           <p class="m-0 text-xs leading-normal text-muted-foreground">

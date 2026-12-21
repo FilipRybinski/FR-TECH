@@ -5,6 +5,22 @@
       [label]="t('photoDrop.gallery.allEvents')"
       [query]="listQuery()"
     />
+    @if (e.status === 'closed') {
+      <div
+        role="status"
+        class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
+      >
+        {{ t('photoDrop.detail.closedBanner', { date: short(e.closedAt) }) }}
+      </div>
+    } @else if (e.status === 'archived') {
+      <div
+        role="status"
+        class="rounded-xl border border-border bg-muted p-4 text-sm"
+      >
+        {{ t('photoDrop.detail.archivedBanner') }}
+      </div>
+    }
+
     <app-event-hero [event]="e" />
     <div class="flex flex-wrap gap-2">
       @switch (e.status) {
@@ -88,22 +104,6 @@
         {{ t('photoDrop.detail.lowSpaceText') }}
       </div>
     }
-    @if (e.status === 'closed') {
-      <div
-        role="status"
-        class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
-      >
-        {{ t('photoDrop.detail.closedBanner', { date: short(e.closedAt) }) }}
-      </div>
-    } @else if (e.status === 'archived') {
-      <div
-        role="status"
-        class="rounded-xl border border-border bg-muted p-4 text-sm"
-      >
-        {{ t('photoDrop.detail.archivedBanner') }}
-      </div>
-    }
-
     <app-photo-gallery
       [event]="e"
       [total]="stats.data()?.photos ?? e.stats.photos"
@@ -157,7 +157,7 @@
             </h2>
             @if (e.status !== 'archived') {
               <a
-                class="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                class="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline"
                 [routerLink]="[base, e.id, 'edit']"
                 >{{ t('photoDrop.detail.editRules') }}</a
               >
@@ -347,7 +347,7 @@
           } @else {
             @if (folderLink(e); as url) {
               <a
-                class="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+                class="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline"
                 [href]="url"
                 target="_blank"
                 rel="noopener"

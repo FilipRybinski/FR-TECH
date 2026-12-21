@@ -107,7 +107,7 @@ function timeSlots(current: string): string[] {
     }
   `,
   host: {
-    class: 'flex w-full items-center gap-2',
+    class: 'flex w-full items-center gap-2 [&_button]:min-h-11',
     '[attr.data-invalid]': 'invalid() ? "" : null',
   },
 })

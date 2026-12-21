@@ -6,10 +6,6 @@
       [query]="listQuery()"
     />
     <header class="flex min-w-0 flex-col items-start gap-2">
-      <app-status-pill
-        [label]="t('photoDrop.share.page.tag')"
-        [tone]="e.status === 'active' ? 'success' : 'muted'"
-      />
       <h1
         #title
         tabindex="-1"
@@ -20,6 +16,10 @@
       <p class="m-0 text-sm [overflow-wrap:anywhere] text-muted-foreground">
         {{ e.name }}
       </p>
+      <app-status-pill
+        [label]="t('photoDrop.share.page.tag')"
+        [tone]="e.status === 'active' ? 'success' : 'muted'"
+      />
     </header>
 
     <div class="grid items-start gap-5 md:grid-cols-2">
@@ -29,7 +29,7 @@
         </h2>
         @if (e.status === 'active') {
           <app-qr
-            class="w-[200px] self-center border border-border"
+            class="w-[200px] self-center border border-border max-sm:order-3"
             [value]="e.guestUrl"
             [label]="t('photoDrop.share.qrAria', { name: e.name })"
           />
@@ -71,7 +71,7 @@
               {{ t('photoDrop.share.page.newLink') }}
             </button>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-2 max-sm:order-4">
             <button
               z-button
               class="min-h-11"
@@ -111,7 +111,9 @@
               {{ t('photoDrop.share.share') }}
             </button>
           </div>
-          <p class="m-0 text-xs leading-normal text-muted-foreground">
+          <p
+            class="m-0 text-xs leading-normal text-muted-foreground max-sm:order-5"
+          >
             {{
               t(
                 e.rules.requiresPin

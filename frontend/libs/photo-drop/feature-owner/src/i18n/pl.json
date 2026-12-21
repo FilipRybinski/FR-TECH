@@ -160,7 +160,7 @@
       "listLabel": "Chmura",
       "noProviders": "Żadna chmura nie jest teraz dostępna. Spróbuj później.",
       "errors": {
-        "ACCESS_DENIED": "Nie udzielono dostępu. Możesz spróbować ponownie.",
+        "ACCESS_DENIED": "Łączenie anulowane. Dane zbiórki zostały zachowane. Możesz spróbować ponownie.",
         "SCOPE_MISMATCH": "Uprawnienia nie zgadzają się z tym, o co prosimy (odznaczone albo szersze). Połącz ponownie i zaakceptuj dokładnie jedno uprawnienie.",
         "ADMIN_CONSENT_REQUIRED": "Twoje konto firmowe wymaga zgody administratora na FR-TECH. Poproś administratora albo użyj konta prywatnego.",
         "OAUTH_FAILED": "Nie udało się połączyć z chmurą. Spróbuj ponownie."

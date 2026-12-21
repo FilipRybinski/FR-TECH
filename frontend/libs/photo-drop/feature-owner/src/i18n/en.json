@@ -160,7 +160,7 @@
       "listLabel": "Cloud",
       "noProviders": "No cloud is available right now. Try again later.",
       "errors": {
-        "ACCESS_DENIED": "Access was not granted. You can try again.",
+        "ACCESS_DENIED": "Connection cancelled. Your collection details were kept. You can try again.",
         "SCOPE_MISMATCH": "The permissions do not match what we ask for (unchecked or broader). Connect again and accept exactly one permission.",
         "ADMIN_CONSENT_REQUIRED": "Your work account needs administrator consent for FR-TECH. Ask your administrator or use a personal account.",
         "OAUTH_FAILED": "Could not connect to the cloud. Try again."

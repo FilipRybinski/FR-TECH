@@ -32,22 +32,40 @@ import { formatEventDate } from '../shared/format';
         class="flex flex-col overflow-hidden rounded-[14px] border border-border bg-card shadow-card"
       >
         @if (cover(); as src) {
-          <img
-            [src]="src"
-            alt=""
-            class="aspect-[16/6] w-full bg-accent object-cover"
-          />
+          <div class="relative">
+            <img
+              [src]="src"
+              alt=""
+              class="aspect-[16/6] min-h-40 w-full bg-accent object-cover"
+            />
+            <div
+              class="absolute inset-x-0 bottom-0 flex min-w-0 flex-col items-start gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 text-white sm:p-6 sm:pt-16"
+            >
+              <app-status-pill [label]="t(statusKey())" [tone]="tone()" />
+              <h1
+                #title
+                tabindex="-1"
+                class="m-0 font-heading text-2xl leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] outline-none sm:text-[1.875rem]"
+              >
+                {{ event().name }}
+              </h1>
+            </div>
+          </div>
         }
         <div class="flex min-w-0 flex-col items-start gap-3 p-5 sm:p-6">
-          <app-status-pill [label]="t(statusKey())" [tone]="tone()" />
+          @if (!cover()) {
+            <app-status-pill [label]="t(statusKey())" [tone]="tone()" />
+          }
           <div class="flex min-w-0 flex-col gap-1">
-            <h1
-              #title
-              tabindex="-1"
-              class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] outline-none"
-            >
-              {{ event().name }}
-            </h1>
+            @if (!cover()) {
+              <h1
+                #title
+                tabindex="-1"
+                class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] outline-none"
+              >
+                {{ event().name }}
+              </h1>
+            }
             @if (date(); as d) {
               <p class="m-0 text-sm text-muted-foreground">{{ d }}</p>
             }

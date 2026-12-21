@@ -52,7 +52,7 @@ const SEARCH_DELAY_MS = 250;
     StatusPill,
   ],
   templateUrl: './events-page.html',
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: '@container flex flex-col gap-6' },
 })
 export class EventsPage {
   private readonly api = inject(PhotoDropApi);

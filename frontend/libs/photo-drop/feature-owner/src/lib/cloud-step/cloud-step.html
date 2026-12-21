@@ -83,7 +83,7 @@
       </legend>
       <div class="flex flex-wrap gap-x-6 gap-y-2">
         @for (mode of ['new', 'existing']; track mode) {
-          <label class="flex min-h-9 items-center gap-2 text-sm">
+          <label class="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="radio"
               name="pd-folder-mode"
@@ -324,7 +324,7 @@
       <div class="mt-2 flex flex-col gap-2 text-sm text-muted-foreground">
         <p class="m-0">{{ t('photoDrop.wizard.cloud.whyText') }}</p>
         <a
-          class="font-medium text-primary hover:underline"
+          class="font-medium text-brand hover:underline"
           target="_blank"
           rel="noopener"
           [routerLink]="guidePath"
