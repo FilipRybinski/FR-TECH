@@ -58,8 +58,7 @@ const WITHOUT_PIN: readonly PinChoice[] = [
               <button
                 type="button"
                 role="radio"
-                [class]="choiceBase"
-                [class]="on ? choiceOn : choiceOff"
+                [class]="choiceBase + ' ' + (on ? choiceOn : choiceOff)"
                 [attr.aria-checked]="on"
                 [attr.aria-describedby]="'pd-pin-' + choice.key + '-text'"
                 [disabled]="disabled()"
