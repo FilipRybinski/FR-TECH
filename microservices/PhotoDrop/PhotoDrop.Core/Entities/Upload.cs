@@ -16,7 +16,7 @@ public class Upload
     }
 
     public Upload(Guid eventId, Guid deviceId, string? guestName, string originalName, string mimeType, long declaredBytes,
-        UploadMode mode, DateTime now)
+        UploadMode mode, string folderId, DateTime now)
     {
         Id = Guid.CreateVersion7();
         EventId = eventId;
@@ -26,6 +26,7 @@ public class Upload
         MimeType = mimeType;
         DeclaredBytes = declaredBytes;
         Mode = mode;
+        FolderId = folderId;
         Status = UploadStatus.Pending;
         CreatedAt = now;
     }
@@ -38,6 +39,9 @@ public class Upload
     public string MimeType { get; private set; } = string.Empty;
     public long DeclaredBytes { get; private set; }
     public UploadMode Mode { get; private set; }
+
+    /// <summary>The cloud folder the file was started into. A gallery shows only files of the current folder.</summary>
+    public string FolderId { get; private set; } = string.Empty;
     public string? DriveFileId { get; private set; }
     public string? WebViewLink { get; private set; }
     public UploadStatus Status { get; private set; }

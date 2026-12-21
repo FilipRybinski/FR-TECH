@@ -12,7 +12,11 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
     private const int TopGuests = 5;
     private const int SummaryEvents = 3;
 
-    private IQueryable<Upload> Done => db.Uploads.Where(u => u.Status == UploadStatus.Done);
+    /// <summary>Finished files of the folder the event uses now. Files of a previous folder are not counted or listed.</summary>
+    private IQueryable<Upload> Done => db.Uploads.Where(u => u.Status == UploadStatus.Done
+                                                            && db.Storages.Any(s => s.EventId == u.EventId && s.FolderId == u.FolderId));
+
+    private IQueryable<Upload> DoneAnyFolder => db.Uploads.Where(u => u.Status == UploadStatus.Done);
 
     public Task<PhotoEvent?> GetOwnedAsync(Guid ownerUserId, Guid eventId, CancellationToken cancellationToken) =>
         db.Events.SingleOrDefaultAsync(e => e.Id == eventId && e.OwnerUserId == ownerUserId, cancellationToken);
@@ -112,7 +116,8 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
             .Select(e => new
             {
                 e.Id, e.Name, e.ClosesAt, e.Status,
-                Photos = db.Uploads.Count(u => u.EventId == e.Id && u.Status == UploadStatus.Done),
+                Photos = db.Uploads.Count(u => u.EventId == e.Id && u.Status == UploadStatus.Done
+                                               && db.Storages.Any(s => s.EventId == e.Id && s.FolderId == u.FolderId)),
             })
             .ToListAsync(cancellationToken);
         return new PhotoDropSummaryDto(active, total, today,
@@ -184,8 +189,11 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
         db.Uploads.CountAsync(u => u.EventId == eventId && u.DeviceId == deviceId
                                    && (u.Status == UploadStatus.Pending || u.Status == UploadStatus.Done), cancellationToken);
 
+    public Task<int> CountFolderUploadsAsync(Guid eventId, string folderId, CancellationToken cancellationToken) =>
+        DoneAnyFolder.CountAsync(u => u.EventId == eventId && u.FolderId == folderId, cancellationToken);
+
     public Task<int> CountDoneDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken) =>
-        Done.CountAsync(u => u.EventId == eventId && u.DeviceId == deviceId, cancellationToken);
+        DoneAnyFolder.CountAsync(u => u.EventId == eventId && u.DeviceId == deviceId, cancellationToken);
 
     public async Task<IReadOnlyList<Upload>> ListUploadsAsync(Guid eventId, UploadCursor? after, int limit,
         CancellationToken cancellationToken)

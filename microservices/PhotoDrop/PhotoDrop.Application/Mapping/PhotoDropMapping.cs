@@ -39,10 +39,13 @@ public static class PhotoDropMapping
             connection.FolderName is { } name ? new FolderDto(connection.FolderId, name, connection.FolderWebUrl) : null,
             connection.LastTest?.ToDto(), connection.ExpiresAt);
 
-    public static EventStorageDto ToDto(this EventStorage storage, PhotoEvent photoEvent) =>
+    public static EventStorageDto ToDto(this EventStorage storage, PhotoEvent photoEvent, int previousFolderPhotos = 0) =>
         new(storage.Provider.ToValue(), storage.AccountEmail, storage.Status.ToValue(), storage.LastError,
             new EventFolderDto(storage.FolderId, storage.FolderName, storage.FolderWebUrl), storage.LastTestAt, storage.LastTestOk,
-            storage.LowSpace, storage.Status == StorageStatus.Ended ? storage.EndedAt : photoEvent.ClosesAt);
+            storage.LowSpace, storage.Status == StorageStatus.Ended ? storage.EndedAt : photoEvent.ClosesAt,
+            storage is { PreviousFolderId: not null, PreviousFolderName: { } previousName, PreviousFolderChangedAt: { } changedAt }
+                ? new PreviousFolderDto(previousName, storage.PreviousFolderWebUrl, previousFolderPhotos, changedAt)
+                : null);
 
     public static EventRulesDto Rules(this PhotoEvent photoEvent) =>
         new(photoEvent.ClosesAt, photoEvent.GuestNameMode.ToValue(), photoEvent.PerDeviceLimit, photoEvent.AllowVideos,
@@ -55,10 +58,10 @@ public static class PhotoDropMapping
         _ => new(false, "off", null, null),
     };
 
-    public static PhotoEventDto ToDto(this PhotoEvent photoEvent, EventStatsDto stats, string publicBaseUrl) =>
+    public static PhotoEventDto ToDto(this PhotoEvent photoEvent, EventStatsDto stats, string publicBaseUrl, int previousFolderPhotos = 0) =>
         new(photoEvent.Id, photoEvent.Name, photoEvent.EventDate, photoEvent.OrganizerLabel, photoEvent.Greeting,
             photoEvent.CoverFileId is not null, photoEvent.Status.ToValue(), photoEvent.ClosesAt, photoEvent.ClosedAt,
-            photoEvent.ArchivedAt, photoEvent.Code, GuestUrl(publicBaseUrl, photoEvent.Code), photoEvent.Storage?.ToDto(photoEvent),
+            photoEvent.ArchivedAt, photoEvent.Code, GuestUrl(publicBaseUrl, photoEvent.Code), photoEvent.Storage?.ToDto(photoEvent, previousFolderPhotos),
             photoEvent.Rules(), photoEvent.EndReminder(), stats, photoEvent.CreatedAt);
 
     public static PhotoEventListItemDto ToListItem(this EventListRow row, string publicBaseUrl) =>

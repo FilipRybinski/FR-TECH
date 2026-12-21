@@ -255,6 +255,21 @@ partial class _20261216142955_Initial
                 b.Property<DateTime?>("LowSpaceNotifiedAt")
                     .HasColumnType("timestamp without time zone");
 
+                b.Property<DateTime?>("PreviousFolderChangedAt")
+                    .HasColumnType("timestamp without time zone");
+
+                b.Property<string>("PreviousFolderId")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("PreviousFolderName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PreviousFolderWebUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
                 b.Property<string>("Provider")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -504,6 +519,11 @@ partial class _20261216142955_Initial
                 b.Property<Guid>("EventId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("FolderId")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
                 b.Property<string>("GuestName")
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
@@ -543,7 +563,7 @@ partial class _20261216142955_Initial
 
                 b.HasIndex("EventId", "DeviceId");
 
-                b.HasIndex("EventId", "Status", "CreatedAt");
+                b.HasIndex("EventId", "FolderId", "Status", "CreatedAt");
 
                 b.ToTable("Uploads", t =>
                     {

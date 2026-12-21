@@ -88,6 +88,9 @@
   <data name="UploadRejected" xml:space="preserve">
     <value>Plik odrzucony: różni się od zadeklarowanego.</value>
   </data>
+  <data name="StorageChanged" xml:space="preserve">
+    <value>Folder zbiórki zmienił się w trakcie wysyłania pliku. Wyślij plik ponownie.</value>
+  </data>
   <data name="Field_Name" xml:space="preserve">
     <value>Nazwa</value>
   </data>

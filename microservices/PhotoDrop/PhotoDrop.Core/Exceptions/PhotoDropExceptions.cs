@@ -160,6 +160,16 @@ public sealed class UploadRejectedException(string reason) : CustomException($"U
     public override IReadOnlyDictionary<string, object?> Details => new Dictionary<string, object?> { ["rejectReason"] = reason };
 }
 
+/// <summary>
+/// The owner changed the cloud folder while the file was on its way: it is not saved to the new folder and is not
+/// deleted from the old one. The guest sends the file again.
+/// </summary>
+public sealed class StorageChangedException() : CustomException("The collection folder changed during the upload")
+{
+    public override int StatusCode => 409;
+    public override string Code => "STORAGE_CHANGED";
+}
+
 public sealed class InvalidCoverException() : CustomException("The cover must be a JPG or PNG up to 5 MB")
 {
     public override string Code => "INVALID_COVER";

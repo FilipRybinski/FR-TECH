@@ -37,6 +37,13 @@ public class EventStorage : ICloudCredentials
     public string FolderId { get; private set; } = string.Empty;
     public string FolderName { get; private set; } = string.Empty;
     public string? FolderWebUrl { get; private set; }
+
+    /// <summary>The folder used before the last change of folder (one level of history; the owner can still open it).</summary>
+    public string? PreviousFolderId { get; private set; }
+    public string? PreviousFolderName { get; private set; }
+    public string? PreviousFolderWebUrl { get; private set; }
+    public DateTime? PreviousFolderChangedAt { get; private set; }
+
     public StorageStatus Status { get; private set; }
 
     /// <summary>Code of the problem when <see cref="Status"/> is error (<c>TOKEN_INVALID</c>, <c>STORAGE_FULL</c>, …).</summary>
@@ -60,13 +67,23 @@ public class EventStorage : ICloudCredentials
     /// <summary>Takes over a tested wizard connection (create, reopen, "Połącz ponownie").</summary>
     public void Connect(PendingConnection connection, DateTime now)
     {
+        var newFolderId = connection.FolderId ?? throw new InvalidOperationException("A tested connection has a folder.");
+        if (FolderId.Length > 0 && FolderId != newFolderId)
+        {
+            // A different folder: the current one becomes "previous" (going back swaps them).
+            PreviousFolderId = FolderId;
+            PreviousFolderName = FolderName;
+            PreviousFolderWebUrl = FolderWebUrl;
+            PreviousFolderChangedAt = now;
+        }
+
         Provider = connection.Provider;
         AccountEmail = connection.AccountEmail;
         AccountSubject = connection.AccountSubject;
         EncryptedRefreshToken = connection.EncryptedRefreshToken;
         KeyId = connection.KeyId;
         Scopes = connection.Scopes;
-        FolderId = connection.FolderId ?? throw new InvalidOperationException("A tested connection has a folder.");
+        FolderId = newFolderId;
         FolderName = connection.FolderName ?? string.Empty;
         FolderWebUrl = connection.FolderWebUrl;
         Status = StorageStatus.Active;

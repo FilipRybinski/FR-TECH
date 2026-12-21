@@ -108,22 +108,40 @@ public sealed class GuestEvents(IPhotoEventRepository events, RateLimiter rateLi
     }
 
     /// <summary>Storage for finishing an upload: active, or closed less than 30 minutes ago for an upload started before (§ 3.1).</summary>
-    public EventStorage RequireFinishing(PhotoEvent photoEvent, Upload upload)
+    public async Task<EventStorage> RequireFinishingAsync(PhotoEvent photoEvent, Upload upload, CancellationToken cancellationToken)
     {
+        EventStorage storage;
         if (photoEvent.IsActive)
         {
-            return RequireAccepting(photoEvent);
+            storage = RequireAccepting(photoEvent);
+        }
+        else
+        {
+            var inGrace = photoEvent.ClosedAt is { } closedAt && upload.CreatedAt < closedAt && Now <= closedAt + EventStorage.UploadGrace;
+            storage = inGrace && photoEvent.Storage is { HasToken: true } kept ? kept : throw new EventClosedException(photoEvent.Name);
         }
 
-        var inGrace = photoEvent.ClosedAt is { } closedAt && upload.CreatedAt < closedAt && Now <= closedAt + EventStorage.UploadGrace;
-        return inGrace && photoEvent.Storage is { HasToken: true } storage ? storage : throw new EventClosedException(photoEvent.Name);
+        // The owner switched the folder (or the drive) after the upload had started: never touch the file, the guest sends it again.
+        if (upload.FolderId != storage.FolderId)
+        {
+            upload.Reject("storageChanged", Now);
+            await events.SaveChangesAsync(cancellationToken);
+            throw new StorageChangedException();
+        }
+
+        return storage;
     }
 
     public async Task<Upload> GetUploadAsync(PhotoEvent photoEvent, Guid uploadId, Guid deviceId, CancellationToken cancellationToken)
     {
         var upload = await events.GetUploadAsync(photoEvent.Id, uploadId, cancellationToken);
         // Another device's upload id is "not found" too.
-        return upload is not null && upload.DeviceId == deviceId ? upload : throw new UploadNotFoundException();
+        if (upload is null || upload.DeviceId != deviceId)
+        {
+            throw new UploadNotFoundException();
+        }
+
+        return upload is { Status: UploadStatus.Rejected, RejectReason: "storageChanged" } ? throw new StorageChangedException() : upload;
     }
 
     public async Task<int?> RemainingAsync(PhotoEvent photoEvent, Guid deviceId, CancellationToken cancellationToken) =>
@@ -223,7 +241,7 @@ public sealed class VerifyPinHandler(GuestEvents guests, RateLimiter rateLimiter
         }
 
         await rateLimiter.ResetAsync(bucket, cancellationToken);
-        var (token, expires) = pins.IssueToken(photoEvent.Id, command.DeviceId);
+        var (token, expires) = pins.IssueToken(photoEvent.Id, command.DeviceId, photoEvent.PinHash ?? string.Empty);
         return new PinTokenDto(token, expires);
     }
 }
@@ -262,7 +280,7 @@ public sealed class BeginGuestUploadHandler(
         await rateLimiter.HitAsync($"event-uploads:{photoEvent.Id:N}", limits.UploadsPerHourPerEvent, TimeSpan.FromHours(1),
             cancellationToken);
 
-        if (photoEvent.PinHash is not null && !pins.IsValid(request.PinToken, photoEvent.Id, request.DeviceId))
+        if (photoEvent.PinHash is { } pinHash && !pins.IsValid(request.PinToken, photoEvent.Id, request.DeviceId, pinHash))
         {
             throw new PinRequiredException();
         }
@@ -295,7 +313,7 @@ public sealed class BeginGuestUploadHandler(
         var now = guests.Now;
         var provider = access.Provider(storage.Provider);
         var upload = new Upload(photoEvent.Id, request.DeviceId, guestName, GuestFiles.CleanOriginalName(request.FileName),
-            request.MimeType, request.Size, provider.PreferredMode, now);
+            request.MimeType, request.Size, provider.PreferredMode, storage.FolderId, now);
         var spec = new UploadSpec(storage.FolderId, GuestFiles.CloudName(now, guestName, upload.Id, request.MimeType), request.MimeType,
             request.Size, upload.Id.ToString(), options.Value.AppOrigin);
 
@@ -370,7 +388,7 @@ public sealed class CompleteGuestUploadHandler(
             throw new UploadRejectedException(upload.RejectReason ?? "expired");
         }
 
-        var storage = guests.RequireFinishing(photoEvent, upload);
+        var storage = await guests.RequireFinishingAsync(photoEvent, upload, cancellationToken);
         var state = await UploadStates.ReadAsync(cache, access, storage, upload, cancellationToken)
                     ?? throw new UploadRejectedException("expired");
         var provider = access.Provider(storage.Provider);
@@ -469,7 +487,7 @@ public sealed class UploadGuestChunkHandler(GuestEvents guests, StorageAccess ac
             throw new UploadNotFoundException();
         }
 
-        var storage = guests.RequireFinishing(photoEvent, upload);
+        var storage = await guests.RequireFinishingAsync(photoEvent, upload, cancellationToken);
         var state = await UploadStates.ReadAsync(cache, access, storage, upload, cancellationToken);
         if (state?.ProviderState is not { } providerState)
         {
@@ -516,7 +534,7 @@ public sealed class GetGuestUploadProgressHandler(GuestEvents guests, StorageAcc
     {
         var photoEvent = await guests.FindAsync(query.Code, query.ClientKey, cancellationToken);
         var upload = await guests.GetUploadAsync(photoEvent, query.UploadId, query.DeviceId, cancellationToken);
-        var storage = guests.RequireFinishing(photoEvent, upload);
+        var storage = await guests.RequireFinishingAsync(photoEvent, upload, cancellationToken);
         var state = await UploadStates.ReadAsync(cache, access, storage, upload, cancellationToken);
         if (state?.ProviderState is not { } providerState)
         {

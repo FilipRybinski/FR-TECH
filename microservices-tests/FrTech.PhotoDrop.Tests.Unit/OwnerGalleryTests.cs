@@ -39,7 +39,7 @@ public class OwnerGalleryTests
 
     private static Upload DoneUpload(TestEnvironment env, PhotoEvent photoEvent, string fileId, string name = "IMG_0001.jpg")
     {
-        var upload = new Upload(photoEvent.Id, Device, "Ola", name, "image/jpeg", 1000, UploadMode.Direct, env.Now);
+        var upload = new Upload(photoEvent.Id, Device, "Ola", name, "image/jpeg", 1000, UploadMode.Direct, ScriptedStorage.FolderId, env.Now);
         upload.Complete(fileId, "https://drive.google.com/file/" + fileId, env.Now.AddSeconds(5));
         env.Events.AddUpload(upload);
         return upload;
@@ -101,7 +101,7 @@ public class OwnerGalleryTests
     {
         var env = new TestEnvironment();
         var photoEvent = await env.CreateEventAsync();
-        var pending = new Upload(photoEvent.Id, Device, null, "IMG_2.jpg", "image/jpeg", 10, UploadMode.Direct, env.Now);
+        var pending = new Upload(photoEvent.Id, Device, null, "IMG_2.jpg", "image/jpeg", 10, UploadMode.Direct, ScriptedStorage.FolderId, env.Now);
 
         Assert.Null(pending.ToDto().CompletedAt);
         Assert.Equal("IMG_2.jpg", pending.ToDto().FileName);
@@ -177,7 +177,7 @@ public class OwnerGalleryTests
         else
         {
             env.Events.Uploads.Remove(upload);
-            upload = new Upload(photoEvent.Id, Device, null, "a.jpg", "image/jpeg", 10, UploadMode.Direct, env.Now);
+            upload = new Upload(photoEvent.Id, Device, null, "a.jpg", "image/jpeg", 10, UploadMode.Direct, ScriptedStorage.FolderId, env.Now);
             env.Events.AddUpload(upload);
         }
 
@@ -387,7 +387,7 @@ public class OwnerGalleryTests
         var env = new TestEnvironment();
         var photoEvent = await env.CreateEventAsync();
         var inCloud = DoneUpload(env, photoEvent, "file-1");
-        var local = new Upload(photoEvent.Id, Device, "Ola", "IMG_0002.jpg", "image/jpeg", 1000, UploadMode.Direct, env.Now);
+        var local = new Upload(photoEvent.Id, Device, "Ola", "IMG_0002.jpg", "image/jpeg", 1000, UploadMode.Direct, ScriptedStorage.FolderId, env.Now);
         env.Events.AddUpload(local);
         env.Storage.RefreshFails = true;
         var saves = env.Events.Saves;

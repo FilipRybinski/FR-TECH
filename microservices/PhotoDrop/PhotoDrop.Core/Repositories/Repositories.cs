@@ -62,6 +62,8 @@ public interface IPhotoEventRepository
 
     /// <summary>Uploads of a device that count toward its limit (pending and done).</summary>
     Task<int> CountDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken);
+    /// <summary>Finished files that went to the given cloud folder of the event (the "previous folder" counter).</summary>
+    Task<int> CountFolderUploadsAsync(Guid eventId, string folderId, CancellationToken cancellationToken);
     Task<int> CountDoneDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Upload>> ListUploadsAsync(Guid eventId, UploadCursor? after, int limit, CancellationToken cancellationToken);
 

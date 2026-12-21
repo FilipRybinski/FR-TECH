@@ -210,7 +210,13 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
     public List<Upload> Uploads { get; } = [];
     public int Saves { get; private set; }
 
-    private IEnumerable<Upload> Done => Uploads.Where(u => u.Status == UploadStatus.Done);
+    private IEnumerable<Upload> DoneAnyFolder => Uploads.Where(u => u.Status == UploadStatus.Done);
+
+    // Like the PostgreSQL query: only the current folder of the event counts.
+    private IEnumerable<Upload> Done => DoneAnyFolder.Where(u => Items.Any(e => e.Id == u.EventId && e.Storage?.FolderId == u.FolderId));
+
+    public Task<int> CountFolderUploadsAsync(Guid eventId, string folderId, CancellationToken cancellationToken) =>
+        Task.FromResult(DoneAnyFolder.Count(u => u.EventId == eventId && u.FolderId == folderId));
 
     public Task<PhotoEvent?> GetOwnedAsync(Guid ownerUserId, Guid eventId, CancellationToken cancellationToken) =>
         Task.FromResult(Items.SingleOrDefault(e => e.Id == eventId && e.OwnerUserId == ownerUserId));
@@ -303,7 +309,7 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
                                            && u.Status is UploadStatus.Pending or UploadStatus.Done));
 
     public Task<int> CountDoneDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken) =>
-        Task.FromResult(Done.Count(u => u.EventId == eventId && u.DeviceId == deviceId));
+        Task.FromResult(DoneAnyFolder.Count(u => u.EventId == eventId && u.DeviceId == deviceId));
 
     public Task<IReadOnlyList<Upload>> ListUploadsAsync(Guid eventId, UploadCursor? after, int limit, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Upload>>(Done.Where(u => u.EventId == eventId).Take(limit).ToList());

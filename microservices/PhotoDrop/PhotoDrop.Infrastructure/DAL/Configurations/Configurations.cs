@@ -63,6 +63,9 @@ internal sealed class EventStorageConfiguration : IEntityTypeConfiguration<Event
         builder.Property(s => s.FolderId).HasMaxLength(512);
         builder.Property(s => s.FolderName).HasMaxLength(200);
         builder.Property(s => s.FolderWebUrl).HasMaxLength(1000);
+        builder.Property(s => s.PreviousFolderId).HasMaxLength(512);
+        builder.Property(s => s.PreviousFolderName).HasMaxLength(200);
+        builder.Property(s => s.PreviousFolderWebUrl).HasMaxLength(1000);
         builder.Property(s => s.LastError).HasMaxLength(32);
 
         builder.HasIndex(s => s.RevokeAfter).HasFilter("\"EncryptedRefreshToken\" IS NOT NULL");
@@ -117,13 +120,14 @@ internal sealed class UploadConfiguration : IEntityTypeConfiguration<Upload>
         builder.Property(u => u.MimeType).HasMaxLength(100);
         builder.Property(u => u.Mode).HasConversion<string>().HasMaxLength(16);
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(u => u.FolderId).HasMaxLength(512);
         builder.Property(u => u.DriveFileId).HasMaxLength(512);
         builder.Property(u => u.WebViewLink).HasMaxLength(1000);
         builder.Property(u => u.RejectReason).HasMaxLength(32);
         builder.Ignore(u => u.IsVideo);
 
         builder.HasOne<PhotoEvent>().WithMany().HasForeignKey(u => u.EventId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasIndex(u => new { u.EventId, u.Status, u.CreatedAt });
+        builder.HasIndex(u => new { u.EventId, u.FolderId, u.Status, u.CreatedAt });
         builder.HasIndex(u => new { u.EventId, u.DeviceId });
         builder.HasIndex(u => u.CreatedAt).HasFilter("\"Status\" = 'Pending'");
     }

@@ -36,14 +36,22 @@ public sealed class PinProtection(IOptions<PhotoDropConfiguration> options, Time
         return CryptographicOperations.FixedTimeEquals(actual, expected);
     }
 
-    public (string Token, DateTime ExpiresAt) IssueToken(Guid eventId, Guid deviceId)
+    /// <summary>
+    /// Short fingerprint of the stored PIN hash. Every new PIN gets a new salt, so a token issued for an older PIN
+    /// stops working at once when the owner changes or switches off the PIN (§ 6.2).
+    /// </summary>
+    private static string Stamp(string pinHash) =>
+        Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(pinHash))[..8])
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    public (string Token, DateTime ExpiresAt) IssueToken(Guid eventId, Guid deviceId, string pinHash)
     {
         var expires = timeProvider.GetUtcNow().UtcDateTime + options.Value.Limits.PinTokenLifetime;
-        var payload = $"{eventId:N}.{deviceId:N}.{new DateTimeOffset(expires, TimeSpan.Zero).ToUnixTimeSeconds()}";
+        var payload = $"{eventId:N}.{deviceId:N}.{new DateTimeOffset(expires, TimeSpan.Zero).ToUnixTimeSeconds()}.{Stamp(pinHash)}";
         return ($"{payload}.{Sign(payload)}", expires);
     }
 
-    public bool IsValid(string? token, Guid eventId, Guid deviceId)
+    public bool IsValid(string? token, Guid eventId, Guid deviceId, string pinHash)
     {
         if (string.IsNullOrEmpty(token))
         {
@@ -51,15 +59,15 @@ public sealed class PinProtection(IOptions<PhotoDropConfiguration> options, Time
         }
 
         var parts = token.Split('.');
-        if (parts.Length != 4 || parts[0] != eventId.ToString("N") || parts[1] != deviceId.ToString("N")
-            || !long.TryParse(parts[2], out var expires))
+        if (parts.Length != 5 || parts[0] != eventId.ToString("N") || parts[1] != deviceId.ToString("N")
+            || !long.TryParse(parts[2], out var expires) || parts[3] != Stamp(pinHash))
         {
             return false;
         }
 
-        var payload = string.Join('.', parts[..3]);
+        var payload = string.Join('.', parts[..4]);
         var expected = Encoding.ASCII.GetBytes(Sign(payload));
-        var given = Encoding.ASCII.GetBytes(parts[3]);
+        var given = Encoding.ASCII.GetBytes(parts[4]);
         return CryptographicOperations.FixedTimeEquals(expected, given)
                && DateTimeOffset.FromUnixTimeSeconds(expires) > timeProvider.GetUtcNow();
     }

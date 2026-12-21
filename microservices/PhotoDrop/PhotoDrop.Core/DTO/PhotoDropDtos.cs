@@ -30,8 +30,11 @@ public sealed record TestStartDto(Guid TestId, IReadOnlyList<TestStepDto> Steps,
 
 public sealed record EventFolderDto(string Id, string Name, string? WebUrl);
 
+/// <summary>The folder used before the last change of folder: its name, link and how many photos stayed there.</summary>
+public sealed record PreviousFolderDto(string Name, string? WebUrl, int Photos, DateTime ChangedAt);
+
 public sealed record EventStorageDto([property: AllowedValues("google", "unavailable")] string Provider, string AccountEmail, [property: AllowedValues("active", "error", "ended")] string Status, string? Error, EventFolderDto Folder,
-    DateTime? LastTestAt, bool LastTestOk, bool LowSpace, DateTime? EndsAt);
+    DateTime? LastTestAt, bool LastTestOk, bool LowSpace, DateTime? EndsAt, PreviousFolderDto? PreviousFolder);
 
 public sealed record EventRulesDto(DateTime? ClosesAt, [property: AllowedValues("none", "optional", "required")] string GuestNameMode, int? PerDeviceLimit, bool AllowVideos,
     bool RequiresPin, bool NotifyOwner);

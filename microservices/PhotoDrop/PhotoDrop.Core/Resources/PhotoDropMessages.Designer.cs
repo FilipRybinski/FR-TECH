@@ -301,6 +301,15 @@ namespace PhotoDrop.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The collection folder changed while the file was being sent. Send the file again..
+        /// </summary>
+        public static string StorageChanged {
+            get {
+                return ResourceManager.GetString("StorageChanged", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to The file was rejected: it differs from what was declared..
         /// </summary>
         public static string UploadRejected {

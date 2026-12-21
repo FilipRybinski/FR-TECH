@@ -33,8 +33,14 @@ public sealed class EventServices(
     public async Task<PhotoEvent> GetAsync(Guid userId, Guid eventId, CancellationToken cancellationToken) =>
         await events.GetOwnedAsync(userId, eventId, cancellationToken) ?? throw new EventNotFoundException();
 
-    public async Task<PhotoEventDto> ToDtoAsync(PhotoEvent photoEvent, CancellationToken cancellationToken) =>
-        photoEvent.ToDto(await events.GetStatsAsync(photoEvent.Id, cancellationToken), PublicBaseUrl);
+    public async Task<PhotoEventDto> ToDtoAsync(PhotoEvent photoEvent, CancellationToken cancellationToken)
+    {
+        var stats = await events.GetStatsAsync(photoEvent.Id, cancellationToken);
+        var previous = photoEvent.Storage?.PreviousFolderId is { } folderId
+            ? await events.CountFolderUploadsAsync(photoEvent.Id, folderId, cancellationToken)
+            : 0;
+        return photoEvent.ToDto(stats, PublicBaseUrl, previous);
+    }
 
     /// <summary>Saves and drops the cached dashboard summary of the owner.</summary>
     public async Task SaveAsync(Guid ownerUserId, CancellationToken cancellationToken)
@@ -281,6 +287,12 @@ internal static class StorageSwap
                 storage.ForgetToken();
             }
 
+            // A new account cannot read the cover file of the old one.
+            if (storage.AccountSubject != connection.AccountSubject)
+            {
+                photoEvent.SetCover(null, now);
+            }
+
             storage.Connect(connection, now);
         }
         else
@@ -478,6 +490,12 @@ internal static class UploadPictures
         var photoEvent = await services.GetAsync(userId, eventId, cancellationToken);
         var upload = await services.Events.GetUploadAsync(photoEvent.Id, uploadId, cancellationToken)
                      ?? throw new UploadNotFoundException();
+        // A file of a previous folder is no longer reachable with the token of the current one.
+        if (upload.FolderId != photoEvent.Storage?.FolderId)
+        {
+            throw new UploadNotFoundException();
+        }
+
         // Only while active: after closing we no longer have access to the cloud.
         if (upload is not { Status: UploadStatus.Done, DriveFileId: { } fileId } || !photoEvent.IsActive
             || photoEvent.Storage is not { HasToken: true } storage)
@@ -507,6 +525,11 @@ public sealed class DeleteUploadHandler(EventServices services, StorageAccess ac
         var photoEvent = await services.GetAsync(command.UserId, command.EventId, cancellationToken);
         var upload = await services.Events.GetUploadAsync(photoEvent.Id, command.UploadId, cancellationToken)
                      ?? throw new UploadNotFoundException();
+        if (upload.FolderId != photoEvent.Storage?.FolderId)
+        {
+            throw new UploadNotFoundException();
+        }
+
         if (upload.Status == UploadStatus.Deleted)
         {
             return;
@@ -554,7 +577,9 @@ public sealed class DeleteUploadsHandler(EventServices services, StorageAccess a
     {
         var photoEvent = await services.GetAsync(command.UserId, command.EventId, cancellationToken);
         // Ids of other collections look exactly like unknown ones: they are simply not returned for this event.
-        var uploads = (await services.Events.GetUploadsAsync(photoEvent.Id, command.Ids, cancellationToken)).ToDictionary(u => u.Id);
+        var currentFolder = photoEvent.Storage?.FolderId;
+        var uploads = (await services.Events.GetUploadsAsync(photoEvent.Id, command.Ids, cancellationToken))
+            .Where(u => u.FolderId == currentFolder).ToDictionary(u => u.Id);
         var inCloud = uploads.Values.Where(u => u is { Status: not UploadStatus.Deleted, DriveFileId: not null }).ToList();
 
         var outcome = new ConcurrentDictionary<Guid, string?>();

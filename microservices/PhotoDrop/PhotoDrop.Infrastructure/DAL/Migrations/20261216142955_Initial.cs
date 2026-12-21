@@ -131,6 +131,10 @@ public partial class _20261216142955_Initial : Migration
                 FolderId = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
                 FolderName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                 FolderWebUrl = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                PreviousFolderId = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                PreviousFolderName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                PreviousFolderWebUrl = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                PreviousFolderChangedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                 Status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                 LastError = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
                 LastTestAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
@@ -165,6 +169,7 @@ public partial class _20261216142955_Initial : Migration
                 MimeType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 DeclaredBytes = table.Column<long>(type: "bigint", nullable: false),
                 Mode = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                FolderId = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
                 DriveFileId = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
                 WebViewLink = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                 Status = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
@@ -318,9 +323,9 @@ public partial class _20261216142955_Initial : Migration
             columns: new[] { "EventId", "DeviceId" });
 
         migrationBuilder.CreateIndex(
-            name: "IX_Uploads_EventId_Status_CreatedAt",
+            name: "IX_Uploads_EventId_FolderId_Status_CreatedAt",
             table: "Uploads",
-            columns: new[] { "EventId", "Status", "CreatedAt" });
+            columns: new[] { "EventId", "FolderId", "Status", "CreatedAt" });
     }
 
     /// <inheritdoc />
