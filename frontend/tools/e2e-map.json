@@ -1,0 +1,26 @@
+{
+  "always": ["accessibility.spec.ts", "skip-link.spec.ts"],
+  "scopes": {
+    "scope:auth": [
+      "auth.spec.ts",
+      "email-links.spec.ts",
+      "google-link.spec.ts",
+      "language.spec.ts",
+      "m1-ux.spec.ts",
+      "reauth.spec.ts",
+      "two-factor-disable.spec.ts"
+    ],
+    "scope:account": [
+      "account-settings.spec.ts",
+      "google-link.spec.ts",
+      "m1-ux.spec.ts",
+      "reauth.spec.ts",
+      "two-factor-disable.spec.ts"
+    ],
+    "scope:admin": ["admin.spec.ts"],
+    "scope:dashboard": ["dashboard.spec.ts", "inbox.spec.ts"],
+    "scope:marketing": ["dashboard.spec.ts", "legal.spec.ts", "public.spec.ts"],
+    "scope:notifications": ["inbox.spec.ts", "notifications.spec.ts"],
+    "scope:photo-drop": ["photo-drop.spec.ts"]
+  }
+}

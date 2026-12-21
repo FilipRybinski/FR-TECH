@@ -13,6 +13,8 @@ const config: KnipConfig = {
     // Live suite against the Docker stack (LIVE_E2E=1): run by Playwright, not imported.
     'apps/web-e2e/src/live/*.live.ts',
     'apps/web/capacitor.config.ts',
+    // Command-line helpers (check:affected, e2e:affected, e2e:shard): run by npm scripts.
+    'tools/*.mjs',
     'libs/*/*/src/**/*.spec.ts',
     'libs/*/*/src/test-setup.ts',
     'libs/*/*/vite.config.mts',

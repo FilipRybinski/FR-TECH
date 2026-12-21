@@ -8,6 +8,8 @@
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "e2e": "nx e2e web-e2e",
+    "e2e:affected": "node tools/e2e-affected.mjs",
+    "e2e:verify": "node tools/e2e-affected.mjs --verify",
     "mobile:sync": "nx run web:cap-sync",
     "mobile:android": "nx run web:cap-sync && nx run web:cap -- open android",
     "mobile:ios": "nx run web:cap-sync && nx run web:cap -- open ios",
