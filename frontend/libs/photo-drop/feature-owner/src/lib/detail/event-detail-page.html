@@ -1,10 +1,10 @@
 <ng-container *transloco="let t">
-  <app-photo-drop-back
-    [destination]="base"
-    [label]="t('photoDrop.gallery.allEvents')"
-    [query]="listQuery()"
-  />
   @if (event.data(); as e) {
+    <app-photo-drop-back
+      [destination]="base"
+      [label]="t('photoDrop.gallery.allEvents')"
+      [query]="listQuery()"
+    />
     <app-event-hero [event]="e" />
     <div class="flex flex-wrap gap-2">
       @switch (e.status) {
@@ -501,10 +501,17 @@
       </z-dialog-footer>
     </z-dialog>
   } @else if (event.isError()) {
-    <div class="flex flex-col items-start gap-3">
-      <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
-    </div>
+    <app-event-load-error
+      [error]="event.error()"
+      [listQuery]="listQuery()"
+      (retry)="event.refetch()"
+    />
   } @else {
+    <app-photo-drop-back
+      [destination]="base"
+      [label]="t('photoDrop.gallery.allEvents')"
+      [query]="listQuery()"
+    />
     <app-skeleton-page />
   }
 </ng-container>

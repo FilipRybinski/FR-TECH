@@ -525,5 +525,11 @@
     "openInCloud": "Open in cloud",
     "videoNote": "Play the video in the cloud.",
     "shown": "Photo: {{ name }}, {{ pos }} of {{ total }}"
+  },
+  "denied": {
+    "title": "You cannot access this view",
+    "text": "Return to the list of available events.",
+    "loadError": "We could not load the event.",
+    "retry": "Try again"
   }
 }

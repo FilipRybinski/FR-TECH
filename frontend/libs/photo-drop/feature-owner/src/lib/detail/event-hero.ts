@@ -59,17 +59,15 @@ import { formatEventDate } from '../shared/format';
               </p>
             }
           </div>
-          @if (event().status === 'active' || folderLink()) {
+          @if (event().status === 'active') {
             <div class="flex flex-wrap gap-2">
-              @if (event().status === 'active') {
-                <a
-                  z-button
-                  class="min-h-11"
-                  [routerLink]="[base, event().id, 'share']"
-                  queryParamsHandling="preserve"
-                  >{{ t('photoDrop.gallery.guestLink') }}</a
-                >
-              }
+              <a
+                z-button
+                class="min-h-11"
+                [routerLink]="[base, event().id, 'share']"
+                queryParamsHandling="preserve"
+                >{{ t('photoDrop.gallery.guestLink') }}</a
+              >
               @if (folderLink(); as url) {
                 <a
                   z-button

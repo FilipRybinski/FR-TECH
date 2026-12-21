@@ -525,5 +525,11 @@
     "openInCloud": "Otwórz w chmurze",
     "videoNote": "Wideo odtworzysz w chmurze.",
     "shown": "Zdjęcie: {{ name }}, {{ pos }} z {{ total }}"
+  },
+  "denied": {
+    "title": "Nie masz dostępu do tego widoku",
+    "text": "Wróć do listy dostępnych wydarzeń.",
+    "loadError": "Nie udało się wczytać wydarzenia.",
+    "retry": "Spróbuj ponownie"
   }
 }

@@ -23,6 +23,7 @@ import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
 
+import { EventLoadError } from '../shared/event-load-error';
 import { errorKey } from '../shared/errors';
 import { formatLongDateTime } from '../shared/format';
 import { listQueryParams } from '../shared/list-query';
@@ -45,6 +46,7 @@ const COPIED_MS = 2000;
     ZardButtonComponent,
     ZardDialogImports,
     PhotoDropBack,
+    EventLoadError,
     SkeletonPage,
     StatusPill,
     Qr,

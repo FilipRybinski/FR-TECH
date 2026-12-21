@@ -31,6 +31,7 @@ import {
   intlLocale,
 } from '../shared/format';
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
+import { EventLoadError } from '../shared/event-load-error';
 import { EndReminderRow } from '../end-reminder/end-reminder-row';
 import { EventHero } from './event-hero';
 import { PhotoGallery } from './gallery/photo-gallery';
@@ -56,6 +57,7 @@ import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
     TestSteps,
     EndReminderRow,
     EventHero,
+    EventLoadError,
     PhotoGallery,
   ],
   providers: [ConnectionTestRunner],
