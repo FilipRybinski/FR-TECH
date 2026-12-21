@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package myapp.internal.actiontokens.v1;
+package frtech.internal.actiontokens.v1;
 option csharp_namespace = "InternalClient.Grpc.ActionTokens";
 
 import "google/protobuf/empty.proto";

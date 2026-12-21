@@ -7,11 +7,11 @@
 #   bash scripts/test-affected.sh --dry-run       # only print the selection and why
 #
 # A test project is touched when a changed file lies in its directory or in the directory of any
-# project it references (transitively). Everything runs when MyApp.sln, Directory.*, global.json,
+# project it references (transitively). Everything runs when FrTech.sln, Directory.*, global.json,
 # nuget.config or anything in microservices/Shared changed. Changed = committed since the base,
 # staged, unstaged and untracked files. Without a usable base: all projects.
 # On success with a clean tree the ref is moved to HEAD (local only, never pushed).
-# The full `dotnet test MyApp.sln` stays the gate before production.
+# The full `dotnet test FrTech.sln` stays the gate before production.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,7 +43,7 @@ if [[ -n "$BASE" ]] && ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/n
   echo "Unknown base: $BASE" >&2; exit 2
 fi
 
-mapfile -t TESTS < <(ls microservices-tests/MyApp.*.Tests.Unit/*.csproj)
+mapfile -t TESTS < <(ls microservices-tests/FrTech.*.Tests.Unit/*.csproj)
 SELECTED=()
 declare -A WHY
 
@@ -60,7 +60,7 @@ else
   global=""
   for f in "${CHANGED[@]}"; do
     case "$f" in
-      MyApp.sln|Directory.*|global.json|nuget.config|NuGet.config|microservices/Shared/*) global="$f"; break ;;
+      FrTech.sln|Directory.*|global.json|nuget.config|NuGet.config|microservices/Shared/*) global="$f"; break ;;
     esac
   done
   for t in "${TESTS[@]}"; do
@@ -86,7 +86,7 @@ mkdir -p obj
 {
   echo '{'
   echo '  "solution": {'
-  echo '    "path": "..\\MyApp.sln",'
+  echo '    "path": "..\\FrTech.sln",'
   echo '    "projects": ['
   last=$((${#SELECTED[@]} - 1))
   for i in "${!SELECTED[@]}"; do

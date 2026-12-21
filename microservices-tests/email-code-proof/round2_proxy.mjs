@@ -4,7 +4,7 @@ import { unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const network = `myapp-proxy-proof-${randomBytes(4).toString('hex')}`;
+const network = `fr-tech-proxy-proof-${randomBytes(4).toString('hex')}`;
 const containerNames = [];
 const run = (...args) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

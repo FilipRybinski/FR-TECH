@@ -50,7 +50,7 @@ sources_of() {
   local name="${DOTNET[$svc]}"
   local api="$ROOT/microservices/$name/$name.Api"
   project_dirs "$api/$name.Api.csproj" | sort -u
-  local tests="$ROOT/microservices-tests/MyApp.$name.Tests.Unit"
+  local tests="$ROOT/microservices-tests/FrTech.$name.Tests.Unit"
   [[ -d "$tests" ]] && echo "$tests"
   echo "$api/Dockerfile"
   local f

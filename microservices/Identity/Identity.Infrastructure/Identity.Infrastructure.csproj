@@ -21,7 +21,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <InternalsVisibleTo Include="MyApp.Identity.Tests.Unit" />
+      <InternalsVisibleTo Include="FrTech.Identity.Tests.Unit" />
     </ItemGroup>
 
     <ItemGroup>

@@ -10,7 +10,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Project files first: the restore layer stays cached until a csproj or a package changes.
-COPY ["microservices-tests/MyApp.Identity.Tests.Unit/MyApp.Identity.Tests.Unit.csproj", "microservices-tests/MyApp.Identity.Tests.Unit/"]
+COPY ["microservices-tests/FrTech.Identity.Tests.Unit/FrTech.Identity.Tests.Unit.csproj", "microservices-tests/FrTech.Identity.Tests.Unit/"]
 COPY ["microservices/ActionTokens/ActionTokens.Application/ActionTokens.Application.csproj", "microservices/ActionTokens/ActionTokens.Application/"]
 COPY ["microservices/ActionTokens/ActionTokens.Contracts/ActionTokens.Contracts.csproj", "microservices/ActionTokens/ActionTokens.Contracts/"]
 COPY ["microservices/ActionTokens/ActionTokens.Core/ActionTokens.Core.csproj", "microservices/ActionTokens/ActionTokens.Core/"]
@@ -28,10 +28,10 @@ COPY ["microservices/Shared/Shared.Infrastructure/Shared.Infrastructure.csproj",
 # The NuGet cache is a cache mount (not part of the image): every `dotnet` step needs the same mount.
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet restore "microservices/Identity/Identity.Api/Identity.Api.csproj" \
-    && dotnet restore "microservices-tests/MyApp.Identity.Tests.Unit/MyApp.Identity.Tests.Unit.csproj"
+    && dotnet restore "microservices-tests/FrTech.Identity.Tests.Unit/FrTech.Identity.Tests.Unit.csproj"
 
 # Sources of exactly the projects this service is built from.
-COPY ["microservices-tests/MyApp.Identity.Tests.Unit", "microservices-tests/MyApp.Identity.Tests.Unit"]
+COPY ["microservices-tests/FrTech.Identity.Tests.Unit", "microservices-tests/FrTech.Identity.Tests.Unit"]
 COPY ["microservices/ActionTokens/ActionTokens.Application", "microservices/ActionTokens/ActionTokens.Application"]
 COPY ["microservices/ActionTokens/ActionTokens.Contracts", "microservices/ActionTokens/ActionTokens.Contracts"]
 COPY ["microservices/ActionTokens/ActionTokens.Core", "microservices/ActionTokens/ActionTokens.Core"]
@@ -46,7 +46,7 @@ COPY ["microservices/Shared/Shared.Application", "microservices/Shared/Shared.Ap
 COPY ["microservices/Shared/Shared.Core", "microservices/Shared/Shared.Core"]
 COPY ["microservices/Shared/Shared.Infrastructure", "microservices/Shared/Shared.Infrastructure"]
 
-WORKDIR "/src/microservices-tests/MyApp.Identity.Tests.Unit"
+WORKDIR "/src/microservices-tests/FrTech.Identity.Tests.Unit"
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet test --no-restore -c $BUILD_CONFIGURATION
 

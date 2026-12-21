@@ -10,7 +10,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Project files first: the restore layer stays cached until a csproj or a package changes.
-COPY ["microservices-tests/MyApp.ActionTokens.Tests.Unit/MyApp.ActionTokens.Tests.Unit.csproj", "microservices-tests/MyApp.ActionTokens.Tests.Unit/"]
+COPY ["microservices-tests/FrTech.ActionTokens.Tests.Unit/FrTech.ActionTokens.Tests.Unit.csproj", "microservices-tests/FrTech.ActionTokens.Tests.Unit/"]
 COPY ["microservices/ActionTokens/ActionTokens.Api/ActionTokens.Api.csproj", "microservices/ActionTokens/ActionTokens.Api/"]
 COPY ["microservices/ActionTokens/ActionTokens.Application/ActionTokens.Application.csproj", "microservices/ActionTokens/ActionTokens.Application/"]
 COPY ["microservices/ActionTokens/ActionTokens.Contracts/ActionTokens.Contracts.csproj", "microservices/ActionTokens/ActionTokens.Contracts/"]
@@ -24,10 +24,10 @@ COPY ["microservices/Shared/Shared.Infrastructure/Shared.Infrastructure.csproj",
 # The NuGet cache is a cache mount (not part of the image): every `dotnet` step needs the same mount.
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet restore "microservices/ActionTokens/ActionTokens.Api/ActionTokens.Api.csproj" \
-    && dotnet restore "microservices-tests/MyApp.ActionTokens.Tests.Unit/MyApp.ActionTokens.Tests.Unit.csproj"
+    && dotnet restore "microservices-tests/FrTech.ActionTokens.Tests.Unit/FrTech.ActionTokens.Tests.Unit.csproj"
 
 # Sources of exactly the projects this service is built from.
-COPY ["microservices-tests/MyApp.ActionTokens.Tests.Unit", "microservices-tests/MyApp.ActionTokens.Tests.Unit"]
+COPY ["microservices-tests/FrTech.ActionTokens.Tests.Unit", "microservices-tests/FrTech.ActionTokens.Tests.Unit"]
 COPY ["microservices/ActionTokens/ActionTokens.Api", "microservices/ActionTokens/ActionTokens.Api"]
 COPY ["microservices/ActionTokens/ActionTokens.Application", "microservices/ActionTokens/ActionTokens.Application"]
 COPY ["microservices/ActionTokens/ActionTokens.Contracts", "microservices/ActionTokens/ActionTokens.Contracts"]
@@ -38,7 +38,7 @@ COPY ["microservices/Shared/Shared.Application", "microservices/Shared/Shared.Ap
 COPY ["microservices/Shared/Shared.Core", "microservices/Shared/Shared.Core"]
 COPY ["microservices/Shared/Shared.Infrastructure", "microservices/Shared/Shared.Infrastructure"]
 
-WORKDIR "/src/microservices-tests/MyApp.ActionTokens.Tests.Unit"
+WORKDIR "/src/microservices-tests/FrTech.ActionTokens.Tests.Unit"
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet test --no-restore -c $BUILD_CONFIGURATION
 

@@ -23,7 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <InternalsVisibleTo Include="MyApp.PhotoDrop.Tests.Unit" />
+      <InternalsVisibleTo Include="FrTech.PhotoDrop.Tests.Unit" />
       <InternalsVisibleTo Include="PhotoDrop.Api" />
     </ItemGroup>
 

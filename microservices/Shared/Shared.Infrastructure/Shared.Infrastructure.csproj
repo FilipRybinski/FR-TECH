@@ -34,7 +34,7 @@
     </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="MyApp.Shared.Tests.Unit" />
+    <InternalsVisibleTo Include="FrTech.Shared.Tests.Unit" />
   </ItemGroup>
 
 </Project>

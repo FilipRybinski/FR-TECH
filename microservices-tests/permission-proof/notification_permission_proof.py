@@ -127,7 +127,7 @@ def git(*args):
     return subprocess.run(['git', '-C', root, *args], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.strip()
 
 
-PATHS = ['microservices/Notification', 'microservices/Gateway', 'microservices-tests/MyApp.Notification.Tests.Unit',
+PATHS = ['microservices/Notification', 'microservices/Gateway', 'microservices-tests/FrTech.Notification.Tests.Unit',
          'microservices-tests/permission-proof/notification_permission_proof.py', 'frontend/libs/notifications',
          'frontend/apps/web-e2e/src/inbox.spec.ts']
 

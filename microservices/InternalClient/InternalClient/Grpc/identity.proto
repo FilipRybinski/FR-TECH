@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package myapp.internal.identity.v1;
+package frtech.internal.identity.v1;
 option csharp_namespace = "InternalClient.Grpc.Identity";
 
 import "google/protobuf/timestamp.proto";

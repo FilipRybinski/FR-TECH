@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { totp } from './totp.mjs';
 
-const name = `myapp-keys-proof-${randomBytes(4).toString('hex')}`;
+const name = `fr-tech-keys-proof-${randomBytes(4).toString('hex')}`;
 const pg = `${name}-postgres`;
 const volume = `${name}-ring`;
 const email = 'key-proof@example.test';

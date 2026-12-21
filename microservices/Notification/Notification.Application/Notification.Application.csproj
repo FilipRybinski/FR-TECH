@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <InternalsVisibleTo Include="MyApp.Notification.Tests.Unit" />
+      <InternalsVisibleTo Include="FrTech.Notification.Tests.Unit" />
     </ItemGroup>
 
 </Project>

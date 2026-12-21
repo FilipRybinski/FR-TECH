@@ -10,7 +10,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Project files first: the restore layer stays cached until a csproj or a package changes.
-COPY ["microservices-tests/MyApp.FeatureFlags.Tests.Unit/MyApp.FeatureFlags.Tests.Unit.csproj", "microservices-tests/MyApp.FeatureFlags.Tests.Unit/"]
+COPY ["microservices-tests/FrTech.FeatureFlags.Tests.Unit/FrTech.FeatureFlags.Tests.Unit.csproj", "microservices-tests/FrTech.FeatureFlags.Tests.Unit/"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Api/FeatureFlags.Api.csproj", "microservices/FeatureFlags/FeatureFlags.Api/"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Application/FeatureFlags.Application.csproj", "microservices/FeatureFlags/FeatureFlags.Application/"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Core/FeatureFlags.Core.csproj", "microservices/FeatureFlags/FeatureFlags.Core/"]
@@ -23,10 +23,10 @@ COPY ["microservices/Shared/Shared.Infrastructure/Shared.Infrastructure.csproj",
 # The NuGet cache is a cache mount (not part of the image): every `dotnet` step needs the same mount.
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet restore "microservices/FeatureFlags/FeatureFlags.Api/FeatureFlags.Api.csproj" \
-    && dotnet restore "microservices-tests/MyApp.FeatureFlags.Tests.Unit/MyApp.FeatureFlags.Tests.Unit.csproj"
+    && dotnet restore "microservices-tests/FrTech.FeatureFlags.Tests.Unit/FrTech.FeatureFlags.Tests.Unit.csproj"
 
 # Sources of exactly the projects this service is built from.
-COPY ["microservices-tests/MyApp.FeatureFlags.Tests.Unit", "microservices-tests/MyApp.FeatureFlags.Tests.Unit"]
+COPY ["microservices-tests/FrTech.FeatureFlags.Tests.Unit", "microservices-tests/FrTech.FeatureFlags.Tests.Unit"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Api", "microservices/FeatureFlags/FeatureFlags.Api"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Application", "microservices/FeatureFlags/FeatureFlags.Application"]
 COPY ["microservices/FeatureFlags/FeatureFlags.Core", "microservices/FeatureFlags/FeatureFlags.Core"]
@@ -36,7 +36,7 @@ COPY ["microservices/Shared/Shared.Application", "microservices/Shared/Shared.Ap
 COPY ["microservices/Shared/Shared.Core", "microservices/Shared/Shared.Core"]
 COPY ["microservices/Shared/Shared.Infrastructure", "microservices/Shared/Shared.Infrastructure"]
 
-WORKDIR "/src/microservices-tests/MyApp.FeatureFlags.Tests.Unit"
+WORKDIR "/src/microservices-tests/FrTech.FeatureFlags.Tests.Unit"
 RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
     dotnet test --no-restore -c $BUILD_CONFIGURATION
 
