@@ -140,7 +140,7 @@ public sealed class EventsController : PhotoDropControllerBase
     [HttpGet("events/{id:guid}/uploads/{uploadId:guid}/thumbnail")]
     public Task<IActionResult> Thumbnail(Guid id, Guid uploadId, [FromServices] IQueryHandler<GetThumbnail, StorageContent?> handler,
         CancellationToken cancellationToken) =>
-        PictureAsync(handler.HandleAsync(new GetThumbnail(UserId, id, uploadId), cancellationToken), 3600);
+        PictureAsync(handler.HandleAsync(new GetThumbnail(UserId, id, uploadId), cancellationToken));
 
     [HttpDelete("events/{id:guid}/uploads/{uploadId:guid}")]
     public async Task<IActionResult> DeleteUpload(Guid id, Guid uploadId, [FromServices] ICommandHandler<DeleteUpload> handler,

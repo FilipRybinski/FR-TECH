@@ -56,8 +56,10 @@ public sealed record EventCountsDto(int Active, int Closed, int Archived);
 
 public sealed record PhotoEventPageDto(IReadOnlyList<PhotoEventListItemDto> Items, string? NextCursor, EventCountsDto Counts);
 
+/// <param name="FileName">Original file name from the guest (text only, never HTML).</param>
+/// <param name="CompletedAt">When the upload finished (UTC); null while it is still pending.</param>
 public sealed record UploadDto(Guid Id, string? GuestName, string MimeType, long Bytes, string Status, DateTime CreatedAt,
-    string? DriveWebViewLink);
+    string? DriveWebViewLink, string FileName, DateTime? CompletedAt);
 
 public sealed record UploadPageDto(IReadOnlyList<UploadDto> Items, string? NextCursor);
 

@@ -344,7 +344,9 @@ export const zUploadDto = z.object({
     bytes: z.int(),
     status: z.string(),
     createdAt: z.iso.datetime({ offset: true }),
-    driveWebViewLink: z.nullable(z.string())
+    driveWebViewLink: z.nullable(z.string()),
+    fileName: z.string(),
+    completedAt: z.nullable(z.iso.datetime({ offset: true }))
 });
 
 export const zUploadPageDto = z.object({

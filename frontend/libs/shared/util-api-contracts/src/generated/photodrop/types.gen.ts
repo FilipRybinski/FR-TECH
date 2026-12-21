@@ -312,6 +312,8 @@ export type UploadDto = {
     status: string;
     createdAt: string;
     driveWebViewLink: string | null;
+    fileName: string;
+    completedAt: string | null;
 };
 
 export type UploadPageDto = {

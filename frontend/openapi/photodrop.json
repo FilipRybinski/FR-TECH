@@ -3467,8 +3467,10 @@
       "UploadDto": {
         "required": [
           "bytes",
+          "completedAt",
           "createdAt",
           "driveWebViewLink",
+          "fileName",
           "guestName",
           "id",
           "mimeType",
@@ -3499,6 +3501,14 @@
           },
           "driveWebViewLink": {
             "type": "string",
+            "nullable": true
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         },

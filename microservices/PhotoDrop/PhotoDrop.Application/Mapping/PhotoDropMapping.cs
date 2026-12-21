@@ -68,5 +68,5 @@ public static class PhotoDropMapping
 
     public static UploadDto ToDto(this Upload upload) =>
         new(upload.Id, upload.GuestName, upload.MimeType, upload.DeclaredBytes, upload.Status.ToValue(), upload.CreatedAt,
-            upload.WebViewLink);
+            upload.WebViewLink, upload.OriginalName, upload.CompletedAt);
 }

@@ -15,8 +15,8 @@ public abstract class PhotoDropControllerBase : ControllerBase
     protected Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
                                         ?? throw new InvalidOperationException("Missing user id claim."));
 
-    /// <summary>A picture from the cloud streamed through, cached only by the browser of this user.</summary>
-    protected async Task<IActionResult> PictureAsync(Task<StorageContent?> content, int maxAgeSeconds)
+    /// <summary>A private picture from the cloud streamed through: no cache at all, so a closed or deleted photo is never shown again.</summary>
+    protected async Task<IActionResult> PictureAsync(Task<StorageContent?> content)
     {
         var picture = await content;
         if (picture is null)
@@ -24,7 +24,7 @@ public abstract class PhotoDropControllerBase : ControllerBase
             return NotFound();
         }
 
-        Response.Headers.CacheControl = $"private, max-age={maxAgeSeconds}";
+        Response.Headers.CacheControl = "private, no-store";
         Response.RegisterForDisposeAsync(picture);
         return File(picture.Content, SafeImageType(picture.ContentType));
     }
