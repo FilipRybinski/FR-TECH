@@ -45,6 +45,7 @@
     "unpinned": "Odpięto",
     "undone": "Cofnięto ostatnią zmianę.",
     "cancelled": "Anulowano przeciąganie.",
+    "atEdge": "Kafelek jest już przy brzegu siatki.",
     "noSpace": "Brak wolnego miejsca w tym położeniu.",
     "panelClosed": "Panel zamknięty. Pulpit nadal jest w trybie edycji.",
     "done": "Zakończono edycję pulpitu."

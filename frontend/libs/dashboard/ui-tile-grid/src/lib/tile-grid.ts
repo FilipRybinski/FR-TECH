@@ -180,6 +180,8 @@ export class TileGrid {
   readonly cancelled = output<void>();
   /** A change would put a tile below row 100. */
   readonly noSpace = output<void>();
+  /** An arrow key pressed on a handle at the edge of the grid: nothing moves. */
+  readonly atEdge = output<void>();
   /** A handle was clicked without a drag: the parent opens its small menu (WCAG 2.5.7). */
   readonly handleActivated = output<{ module: string; mode: HandleMode }>();
 
@@ -470,33 +472,34 @@ export class TileGrid {
     event.preventDefault();
     const [dx, dy] = step;
     const columns = this.columns();
-    if (mode === 'resize') {
-      this.commit(
-        tile.module,
-        {
-          x: tile.x,
-          y: tile.y,
-          w: clamp(tile.w + dx, 1, columns - tile.x + 1),
-          h: clamp(
-            tile.h + dy,
-            1,
-            Math.min(MAX_TILE_HEIGHT, MAX_ROW - tile.y + 1),
-          ),
-        },
-        'resized',
-      );
-    } else {
-      this.commit(
-        tile.module,
-        {
-          x: clamp(tile.x + dx, 1, columns - tile.w + 1),
-          y: clamp(tile.y + dy, 1, MAX_ROW - tile.h + 1),
-          w: tile.w,
-          h: tile.h,
-        },
-        'moved',
-      );
+    const rect: GridRect =
+      mode === 'resize'
+        ? {
+            x: tile.x,
+            y: tile.y,
+            w: clamp(tile.w + dx, 1, columns - tile.x + 1),
+            h: clamp(
+              tile.h + dy,
+              1,
+              Math.min(MAX_TILE_HEIGHT, MAX_ROW - tile.y + 1),
+            ),
+          }
+        : {
+            x: clamp(tile.x + dx, 1, columns - tile.w + 1),
+            y: clamp(tile.y + dy, 1, MAX_ROW - tile.h + 1),
+            w: tile.w,
+            h: tile.h,
+          };
+    if (
+      rect.x === tile.x &&
+      rect.y === tile.y &&
+      rect.w === tile.w &&
+      rect.h === tile.h
+    ) {
+      this.atEdge.emit();
+      return;
     }
+    this.commit(tile.module, rect, mode === 'resize' ? 'resized' : 'moved');
   }
 
   protected activate(tile: GridTile, mode: HandleMode): void {

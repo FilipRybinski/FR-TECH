@@ -45,6 +45,7 @@
     "unpinned": "Unpinned",
     "undone": "Last change undone.",
     "cancelled": "Drag cancelled.",
+    "atEdge": "The tile is already at the edge of the grid.",
     "noSpace": "No space at that position.",
     "panelClosed": "Panel closed. The dashboard is still in edit mode.",
     "done": "Dashboard editing complete."

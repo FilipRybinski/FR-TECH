@@ -66,6 +66,23 @@ const PANEL_BESIDE_MIN = 800;
 /** How long a new tile plays its arrival animation (ms). */
 const ARRIVING_MS = 210;
 
+interface SkeletonBlock {
+  col: number;
+  row: number;
+  w: number;
+  h: number;
+}
+const SKELETON_DESKTOP: readonly SkeletonBlock[] = [
+  { col: 1, row: 1, w: 2, h: 2 },
+  { col: 3, row: 1, w: 2, h: 1 },
+  { col: 3, row: 2, w: 2, h: 1 },
+  { col: 1, row: 3, w: 4, h: 1 },
+];
+const SKELETON_PHONE: readonly SkeletonBlock[] = [
+  { col: 1, row: 1, w: 2, h: 1 },
+  { col: 1, row: 2, w: 2, h: 1 },
+];
+
 type Announce =
   | 'added'
   | 'moved'
@@ -74,6 +91,7 @@ type Announce =
   | 'undone'
   | 'cancelled'
   | 'noSpace'
+  | 'atEdge'
   | 'panelClosed'
   | 'done';
 
@@ -85,6 +103,7 @@ const LIVE: Readonly<Record<Announce, HomeKey>> = {
   undone: 'home.live.undone',
   cancelled: 'home.live.cancelled',
   noSpace: 'home.live.noSpace',
+  atEdge: 'home.live.atEdge',
   panelClosed: 'home.live.panelClosed',
   done: 'home.live.done',
 };
@@ -168,6 +187,10 @@ export class DashboardHomePage {
   );
   protected readonly sizes = computed(() =>
     this.onPhone() ? MOBILE_SIZES : DESKTOP_SIZES,
+  );
+  /** Placeholders of the loading state: the grid of an empty edit view (3 rows, a phone 2), so the page does not jump. */
+  protected readonly skeleton = computed(() =>
+    this.onPhone() ? SKELETON_PHONE : SKELETON_DESKTOP,
   );
   protected readonly panelColumns = computed(() =>
     this.panelBeside() ? 'minmax(0, 1fr) clamp(282px, 32cqi, 356px)' : null,
@@ -284,7 +307,11 @@ export class DashboardHomePage {
   protected startEditing(): void {
     this.editing.set(true);
     this.panelOpen.set(true);
-    this.after(() => this.panel()?.focusClose());
+    this.after(() => {
+      this.panel()?.focusClose();
+      // Below the grid (a narrow page) the panel is out of sight: bring it in.
+      if (!this.panelBeside()) this.panel()?.scrollIntoView();
+    });
   }
 
   protected done(): void {
@@ -462,6 +489,10 @@ export class DashboardHomePage {
 
   protected gridNoSpace(): void {
     this.announce('noSpace');
+  }
+
+  protected gridAtEdge(): void {
+    this.announce('atEdge');
   }
 
   // ---- helpers

@@ -147,6 +147,7 @@ describe('DashboardHomePage edit mode', () => {
   }
 
   beforeEach(() => {
+    layout.loaded.set(true);
     canUndo.set(false);
     vi.clearAllMocks();
   });
@@ -234,5 +235,17 @@ describe('DashboardHomePage edit mode', () => {
     expect(
       el.querySelector('button[data-add="admin"]')?.getAttribute('aria-label'),
     ).toContain('Add: ');
+  });
+
+  it('keeps "Edytuj pulpit" disabled until the layout is loaded', async () => {
+    layout.loaded.set(false);
+    const { fixture, el, byTestId } = render();
+    await fixture.whenStable();
+    expect(byTestId('home-edit')?.disabled).toBe(true);
+    expect(el.querySelector('[data-testid="grid-skeleton"]')).not.toBeNull();
+    layout.loaded.set(true);
+    await fixture.whenStable();
+    expect(byTestId('home-edit')?.disabled).toBe(false);
+    expect(el.querySelector('[data-testid="grid-skeleton"]')).toBeNull();
   });
 });

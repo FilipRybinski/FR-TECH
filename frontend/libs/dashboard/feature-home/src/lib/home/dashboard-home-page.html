@@ -54,6 +54,7 @@
               z-button
               type="button"
               data-testid="home-edit"
+              [zDisabled]="!layout.loaded()"
               aria-controls="tile-panel"
               [attr.aria-expanded]="panelOpen()"
               (click)="startEditing()"
@@ -104,25 +105,22 @@
       <div role="status" aria-busy="true">
         <span class="sr-only">{{ t('home.tile.loading') }}</span>
         <div
-          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          class="grid"
           aria-hidden="true"
+          data-testid="grid-skeleton"
+          [style.grid-template-columns]="
+            'repeat(' + columns() + ', minmax(0, 1fr))'
+          "
+          [style.grid-auto-rows.px]="rowHeight()"
+          [style.gap.px]="gap()"
         >
-          @for (i of [0, 1, 2]; track i) {
-            <div
-              class="flex h-[352px] flex-col overflow-hidden rounded-[14px] border border-border bg-card shadow-card"
-            >
-              <z-skeleton class="h-28 rounded-none" />
-              <div class="flex flex-col gap-3 p-4">
-                <z-skeleton class="h-4 w-1/2" />
-                <z-skeleton class="h-3 w-5/6" />
-                <div class="grid grid-cols-3 gap-2">
-                  @for (j of [0, 1, 2]; track j) {
-                    <z-skeleton class="h-[52px] rounded-[10px]" />
-                  }
-                </div>
-                <z-skeleton class="h-3.5 w-2/3" />
-              </div>
-            </div>
+          @for (b of skeleton(); track $index) {
+            <z-skeleton
+              class="rounded-[14px]"
+              [style.grid-area]="
+                b.row + ' / ' + b.col + ' / span ' + b.h + ' / span ' + b.w
+              "
+            />
           }
         </div>
       </div>
@@ -155,6 +153,7 @@
           (unpinned)="unpin($event)"
           (cancelled)="gridCancelled()"
           (noSpace)="gridNoSpace()"
+          (atEdge)="gridAtEdge()"
           (handleActivated)="openMenu($event)"
         />
         @if (editing() && panelOpen()) {

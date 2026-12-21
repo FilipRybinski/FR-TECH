@@ -45,6 +45,7 @@ const texts: TileGridTexts = {
       (unpinned)="unpins.push($event)"
       (cancelled)="cancels = cancels + 1"
       (noSpace)="noSpace = noSpace + 1"
+      (atEdge)="edges = edges + 1"
       (handleActivated)="activations.push($event)"
     />
     <ng-template #tpl let-tile>
@@ -66,6 +67,7 @@ class Host {
   readonly activations: { module: string; mode: HandleMode }[] = [];
   cancels = 0;
   noSpace = 0;
+  edges = 0;
 }
 
 async function render(editing = true) {
@@ -302,5 +304,15 @@ describe('TileGrid', () => {
     arrow(handle('photo-drop', 'move'), 'ArrowDown');
     expect(host.changes).toEqual([]);
     expect(host.noSpace).toBe(1);
+  });
+
+  it('says so when an arrow key would push a tile past the edge', async () => {
+    const { handle, host } = await render();
+    // photo-drop stands at x 1, y 1: left and up change nothing.
+    arrow(handle('photo-drop', 'move'), 'ArrowLeft');
+    arrow(handle('photo-drop', 'move'), 'ArrowUp');
+    expect(host.changes).toEqual([]);
+    expect(host.edges).toBe(2);
+    expect(host.noSpace).toBe(0);
   });
 });

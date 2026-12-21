@@ -207,6 +207,19 @@ export class TilePanel {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** Brings the panel into view (it stands below the grid on a narrow page). */
+  scrollIntoView(): void {
+    const element = this.host.nativeElement;
+    if (typeof element.scrollIntoView !== 'function') return;
+    const calm =
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollIntoView({
+      block: 'nearest',
+      behavior: calm ? 'auto' : 'smooth',
+    });
+  }
+
   focusClose(): void {
     this.host.nativeElement
       .querySelector<HTMLElement>('[data-testid="panel-close"]')
