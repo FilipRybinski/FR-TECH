@@ -22,7 +22,7 @@ public sealed class RateLimitingConfiguration
         ["/Identity/TwoFactor/DisableRequest/Link"] = 10,
     };
 
-    /// <summary>POST path → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
+    /// <summary>POST path (or "METHOD path") → requests per IP per minute, for the anonymous account endpoints and the account settings.</summary>
     public Dictionary<string, int> AccountPerIpPerMinute { get; set; } = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Identity/SignIn"] = 20,
@@ -62,5 +62,8 @@ public sealed class RateLimitingConfiguration
         ["/Identity/ConfirmEmailChange"] = 10,
         ["/Identity/ConfirmAccountAction"] = 10,
         ["/Identity/ReactivateAccount"] = 10,
+
+        // Dashboard layout: a key with a method ("PUT /path") limits that method only; reading the layout is not limited here.
+        ["PUT /Identity/Dashboard"] = 60,
     };
 }

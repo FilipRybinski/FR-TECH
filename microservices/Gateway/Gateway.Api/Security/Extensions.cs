@@ -74,12 +74,16 @@ internal static class Extensions
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             var path = context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
-            if (!limits.Enabled || !HttpMethods.IsPost(context.Request.Method) || !perPath.TryGetValue(path, out var limit))
+            var key = path;
+            var limit = 0;
+            if (!limits.Enabled
+                || !(HttpMethods.IsPost(context.Request.Method) && perPath.TryGetValue(path, out limit)
+                     || perPath.TryGetValue(key = $"{context.Request.Method.ToUpperInvariant()} {path}", out limit)))
             {
                 return RateLimitPartition.GetNoLimiter(string.Empty);
             }
 
-            return RateLimitPartition.GetFixedWindowLimiter($"{name}:{path.ToLowerInvariant()}:{ClientKey(context)}",
+            return RateLimitPartition.GetFixedWindowLimiter($"{name}:{key.ToLowerInvariant()}:{ClientKey(context)}",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window, QueueLimit = 0 });
         });
 

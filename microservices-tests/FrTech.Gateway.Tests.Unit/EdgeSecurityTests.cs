@@ -262,4 +262,16 @@ public class HourlyAccountLimitTests
         Assert.All(results.Take(limit), Assert.True);
         Assert.False(results[^1]);
     }
+
+    [Fact]
+    public void The_61st_dashboard_save_of_a_minute_is_refused_while_reads_and_other_addresses_are_not()
+    {
+        using var limiter = Edge.CreateGlobalLimiter(new RateLimitingConfiguration());
+        var results = Enumerable.Range(0, 61).Select(_ => Allowed(limiter, Post("/Identity/Dashboard", "203.0.113.30", "PUT"))).ToArray();
+
+        Assert.All(results.Take(60), Assert.True);
+        Assert.False(results[^1]);
+        Assert.True(Allowed(limiter, Post("/Identity/Dashboard", "203.0.113.30", "GET")));
+        Assert.True(Allowed(limiter, Post("/Identity/Dashboard", "203.0.113.31", "PUT")));
+    }
 }

@@ -26,6 +26,15 @@ internal sealed class SaveDashboardLayoutRequestValidator : AbstractValidator<Sa
             return;
         }
 
+        if (tiles.Any(t => t is null))
+        {
+            context.AddFailure(new FluentValidation.Results.ValidationFailure(context.PropertyPath, IdentityMessages.InvalidTileLayout)
+            {
+                ErrorCode = DashboardGrid.Codes.InvalidValue,
+            });
+            return;
+        }
+
         var code = DashboardGrid.Validate(tiles.Select(DashboardLayoutMapping.ToTile).ToList(), columns);
         if (code is null)
         {

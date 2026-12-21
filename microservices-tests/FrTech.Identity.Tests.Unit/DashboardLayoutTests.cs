@@ -110,6 +110,9 @@ public class DashboardLayoutTests
         { [new("photo-drop", 1, 0, 1, 1)], "InvalidValue" },
         { [new("photo-drop", 1, 101, 1, 1)], "InvalidValue" },
         { [new("photo-drop", 1, 100, 1, 1)], null },
+        { [new("photo-drop", 1, 99, 1, 3)], "InvalidValue" },
+        { [new("photo-drop", 1, 98, 1, 3)], null },
+        { [new("photo-drop", 1, 100, 1, 2)], "InvalidValue" },
     };
 
     [Theory]
@@ -132,6 +135,23 @@ public class DashboardLayoutTests
     {
         var tiles = Enumerable.Range(1, 13).Select(i => new DashboardTile("photo-drop", 1, i, 1, 1)).ToList();
         Assert.Equal("TOO_MANY_TILES", DashboardGrid.Validate(tiles, DashboardGrid.DesktopColumns));
+    }
+
+    [Fact]
+    public void A_null_tile_is_a_validation_error_not_an_exception()
+    {
+        Assert.Equal("InvalidValue", Validate(new SaveDashboardLayoutRequest(1, [null!], null), "Desktop"));
+        Assert.Equal("InvalidValue", Validate(new SaveDashboardLayoutRequest(1, [], [null!]), "Mobile"));
+    }
+
+    [Fact]
+    public void Saving_the_layout_has_a_request_size_limit_of_16_kb()
+    {
+        var save = typeof(global::Identity.Api.Controllers.DashboardController)
+            .GetMethod(nameof(global::Identity.Api.Controllers.DashboardController.Save))!;
+        var attribute = Attribute.GetCustomAttribute(save, typeof(Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute))!;
+        var bytes = attribute.GetType().GetField("_bytes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Assert.Equal(16L * 1024, bytes.GetValue(attribute));
     }
 
     [Fact]

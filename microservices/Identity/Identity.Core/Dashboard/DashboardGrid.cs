@@ -4,7 +4,7 @@ namespace Identity.Core.Dashboard;
 
 /// <summary>
 /// Rules of the dashboard grid (docs/ARCHITECTURE.md § 4): desktop 4 columns, mobile 2, tiles 1–3 rows high,
-/// rows 1–100, at most 12 tiles, each module at most once, no overlaps. Free cells are allowed.
+/// rows 1–100 (the last row of a tile included), at most 12 tiles, each module at most once, no overlaps. Free cells are allowed.
 /// </summary>
 public static class DashboardGrid
 {
@@ -42,7 +42,7 @@ public static class DashboardGrid
         }
 
         if (tiles.Any(t => t.W < 1 || t.W > columns || t.H < 1 || t.H > MaxHeight
-                           || t.X < 1 || t.X + t.W - 1 > columns || t.Y < 1 || t.Y > MaxRow))
+                           || t.X < 1 || t.X + t.W - 1 > columns || t.Y < 1 || t.Y + t.H - 1 > MaxRow))
         {
             return Codes.InvalidValue;
         }

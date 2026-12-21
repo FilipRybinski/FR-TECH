@@ -20,6 +20,9 @@ public sealed class DashboardController(
     IQueryHandler<GetDashboardLayout, DashboardLayoutDto> getHandler,
     IQueryHandler<SaveDashboardLayout, DashboardLayoutDto> saveHandler) : ControllerBase
 {
+    /// <summary>12 tiles in two layouts take about 2 KB; the limit stops a large body before it is parsed.</summary>
+    private const int MaxSaveBytes = 16 * 1024;
+
     /// <summary>Saved layout; nothing saved → <c>{ version: 0, desktop: [], mobile: null, updatedAt: null }</c>.</summary>
     [HttpGet]
     public async Task<ActionResult<DashboardLayoutDto>> Get(CancellationToken cancellationToken) =>
@@ -31,6 +34,7 @@ public sealed class DashboardController(
     /// on <c>desktop</c> / <c>mobile</c>.
     /// </summary>
     [HttpPut]
+    [RequestSizeLimit(MaxSaveBytes)]
     public async Task<ActionResult<DashboardLayoutDto>> Save(SaveDashboardLayoutRequest request, CancellationToken cancellationToken) =>
         Ok(await saveHandler.HandleAsync(
             new SaveDashboardLayout(UserId, request.Version, request.Desktop, request.Mobile), cancellationToken));
