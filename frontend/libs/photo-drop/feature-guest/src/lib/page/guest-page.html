@@ -32,13 +32,6 @@
       @case ('ready') {
         @if (event(); as e) {
           <header class="flex min-w-0 flex-col items-start gap-3">
-            @if (e.hasCover) {
-              <img
-                [src]="coverUrl()"
-                [alt]="t('guest.coverAlt')"
-                class="aspect-[16/6] w-full rounded-[14px] border border-border bg-muted object-cover sm:aspect-[16/9]"
-              />
-            }
             <app-status-pill [label]="t('guest.tag')" tone="success" />
             <h1
               id="guest-title"
@@ -278,6 +271,14 @@
                 </p>
               }
             </section>
+          }
+
+          @if (e.hasCover) {
+            <img
+              [src]="coverUrl()"
+              [alt]="t('guest.coverAlt')"
+              class="h-28 w-full rounded-[14px] border border-border bg-muted object-cover sm:h-40"
+            />
           }
 
           @if (e.greeting && !needsPin()) {
