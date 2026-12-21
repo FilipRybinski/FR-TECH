@@ -7,6 +7,15 @@ export const PICKUP =
 export const MOCKUP =
   process.env['LIVE_MOCKUP'] ??
   'C:/Users/rybci/OpenBot/Shared/FR-TECH-Audit/makiety-M1/index.html';
+/** Photo drop acceptance: accepted mockup and the folder with the screenshot pairs. */
+export const MOCKUP_PHOTOS = {
+  file:
+    process.env['LIVE_MOCKUP_PHOTOS'] ??
+    'C:/Users/rybci/OpenBot/Shared/FR-TECH-Audit/makiety-zdjecia/index.html',
+  out:
+    process.env['PHOTO_OUT'] ??
+    'C:/Users/rybci/OpenBot/Shared/FR-TECH-Audit/zdjecia-zrzuty',
+};
 export const EVIDENCE =
   process.env['LIVE_EVIDENCE'] ?? path.resolve('m1-evidence');
 export const PASSWORD = 'Synthetic-Pass-1!';
