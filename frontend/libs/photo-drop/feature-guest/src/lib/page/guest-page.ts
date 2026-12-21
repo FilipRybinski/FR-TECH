@@ -1,5 +1,4 @@
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -12,17 +11,15 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   CloudUpload,
   guestErrorDetails,
   PhotoDropPublicApi,
 } from '@fr-tech/photo-drop/data-access';
-import { Qr } from '@fr-tech/photo-drop/ui';
+import { StatusPill } from '@fr-tech/photo-drop/ui';
 import {
   checkFile,
   fileType,
@@ -45,7 +42,9 @@ import type { GuestEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
 
 type PageState =
   'loading' | 'ready' | 'invalid' | 'closed' | 'unavailable' | 'busy';
-type Phase = 'start' | 'upload' | 'done';
+type Phase = 'start' | 'upload';
+/** The queue scenes of the mockup: uploading, offline, failed, done. */
+type QueueState = 'uploading' | 'offline' | 'failed' | 'done';
 
 /** Backend codes with their own text under a file. */
 const FILE_ERRORS = new Map<string, GuestKey>([
@@ -61,23 +60,20 @@ const FILE_ERRORS = new Map<string, GuestKey>([
   ['NETWORK', 'guest.errors.NETWORK'],
 ]);
 
-const STATUS_KEYS: Readonly<Record<UploadItem['status'], GuestKey | null>> = {
-  done: 'guest.upload.status.done',
-  queued: 'guest.upload.status.queued',
-  waiting: 'guest.upload.status.waiting',
-  failed: 'guest.upload.status.failed',
-  uploading: null,
+const HEADLINES: Readonly<Record<QueueState, GuestKey>> = {
+  uploading: 'guest.queue.headline.uploading',
+  offline: 'guest.queue.headline.offline',
+  failed: 'guest.queue.headline.failed',
+  done: 'guest.queue.headline.done',
 };
 
+/** A file state line under the name: its key and parameters. */
+interface FileState {
+  key: GuestKey;
+  params?: Record<string, string | number>;
+}
+
 const PIN_STORAGE = 'fr-photodrop-pin:';
-
-interface InstallPrompt {
-  prompt: () => Promise<unknown>;
-}
-
-function isInstallPrompt(event: Event): event is Event & InstallPrompt {
-  return 'prompt' in event && typeof event.prompt === 'function';
-}
 
 /** "JPG, PNG, HEIC, WebP" from the accepted MIME types. */
 function typeNames(accept: readonly string[]): string {
@@ -116,13 +112,12 @@ interface FileNote {
   imports: [
     ZardSkeletonComponent,
     RouterLink,
-    DecimalPipe,
     TranslocoDirective,
     ZardButtonComponent,
     Logo,
     ThemeToggle,
     LanguageToggle,
-    Qr,
+    StatusPill,
     PinEntry,
   ],
   templateUrl: './guest-page.html',
@@ -148,20 +143,20 @@ export class GuestPage {
   protected readonly nameMissing = signal(false);
   protected readonly items = signal<readonly UploadItem[]>([]);
   protected readonly notes = signal<FileNote[]>([]);
-  protected readonly uploadedCount = signal(0);
   protected readonly remaining = signal<number | null>(null);
   protected readonly online = signal(
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
   protected readonly dragging = signal(false);
-  private readonly installPrompt = signal<InstallPrompt | null>(null);
 
-  protected readonly desktop = toSignal(
-    inject(BreakpointObserver).observe('(min-width: 640px)'),
-    {
-      initialValue: { matches: false, breakpoints: {} },
-    },
-  );
+  /** Panel look shared by the guest blocks (Zard card tokens). */
+  protected readonly card =
+    'flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6';
+  protected readonly dropIdle = `${this.card} items-center text-center`;
+  protected readonly dropActive =
+    'flex min-w-0 flex-col items-center gap-3 rounded-[14px] border border-primary bg-accent p-5 text-center shadow-card sm:p-6';
+  protected readonly bar =
+    'h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:transition-[width]';
   protected readonly registerPath = APP_PATHS.register;
   protected readonly termsPath = APP_PATHS.terms;
 
@@ -191,19 +186,23 @@ export class GuestPage {
     return size === 0 ? 0 : Math.round((sent / size) * 100);
   });
   protected readonly limitReached = computed(() => this.remaining() === 0);
-  protected readonly qrValue = computed(
-    () => `${this.document.location?.origin ?? ''}/e/${this.code()}`,
-  );
   protected readonly accept = computed(() =>
     (this.event()?.limits.accept ?? []).join(','),
   );
-  protected readonly canInstall = computed(() => this.installPrompt() !== null);
-  protected readonly ios = /iPad|iPhone|iPod/.test(
-    typeof navigator === 'undefined' ? '' : navigator.userAgent,
-  );
-  protected readonly standalone =
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia('(display-mode: standalone)').matches;
+  protected readonly queueState = computed<QueueState>(() => {
+    const busy = this.busyQueue();
+    if (busy && !this.online()) return 'offline';
+    if (this.items().some((i) => i.status === 'failed')) return 'failed';
+    return busy ? 'uploading' : 'done';
+  });
+  protected readonly headlineKey = computed(() => HEADLINES[this.queueState()]);
+  /** One interrupted file gets the mockup text, other failures a general one. */
+  protected readonly failedNoteKey = computed<GuestKey>(() => {
+    const failed = this.items().filter((i) => i.status === 'failed');
+    return failed.length === 1 && failed[0]?.error === 'NETWORK'
+      ? 'guest.queue.failedNetwork'
+      : 'guest.queue.failedSome';
+  });
 
   constructor() {
     const meta = inject(Meta);
@@ -227,11 +226,6 @@ export class GuestPage {
         this.online.set(false);
         this.queue?.setOnline(false);
       };
-      const install = (event: Event) => {
-        if (!isInstallPrompt(event)) return;
-        event.preventDefault();
-        this.installPrompt.set(event);
-      };
       // Back from another app or a locked screen: phones release the wake
       // lock and may have killed the request, so lock again and resume.
       const visible = () => {
@@ -243,12 +237,10 @@ export class GuestPage {
       };
       view.addEventListener('online', online);
       view.addEventListener('offline', offline);
-      view.addEventListener('beforeinstallprompt', install);
       this.document.addEventListener('visibilitychange', visible);
       this.destroyRef.onDestroy(() => {
         view.removeEventListener('online', online);
         view.removeEventListener('offline', offline);
-        view.removeEventListener('beforeinstallprompt', install);
         this.document.removeEventListener('visibilitychange', visible);
       });
     });
@@ -287,7 +279,6 @@ export class GuestPage {
   private async refreshDevice(): Promise<void> {
     try {
       const status = await this.api.device(this.code(), this.device);
-      this.uploadedCount.set(status.uploadedCount);
       this.remaining.set(status.remaining);
     } catch {
       // The counter is only a hint; the server enforces the limit.
@@ -313,13 +304,14 @@ export class GuestPage {
           if (code === 'EVENT_NOT_FOUND') this.state.set('invalid');
         },
       }),
+      // The guest views show file names only, never the pictures.
+      preview: () => null,
       changed: (items) => {
         this.items.set(items);
         if (items.length > 0 && this.phase() === 'start')
           this.phase.set('upload');
       },
       completed: (counts) => {
-        this.uploadedCount.set(counts.uploadedCount);
         this.remaining.set(counts.remaining);
       },
     });
@@ -347,10 +339,13 @@ export class GuestPage {
     const t = (key: GuestKey, params?: Record<string, string | number>) =>
       this.transloco.translate(key, params);
     if (error instanceof HttpErrorResponse && error.status === 429) {
-      const seconds = Number(error.headers.get('Retry-After') ?? '900');
-      return t('guest.pin.locked', {
-        minutes: Math.max(1, Math.ceil(seconds / 60)),
-      });
+      const seconds = Math.max(
+        1,
+        Math.ceil(Number(error.headers.get('Retry-After')) || 900),
+      );
+      return seconds < 60
+        ? t('guest.pin.lockedSeconds', { seconds })
+        : t('guest.pin.locked', { minutes: Math.ceil(seconds / 60) });
     }
     if (apiErrorCode(error) === 'INVALID_PIN') {
       const left = guestErrorDetails(error).attemptsLeft;
@@ -465,24 +460,13 @@ export class GuestPage {
     void this.queue?.remove(id);
   }
 
-  protected showSummary(): void {
-    this.phase.set('done');
-  }
-
-  /** "Dodaj kolejne zdjęcia": the sent files leave the list. */
+  /** "Dodaj kolejne pliki": the sent files leave the list. */
   protected addMore(): void {
     for (const item of this.items()) {
       if (item.status === 'done') void this.queue?.remove(item.id);
     }
     this.notes.set([]);
     this.phase.set('start');
-  }
-
-  protected async install(): Promise<void> {
-    const prompt = this.installPrompt();
-    if (!prompt) return;
-    await prompt.prompt().catch(() => undefined);
-    this.installPrompt.set(null);
   }
 
   // ---- view helpers
@@ -515,8 +499,58 @@ export class GuestPage {
     return this.api.coverUrl(this.code());
   }
 
-  protected statusKey(item: UploadItem): GuestKey | null {
-    return STATUS_KEYS[item.status];
+  protected limitsText(): string {
+    const limits = this.event()?.limits;
+    if (!limits) return '';
+    const params = {
+      photo: this.bytes(limits.maxPhotoBytes),
+      video: this.bytes(limits.maxVideoBytes ?? 0),
+      types: this.types(),
+    };
+    return this.transloco.translate(
+      limits.maxVideoBytes ? 'guest.limitsVideo' : 'guest.limits',
+      params,
+    );
+  }
+
+  protected filePercent(item: UploadItem): number {
+    return item.size === 0
+      ? 0
+      : Math.min(100, Math.round((item.sent / item.size) * 100));
+  }
+
+  /** The progress bar of a file that is being sent or paused halfway. */
+  protected showFileBar(item: UploadItem): boolean {
+    return (
+      item.status === 'uploading' ||
+      (item.status === 'waiting' && item.sent > 0)
+    );
+  }
+
+  /** The line under a file name, as in the mockup (sent, 68 %, paused, queued). */
+  protected fileState(item: UploadItem): FileState {
+    const percent = this.filePercent(item);
+    switch (item.status) {
+      case 'done':
+        return { key: 'guest.queue.sent' };
+      case 'failed':
+        return {
+          key:
+            item.error === 'NETWORK'
+              ? 'guest.queue.interrupted'
+              : this.errorKey(item),
+        };
+      case 'uploading':
+        return this.online()
+          ? { key: 'guest.queue.uploading', params: { percent } }
+          : { key: 'guest.queue.paused', params: { percent } };
+      case 'waiting':
+        return item.sent > 0 || !this.online()
+          ? { key: 'guest.queue.paused', params: { percent } }
+          : { key: 'guest.queue.queued' };
+      default:
+        return { key: 'guest.queue.queued' };
+    }
   }
 
   protected errorKey(item: UploadItem): GuestKey {
