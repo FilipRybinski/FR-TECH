@@ -28,7 +28,8 @@ public interface IPhotoEventRepository
     /// <summary>Deletes the event, its storage and uploads for good (no soft delete, § 4.2).</summary>
     void Remove(PhotoEvent photoEvent);
 
-    Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, EventStatus status, string? query, EventCursor? after,
+    Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, IReadOnlyCollection<EventStatus> statuses, string? query,
+        EventCursor? after,
         int limit, CancellationToken cancellationToken);
 
     Task<EventCountsDto> CountAsync(Guid ownerUserId, string? query, CancellationToken cancellationToken);

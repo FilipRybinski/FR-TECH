@@ -27,10 +27,11 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
 
     public void Remove(PhotoEvent photoEvent) => db.Events.Remove(photoEvent);
 
-    public async Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, EventStatus status, string? query, EventCursor? after,
+    public async Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, IReadOnlyCollection<EventStatus> statuses, string? query,
+        EventCursor? after,
         int limit, CancellationToken cancellationToken)
     {
-        var events = Owned(ownerUserId, query).AsNoTracking().Where(e => e.Status == status);
+        var events = Owned(ownerUserId, query).AsNoTracking().Where(e => statuses.Contains(e.Status));
         if (after is not null)
         {
             events = events.Where(e => EF.Functions.LessThan(ValueTuple.Create(e.CreatedAt, e.Id),

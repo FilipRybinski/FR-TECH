@@ -12,13 +12,13 @@ namespace PhotoDrop.Api.Controllers;
 [Route("PhotoDrop")]
 public sealed class EventsController : PhotoDropControllerBase
 {
-    /// <param name="status">active (default) | closed | archived</param>
+    /// <param name="status">all (default) | active | ended (closed and archived); closed and archived are still accepted</param>
     /// <param name="q">Part of the name.</param>
     [HttpGet("events")]
     public async Task<ActionResult<PhotoEventPageDto>> List([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? cursor,
         [FromQuery] int? limit, [FromServices] IQueryHandler<ListEvents, PhotoEventPageDto> handler, CancellationToken cancellationToken)
     {
-        if (status is not (null or "active" or "closed" or "archived") || !EventCursors.IsValid(cursor))
+        if (!EventListFilter.IsValid(status) || !EventCursors.IsValid(cursor))
         {
             return BadRequest();
         }

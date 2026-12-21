@@ -179,9 +179,9 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
         Uploads.RemoveAll(u => u.EventId == photoEvent.Id);
     }
 
-    public Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, EventStatus status, string? query, EventCursor? after, int limit,
+    public Task<IReadOnlyList<EventListRow>> ListAsync(Guid ownerUserId, IReadOnlyCollection<EventStatus> statuses, string? query, EventCursor? after, int limit,
         CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<EventListRow>>(Items.Where(e => e.OwnerUserId == ownerUserId && e.Status == status)
+        Task.FromResult<IReadOnlyList<EventListRow>>(Items.Where(e => e.OwnerUserId == ownerUserId && statuses.Contains(e.Status))
             .OrderByDescending(e => e.CreatedAt).Take(limit).Select(e => new EventListRow(e, Done.Count(u => u.EventId == e.Id), 0)).ToList());
 
     public Task<EventCountsDto> CountAsync(Guid ownerUserId, string? query, CancellationToken cancellationToken)

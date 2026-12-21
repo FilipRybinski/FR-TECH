@@ -81,17 +81,35 @@ public sealed class ListEventsHandler(EventServices services) : IQueryHandler<Li
 
     public async Task<PhotoEventPageDto> HandleAsync(ListEvents query, CancellationToken cancellationToken)
     {
-        var status = query.Status is null ? EventStatus.Active : EnumValues.Parse<EventStatus>(query.Status);
+        var statuses = EventListFilter.Statuses(query.Status);
         var limit = Math.Clamp(query.Limit ?? DefaultLimit, 1, MaxLimit);
         var after = EventCursors.Decode(query.Cursor);
         var search = string.IsNullOrWhiteSpace(query.Query) ? null : query.Query.Trim();
 
-        var rows = await services.Events.ListAsync(query.UserId, status, search, after, limit + 1, cancellationToken);
+        var rows = await services.Events.ListAsync(query.UserId, statuses, search, after, limit + 1, cancellationToken);
         var counts = await services.Events.CountAsync(query.UserId, search, cancellationToken);
         var page = rows.Take(limit).ToList();
         var next = rows.Count > limit ? EventCursors.Encode(page[^1].Event.CreatedAt, page[^1].Event.Id) : null;
         return new PhotoEventPageDto(page.Select(r => r.ToListItem(services.PublicBaseUrl)).ToList(), next, counts);
     }
+}
+
+/// <summary>
+/// The <c>status</c> filter of the list: <c>all</c> (default), <c>active</c>, <c>ended</c> (closed and archived). The older
+/// <c>closed</c> and <c>archived</c> are still accepted. The cursor does not depend on the filter.
+/// </summary>
+public static class EventListFilter
+{
+    public static bool IsValid(string? status) => status is null or "all" or "active" or "ended" or "closed" or "archived";
+
+    public static IReadOnlyList<EventStatus> Statuses(string? status) => status switch
+    {
+        "active" => [EventStatus.Active],
+        "ended" => [EventStatus.Closed, EventStatus.Archived],
+        "closed" => [EventStatus.Closed],
+        "archived" => [EventStatus.Archived],
+        _ => [EventStatus.Active, EventStatus.Closed, EventStatus.Archived],
+    };
 }
 
 /// <summary>Opaque cursors (base64 of time and id).</summary>
