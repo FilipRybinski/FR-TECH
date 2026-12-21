@@ -34,7 +34,7 @@
           @if (folderPath(e); as path) {
             {{ t('photoDrop.detail.folder', { path }) }}
           }
-          @if (e.storage?.folder?.webUrl; as url) {
+          @if (folderLink(e); as url) {
             ·
             <a
               class="font-medium text-primary hover:underline"
@@ -207,7 +207,7 @@
             <h2 id="pd-recent-title" class="m-0 text-lg font-semibold">
               {{ t('photoDrop.detail.recent') }}
             </h2>
-            @if (e.storage?.folder?.webUrl; as url) {
+            @if (folderLink(e); as url) {
               <a
                 class="text-sm font-medium text-primary hover:underline"
                 [href]="url"
@@ -478,7 +478,7 @@
               }
             </div>
           } @else {
-            @if (e.storage?.folder?.webUrl; as url) {
+            @if (folderLink(e); as url) {
               <a
                 class="text-sm font-medium text-primary hover:underline"
                 [href]="url"

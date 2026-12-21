@@ -5,6 +5,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
+  cloudUrl,
   eventQueryOptions,
   PhotoDropApi,
   photoDropKeys,
@@ -146,6 +147,11 @@ export class EventDetailPage {
 
   protected bytes(n: number): string {
     return formatBytes(n, intlLocale(this.lang()));
+  }
+
+  /** Folder link only for `https://drive.google.com/...`, otherwise no button. */
+  protected folderLink(e: PhotoEventDto): string | null {
+    return cloudUrl(e.storage?.folder?.webUrl);
   }
 
   protected thumbnail(uploadId: string): string {

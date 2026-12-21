@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   eventsQueryOptions,
+  parseEventsFilter,
   PhotoDropApi,
   photoDropKeys,
 } from '@fr-tech/photo-drop/data-access';
@@ -75,7 +76,7 @@ export class EventsPage {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly events = injectInfiniteQuery(() =>
-    eventsQueryOptions(this.api, this.tab(), this.query()),
+    eventsQueryOptions(this.api, parseEventsFilter(this.tab()), this.query()),
   );
   protected readonly items = computed<PhotoEventListItemDto[]>(
     () => this.events.data()?.pages.flatMap((p) => p.items) ?? [],

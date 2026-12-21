@@ -2,6 +2,7 @@ import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
   zAuthorizationUrlDto,
+  zDeleteUploadsResultDto,
   zEventFullStatsDto,
   zOwnFolderDto,
   zPendingConnectionDto,
@@ -17,6 +18,7 @@ import {
 import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 import type {
+  DeleteUploadsResultDto,
   EventFullStatsDto,
   OwnFolderDto,
   PendingConnectionDto,
@@ -31,6 +33,8 @@ import type {
   UploadPageDto,
 } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 import * as z from 'zod/mini';
+
+import type { EventsFilter } from './models';
 
 /** The page shows 4xx itself (form errors, CONNECTION_NOT_TESTED…). */
 const OWN_ERRORS: HttpContext = errorToast('unexpected');
@@ -180,7 +184,7 @@ export class PhotoDropApi {
   // ---- events
 
   events(
-    status: PhotoEventDto['status'],
+    status: EventsFilter,
     q: string,
     cursor: string | null,
   ): Promise<PhotoEventPageDto> {
@@ -296,8 +300,28 @@ export class PhotoDropApi {
     return this.url(`events/${id}/uploads/${uploadId}/thumbnail`);
   }
 
-  coverUrl(code: string): string {
-    return this.url(`e/${code}/cover`);
+  /** Large image of the owner's viewer: never the original, the thumbnail is the fallback. */
+  previewUrl(id: string, uploadId: string): string {
+    return this.url(`events/${id}/uploads/${uploadId}/preview`);
+  }
+
+  /** Cover of the event; `version` busts the 5 minute public cache after a change. */
+  coverUrl(code: string, version?: string | number | null): string {
+    const base = this.url(`e/${code}/cover`);
+    return version == null ? base : `${base}?v=${encodeURIComponent(version)}`;
+  }
+
+  /** Bulk delete (1..100 unique ids): 200 with the partial result, per id `failed[].code`. */
+  deleteUploads(
+    id: string,
+    ids: readonly string[],
+  ): Promise<DeleteUploadsResultDto> {
+    return this.send(
+      'POST',
+      `events/${id}/uploads/delete`,
+      zDeleteUploadsResultDto,
+      { ids },
+    );
   }
 
   stats(id: string): Promise<EventFullStatsDto> {
