@@ -66,6 +66,12 @@ export type ZardSheetSize = NonNullable<ZardSheetVariants['zSize']>;
         translate var(--z-sheet-duration) ease-in-out;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      z-sheet-panel {
+        transition-duration: 0s !important;
+      }
+    }
+
     @starting-style {
       z-sheet-panel[data-side='right'] {
         opacity: 0;
