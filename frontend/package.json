@@ -12,6 +12,7 @@
     "mobile:android": "nx run web:cap-sync && nx run web:cap -- open android",
     "mobile:ios": "nx run web:cap-sync && nx run web:cap -- open ios",
     "check": "nx format:check && nx run-many -t lint test build typecheck && npm run deps && npm run knip",
+    "check:affected": "node tools/affected-base.mjs --run",
     "graph": "nx graph",
     "ui:add": "zard-cli add",
     "format": "nx format:write",
