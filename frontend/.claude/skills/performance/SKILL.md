@@ -3,7 +3,7 @@ name: performance
 description: Making the web app (apps/web) smooth and fast - stutter, FPS drops, lag on clicks, theme switch or scroll, slow navigation or start, bundle size and the "initial exceeded maximum budget" warning. Use when the app feels slow or janky, when adding a heavy dependency or a global CSS/animation rule, or when asked what can still be optimized.
 ---
 
-# Performance in MyApp
+# Performance in FR-TECH
 
 Two different problems, two different tools. Name which one you are fixing before changing code:
 
@@ -38,7 +38,7 @@ A fix without a measurement is a guess. Record the number you will compare again
 
 ## 3. Load: rules for the initial bundle
 
-- **Barrels decide the bundle.** Every file reachable from a barrel that `main.ts` / `app.config.ts` imports (e.g. `@myapp/shared/ui`) lands in `main-*.js`, even when only lazy pages use it. A heavy library used by a few pages goes behind a separate entry point (pattern: `@myapp/shared/ui/motion` → `libs/shared/ui/src/motion.ts`, path in `tsconfig.base.json`) or a dynamic `import()`.
+- **Barrels decide the bundle.** Every file reachable from a barrel that `main.ts` / `app.config.ts` imports (e.g. `@fr-tech/shared/ui`) lands in `main-*.js`, even when only lazy pages use it. A heavy library used by a few pages goes behind a separate entry point (pattern: `@fr-tech/shared/ui/motion` → `libs/shared/ui/src/motion.ts`, path in `tsconfig.base.json`) or a dynamic `import()`.
 - **No top-level side effects in eagerly loaded code**: a `registerPlugin()` call or an initializer in `app.config.ts` that touches a library pulls the whole library into main. Set it up on first use (pattern: `setupGsap()`).
 - **Routes are lazy and preloaded**: `loadChildren` / `loadComponent`, and `withPreloading(PreloadAllModules)` in `apps/web/src/app/app.router.ts`, so the first click does not wait for a chunk.
 - **Check a new dependency's cost** before adding it: build, `bundle-report.mjs <pkg>`. Prefer the slimmer entry (`zod/mini`, not `zod`) and named imports (`lucideEye`), never a whole icon set or namespace.

@@ -3,7 +3,7 @@ name: nx-library
 description: How the workspace is split into Nx projects and how to create a new library (feature, ui, data-access, util) with the right folder, tags, import path and test setup. Use when adding a library, moving code into a library, or deciding where new code belongs.
 ---
 
-# Libraries in MyApp
+# Libraries in FR-TECH
 
 ## Layout
 
@@ -19,14 +19,14 @@ libs/<scope>/util-*      pure functions, types, constants                       
 libs/shared/state        global client state, NgRx SignalStore + events           (type:state)
 ```
 
-`<scope>` is a domain (`auth`, `dashboard`...) or `shared` for code used by several domains. Import path: `@myapp/<scope>/<name>`.
+`<scope>` is a domain (`auth`, `dashboard`...) or `shared` for code used by several domains. Import path: `@fr-tech/<scope>/<name>`.
 
 ## Dependency rules (enforced by `@nx/enforce-module-boundaries` in `eslint.config.mjs`)
 
 - type: app → feature, ui, data-access, util, theme, state; feature → feature, ui, data-access, util, state; ui → ui, util, state; data-access → data-access, util, state; state → state, util; util → util.
 - scope: a domain depends on itself and `scope:shared`; `scope:shared` only on `scope:shared`.
 - Apps (`scope:web`) may use any `scope:shared` lib. When adding a new domain scope, add a constraint for it to `eslint.config.mjs` and allow it from `scope:web`.
-- Import other libs only through their import path (`@myapp/...`), never by relative path across projects.
+- Import other libs only through their import path (`@fr-tech/...`), never by relative path across projects.
 
 ## Create a library
 
@@ -34,7 +34,7 @@ libs/shared/state        global client state, NgRx SignalStore + events         
 npx nx g @nx/angular:library \
   --directory=libs/auth/feature-login \
   --name=auth-feature-login \
-  --importPath=@myapp/auth/feature-login \
+  --importPath=@fr-tech/auth/feature-login \
   --tags=type:feature,scope:auth \
   --prefix=app \
   --unitTestRunner=vitest-analog \
@@ -52,7 +52,7 @@ Defaults from `nx.json`: ESLint, no NgModule. Then:
 2. Delete the placeholder component the generator creates and clear `src/index.ts`.
 3. Export the public API from `src/index.ts`. Anything not exported there is private to the lib.
 4. Feature libs export routes (`export const authRoutes: Route[] = [...]`) that the app loads lazily:
-   `{ path: 'auth', loadChildren: () => import('@myapp/auth/feature-login').then(m => m.authRoutes) }`.
+   `{ path: 'auth', loadChildren: () => import('@fr-tech/auth/feature-login').then(m => m.authRoutes) }`.
 5. Add a `typecheck` target (copy it from another lib's `project.json`: `ngc -p <lib>/tsconfig.lib.json --noEmit` + `tsc -p <lib>/tsconfig.spec.json --noEmit`). Specs are not type-checked by Vitest.
 6. Add `...angularRules` (from `eslint.angular.mjs`) to the lib's `eslint.config.mjs`, after `...baseConfig`.
 7. In the generated `vite.config.mts` remove `as const`.

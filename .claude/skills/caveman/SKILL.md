@@ -1,6 +1,6 @@
 ---
 name: caveman
-description: Terse "caveman" reply style for every message to the user in this project - few words, no filler, full technical precision. Always on in MyApp sessions (backend and frontend); applies to chat replies and progress notes, not to code, commits, docs, skills or notes. Use at the start of every session and for every reply; the user turns it off with "normalnie" / "bez caveman".
+description: Terse "caveman" reply style for every message to the user in this project - few words, no filler, full technical precision. Always on in FR-TECH sessions (backend and frontend); applies to chat replies and progress notes, not to code, commits, docs, skills or notes. Use at the start of every session and for every reply; the user turns it off with "normalnie" / "bez caveman".
 ---
 
 # Caveman: mało słów, cała treść

@@ -9,16 +9,16 @@ Goal: every public page is indexable from plain HTML, has a unique title + descr
 
 ## Current state (check before relying on it)
 
-| Area                     | State                                                                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rendering                | **Client-only SPA** (`@angular/build:application`, no `server`/`outputMode`, no `@angular/ssr`). Crawlers get an empty `<app-root>`. Biggest gap.                     |
-| Titles                   | `TranslatedTitleStrategy` (`libs/shared/util-i18n/src/lib/title-strategy.ts`): route `title` = `titles.*` key, translated                                             |
-| Description              | One static `<meta name="description">` in `apps/web/src/index.html` for all pages                                                                                     |
-| Canonical / OG / JSON-LD | none                                                                                                                                                                  |
-| robots.txt / sitemap     | none (`apps/web/public` has only favicon, icons, manifest)                                                                                                            |
-| 404                      | `{ path: '**', redirectTo: '' }` in `app.routes.ts` = soft 404 (every bad URL serves the home page)                                                                   |
-| Languages                | pl/en on the **same URL**, chosen from `localStorage` (`lang`); Google indexes Polish only                                                                            |
-| Public routes            | `/` (landing), `/cv`, `/terms` (regulamin, privacy, cookies); `/login`, `/register`, `/app/**` are not for search (paths in `APP_PATHS`, `@myapp/shared/util-models`) |
+| Area                     | State                                                                                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rendering                | **Client-only SPA** (`@angular/build:application`, no `server`/`outputMode`, no `@angular/ssr`). Crawlers get an empty `<app-root>`. Biggest gap.                       |
+| Titles                   | `TranslatedTitleStrategy` (`libs/shared/util-i18n/src/lib/title-strategy.ts`): route `title` = `titles.*` key, translated                                               |
+| Description              | One static `<meta name="description">` in `apps/web/src/index.html` for all pages                                                                                       |
+| Canonical / OG / JSON-LD | none                                                                                                                                                                    |
+| robots.txt / sitemap     | none (`apps/web/public` has only favicon, icons, manifest)                                                                                                              |
+| 404                      | `{ path: '**', redirectTo: '' }` in `app.routes.ts` = soft 404 (every bad URL serves the home page)                                                                     |
+| Languages                | pl/en on the **same URL**, chosen from `localStorage` (`lang`); Google indexes Polish only                                                                              |
+| Public routes            | `/` (landing), `/cv`, `/terms` (regulamin, privacy, cookies); `/login`, `/register`, `/app/**` are not for search (paths in `APP_PATHS`, `@fr-tech/shared/util-models`) |
 
 Update this table when any row changes.
 
@@ -78,7 +78,7 @@ The service, via `Meta` and `DOCUMENT` from Angular:
 - `<meta name="robots" content="noindex, nofollow">` on `/login`, `/register`, `/app/**`; remove it (or `index, follow`) elsewhere.
 - Open Graph: `og:title`, `og:description`, `og:url` (= canonical), `og:image` (absolute URL, 1200x630 PNG/JPG, < 300 KB, put in `apps/web/public/og/`), `og:type` (`website`; `profile` for `/cv`), `og:locale` (`pl_PL`), `og:site_name` (`FR-TECH`). Twitter: `twitter:card` = `summary_large_image`.
 - Title format: `<Page> | FR-TECH`, 50-60 chars max, home page leads with the main keyword. Change it in `TranslatedTitleStrategy` or the `titles.*` texts, not with a second `Title.setTitle` call.
-- The site origin comes from one constant (e.g. `SITE_URL` in `@myapp/shared/util-config`), never hard-coded per page.
+- The site origin comes from one constant (e.g. `SITE_URL` in `@fr-tech/shared/util-config`), never hard-coded per page.
 - Move the default description out of `index.html` into the service so it is not duplicated.
 
 Test it (Vitest): navigate with `RouterTestingHarness`, assert `document.head` has the expected description, canonical and robots for a public and a private route.

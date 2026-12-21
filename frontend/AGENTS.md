@@ -39,7 +39,7 @@ For a full frontend audit, use the `frontend-audit` skill (`../.claude/skills/fr
 ```
 apps/web            app shell (routes, config, layout)
 apps/web-e2e        Playwright e2e
-libs/shared/ui      zard/ui components (@zard/*) + public API (@myapp/shared/ui)
+libs/shared/ui      zard/ui components (@zard/*) + public API (@fr-tech/shared/ui)
 libs/shared/theme   design tokens and all global CSS (entry: src/index.css)
 libs/shared/state   global client state (NgRx SignalStore + events: preferences, snackbar, cookie consent), tag type:state
 libs/marketing      public pages: landing /, /cv, /terms (feature-legal: terms, privacy #privacy, cookie policy #cookies)
@@ -84,17 +84,17 @@ MCP servers, the same for both agents (Claude: `.mcp.json`; Codex: `../.codex/co
 
 - Colors only through theme tokens; no hex values or Tailwind palette colors in components.
 - Do not edit vendored zard/ui code in `libs/shared/ui/src/lib/{components,core,services,utils}`; wrap it instead.
-- Every route declares access with a guard on itself or a parent: `publicGuard`, `guestGuard`, `authGuard` or `featureGuard(flag)` (`@myapp/auth/data-access`); `app.routes.spec.ts` checks it. Flags live only in the backend FeatureFlags service.
-- Browser storage: a new cookie or localStorage/sessionStorage/IndexedDB key gets a row in `libs/marketing/feature-legal/src/lib/legal-content.ts` (cookie policy); a key that only saves clicks is functional: write it only when `functionalStorageAllowed()` (`@myapp/shared/state`) and list it in `FUNCTIONAL_KEYS` there.
+- Every route declares access with a guard on itself or a parent: `publicGuard`, `guestGuard`, `authGuard` or `featureGuard(flag)` (`@fr-tech/auth/data-access`); `app.routes.spec.ts` checks it. Flags live only in the backend FeatureFlags service.
+- Browser storage: a new cookie or localStorage/sessionStorage/IndexedDB key gets a row in `libs/marketing/feature-legal/src/lib/legal-content.ts` (cookie policy); a key that only saves clicks is functional: write it only when `functionalStorageAllowed()` (`@fr-tech/shared/state`) and list it in `FUNCTIONAL_KEYS` there.
 - Every new feature comes with tests; `npm run check` must pass before work is reported as done (`quality-gate`).
 - After a finished change, rebuild the local Docker stack the user checks on (http://localhost:8080): root skill `local-stack`, `bash ../.claude/skills/local-stack/rebuild.sh`.
 - UI texts are Polish unless stated otherwise.
 - Loading states (user requirement, 2026-12-08): every view that shows server data shows a skeleton shaped like that content while it loads, never a bare "Ładowanie…" text or an empty area; the content then fades in (`motion-safe:animate-in motion-safe:fade-in`). Rules and building blocks: skill `angular-component`, "Loading states".
-- Backend errors go to the snackbar through `apiErrorInterceptor`; a request whose 4xx the UI shows itself passes `errorToast('unexpected')`, a background request `errorToast('none')` (`@myapp/shared/util-config`).
+- Backend errors go to the snackbar through `apiErrorInterceptor`; a request whose 4xx the UI shows itself passes `errorToast('unexpected')`, a background request `errorToast('none')` (`@fr-tech/shared/util-config`).
 
 ## Working with the backend agent
 
-`../.claude/notes/HANDOFF.md` (`Y:\MyApp\.claude\notes\HANDOFF.md`) is the shared board of the backend and frontend sessions: function status per side, **API contract changes**, shared decisions, notes for the designer. The backend implements first and writes the contract there. Response types and Zod schemas are generated from the backend's OpenAPI (`@myapp/shared/util-api-contracts`, `npm run api:spec && npm run api:generate`, [docs/API-CONTRACTS.md](../docs/API-CONTRACTS.md)), never written from SPEC tables. Read it before work driven by a mockup or the API, update the F column after.
+`../.claude/notes/HANDOFF.md` (`Y:\MyApp\.claude\notes\HANDOFF.md`) is the shared board of the backend and frontend sessions: function status per side, **API contract changes**, shared decisions, notes for the designer. The backend implements first and writes the contract there. Response types and Zod schemas are generated from the backend's OpenAPI (`@fr-tech/shared/util-api-contracts`, `npm run api:spec && npm run api:generate`, [docs/API-CONTRACTS.md](../docs/API-CONTRACTS.md)), never written from SPEC tables. Read it before work driven by a mockup or the API, update the F column after.
 
 ## Design
 

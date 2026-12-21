@@ -3,9 +3,9 @@ name: motion
 description: Animations with Motion in this workspace - sections revealed on scroll, smooth scrolling to in-page anchors (routerLink + fragment), enter animations when a view or route parameter changes, and any new tween or timeline. Use when adding or changing an animation, a scroll effect or a link to a page section, or when a test fails because an element is hidden or mid-animation.
 ---
 
-# Motion in MyApp
+# Motion in FR-TECH
 
-Use the helpers from @myapp/shared/ui/motion. Keep Motion imports in libs/shared/ui/src/lib/motion. The primary UI entry exports provideMotion for router scrolling via dynamic import. Verify lazy loading with npm run perf:bundle and inspect dist/apps/web/browser-stats.json.
+Use the helpers from @fr-tech/shared/ui/motion. Keep Motion imports in libs/shared/ui/src/lib/motion. The primary UI entry exports provideMotion for router scrolling via dynamic import. Verify lazy loading with npm run perf:bundle and inspect dist/apps/web/browser-stats.json.
 
 ## Recipes
 

@@ -1,6 +1,6 @@
 ---
 name: backend-api
-description: HTTP contract of the MyApp backend - controllers, request/response records, status codes, the { code, reason } error format, FluentValidation rules and error codes, PL/EN messages in .resx with the hand-maintained .Designer.cs, auth policies, cache headers, and publishing the contract to the frontend. Use when adding or changing an endpoint, request or response field, error code, validation rule or translated message.
+description: HTTP contract of the FR-TECH backend - controllers, request/response records, status codes, the { code, reason } error format, FluentValidation rules and error codes, PL/EN messages in .resx with the hand-maintained .Designer.cs, auth policies, cache headers, and publishing the contract to the frontend. Use when adding or changing an endpoint, request or response field, error code, validation rule or translated message.
 ---
 
 # Backend API contract

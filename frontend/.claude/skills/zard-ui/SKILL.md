@@ -3,7 +3,7 @@ name: zard-ui
 description: How to find, add and use zard/ui components (shadcn-style Angular UI kit) in this workspace. Use before building any UI element (button, input, select, dialog, sheet, tabs, card, table, toast...) and when adding or updating zard components.
 ---
 
-# zard/ui in MyApp
+# zard/ui in FR-TECH
 
 zard/ui copies component source into the repo (like shadcn/ui). Here it lives in the library `libs/shared/ui` (Nx project `shared-ui`).
 
@@ -14,10 +14,10 @@ zard/ui copies component source into the repo (like shadcn/ui). Here it lives in
 | Components                     | `libs/shared/ui/src/lib/components/<name>/` | `@zard/components/<name>` |
 | Core (provider, overlay, i18n) | `libs/shared/ui/src/lib/core/`              | `@zard/core`              |
 | Utils (`mergeClasses`)         | `libs/shared/ui/src/lib/utils/`             | `@zard/utils`             |
-| Dark mode (`ZardDarkMode`)     | `libs/shared/ui/src/lib/services/`          | `@myapp/shared/ui`        |
+| Dark mode (`ZardDarkMode`)     | `libs/shared/ui/src/lib/services/`          | `@fr-tech/shared/ui`      |
 | CLI config                     | `components.json` (workspace root)          |                           |
 
-`@myapp/shared/ui` exports the app-level API: `provideZard()` (already in `apps/web/src/app/app.config.ts`), `ZardDarkMode`, `mergeClasses`. Components are imported one by one through `@zard/components/<name>`.
+`@fr-tech/shared/ui` exports the app-level API: `provideZard()` (already in `apps/web/src/app/app.config.ts`), `ZardDarkMode`, `mergeClasses`. Components are imported one by one through `@zard/components/<name>`.
 
 ## Look up a component: do not guess
 

@@ -3,7 +3,7 @@ name: testing
 description: How to write and run tests here - Vitest unit/component tests (TestBed) and Playwright e2e - plus the checks to run before finishing a change. Use when writing tests, when a test fails, or before reporting work as done.
 ---
 
-# Tests in MyApp
+# Tests in FR-TECH
 
 | Kind                    | Tool                                           | Where                        | Run                  |
 | ----------------------- | ---------------------------------------------- | ---------------------------- | -------------------- |
@@ -34,7 +34,7 @@ describe('ProfileCard', () => {
 - To test a component used through a template (directive, content projection), declare a small host component in the spec.
 - If a lib test shows inputs stuck at their default values, the lib's `vite.config.mts` is missing the absolute `tsconfig` (see skill `nx-library`).
 
-- Translations: `provideI18nTesting({ <scope>: <scopePl> })` from `@myapp/shared/util-i18n/testing`.
+- Translations: `provideI18nTesting({ <scope>: <scopePl> })` from `@fr-tech/shared/util-i18n/testing`.
 - TanStack Query: `provideTanStackQuery(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))` (a factory, not the client).
 - NgRx stores: mock with `{ provide: AuthStore, useValue: fake }`; dispatch events with `TestBed.runInInjectionContext(() => injectDispatch(events))`, then `TestBed.tick()`. A store must exist before events are dispatched (the app creates `PreferencesStore` in an app initializer).
 - No `as` casts in specs either (lint): `const el: HTMLElement = fixture.nativeElement`, `new UrlSegment(path, {})`, guards for nullable values.

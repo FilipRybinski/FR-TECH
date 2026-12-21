@@ -23,7 +23,7 @@ handoff, or update it when it is for the same task. Sections, in this order:
 4. **Następny krok (tu przerwano)**: the exact place work stopped, then the rest in order, each item specific enough to
    start without reading this conversation (files, texts from mockups, error codes, decisions taken).
 5. **Pułapki**: things learned the hard way (tool quirks, module boundaries, fakes, migrations).
-6. **Stan weryfikacji**: which checks have not run since the last change (`npm run check`, `dotnet test MyApp.sln`,
+6. **Stan weryfikacji**: which checks have not run since the last change (`npm run check`, `dotnet test FrTech.sln`,
    `local-stack`), and that nothing is committed unless it is.
 
 Also make sure the shared records a fresh agent reads are current: `.claude/notes/HANDOFF.md` (contract entries),

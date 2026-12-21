@@ -6,18 +6,18 @@ The frontend does not rewrite the types and Zod schemas of backend responses by 
 C# records (X.Core/DTO, commands and requests)
   └─ npm run api:spec      → frontend/openapi/<service>.json
        └─ npm run api:generate → frontend/libs/shared/util-api-contracts/src/generated/<service>/{types,zod}.gen.ts
-            └─ import type { AccountDto } from '@myapp/shared/util-api-contracts/identity/types'
-               import { zAccountDto } from '@myapp/shared/util-api-contracts/identity/zod'
+            └─ import type { AccountDto } from '@fr-tech/shared/util-api-contracts/identity/types'
+               import { zAccountDto } from '@fr-tech/shared/util-api-contracts/identity/zod'
 ```
 
 Run the commands in `frontend/`. None of them has a list of services: everything follows from the configuration.
 
 | Command                | What it does                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run api:spec`     | `dotnet build ../MyApp.sln -p:OpenApiGenerateDocuments=true`. The document is written by every `*.Api` project that has `OpenApiDocumentsDirectory` in its csproj (package `Microsoft.Extensions.ApiDescription.Server`); the file name is the project name without `.Api`, in lowercase. It needs neither a database nor RabbitMQ. |
+| `npm run api:spec`     | `dotnet build ../FrTech.sln -p:OpenApiGenerateDocuments=true`. The document is written by every `*.Api` project that has `OpenApiDocumentsDirectory` in its csproj (package `Microsoft.Extensions.ApiDescription.Server`); the file name is the project name without `.Api`, in lowercase. It needs neither a database nor RabbitMQ. |
 | `npm run api:generate` | `openapi-ts`: `openapi-ts.config.ts` takes every `openapi/*.json` and writes types and Zod Mini schemas to `src/generated/<service>/`. The directory is cleaned on every run.                                                                                                                   |
 
-A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensions.ApiDescription.Server` package and the same `PropertyGroup` as in `Identity.Api.csproj` (`OpenApiGenerateDocuments`, `OpenApiDocumentsDirectory`, `OpenApiGenerateDocumentsOptions`). Nothing more: `api:spec` and `api:generate` will find it, and the path `@myapp/shared/util-api-contracts/<service>/types` works right away (wildcard in `tsconfig.base.json`).
+A new service for the frontend: in its `X.Api.csproj` add the `Microsoft.Extensions.ApiDescription.Server` package and the same `PropertyGroup` as in `Identity.Api.csproj` (`OpenApiGenerateDocuments`, `OpenApiDocumentsDirectory`, `OpenApiGenerateDocumentsOptions`). Nothing more: `api:spec` and `api:generate` will find it, and the path `@fr-tech/shared/util-api-contracts/<service>/types` works right away (wildcard in `tsconfig.base.json`).
 
 ## Rules
 

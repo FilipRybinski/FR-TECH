@@ -37,7 +37,7 @@ Semantic names follow the shadcn convention because zard/ui components use them 
 
 ## Switching the theme
 
-- `PreferencesStore` (`@myapp/shared/state`) owns the theme (`light` | `dark`, default `dark`). To change it, dispatch `preferencesEvents.themeToggled` / `themeSelected` with `injectDispatch`; read it with `store.theme()` / `store.isDark()`. `ThemeToggle` (`app-theme-toggle`, `@myapp/shared/ui`) is the ready-made switch.
+- `PreferencesStore` (`@fr-tech/shared/state`) owns the theme (`light` | `dark`, default `dark`). To change it, dispatch `preferencesEvents.themeToggled` / `themeSelected` with `injectDispatch`; read it with `store.theme()` / `store.isDark()`. `ThemeToggle` (`app-theme-toggle`, `@fr-tech/shared/ui`) is the ready-made switch.
 - The store applies it: `.dark` class and `color-scheme` on `<html>`, `<meta name="theme-color">`, `localStorage` key `theme`. The inline script in `apps/web/src/index.html` applies the stored value before the first paint; keep the two in sync when the default or the key changes.
 - The smooth switch (SPEC §2) is one View Transition cross-fade of the whole page, timed by `--duration-theme`. Keep color animations off global selectors (`body *`): a color transition on every element repaints the whole page each frame and makes the switch stutter. Per-component `transition-colors` for hover stays fine.
 - Zard's `ZardDarkMode` service is vendored and only used internally by zard (`provideZard`, charts); app code goes through `PreferencesStore`.

@@ -1,9 +1,9 @@
 ---
 name: security
-description: Security rules and review checklist for MyApp (OWASP Top 10 mapped to this code) - auth tokens and cookies, internal tokens, access control and IDOR, CORS, CSP and headers, rate limiting, uploads, SSRF in cloud connectors, XSS, injection, secrets, logs, dependencies, Docker. Use when touching auth, permissions, user input, file upload, outgoing HTTP, config or secrets, when reviewing a change for security, or when asked for a security audit.
+description: Security rules and review checklist for FR-TECH (OWASP Top 10 mapped to this code) - auth tokens and cookies, internal tokens, access control and IDOR, CORS, CSP and headers, rate limiting, uploads, SSRF in cloud connectors, XSS, injection, secrets, logs, dependencies, Docker. Use when touching auth, permissions, user input, file upload, outgoing HTTP, config or secrets, when reviewing a change for security, or when asked for a security audit.
 ---
 
-# Security in MyApp
+# Security in FR-TECH
 
 The last audit and its open items: `docs/SECURITY-AUDIT.md` (§ 2.8 accepted risks, § 4 recommendations). Read it before a security review; do not re-report what it already lists as accepted.
 

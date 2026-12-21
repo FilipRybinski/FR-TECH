@@ -1,4 +1,4 @@
-# FR-TECH security and quality audit (repo MyApp)
+# FR-TECH security and quality audit (repo FR-TECH)
 
 Last full audit: **2026-12-07**. Scope: the whole backend (`microservices/`), frontend (`frontend/`), nginx/Gateway configuration, the local stack. Method: code review (SQL queries, per-endpoint authorization, input validation, HTML rendering, files, redirects, OAuth, tokens), unit tests for every fix, live checks on `deploy/local`. How the system works: [ARCHITECTURE.md](ARCHITECTURE.md).
 

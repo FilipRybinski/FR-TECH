@@ -1,9 +1,9 @@
 ---
 name: frontend
-description: Entry point for any frontend work in MyApp (frontend/) - a new screen, feature, component, route, form, API integration, refactor, bug fix or review. Gives the work order and says which project skills to load at each step. Use at the start of a frontend task, before the specific skills.
+description: Entry point for any frontend work in FR-TECH (frontend/) - a new screen, feature, component, route, form, API integration, refactor, bug fix or review. Gives the work order and says which project skills to load at each step. Use at the start of a frontend task, before the specific skills.
 ---
 
-# Frontend in MyApp
+# Frontend in FR-TECH
 
 A **router**: it orders the work and names the skill that owns each step. The rules live in those skills and in `frontend/AGENTS.md` (stack, commands, global rules); read them there, not from memory.
 
@@ -38,7 +38,7 @@ Each step ends on its **done** line.
 
 1. **Spec and handoff.** For an app screen, read `../docs/DESIGN.md` (theme, responsiveness, accessibility), the spec or mockup the user gave for it, look at the closest existing screen, and read `../.claude/notes/HANDOFF.md` (board, contract changes, decisions: they win over any spec). Done: you can name the route, the layout it sits in, the states (loading with a skeleton, see `angular-component` "Loading states"; empty, error, light/dark, mobile), the texts it shows, and whether the backend part is `B: done`; when it is not, the screen is built on a mock and the gap is a HANDOFF row.
 2. **Placement** (`nx-library`). Decide the lib by domain and type; create it with `nx-generate` when it does not exist. Done: every new file has a lib whose tags allow the imports it needs.
-3. **Data** (`angular-component`, Data and state). every response parsed with its generated schema from `@myapp/shared/util-api-contracts/<service>/{types,zod}` (run `npm run api:spec && npm run api:generate` when the backend changed; docs/API-CONTRACTS.md), error codes from the HANDOFF contract entry; API service + query keys + `queryOptions` in data-access, store only for global client state. Done: components read server data only through `injectQuery` / `injectMutation`, and every error code from the entry has a translated message.
+3. **Data** (`angular-component`, Data and state). every response parsed with its generated schema from `@fr-tech/shared/util-api-contracts/<service>/{types,zod}` (run `npm run api:spec && npm run api:generate` when the backend changed; docs/API-CONTRACTS.md), error codes from the HANDOFF contract entry; API service + query keys + `queryOptions` in data-access, store only for global client state. Done: components read server data only through `injectQuery` / `injectMutation`, and every error code from the entry has a translated message.
 4. **UI** (`angular-component` + `zard-ui` + `ui-ux` + `theme`). Look up each zard component's API before using it; colors only through tokens; texts in Transloco JSON (PL and EN). Done: no raw text, hex or palette color in the new templates, and both themes and the mobile width look right.
 5. **Motion and public pages**, when the screen has them: `motion` for animation, `seo` for a public route. Done: reduced motion shows the content without tweens; a public route has its title, description and sitemap entry.
 6. **Tests** (`testing`). Unit/component specs for the new behaviour; e2e when a route or user flow changed. Done: every new component, service, store and route has a spec that fails without the change.

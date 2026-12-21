@@ -1,9 +1,9 @@
 ---
 name: backend
-description: Entry point for any backend work in MyApp (microservices/, .NET) - a new endpoint, use case, entity, migration, message, service, config change, bug fix or review. Gives the work order and says which backend skill owns each step. Use at the start of a backend task, before the specific skills.
+description: Entry point for any backend work in FR-TECH (microservices/, .NET) - a new endpoint, use case, entity, migration, message, service, config change, bug fix or review. Gives the work order and says which backend skill owns each step. Use at the start of a backend task, before the specific skills.
 ---
 
-# Backend in MyApp
+# Backend in FR-TECH
 
 A **router**: it orders the work and names the skill that owns each step. Rules live in those skills and in `AGENTS.md`; read them there, not from memory. Cross-agent state (what the frontend waits for, shared decisions, the contract) lives in `.claude/notes/HANDOFF.md`.
 

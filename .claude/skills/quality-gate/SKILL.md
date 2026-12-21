@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: The checks and self-review every MyApp change passes before it is reported done - which commands to run for backend, frontend, contracts and Docker, how to scale them to the size of the change, and the review checklist (correctness, design principles, dead code, security, tests that test behaviour, docs). Use at the end of every implementation or refactor, before saying "done", and when asked to review a diff or a branch.
+description: The checks and self-review every FR-TECH change passes before it is reported done - which commands to run for backend, frontend, contracts and Docker, how to scale them to the size of the change, and the review checklist (correctness, design principles, dead code, security, tests that test behaviour, docs). Use at the end of every implementation or refactor, before saying "done", and when asked to review a diff or a branch.
 ---
 
 # Quality gate
@@ -11,14 +11,14 @@ A change is done when the checks that cover it are green and the diff passed the
 
 | Changed | Run (from) |
 | --- | --- |
-| C# in `microservices/` | `bash scripts/test-affected.sh` while working; `dotnet build MyApp.sln` and `dotnet test MyApp.sln` (root) before done; live check per `backend-testing` when HTTP, DB or messaging changed |
+| C# in `microservices/` | `bash scripts/test-affected.sh` while working; `dotnet build FrTech.sln` and `dotnet test FrTech.sln` (root) before done; live check per `backend-testing` when HTTP, DB or messaging changed |
 | Endpoint, DTO, OpenAPI shape | `npm run api:spec && npm run api:generate` in `frontend/`, then the frontend row |
 | `frontend/` | `npm run check:affected` while working (affected projects and the e2e specs of the changed areas); the full `npm run check` before done; `npx nx e2e web-e2e` when a route or flow changed; `npm run test:a11y` for UI changes |
 | Dockerfile, compose, nginx, CI | `docker compose config -q` in `deploy/local`; rebuild per `local-stack` (Docker commands need the user's approval) |
 | Skills or agent instructions | `node .agents/sync-skills.mjs` (pre-commit runs `--check`) |
 | Any finished code change | `local-stack` rebuild so the user can check http://localhost:8080 |
 
-The `affected` commands are for the loop only. Before "done" and before production run the full gates: `npm run check`, `npx nx e2e web-e2e`, `dotnet test MyApp.sln` and `rebuild.sh` (`--full-verify web` before production).
+The `affected` commands are for the loop only. Before "done" and before production run the full gates: `npm run check`, `npx nx e2e web-e2e`, `dotnet test FrTech.sln` and `rebuild.sh` (`--full-verify web` before production).
 
 Scale to the change: a typo in a doc needs no build; a shared library change needs the full `npm run check` or the whole solution test.
 

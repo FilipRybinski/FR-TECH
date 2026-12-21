@@ -11,7 +11,7 @@ For more details on any command, run it with `--help` (e.g. `nx run-many --help`
 
 ## Understand which tasks can be run
 
-You can check those via `nx show project <projectname> --json`, for example `nx show project myapp --json`. It contains a `targets` section which has information about targets that can be run. You can also just look at the `package.json` scripts or `project.json` targets, but you might miss out on inferred tasks by Nx plugins.
+You can check those via `nx show project <projectname> --json`, for example `nx show project web --json`. It contains a `targets` section which has information about targets that can be run. You can also just look at the `package.json` scripts or `project.json` targets, but you might miss out on inferred tasks by Nx plugins.
 
 ## Run a single task
 

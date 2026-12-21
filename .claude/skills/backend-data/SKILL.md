@@ -1,11 +1,11 @@
 ---
 name: backend-data
-description: Data layer of the MyApp backend - EF Core 11 with Npgsql/Postgres, entities, IEntityTypeConfiguration, repositories, queries (AsNoTracking, projections, ExecuteUpdate/ExecuteDelete), migrations with dotnet ef, backfills and checking Up/Down on real rows. Use when adding or changing an entity, column, index, relation, repository method or migration.
+description: Data layer of the FR-TECH backend - EF Core 11 with Npgsql/Postgres, entities, IEntityTypeConfiguration, repositories, queries (AsNoTracking, projections, ExecuteUpdate/ExecuteDelete), migrations with dotnet ef, backfills and checking Up/Down on real rows. Use when adding or changing an entity, column, index, relation, repository method or migration.
 ---
 
 # Backend data (EF Core + Postgres)
 
-Each service has its own database (`MyAppX` in dev) and DbContext in `X.Infrastructure/DAL/Context`. The schema is applied at start-up by `DatabaseInitializer` (`MigrateAsync`), so a migration that fails stops the service.
+Each service has its own database (`FrTechX` in dev) and DbContext in `X.Infrastructure/DAL/Context`. The schema is applied at start-up by `DatabaseInitializer` (`MigrateAsync`), so a migration that fails stops the service.
 
 ## Model
 

@@ -10,7 +10,7 @@ These instructions cover a Docker Compose/Portainer stack with nginx, the Gatewa
 
 ## 1. Preparing the release
 
-1. On the working branch run `dotnet build MyApp.sln` and `dotnet test MyApp.sln`. In `frontend/` run `npm ci`, `npm run check` and `npm run e2e`. Record the release SHA and the test results. Review the list of changes in the migrations.
+1. On the working branch run `dotnet build FrTech.sln` and `dotnet test FrTech.sln`. In `frontend/` run `npm ci`, `npm run check` and `npm run e2e`. Record the release SHA and the test results. Review the list of changes in the migrations.
 2. Prepare a pre-production environment with its own databases, broker, HTTPS domain and OAuth clients. Use test data.
 3. After the **Publish Services** workflow publishes the release to GHCR, check that all eight images from the same SHA are present. The registry layout is `ghcr.io/<owner>/<repo>/<service>:sha-<full-commit>`. For private packages configure GHCR read access in Portainer or use `docker login ghcr.io --password-stdin`. The workflow uses `REGISTRY_TOKEN` for publishing. The host supplies the application keys at startup.
 4. Before the update stop the previous Watchtower if it is running. Deploy all applications with the same `APP_IMAGE_TAG`. Note the previous working tag. Back up the databases and the configuration and do a test restore before the migration.
@@ -69,7 +69,7 @@ For Mailgun delivery history, copy the Mailer routes from the repository Gateway
 ## 4. Mailer, administrator account and flags
 
 - Set the host, port, SMTP account, password, sender address and an empty `MailboxConfiguration.PickupDirectory`. The Mailer requires SMTP encryption: implicit TLS on port 465 or STARTTLS on the other ports, usually 587. Verify the sender domain and configure SPF/DKIM/DMARC according to the provider's instructions.
-- Set matching `SignInCodeIssuerAuthorizationConfiguration` sections in `MAILER_SETTINGS` and `IDENTITY_SETTINGS` and in their mounted service files. Use issuer `myapp-mailer`, audience `myapp-identity-sign-in-code`, and an independent random `SigningKey` of at least 32 bytes. Keep this key in those two services' settings. Drain outstanding code e-mails before replacing the Mailer and Identity images together. A request from before the Identity migration may need to be sent again. Confirm a fresh request sends one mail after both services are healthy.
+- Set matching `SignInCodeIssuerAuthorizationConfiguration` sections in `MAILER_SETTINGS` and `IDENTITY_SETTINGS` and in their mounted service files. Use issuer `fr-tech-mailer`, audience `fr-tech-identity-sign-in-code`, and an independent random `SigningKey` of at least 32 bytes. Keep this key in those two services' settings. Drain outstanding code e-mails before replacing the Mailer and Identity images together. A request from before the Identity migration may need to be sent again. Confirm a fresh request sends one mail after both services are healthy.
 - Set the account links in Identity's `AccountLinksConfiguration` and the public address in the Mailer to the canonical host. Set `CompleteSignUpUrl` to the canonical HTTPS origin at `/complete-sign-up` and `SignInUrl` to the same origin at `/login` before updating Identity. Keep `SignInCodeConfiguration.SignUpLinkEnabled` and `SignUpEnabled` false through acceptance. Coordinate Mailer, Identity, Gateway and frontend. Test registration, address change, reset and unsubscribe.
 - Create and confirm the first administrator account, put its address in `AdministrationConfiguration.BootstrapAdministratorEmails`, recreate Identity and confirm the role. Then remove the address from the list on the host. Confirm that the administration panel is available to this role.
 - Set `FeatureFlagsConfiguration.Dashboard` to `true`. Enable `Management` according to the purpose of the environment. Enable `PhotoDrop` after the Google trials.
@@ -93,12 +93,12 @@ For Mailgun delivery history, copy the Mailer routes from the repository Gateway
        "PublicOrigin": "https://fr-tech.pl",
        "ClientId": "<LOGIN_CLIENT_ID>",
        "ClientSecret": "<LOGIN_CLIENT_SECRET>",
-       "KeyDirectory": "/var/lib/myapp/identity-keys"
+       "KeyDirectory": "/var/lib/fr-tech/identity-keys"
      }
    }
    ```
 
-4. Prepare a persistent directory pointed to by `IDENTITY_KEYS_DIR`, writable only by the Identity UID and the operator. Check the UID with `docker run --rm --entrypoint id "$REGISTRY/identity:$APP_IMAGE_TAG" -u`. In the container mount it at `/var/lib/myapp/identity-keys`. Identity fails at startup in `Production` with an `InvalidOperationException` naming `GoogleLoginConfiguration:KeyDirectory` if that setting is empty, even when Google sign-in is off. Local Development may use the database. All Identity replicas must use the same persistent ring protected on disk and in backups.
+4. Prepare a persistent directory pointed to by `IDENTITY_KEYS_DIR`, writable only by the Identity UID and the operator. Check the UID with `docker run --rm --entrypoint id "$REGISTRY/identity:$APP_IMAGE_TAG" -u`. In the container mount it at `/var/lib/fr-tech/identity-keys`. Identity fails at startup in `Production` with an `InvalidOperationException` naming `GoogleLoginConfiguration:KeyDirectory` if that setting is empty, even when Google sign-in is off. Local Development may use the database. All Identity replicas must use the same persistent ring protected on disk and in backups.
 5. Fill in the PhotoDrop section. Generate the PIN key and the AES key with separate `openssl rand -base64 32` commands. When updating, keep the existing keys and identifiers.
 
    ```json

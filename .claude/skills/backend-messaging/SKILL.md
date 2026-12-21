@@ -1,6 +1,6 @@
 ---
 name: backend-messaging
-description: Communication between MyApp services - internal HTTP with InternalClient and the Internal JWT policy, RabbitMQ messages with MassTransit 8 (contracts projects, consumers, EF outbox/inbox, queue naming), and SignalR realtime in Notification. Use when one service calls or notifies another, when adding a message, consumer, internal endpoint or realtime event.
+description: Communication between FR-TECH services - internal HTTP with InternalClient and the Internal JWT policy, RabbitMQ messages with MassTransit 8 (contracts projects, consumers, EF outbox/inbox, queue naming), and SignalR realtime in Notification. Use when one service calls or notifies another, when adding a message, consumer, internal endpoint or realtime event.
 ---
 
 # Backend messaging

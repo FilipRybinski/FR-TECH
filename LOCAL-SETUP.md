@@ -23,7 +23,7 @@ Do not run both at once: they share databases and RabbitMQ queues, so a service 
    docker compose up -d
    ```
 2. Backend: in Rider the **`Backend`** configuration (▶ next to the configuration list). It starts 7 services with the `http` profile (with PhotoDrop on :5250)
-   (`.run/Backend*.run.xml`; the same set as a multi-launch profile in `MyApp.slnLaunch`).
+   (`.run/Backend*.run.xml`; the same set as a multi-launch profile in `FrTech.slnLaunch`).
    Without Rider: `dotnet run --project microservices/<X>/<X>.Api --launch-profile http` for each service.
 3. Frontend:
    ```powershell

@@ -1,6 +1,6 @@
 ---
 name: backend-architecture
-description: Architecture and coding rules of the MyApp .NET microservices - services and their responsibilities, the Api/Application/Core/Infrastructure layers and allowed references, the CQRS use-case pattern, Shared, DI, options, typing rules, configuration, secrets and deploy. Use when writing or reviewing backend C# code, deciding where code belongs, adding a service, config value, secret or Gateway route.
+description: Architecture and coding rules of the FR-TECH .NET microservices - services and their responsibilities, the Api/Application/Core/Infrastructure layers and allowed references, the CQRS use-case pattern, Shared, DI, options, typing rules, configuration, secrets and deploy. Use when writing or reviewing backend C# code, deciding where code belongs, adding a service, config value, secret or Gateway route.
 ---
 
 # Backend architecture

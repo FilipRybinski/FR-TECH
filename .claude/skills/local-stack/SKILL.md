@@ -27,7 +27,7 @@ bash .claude/skills/local-stack/rebuild.sh --full-verify web  # web with the Nx 
 
 The script:
 
-1. finds outdated images: a source file newer than the image (`.NET`: the Api csproj and all its ProjectReferences transitively, its `microservices-tests/MyApp.<Svc>.Tests.Unit`, the Dockerfile, root build files; `web`: `frontend/`);
+1. finds outdated images: a source file newer than the image (`.NET`: the Api csproj and all its ProjectReferences transitively, its `microservices-tests/FrTech.<Svc>.Tests.Unit`, the Dockerfile, root build files; `web`: `frontend/`);
 2. for `web`, runs `npx nx format:check --all` first: the image build fails on unformatted files (fix: `cd frontend && npx nx format:write`, then check `git diff` that only formatting changed);
 3. `docker compose --profile apps up -d --build <outdated>` (recreates only those containers; infra and data volumes stay);
 4. waits for `:8080/healthz` and `:5080/FeatureFlags/GetFeatureFlags`, lists containers, and greps the rebuilt services' logs for `fail:` / `crit:` / unhandled exceptions.

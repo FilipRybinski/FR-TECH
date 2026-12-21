@@ -140,8 +140,8 @@ npm start
 The whole stack in Docker (http://localhost:8080) and details of both variants: [LOCAL-SETUP.md](LOCAL-SETUP.md).
 
 ```bash
-dotnet build MyApp.sln     # backend
-dotnet test MyApp.sln      # testy backendu
+dotnet build FrTech.sln     # backend
+dotnet test FrTech.sln      # testy backendu
 cd frontend && npm run check   # format, lint, tests, build, typecheck, dependencies
 ```
 
