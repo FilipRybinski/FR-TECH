@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -531,6 +532,106 @@ public sealed class DeleteUploadHandler(EventServices services, StorageAccess ac
 
         upload.MarkDeleted(services.Now);
         await services.SaveAsync(command.UserId, cancellationToken);
+    }
+}
+
+/// <summary>
+/// "Usuń zdjęcia": deletes up to 100 photos in the cloud and marks them deleted. The owner and the state of the collection are
+/// checked once (404 for a foreign collection, 409 <c>INVALID_EVENT_STATE</c> when it is not active and a file has to go from the
+/// cloud), each photo on its own with the logic of <see cref="DeleteUploadHandler"/>: a result per photo, never an all-or-nothing error.
+/// </summary>
+public sealed record DeleteUploads(Guid UserId, Guid EventId, IReadOnlyList<Guid> Ids) : IQuery<DeleteUploadsResultDto>;
+
+public sealed class DeleteUploadsHandler(EventServices services, StorageAccess access) : IQueryHandler<DeleteUploads, DeleteUploadsResultDto>
+{
+    public const int MaxIds = 100;
+    public const int MaxParallel = 4;
+    public const string NotFound = "notFound";
+    public const string StorageUnavailable = "storageUnavailable";
+    public const string StorageError = "storageError";
+
+    public async Task<DeleteUploadsResultDto> HandleAsync(DeleteUploads command, CancellationToken cancellationToken)
+    {
+        var photoEvent = await services.GetAsync(command.UserId, command.EventId, cancellationToken);
+        // Ids of other collections look exactly like unknown ones: they are simply not returned for this event.
+        var uploads = (await services.Events.GetUploadsAsync(photoEvent.Id, command.Ids, cancellationToken)).ToDictionary(u => u.Id);
+        var inCloud = uploads.Values.Where(u => u is { Status: not UploadStatus.Deleted, DriveFileId: not null }).ToList();
+
+        var outcome = new ConcurrentDictionary<Guid, string?>();
+        if (inCloud.Count > 0)
+        {
+            var storage = SetCoverHandler.ActiveStorage(photoEvent);
+            var provider = access.Provider(storage.Provider);
+            string token;
+            try
+            {
+                token = await access.AccessTokenAsync(storage, cancellationToken);
+            }
+            catch (StorageException exception)
+            {
+                return Result(command.Ids, uploads, inCloud.ToDictionary(u => u.Id, _ => (string?)FailureCode(exception.Kind)));
+            }
+
+            await Parallel.ForEachAsync(inCloud, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = cancellationToken },
+                async (upload, ct) =>
+                {
+                    try
+                    {
+                        await provider.DeleteAsync(token, upload.DriveFileId!, ct);
+                        outcome[upload.Id] = null;
+                    }
+                    catch (StorageException exception) when (exception.Kind == StorageErrorKind.NotFound)
+                    {
+                        // Already gone in the cloud.
+                        outcome[upload.Id] = null;
+                    }
+                    catch (StorageException exception)
+                    {
+                        outcome[upload.Id] = FailureCode(exception.Kind);
+                    }
+                });
+        }
+
+        var now = services.Now;
+        foreach (var upload in uploads.Values.Where(u => !outcome.TryGetValue(u.Id, out var code) || code is null))
+        {
+            upload.MarkDeleted(now);
+        }
+
+        await services.SaveAsync(command.UserId, cancellationToken);
+        return Result(command.Ids, uploads, outcome);
+    }
+
+    /// <summary>Connection-level problems (token, scope, policy) are "unavailable"; everything else the cloud says is an error.</summary>
+    internal static string FailureCode(StorageErrorKind kind) => kind switch
+    {
+        StorageErrorKind.TokenInvalid or StorageErrorKind.ScopeMismatch or StorageErrorKind.AdminPolicy
+            or StorageErrorKind.AdminConsentRequired => StorageUnavailable,
+        _ => StorageError,
+    };
+
+    private static DeleteUploadsResultDto Result(IReadOnlyList<Guid> ids, Dictionary<Guid, Upload> uploads,
+        IReadOnlyDictionary<Guid, string?> outcome)
+    {
+        var deleted = new List<Guid>();
+        var failed = new List<UploadDeleteFailureDto>();
+        foreach (var id in ids)
+        {
+            if (!uploads.ContainsKey(id))
+            {
+                failed.Add(new UploadDeleteFailureDto(id, NotFound));
+            }
+            else if (outcome.TryGetValue(id, out var code) && code is not null)
+            {
+                failed.Add(new UploadDeleteFailureDto(id, code));
+            }
+            else
+            {
+                deleted.Add(id);
+            }
+        }
+
+        return new DeleteUploadsResultDto(deleted, failed);
     }
 }
 

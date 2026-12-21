@@ -60,6 +60,18 @@ internal sealed class UpdatePhotoEventRequestValidator : AbstractValidator<Updat
     }
 }
 
+internal sealed class DeleteUploadsRequestValidator : AbstractValidator<DeleteUploadsRequest>
+{
+    public DeleteUploadsRequestValidator()
+    {
+        RuleFor(r => r.Ids)
+            .Must(ids => ids is { Count: >= 1 and <= DeleteUploadsHandler.MaxIds } && ids.Distinct().Count() == ids.Count
+                         && ids.All(id => id != Guid.Empty))
+            .WithErrorCode(ValidationCodes.InvalidValue)
+            .WithMessage(_ => PhotoDropMessages.InvalidUploadSelection);
+    }
+}
+
 internal sealed class ReopenEventRequestValidator : AbstractValidator<ReopenEventRequest>
 {
     public ReopenEventRequestValidator()

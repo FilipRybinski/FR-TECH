@@ -61,6 +61,14 @@ public sealed record PhotoEventPageDto(IReadOnlyList<PhotoEventListItemDto> Item
 public sealed record UploadDto(Guid Id, string? GuestName, string MimeType, long Bytes, string Status, DateTime CreatedAt,
     string? DriveWebViewLink, string FileName, DateTime? CompletedAt);
 
+/// <summary>One photo of a bulk delete that was not removed.</summary>
+/// <param name="Code"><c>notFound</c> (not a photo of this collection, or it does not exist), <c>storageUnavailable</c> (the cloud connection
+/// does not work: token, permissions, policy), <c>storageError</c> (any other cloud failure, e.g. full storage or network).</param>
+public sealed record UploadDeleteFailureDto(Guid Id, [property: AllowedValues("notFound", "storageUnavailable", "storageError")] string Code);
+
+/// <summary>Partial result of a bulk delete: <c>Deleted</c> includes photos that were already deleted; both lists keep the request order.</summary>
+public sealed record DeleteUploadsResultDto(IReadOnlyList<Guid> Deleted, IReadOnlyList<UploadDeleteFailureDto> Failed);
+
 public sealed record UploadPageDto(IReadOnlyList<UploadDto> Items, string? NextCursor);
 
 public sealed record TopGuestDto(string? Name, int Count);

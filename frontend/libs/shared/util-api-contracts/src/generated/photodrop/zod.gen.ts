@@ -40,6 +40,10 @@ export const zCompleteTestRequest = z.object({
     durationMs: z.nullish(z.int())
 });
 
+export const zDeleteUploadsRequest = z.object({
+    ids: z.array(z.uuid())
+});
+
 export const zDeviceRequest = z.object({
     deviceId: z.uuid()
 });
@@ -335,6 +339,20 @@ export const zUploadCompletedDto = z.object({
     status: z.string(),
     uploadedCount: z.int(),
     remaining: z.nullable(z.int())
+});
+
+export const zUploadDeleteFailureDto = z.object({
+    id: z.uuid(),
+    code: z.enum([
+        'notFound',
+        'storageUnavailable',
+        'storageError'
+    ])
+});
+
+export const zDeleteUploadsResultDto = z.object({
+    deleted: z.array(z.uuid()),
+    failed: z.array(zUploadDeleteFailureDto)
 });
 
 export const zUploadDto = z.object({
@@ -674,6 +692,17 @@ export const zDeletePhotoDropEventsByIdUploadsByUploadIdPath = z.object({
     id: z.uuid(),
     uploadId: z.uuid()
 });
+
+export const zPostPhotoDropEventsByIdUploadsDeleteBody = zDeleteUploadsRequest;
+
+export const zPostPhotoDropEventsByIdUploadsDeletePath = z.object({
+    id: z.uuid()
+});
+
+/**
+ * OK
+ */
+export const zPostPhotoDropEventsByIdUploadsDeleteResponse = zDeleteUploadsResultDto;
 
 export const zGetPhotoDropEventsByIdStatsPath = z.object({
     id: z.uuid()

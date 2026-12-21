@@ -245,6 +245,10 @@ internal sealed class MemoryEvents(MemoryConnections connections) : IPhotoEventR
     public Task<Upload?> GetUploadAsync(Guid eventId, Guid uploadId, CancellationToken cancellationToken) =>
         Task.FromResult(Uploads.SingleOrDefault(u => u.Id == uploadId && u.EventId == eventId));
 
+    public Task<IReadOnlyList<Upload>> GetUploadsAsync(Guid eventId, IReadOnlyCollection<Guid> uploadIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Upload>>(Uploads.Where(u => u.EventId == eventId && uploadIds.Contains(u.Id)).ToList());
+
     public Task<int> CountDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken) =>
         Task.FromResult(Uploads.Count(u => u.EventId == eventId && u.DeviceId == deviceId
                                            && u.Status is UploadStatus.Pending or UploadStatus.Done));

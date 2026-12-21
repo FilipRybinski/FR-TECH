@@ -156,6 +156,16 @@ public sealed class EventsController : PhotoDropControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// "Usuń zdjęcia" (selection, up to 100 ids): 200 with a partial result <c>{ deleted, failed: [{ id, code }] }</c>, code
+    /// <c>notFound</c> | <c>storageUnavailable</c> | <c>storageError</c>. 404 when the collection is not the user's, 409
+    /// <c>INVALID_EVENT_STATE</c> when it is no longer active, 400 <c>VALIDATION_FAILED</c> (field <c>ids</c>) for a wrong list.
+    /// </summary>
+    [HttpPost("events/{id:guid}/uploads/delete")]
+    public async Task<ActionResult<DeleteUploadsResultDto>> DeleteUploads(Guid id, [FromBody] DeleteUploadsRequest request,
+        [FromServices] IQueryHandler<DeleteUploads, DeleteUploadsResultDto> handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(new DeleteUploads(UserId, id, request.Ids), cancellationToken));
+
     [HttpGet("events/{id:guid}/stats")]
     public async Task<ActionResult<EventFullStatsDto>> Stats(Guid id, [FromServices] IQueryHandler<GetEventStats, EventFullStatsDto> handler,
         CancellationToken cancellationToken) =>

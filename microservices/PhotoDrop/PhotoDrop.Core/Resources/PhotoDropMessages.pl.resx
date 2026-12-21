@@ -55,6 +55,9 @@
   <data name="InvalidPinFormat" xml:space="preserve">
     <value>PIN musi mieć od 4 do 6 cyfr.</value>
   </data>
+  <data name="InvalidUploadSelection" xml:space="preserve">
+    <value>Wybierz od 1 do 100 różnych zdjęć.</value>
+  </data>
   <data name="InvalidValue" xml:space="preserve">
     <value>Nieprawidłowa wartość.</value>
   </data>

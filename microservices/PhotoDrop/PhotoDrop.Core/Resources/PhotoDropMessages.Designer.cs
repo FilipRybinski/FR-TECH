@@ -211,6 +211,15 @@ namespace PhotoDrop.Core.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Select from 1 to 100 different photos..
+        /// </summary>
+        public static string InvalidUploadSelection {
+            get {
+                return ResourceManager.GetString("InvalidUploadSelection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Invalid value..
         /// </summary>
         public static string InvalidValue {

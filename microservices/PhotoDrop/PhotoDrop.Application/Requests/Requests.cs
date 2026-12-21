@@ -45,6 +45,9 @@ public sealed record CloseEventRequest(bool Archive = false);
 /// <param name="Enabled">Required: true turns the reminder before the end on, false turns it off.</param>
 public sealed record EndReminderRequest([property: JsonRequired] bool Enabled);
 
+/// <param name="Ids">1 to 100 different photo ids of this collection.</param>
+public sealed record DeleteUploadsRequest(IReadOnlyList<Guid> Ids);
+
 public sealed record ReopenEventRequest(Guid PendingConnectionId, DateTime? ClosesAt = null);
 
 public sealed record ReplaceStorageRequest(Guid PendingConnectionId);

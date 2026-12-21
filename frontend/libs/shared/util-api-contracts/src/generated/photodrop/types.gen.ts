@@ -53,6 +53,15 @@ export type CreatePhotoEventRequest = {
     rules: EventRulesRequest;
 };
 
+export type DeleteUploadsRequest = {
+    ids: Array<string>;
+};
+
+export type DeleteUploadsResultDto = {
+    deleted: Array<string>;
+    failed: Array<UploadDeleteFailureDto>;
+};
+
 export type DeviceRequest = {
     deviceId: string;
 };
@@ -302,6 +311,11 @@ export type UploadCompletedDto = {
     status: string;
     uploadedCount: number;
     remaining: number | null;
+};
+
+export type UploadDeleteFailureDto = {
+    id: string;
+    code: 'notFound' | 'storageUnavailable' | 'storageError';
 };
 
 export type UploadDto = {
@@ -921,6 +935,24 @@ export type DeletePhotoDropEventsByIdUploadsByUploadIdResponses = {
      */
     200: unknown;
 };
+
+export type PostPhotoDropEventsByIdUploadsDeleteData = {
+    body?: DeleteUploadsRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/PhotoDrop/events/{id}/uploads/delete';
+};
+
+export type PostPhotoDropEventsByIdUploadsDeleteResponses = {
+    /**
+     * OK
+     */
+    200: DeleteUploadsResultDto;
+};
+
+export type PostPhotoDropEventsByIdUploadsDeleteResponse = PostPhotoDropEventsByIdUploadsDeleteResponses[keyof PostPhotoDropEventsByIdUploadsDeleteResponses];
 
 export type GetPhotoDropEventsByIdStatsData = {
     body?: never;

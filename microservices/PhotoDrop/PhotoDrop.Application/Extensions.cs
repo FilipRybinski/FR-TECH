@@ -31,6 +31,7 @@ public static class Extensions
         services.AddScopedValidator<ChooseFolderRequest, ChooseFolderRequestValidator>();
         services.AddScopedValidator<CreatePhotoEventRequest, CreatePhotoEventRequestValidator>();
         services.AddScopedValidator<UpdatePhotoEventRequest, UpdatePhotoEventRequestValidator>();
+        services.AddScopedValidator<DeleteUploadsRequest, DeleteUploadsRequestValidator>();
         services.AddScopedValidator<ReopenEventRequest, ReopenEventRequestValidator>();
         services.AddScopedValidator<VerifyPinRequest, VerifyPinRequestValidator>();
         services.AddScopedValidator<BeginUploadRequest, BeginUploadRequestValidator>();

@@ -57,6 +57,9 @@ public interface IPhotoEventRepository
     void AddUpload(Upload upload);
     Task<Upload?> GetUploadAsync(Guid eventId, Guid uploadId, CancellationToken cancellationToken);
 
+    /// <summary>Tracked uploads of this event with the given ids (ids of other events or unknown ones are simply missing).</summary>
+    Task<IReadOnlyList<Upload>> GetUploadsAsync(Guid eventId, IReadOnlyCollection<Guid> uploadIds, CancellationToken cancellationToken);
+
     /// <summary>Uploads of a device that count toward its limit (pending and done).</summary>
     Task<int> CountDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken);
     Task<int> CountDoneDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken);

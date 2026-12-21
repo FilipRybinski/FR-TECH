@@ -176,6 +176,10 @@ internal sealed class PostgresPhotoEventRepository(PhotoDropDbContext db) : IPho
     public Task<Upload?> GetUploadAsync(Guid eventId, Guid uploadId, CancellationToken cancellationToken) =>
         db.Uploads.SingleOrDefaultAsync(u => u.Id == uploadId && u.EventId == eventId, cancellationToken);
 
+    public async Task<IReadOnlyList<Upload>> GetUploadsAsync(Guid eventId, IReadOnlyCollection<Guid> uploadIds,
+        CancellationToken cancellationToken) =>
+        await db.Uploads.Where(u => u.EventId == eventId && uploadIds.Contains(u.Id)).ToListAsync(cancellationToken);
+
     public Task<int> CountDeviceUploadsAsync(Guid eventId, Guid deviceId, CancellationToken cancellationToken) =>
         db.Uploads.CountAsync(u => u.EventId == eventId && u.DeviceId == deviceId
                                    && (u.Status == UploadStatus.Pending || u.Status == UploadStatus.Done), cancellationToken);
