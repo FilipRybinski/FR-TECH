@@ -139,4 +139,19 @@ public class EditCollectionTests
         Assert.Empty(env.Storage.Written);
         Assert.Null(photoEvent.CoverFileId);
     }
+
+    [Fact]
+    public async Task Upload_with_unknown_folder_is_never_finished_as_a_file_of_the_current_folder()
+    {
+        // After aligning an old database an upload may have an empty FolderId (folder not provable).
+        var env = new TestEnvironment();
+        var photoEvent = await env.CreateEventAsync();
+        var upload = new Upload(photoEvent.Id, Device, "Ola", "IMG_0001.jpg", "image/jpeg", 3_000_000, UploadMode.Direct, string.Empty, env.Now);
+        env.Events.Uploads.Add(upload);
+
+        await Assert.ThrowsAsync<StorageChangedException>(() =>
+            Complete(env).HandleAsync(new CompleteGuestUpload(photoEvent.Code, TestEnvironment.Client, upload.Id, Device), None));
+        Assert.Equal(UploadStatus.Rejected, upload.Status);
+        Assert.Empty(env.Storage.Deleted);
+    }
 }

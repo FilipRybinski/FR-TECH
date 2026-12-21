@@ -8,6 +8,9 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 
+# Shell scripts must stay LF (CRLF breaks bash)
+*.sh text eol=lf
+
 # Binary
 *.png binary
 *.jpg binary
