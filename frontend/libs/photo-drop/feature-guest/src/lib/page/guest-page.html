@@ -42,18 +42,6 @@
             <p class="m-0 text-[0.9375rem] text-muted-foreground">
               {{ t('guest.folderNote') }}
             </p>
-            @if (date(e.eventDate); as d) {
-              <p class="m-0 text-sm text-muted-foreground">
-                {{ d }}
-                @if (e.organizerLabel) {
-                  · {{ t('guest.organizer', { label: e.organizerLabel }) }}
-                }
-              </p>
-            } @else if (e.organizerLabel) {
-              <p class="m-0 text-sm text-muted-foreground">
-                {{ t('guest.organizer', { label: e.organizerLabel }) }}
-              </p>
-            }
           </header>
 
           @if (needsPin()) {
@@ -281,6 +269,18 @@
             />
           }
 
+          @if (date(e.eventDate); as d) {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ d }}
+              @if (e.organizerLabel) {
+                · {{ t('guest.organizer', { label: e.organizerLabel }) }}
+              }
+            </p>
+          } @else if (e.organizerLabel) {
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t('guest.organizer', { label: e.organizerLabel }) }}
+            </p>
+          }
           @if (e.greeting && !needsPin()) {
             <p
               class="m-0 text-[0.9375rem] leading-relaxed whitespace-pre-line text-muted-foreground"
@@ -311,6 +311,11 @@
       }
       @default {
         @let s = state();
+        @if (eventName(); as name) {
+          <p class="m-0 text-sm font-semibold text-muted-foreground">
+            {{ name }}
+          </p>
+        }
         <section
           [class]="card + ' min-h-[195px] items-start justify-center'"
           role="alert"
@@ -343,11 +348,6 @@
               )
             }}
           </p>
-          @if (eventName(); as name) {
-            <p class="m-0 text-sm font-semibold text-muted-foreground">
-              {{ name }}
-            </p>
-          }
           @if (s === 'unavailable' || s === 'busy') {
             <button z-button class="min-h-11" type="button" (click)="load()">
               {{ t('guest.state.retry') }}

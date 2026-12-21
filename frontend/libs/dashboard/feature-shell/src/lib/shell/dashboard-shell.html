@@ -1,7 +1,8 @@
 <ng-container *transloco="let t">
   <aside
     [attr.aria-label]="t('dashboard.sidebar.label')"
-    class="sticky top-0 hidden h-dvh flex-none border-e border-sidebar-border transition-[width] duration-200 ease-out motion-reduce:transition-none sm:block"
+    class="sticky top-0 hidden h-dvh flex-none border-e border-sidebar-border transition-[width] duration-200 ease-out motion-reduce:transition-none"
+    [class]="drawerOnTablet() ? 'lg:block' : 'sm:block'"
     [class.w-64]="!sidebarCollapsed()"
     [class.w-[76px]]="sidebarCollapsed()"
   >
@@ -10,7 +11,8 @@
 
   <div class="flex min-w-0 flex-1 flex-col">
     <header
-      class="flex items-center gap-2.5 border-b border-border bg-sidebar px-4 py-3 sm:hidden"
+      class="flex items-center gap-2.5 border-b border-border bg-sidebar px-4 py-3"
+      [class]="drawerOnTablet() ? 'lg:hidden' : 'sm:hidden'"
     >
       <button
         type="button"
@@ -33,7 +35,11 @@
     </header>
 
     <div class="flex flex-1 flex-col gap-7 px-4 pt-4 pb-10 sm:px-8">
-      <div #navRow class="relative hidden items-center justify-center sm:flex">
+      <div
+        #navRow
+        class="relative hidden items-center justify-center"
+        [class]="drawerOnTablet() ? 'lg:flex' : 'sm:flex'"
+      >
         <div class="hidden flex-1 sm:block"></div>
         <nav
           [attr.aria-label]="t('nav.label')"

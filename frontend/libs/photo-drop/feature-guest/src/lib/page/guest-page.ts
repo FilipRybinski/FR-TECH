@@ -159,7 +159,7 @@ export class GuestPage {
   protected readonly dropActive =
     'flex min-w-0 flex-col items-center gap-3 rounded-[14px] border border-primary bg-accent p-5 text-center shadow-card sm:p-6';
   protected readonly bar =
-    'h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary motion-safe:[&::-webkit-progress-value]:transition-[width]';
+    'h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-success [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-success motion-safe:[&::-webkit-progress-value]:transition-[width]';
   protected readonly registerPath = APP_PATHS.register;
   protected readonly termsPath = APP_PATHS.terms;
 

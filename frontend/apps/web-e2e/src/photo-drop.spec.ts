@@ -46,6 +46,19 @@ test(
   },
 );
 
+test('at 768 px the photo drop gives the menu as a drawer and the content at least 700 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { withEvent: true });
+  await page.goto('/app/photo-drop');
+  await expect(page.getByRole('button', { name: 'Otwórz menu' })).toBeVisible();
+  await expect(page.getByRole('complementary')).toBeHidden();
+  const width = await page.locator('#main').evaluate((el) => el.clientWidth);
+  expect(width).toBeGreaterThanOrEqual(700);
+});
+
 test('the share view is its own route and a missing event shows the denied state', async ({
   page,
 }) => {

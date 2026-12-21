@@ -1,11 +1,20 @@
 import {
   Component,
+  computed,
   effect,
+  inject,
   type ElementRef,
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, map } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideMenu, lucideX } from '@ng-icons/lucide';
@@ -61,6 +70,21 @@ const CLOSE_DELAY_MS = 150;
   },
 })
 export class DashboardShell {
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /**
+   * The photo drop screens need the width of the tablet (768 px): there the menu is a drawer
+   * (the top bar of the phone) and does not reserve a column. Other routes keep the sidebar from 640 px.
+   */
+  protected readonly drawerOnTablet = computed(() =>
+    this.url().startsWith(APP_PATHS.photoDrop),
+  );
   protected readonly menuOpen = signal<boolean>(false);
   protected readonly sidebarCollapsed = signal<boolean>(readSidebarCollapsed());
   /** Logo: the signed-in user's start page (the landing page would redirect here anyway). */
