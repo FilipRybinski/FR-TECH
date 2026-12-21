@@ -137,6 +137,27 @@ public class DashboardLayoutTests
         Assert.Equal("TOO_MANY_TILES", DashboardGrid.Validate(tiles, DashboardGrid.DesktopColumns));
     }
 
+    [Theory]
+    [InlineData(int.MaxValue, 1, 2, 1)]
+    [InlineData(int.MaxValue, 1, 4, 1)]
+    [InlineData(1, int.MaxValue, 1, 2)]
+    [InlineData(1, int.MaxValue, 1, 3)]
+    [InlineData(int.MinValue, 1, 1, 1)]
+    [InlineData(1, int.MinValue, 1, 1)]
+    [InlineData(1, 1, int.MaxValue, 1)]
+    [InlineData(1, 1, int.MinValue, 1)]
+    [InlineData(1, 1, 1, int.MaxValue)]
+    [InlineData(1, 1, 1, int.MinValue)]
+    [InlineData(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue)]
+    [InlineData(int.MinValue, int.MinValue, int.MinValue, int.MinValue)]
+    public void Extreme_int_values_never_overflow_into_a_valid_tile(int x, int y, int w, int h)
+    {
+        var tiles = new List<DashboardTile> { new("photo-drop", x, y, w, h) };
+        Assert.Equal("InvalidValue", DashboardGrid.Validate(tiles, DashboardGrid.DesktopColumns));
+        Assert.Equal("InvalidValue", DashboardGrid.Validate(tiles, DashboardGrid.MobileColumns));
+        Assert.Equal("InvalidValue", Validate(new SaveDashboardLayoutRequest(1, [new("photo-drop", x, y, w, h)], null), "Desktop"));
+    }
+
     [Fact]
     public void A_null_tile_is_a_validation_error_not_an_exception()
     {

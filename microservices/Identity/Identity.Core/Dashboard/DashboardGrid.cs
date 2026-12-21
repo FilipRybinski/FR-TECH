@@ -41,8 +41,9 @@ public static class DashboardGrid
             return Codes.InvalidValue;
         }
 
+        // Ranges first, then the edge checks as subtractions on bounded values: no int overflow is possible.
         if (tiles.Any(t => t.W < 1 || t.W > columns || t.H < 1 || t.H > MaxHeight
-                           || t.X < 1 || t.X + t.W - 1 > columns || t.Y < 1 || t.Y + t.H - 1 > MaxRow))
+                           || t.X < 1 || t.X > columns - t.W + 1 || t.Y < 1 || t.Y > MaxRow - t.H + 1))
         {
             return Codes.InvalidValue;
         }
