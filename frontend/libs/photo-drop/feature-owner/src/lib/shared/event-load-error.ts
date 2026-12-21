@@ -37,7 +37,7 @@ export function isAccessDenied(error: unknown): boolean {
         [query]="listQuery()"
       />
       <section
-        class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6"
+        class="flex min-h-[195px] flex-col items-start justify-center gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6"
       >
         @if (denied()) {
           <h1

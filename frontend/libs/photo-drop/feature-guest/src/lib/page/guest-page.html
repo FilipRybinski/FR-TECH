@@ -310,13 +310,13 @@
       }
       @default {
         @let s = state();
-        <section [class]="dropIdle" role="alert">
-          @if (eventName(); as name) {
-            <p class="m-0 text-sm font-semibold text-muted-foreground">
-              {{ name }}
-            </p>
-          }
-          <h1 class="m-0 font-heading text-2xl font-bold">
+        <section
+          [class]="card + ' min-h-[195px] items-start justify-center'"
+          role="alert"
+        >
+          <h1
+            class="m-0 font-heading text-[1.75rem] leading-tight font-bold tracking-[-0.02em] sm:text-[2.125rem]"
+          >
             {{
               t(
                 s === 'invalid'
@@ -342,6 +342,11 @@
               )
             }}
           </p>
+          @if (eventName(); as name) {
+            <p class="m-0 text-sm font-semibold text-muted-foreground">
+              {{ name }}
+            </p>
+          }
           @if (s === 'unavailable' || s === 'busy') {
             <button z-button class="min-h-11" type="button" (click)="load()">
               {{ t('guest.state.retry') }}

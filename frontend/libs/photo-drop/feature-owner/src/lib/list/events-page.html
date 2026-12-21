@@ -99,14 +99,14 @@
         }
       </div>
       <label
-        class="flex items-center gap-2 text-sm font-medium max-sm:w-full sm:ms-auto"
+        class="flex min-w-60 flex-1 items-center gap-2 text-sm font-medium sm:justify-end"
       >
         {{ t('photoDrop.list.search') }}
         <input
           #search
           z-input
           type="search"
-          class="min-h-11 min-w-0 flex-1 sm:w-64 sm:flex-none"
+          class="min-h-11 min-w-0 flex-1 sm:max-w-80"
           [value]="searchText()"
           (input)="onSearch($event)"
         />
