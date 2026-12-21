@@ -14,7 +14,8 @@ import { skeletonVariants } from './skeleton.variants';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   host: {
-    class: 'block',
+    // The space is reserved at once, the gray appears after 150 ms: no flash on a fast answer.
+    class: 'block [animation:skeleton-reveal_1ms_linear_150ms_backwards]',
     // A placeholder carries no information; announcing it only adds noise.
     'aria-hidden': 'true',
   },

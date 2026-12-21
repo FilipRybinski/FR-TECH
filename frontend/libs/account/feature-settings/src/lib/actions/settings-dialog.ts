@@ -10,6 +10,7 @@ import {
 } from '@fr-tech/account/data-access';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
+import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { ZardInputComponent } from '@zard/components/input';
 import QRCode from 'qrcode';
 
@@ -33,6 +34,7 @@ const initial = {
     ZardButtonComponent,
     ZardDialogImports,
     ZardInputComponent,
+    ZardSkeletonComponent,
   ],
   templateUrl: './settings-dialog.html',
 })
