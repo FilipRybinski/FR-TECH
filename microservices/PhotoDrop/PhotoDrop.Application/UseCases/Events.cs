@@ -562,34 +562,41 @@ public sealed class DeleteUploadsHandler(EventServices services, StorageAccess a
         {
             var storage = SetCoverHandler.ActiveStorage(photoEvent);
             var provider = access.Provider(storage.Provider);
-            string token;
+            string? token = null;
             try
             {
                 token = await access.AccessTokenAsync(storage, cancellationToken);
             }
             catch (StorageException exception)
             {
-                return Result(command.Ids, uploads, inCloud.ToDictionary(u => u.Id, _ => (string?)FailureCode(exception.Kind)));
+                // No token: the cloud files stay (marked failed), but photos without a cloud file below are still saved as deleted.
+                foreach (var upload in inCloud)
+                {
+                    outcome[upload.Id] = FailureCode(exception.Kind);
+                }
             }
 
-            await Parallel.ForEachAsync(inCloud, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = cancellationToken },
-                async (upload, ct) =>
-                {
-                    try
+            if (token is not null)
+            {
+                await Parallel.ForEachAsync(inCloud, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = cancellationToken },
+                    async (upload, ct) =>
                     {
-                        await provider.DeleteAsync(token, upload.DriveFileId!, ct);
-                        outcome[upload.Id] = null;
-                    }
-                    catch (StorageException exception) when (exception.Kind == StorageErrorKind.NotFound)
-                    {
-                        // Already gone in the cloud.
-                        outcome[upload.Id] = null;
-                    }
-                    catch (StorageException exception)
-                    {
-                        outcome[upload.Id] = FailureCode(exception.Kind);
-                    }
-                });
+                        try
+                        {
+                            await provider.DeleteAsync(token, upload.DriveFileId!, ct);
+                            outcome[upload.Id] = null;
+                        }
+                        catch (StorageException exception) when (exception.Kind == StorageErrorKind.NotFound)
+                        {
+                            // Already gone in the cloud.
+                            outcome[upload.Id] = null;
+                        }
+                        catch (StorageException exception)
+                        {
+                            outcome[upload.Id] = FailureCode(exception.Kind);
+                        }
+                    });
+            }
         }
 
         var now = services.Now;

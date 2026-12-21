@@ -382,6 +382,28 @@ public class OwnerGalleryTests
     }
 
     [Fact]
+    public async Task Bulk_delete_of_a_mixed_batch_with_a_token_error_matches_the_saved_state()
+    {
+        var env = new TestEnvironment();
+        var photoEvent = await env.CreateEventAsync();
+        var inCloud = DoneUpload(env, photoEvent, "file-1");
+        var local = new Upload(photoEvent.Id, Device, "Ola", "IMG_0002.jpg", "image/jpeg", 1000, UploadMode.Direct, env.Now);
+        env.Events.AddUpload(local);
+        env.Storage.RefreshFails = true;
+        var saves = env.Events.Saves;
+
+        var result = await DeleteAsync(env, photoEvent.Id, inCloud.Id, local.Id);
+
+        // The record without a cloud file is really deleted and saved; the cloud one stays and is reported as failed.
+        Assert.Equal([local.Id], result.Deleted);
+        Assert.Equal([new UploadDeleteFailureDto(inCloud.Id, "storageUnavailable")], result.Failed);
+        Assert.Equal(UploadStatus.Deleted, local.Status);
+        Assert.Equal(UploadStatus.Done, inCloud.Status);
+        Assert.Equal(saves + 1, env.Events.Saves);
+        Assert.Empty(env.Storage.Deleted);
+    }
+
+    [Fact]
     public async Task Bulk_delete_is_idempotent_for_already_deleted_uploads()
     {
         var env = new TestEnvironment();
