@@ -140,21 +140,21 @@
     }}</z-switch>
     <span [class]="hint">{{ t('photoDrop.wizard.rules.pinText') }}</span>
     @if (f.requirePin().value()) {
-      <div class="flex max-w-[200px] flex-col gap-1.5">
+      <div class="flex max-w-[330px] flex-col gap-1.5">
         <label for="pd-pin" [class]="label">{{
           t('photoDrop.wizard.rules.pinLabel')
         }}</label>
-        <input
-          z-input
-          id="pd-pin"
-          inputmode="numeric"
+        <app-pin-cells
+          inputId="pd-pin"
           autocomplete="off"
           [formField]="f.pin"
-          [placeholder]="hasPin() ? '••••' : ''"
-          [attr.aria-invalid]="pinMissing() || f.pin().invalid() ? true : null"
+          [errored]="pinMissing()"
+          [describedBy]="
+            pinMissing() || f.pin().invalid() ? 'pd-pin-error' : null
+          "
         />
         @if (pinMissing() || f.pin().invalid()) {
-          <span class="text-sm text-destructive">{{
+          <span id="pd-pin-error" class="text-sm text-destructive">{{
             t('photoDrop.wizard.rules.pinInvalid')
           }}</span>
         } @else if (hasPin()) {

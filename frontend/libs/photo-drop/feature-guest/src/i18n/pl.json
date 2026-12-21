@@ -8,7 +8,8 @@
   "pin": {
     "title": "Podaj kod PIN",
     "text": "Organizator zabezpieczył zbiórkę kodem. Znajdziesz go na plakacie lub w zaproszeniu.",
-    "digit": "Cyfra {{ n }} z 4",
+    "label": "Kod PIN (4–6 cyfr)",
+    "length": "Wpisz od 4 do 6 cyfr.",
     "submit": "Dalej",
     "checking": "Sprawdzanie…",
     "invalid": "Nieprawidłowy kod. Pozostałe próby: {{ count }}.",

@@ -1,24 +1,25 @@
 import {
   Component,
-  computed,
-  type ElementRef,
+  effect,
   input,
   output,
   signal,
-  viewChildren,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PIN_MIN, PinCells } from '@fr-tech/photo-drop/ui';
 import { ZardButtonComponent } from '@zard/components/button';
 
-const LENGTH = 4;
-
 /**
- * PIN of a protected photo drop (§ 3.2): 4 digit fields, `inputmode=numeric`,
- * moves to the next field, accepts the whole code pasted into any field.
+ * PIN of a protected photo drop: the shared `PinCells` (one native field,
+ * 4 to 6 digits, `one-time-code`). The owner may set 4 to 6 digits, so the
+ * code is sent with the button or Enter, never automatically. A wrong PIN
+ * selects the text, a too short one shows the length error.
  */
 @Component({
   selector: 'app-pin-entry',
-  imports: [TranslocoDirective, ZardButtonComponent],
+  imports: [TranslocoDirective, ZardButtonComponent, PinCells],
   template: `
     <form
       *transloco="let t"
@@ -26,44 +27,42 @@ const LENGTH = 4;
       class="flex flex-col gap-3"
       (submit)="$event.preventDefault(); send()"
     >
-      <fieldset class="m-0 flex flex-col gap-3 border-0 p-0">
-        <legend class="mb-1 text-lg font-semibold">
-          {{ t('guest.pin.title') }}
-        </legend>
-        <p class="m-0 text-sm leading-normal text-muted-foreground">
-          {{ t('guest.pin.text') }}
-        </p>
-        <div class="flex gap-2.5">
-          @for (i of positions; track i) {
-            <input
-              #digit
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="1"
-              class="size-14 rounded-xl border border-input bg-background text-center font-heading text-2xl font-bold outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
-              [attr.aria-label]="t('guest.pin.digit', { n: i + 1 })"
-              [attr.aria-invalid]="!!error()"
-              [attr.aria-describedby]="error() ? 'pin-error' : null"
-              [value]="digits()[i]"
-              (input)="typed(i, $event)"
-              (keydown.backspace)="back(i, $event)"
-              (paste)="paste($event)"
-            />
-          }
-        </div>
-      </fieldset>
-      @if (error(); as message) {
-        <p id="pin-error" role="alert" class="m-0 text-sm text-destructive">
-          {{ message }}
-        </p>
-      }
-      <button
-        z-button
-        type="submit"
-        class="self-start"
-        [zDisabled]="!complete() || busy()"
-      >
+      <h2 class="m-0 text-lg font-semibold">{{ t('guest.pin.title') }}</h2>
+      <p class="m-0 text-sm leading-normal text-muted-foreground">
+        {{ t('guest.pin.text') }}
+      </p>
+      <div class="flex flex-col gap-2">
+        <label for="guest-pin" class="text-sm font-medium">{{
+          t('guest.pin.label')
+        }}</label>
+        <app-pin-cells
+          #cells
+          inputId="guest-pin"
+          autocomplete="one-time-code"
+          [errored]="tooShort() || !!error()"
+          [describedBy]="tooShort() || error() ? 'guest-pin-error' : null"
+          [(value)]="pin"
+          (valueChange)="typed($event)"
+        />
+        @if (tooShort()) {
+          <p
+            id="guest-pin-error"
+            role="alert"
+            class="m-0 text-sm text-destructive"
+          >
+            {{ t('guest.pin.length') }}
+          </p>
+        } @else if (error(); as text) {
+          <p
+            id="guest-pin-error"
+            role="alert"
+            class="m-0 text-sm text-destructive"
+          >
+            {{ text }}
+          </p>
+        }
+      </div>
+      <button z-button type="submit" class="self-start" [zDisabled]="busy()">
         {{ busy() ? t('guest.pin.checking') : t('guest.pin.submit') }}
       </button>
     </form>
@@ -71,68 +70,33 @@ const LENGTH = 4;
 })
 export class PinEntry {
   readonly busy = input(false);
-  /** Translated message under the fields. */
+  /** Translated message under the cells (wrong PIN, locked…). */
   readonly error = input<string | null>(null);
   readonly submitted = output<string>();
 
-  protected readonly positions = Array.from({ length: LENGTH }, (_, i) => i);
-  protected readonly digits = signal<string[]>(
-    Array.from({ length: LENGTH }, () => ''),
-  );
-  protected readonly complete = computed(() =>
-    this.digits().every((d) => d !== ''),
-  );
-  private readonly fields = viewChildren<ElementRef<HTMLInputElement>>('digit');
+  protected readonly pin = signal('');
+  protected readonly tooShort = signal(false);
+  private readonly cells = viewChild.required<PinCells>('cells');
 
-  protected typed(index: number, event: Event): void {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) return;
-    const value = target.value.replace(/\D/g, '');
-    if (value.length > 1) {
-      this.fill(value, index);
-      return;
-    }
-    target.value = value;
-    this.set(index, value);
-    if (value) this.focus(index + 1);
-    if (this.complete()) this.send();
+  constructor() {
+    // A new server error selects the typed PIN, so the next try overwrites it.
+    effect(() => {
+      if (this.error()) untracked(() => this.cells().selectAll());
+    });
   }
 
-  protected back(index: number, event: Event): void {
-    if (this.digits()[index] === '' && index > 0) {
-      event.preventDefault();
-      this.set(index - 1, '');
-      this.focus(index - 1);
-    }
-  }
-
-  protected paste(event: ClipboardEvent): void {
-    const text = event.clipboardData?.getData('text') ?? '';
-    const value = text.replace(/\D/g, '');
-    if (!value) return;
-    event.preventDefault();
-    this.fill(value, 0);
+  /** Typing the 4th digit clears the length error. */
+  protected typed(value: string): void {
+    if (value.length >= PIN_MIN) this.tooShort.set(false);
   }
 
   protected send(): void {
-    if (this.complete() && !this.busy())
-      this.submitted.emit(this.digits().join(''));
-  }
-
-  private fill(value: string, from: number): void {
-    const next = [...this.digits()];
-    for (let i = 0; i < value.length && from + i < LENGTH; i++)
-      next[from + i] = value.charAt(i);
-    this.digits.set(next);
-    this.focus(Math.min(from + value.length, LENGTH - 1));
-    if (this.complete()) this.send();
-  }
-
-  private set(index: number, value: string): void {
-    this.digits.update((all) => all.map((d, i) => (i === index ? value : d)));
-  }
-
-  private focus(index: number): void {
-    this.fields()[index]?.nativeElement.focus();
+    if (this.busy()) return;
+    if (this.pin().length < PIN_MIN) {
+      this.tooShort.set(true);
+      this.cells().focus();
+      return;
+    }
+    this.submitted.emit(this.pin());
   }
 }

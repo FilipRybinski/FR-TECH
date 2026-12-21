@@ -8,7 +8,8 @@
   "pin": {
     "title": "Enter the PIN",
     "text": "The organizer protected this photo drop with a code. You will find it on the poster or in the invitation.",
-    "digit": "Digit {{ n }} of 4",
+    "label": "PIN (4–6 digits)",
+    "length": "Enter 4 to 6 digits.",
     "submit": "Next",
     "checking": "Checking…",
     "invalid": "Wrong code. Attempts left: {{ count }}.",

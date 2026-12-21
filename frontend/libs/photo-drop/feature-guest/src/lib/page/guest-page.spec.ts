@@ -76,7 +76,7 @@ describe('GuestPage', () => {
     const { fixture } = setup(async () => ({ ...event, requiresPin: true }));
     const el = await settle(fixture);
     expect(el.textContent).toContain('Podaj kod PIN');
-    expect(el.querySelectorAll('input[inputmode="numeric"]')).toHaveLength(4);
+    expect(el.querySelectorAll('input[inputmode="numeric"]')).toHaveLength(1);
   });
 
   it.each([

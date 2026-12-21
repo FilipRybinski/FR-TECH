@@ -14,35 +14,76 @@ describe('PinEntry', () => {
     fixture.componentInstance.submitted.subscribe((pin) => sent.push(pin));
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    const fields = [...root.querySelectorAll<HTMLInputElement>('input')];
-    return { fixture, fields, sent };
+    const input = root.querySelector('input');
+    if (!input) throw new Error('no PIN input');
+    const form = root.querySelector('form');
+    if (!form) throw new Error('no form');
+    return { fixture, input, form, root, sent };
   }
 
-  it('moves to the next field and sends the full code', () => {
-    const { fixture, fields, sent } = create();
-    '4821'.split('').forEach((digit, i) => {
-      fields[i].value = digit;
-      fields[i].dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-    });
-    expect(sent).toEqual(['4821']);
+  function type(input: HTMLInputElement, value: string): void {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  it('uses one native password field with one-time-code', () => {
+    const { input, root } = create();
+    expect(root.querySelectorAll('input')).toHaveLength(1);
+    expect(input.type).toBe('password');
+    expect(input.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(root.querySelector('label')?.getAttribute('for')).toBe(input.id);
   });
 
-  it('accepts the whole code pasted into the first field', () => {
-    const { fields, sent } = create();
+  it.each(['4821', '48210', '482610'])('sends %s on submit', (pin) => {
+    const { input, form, fixture, sent } = create();
+    type(input, pin);
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(sent).toEqual([pin]);
+  });
+
+  it('does not send 3 digits and shows the length error until 4 are typed', () => {
+    const { input, form, fixture, root, sent } = create();
+    type(input, '482');
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+    expect(sent).toEqual([]);
+    const alert = root.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Wpisz od 4 do 6 cyfr.');
+    expect(input.getAttribute('aria-describedby')).toBe(alert?.id);
+    type(input, '4821');
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('accepts the whole code pasted', () => {
+    const { input, form, fixture, sent } = create();
     const paste = new Event('paste', { cancelable: true });
     Object.defineProperty(paste, 'clipboardData', {
       value: { getData: () => ' 12-34 ' },
     });
-    fields[0].dispatchEvent(paste);
+    input.dispatchEvent(paste);
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(sent).toEqual(['1234']);
   });
 
   it('ignores letters', () => {
-    const { fields, sent } = create();
-    fields[0].value = 'a';
-    fields[0].dispatchEvent(new Event('input'));
-    expect(fields[0].value).toBe('');
-    expect(sent).toEqual([]);
+    const { input, fixture } = create();
+    type(input, 'a');
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+  });
+
+  it('shows the server error under the cells and selects the PIN', () => {
+    const { fixture, input, root } = create();
+    type(input, '1234');
+    fixture.componentRef.setInput('error', 'Nieprawidłowy kod.');
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'Nieprawidłowy kod.',
+    );
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(4);
   });
 });

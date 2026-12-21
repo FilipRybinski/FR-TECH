@@ -2,6 +2,7 @@ import { startOfToday } from 'date-fns';
 import { Component, inject, input } from '@angular/core';
 import { type FieldTree, FormField } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { PinCells } from '@fr-tech/photo-drop/ui';
 import { PreferencesStore } from '@fr-tech/shared/state';
 import { DateTimeField } from '@fr-tech/shared/ui/date-time';
 import { ZardSwitchComponent } from '@zard/components/switch';
@@ -32,7 +33,13 @@ const NAME_KEYS: Record<
 /** Step 3 of the wizard (`EventCreate` "Zasady zbiórki"), also the edit page. */
 @Component({
   selector: 'app-event-rules-fields',
-  imports: [DateTimeField, FormField, TranslocoDirective, ZardSwitchComponent],
+  imports: [
+    DateTimeField,
+    FormField,
+    PinCells,
+    TranslocoDirective,
+    ZardSwitchComponent,
+  ],
   templateUrl: './event-rules-fields.html',
   host: { class: 'flex flex-col gap-6' },
 })
