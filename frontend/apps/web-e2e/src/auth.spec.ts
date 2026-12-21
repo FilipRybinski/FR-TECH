@@ -15,9 +15,7 @@ test('signs in and opens the dashboard', async ({ page }) => {
   await page.getByLabel('Hasło', { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
   await expect(page).toHaveURL(/\/app\/dashboard$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Dzień dobry',
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pulpit');
 });
 
 test('signs in with a code from e-mail in two steps', async ({ page }) => {

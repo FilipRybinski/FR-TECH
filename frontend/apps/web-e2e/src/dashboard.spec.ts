@@ -181,7 +181,12 @@ test(
 async function startEditing(page: Page) {
   await page.goto('/app/dashboard');
   await page.getByRole('button', { name: 'Edytuj pulpit' }).click();
-  await expect(page.getByTestId('tile-panel')).toBeVisible();
+  const panel = page.getByTestId('tile-panel');
+  await expect(panel).toBeVisible();
+  // The panel slides in (clip-path); it takes no pointer before that ends.
+  await panel.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  );
 }
 
 /** Real mouse drag with several moves (the grid needs 6 px before it starts). */
