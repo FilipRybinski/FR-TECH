@@ -54,3 +54,7 @@ __screenshots__/
 vitest.config.*.timestamp*
 .vitest
 
+
+# Playwright sharded run (e2e:shard)
+/test-output
+/blob-report
