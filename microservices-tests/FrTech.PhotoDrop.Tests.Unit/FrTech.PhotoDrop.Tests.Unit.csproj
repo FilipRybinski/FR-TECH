@@ -23,6 +23,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\microservices\PhotoDrop\PhotoDrop.Infrastructure\PhotoDrop.Infrastructure.csproj" />
+      <ProjectReference Include="..\..\microservices\PhotoDrop\PhotoDrop.Api\PhotoDrop.Api.csproj" />
     </ItemGroup>
 
 </Project>

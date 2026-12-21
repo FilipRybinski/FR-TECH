@@ -34,6 +34,10 @@ internal sealed class ScriptedStorage(StorageProviderKey key = StorageProviderKe
     public StorageErrorKind? WriteFails { get; set; }
     public StorageErrorKind? BeginFails { get; set; }
     public bool DeleteFails { get; set; }
+    /// <summary>File ids whose delete fails with the given kind (the others succeed).</summary>
+    public Dictionary<string, StorageErrorKind> DeleteFailsFor { get; } = [];
+    /// <summary>The cloud has no picture (null) or fails with this kind.</summary>
+    public StorageErrorKind? PictureFails { get; set; }
     public StorageErrorKind? QuotaFails { get; set; }
     public StorageQuota Quota { get; set; } = new(0, 15L * 1024 * 1024 * 1024);
     public Func<UploadSpec, StoredFile?> Find { get; set; } = spec => new StoredFile("file-1", spec.Size, spec.MimeType, spec.FolderId, null);
@@ -108,22 +112,67 @@ internal sealed class ScriptedStorage(StorageProviderKey key = StorageProviderKe
     public Task<StoredFile?> FindUploadAsync(string accessToken, UploadSpec spec, string? providerState, CancellationToken cancellationToken) =>
         Task.FromResult(Find(spec));
 
-    public Task DeleteAsync(string accessToken, string fileId, CancellationToken cancellationToken)
+    private int _runningDeletes;
+    private int _maxConcurrentDeletes;
+
+    /// <summary>Makes each delete take a while, so parallel calls overlap.</summary>
+    public TimeSpan DeleteDelay { get; set; }
+
+    public int MaxConcurrentDeletes => _maxConcurrentDeletes;
+
+    public async Task DeleteAsync(string accessToken, string fileId, CancellationToken cancellationToken)
     {
         if (DeleteFails)
         {
             throw new StorageException(StorageErrorKind.Failed, "delete");
         }
 
-        Deleted.Add(fileId);
-        return Task.CompletedTask;
+        var running = Interlocked.Increment(ref _runningDeletes);
+        try
+        {
+            int seen;
+            while (running > (seen = Volatile.Read(ref _maxConcurrentDeletes)) && Interlocked.CompareExchange(ref _maxConcurrentDeletes, running, seen) != seen)
+            {
+            }
+
+            if (DeleteDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(DeleteDelay, cancellationToken);
+            }
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _runningDeletes);
+        }
+
+        if (DeleteFailsFor.TryGetValue(fileId, out var kind))
+        {
+            throw new StorageException(kind, "delete");
+        }
+
+        lock (Deleted)
+        {
+            Deleted.Add(fileId);
+        }
     }
 
     public Task<StorageContent?> GetThumbnailAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
-        Task.FromResult<StorageContent?>(null);
+        Picture("thumbnail", fileId);
 
     public Task<StorageContent?> GetPreviewAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
-        Task.FromResult<StorageContent?>(null);
+        Picture("preview", fileId);
+
+    /// <summary>Pictures asked for, as <c>thumbnail:{file}</c> or <c>preview:{file}</c>.</summary>
+    public List<string> PictureRequests { get; } = [];
+
+    private Task<StorageContent?> Picture(string kind, string fileId)
+    {
+        PictureRequests.Add($"{kind}:{fileId}");
+        return PictureFails is { } failure
+            ? throw new StorageException(failure, "picture")
+            : Task.FromResult<StorageContent?>(new StorageContent(new MemoryStream(System.Text.Encoding.ASCII.GetBytes($"{kind}:{fileId}")),
+                "image/jpeg"));
+    }
 
     public Task<StorageContent?> DownloadAsync(string accessToken, string fileId, CancellationToken cancellationToken) =>
         Task.FromResult<StorageContent?>(null);
