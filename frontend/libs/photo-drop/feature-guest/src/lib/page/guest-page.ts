@@ -55,6 +55,7 @@ const FILE_ERRORS = new Map<string, GuestKey>([
   ['PIN_REQUIRED', 'guest.errors.PIN_REQUIRED'],
   ['UPLOAD_REJECTED', 'guest.errors.UPLOAD_REJECTED'],
   ['UPLOAD_NOT_FOUND', 'guest.errors.UPLOAD_NOT_FOUND'],
+  ['STORAGE_CHANGED', 'guest.errors.STORAGE_CHANGED'],
   ['EVENT_CLOSED', 'guest.errors.EVENT_CLOSED'],
   ['STORAGE_UNAVAILABLE', 'guest.errors.STORAGE_UNAVAILABLE'],
   ['NETWORK', 'guest.errors.NETWORK'],
@@ -304,6 +305,7 @@ export class GuestPage {
         eventError: (code) => {
           if (code === 'EVENT_CLOSED') this.state.set('closed');
           if (code === 'EVENT_NOT_FOUND') this.state.set('invalid');
+          if (code === 'PIN_REQUIRED') this.pinLost();
         },
       }),
       // The guest views show file names only, never the pictures.
@@ -323,6 +325,14 @@ export class GuestPage {
 
   // ---- PIN
 
+  /** The owner changed or turned off the PIN: forget the token and ask again, the queue stays. */
+  private pinLost(): void {
+    if (!this.event()?.requiresPin && !this.pinToken()) return;
+    this.pinToken.set(null);
+    this.pinError.set(null);
+    this.savePin(null);
+  }
+
   protected async submitPin(pin: string): Promise<void> {
     this.pinBusy.set(true);
     this.pinError.set(null);
@@ -330,6 +340,7 @@ export class GuestPage {
       const token = await this.api.pin(this.code(), pin, this.device);
       this.pinToken.set(token);
       this.savePin(token);
+      this.queue?.retryWhere('PIN_REQUIRED');
     } catch (error) {
       this.pinError.set(this.pinMessage(error));
     } finally {
@@ -366,9 +377,10 @@ export class GuestPage {
     }
   }
 
-  private savePin(token: string): void {
+  private savePin(token: string | null): void {
     try {
-      sessionStorage.setItem(PIN_STORAGE + this.code(), token);
+      if (token === null) sessionStorage.removeItem(PIN_STORAGE + this.code());
+      else sessionStorage.setItem(PIN_STORAGE + this.code(), token);
     } catch {
       // Kept for this visit only.
     }

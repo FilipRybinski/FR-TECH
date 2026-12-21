@@ -82,6 +82,17 @@ describe('serverFailure', () => {
     });
   });
 
+  it('ends the file for a folder change and a PIN that was changed', () => {
+    expect(serverFailure(httpError(409, 'STORAGE_CHANGED'))).toEqual({
+      kind: 'fatal',
+      code: 'STORAGE_CHANGED',
+    });
+    expect(serverFailure(httpError(403, 'PIN_REQUIRED'))).toEqual({
+      kind: 'fatal',
+      code: 'PIN_REQUIRED',
+    });
+  });
+
   it('ends the file with the backend code', () => {
     expect(serverFailure(httpError(403, 'DEVICE_LIMIT_REACHED'))).toEqual({
       kind: 'fatal',
@@ -196,5 +207,14 @@ describe('guestTransport', () => {
       new UploadError({ kind: 'fatal', code: 'EVENT_CLOSED' }),
     );
     expect(eventError).toHaveBeenCalledWith('EVENT_CLOSED');
+  });
+
+  it('tells the page when the PIN was changed, so it asks for the new one', async () => {
+    const { api, eventError, transport } = setup();
+    api.complete.mockRejectedValueOnce(httpError(403, 'PIN_REQUIRED'));
+    await expect(transport.complete(direct)).rejects.toBeInstanceOf(
+      UploadError,
+    );
+    expect(eventError).toHaveBeenCalledWith('PIN_REQUIRED');
   });
 });

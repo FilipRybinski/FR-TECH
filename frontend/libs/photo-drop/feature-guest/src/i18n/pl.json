@@ -73,6 +73,7 @@
     "PIN_REQUIRED": "Podaj kod PIN.",
     "UPLOAD_REJECTED": "Plik odrzucony przez chmurę organizatora.",
     "UPLOAD_NOT_FOUND": "Wysyłka wygasła – spróbuj ponownie.",
+    "STORAGE_CHANGED": "Folder zmienił się w trakcie wysyłania tego pliku – wybierz Spróbuj ponownie.",
     "EVENT_CLOSED": "Zbiórka została zamknięta.",
     "STORAGE_UNAVAILABLE": "Chmura organizatora chwilowo nie odpowiada.",
     "NETWORK": "Nie udało się wysłać – sprawdź połączenie.",

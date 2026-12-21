@@ -175,6 +175,48 @@ describe('UploadQueue', () => {
     });
   });
 
+  it('keeps the queue when the PIN changes and resumes only those files after the new PIN', async () => {
+    const { queue, transport, items } = setup();
+    let pinRejected = true;
+    const start = transport.start;
+    transport.start = vi.fn(async (...args: Parameters<typeof start>) => {
+      if (pinRejected)
+        throw new UploadError({ kind: 'fatal', code: 'PIN_REQUIRED' });
+      return start(...args);
+    });
+    await queue.add([file('a.jpg', 4), file('b.jpg', 4)], null);
+    await settle();
+    expect(items().map((i) => i.error)).toEqual([
+      'PIN_REQUIRED',
+      'PIN_REQUIRED',
+    ]);
+    pinRejected = false;
+    queue.retryWhere('PIN_REQUIRED');
+    for (let i = 0; i < 5; i++) await settle();
+    expect(items().every((i) => i.status === 'done')).toBe(true);
+  });
+
+  it('starts a new upload on "Spróbuj ponownie" after the folder changed', async () => {
+    const { queue, transport, items } = setup();
+    const start = transport.start;
+    let changed = true;
+    transport.start = vi.fn(async (...args: Parameters<typeof start>) => {
+      if (changed)
+        throw new UploadError({ kind: 'fatal', code: 'STORAGE_CHANGED' });
+      return start(...args);
+    });
+    await queue.add([file('a.jpg', 4)], null);
+    await settle();
+    expect(items()[0]).toMatchObject({
+      status: 'failed',
+      error: 'STORAGE_CHANGED',
+    });
+    changed = false;
+    queue.retry(items()[0].id);
+    await settle();
+    expect(items()[0].status).toBe('done');
+  });
+
   it('waits while offline and continues when the network is back', async () => {
     const { queue, transport, items } = setup();
     queue.setOnline(false);

@@ -17,6 +17,8 @@ const EVENT_CODES = new Set([
   'EVENT_CLOSED',
   'EVENT_NOT_FOUND',
   'STORAGE_UNAVAILABLE',
+  // The owner changed the PIN: the saved token is useless, the page asks for the new one.
+  'PIN_REQUIRED',
 ]);
 
 export interface GuestTransportOptions {
@@ -28,7 +30,7 @@ export interface GuestTransportOptions {
   >;
   cloud: Pick<CloudUpload, 'put' | 'query'>;
   pinToken: () => string | null;
-  /** The event closed or its cloud stopped while sending. */
+  /** The event closed, its cloud stopped or its PIN changed while sending. */
   eventError: (code: string) => void;
 }
 

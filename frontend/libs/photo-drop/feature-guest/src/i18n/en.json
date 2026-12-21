@@ -73,6 +73,7 @@
     "PIN_REQUIRED": "Enter the PIN.",
     "UPLOAD_REJECTED": "The organizer's cloud rejected the file.",
     "UPLOAD_NOT_FOUND": "The upload expired – try again.",
+    "STORAGE_CHANGED": "The folder changed while this file was sending – tap Try again.",
     "EVENT_CLOSED": "The photo drop has been closed.",
     "STORAGE_UNAVAILABLE": "The organizer's cloud is not responding right now.",
     "NETWORK": "Could not send – check your connection.",

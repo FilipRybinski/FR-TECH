@@ -188,6 +188,15 @@ export class UploadQueue {
     this.pump();
   }
 
+  /** After a new PIN: the files the old one stopped start again, the others stay as they are. */
+  retryWhere(code: string): void {
+    for (const entry of this.entries) {
+      if (entry.item.status === 'failed' && entry.item.error === code)
+        this.update(entry, { status: 'queued', error: null });
+    }
+    this.pump();
+  }
+
   /** "Spróbuj ponownie" on a failed file. */
   retry(id: string): void {
     const entry = this.find(id);
@@ -298,7 +307,8 @@ export class UploadQueue {
         if (failure.kind === 'fatal') {
           if (
             failure.code === 'UPLOAD_REJECTED' ||
-            failure.code === 'UPLOAD_NOT_FOUND'
+            failure.code === 'UPLOAD_NOT_FOUND' ||
+            failure.code === 'STORAGE_CHANGED'
           ) {
             record.session = null;
             record.sent = 0;
