@@ -1,4 +1,4 @@
-# FR-TECH (repo MyApp): how the application works
+# FR-TECH: how the application works
 
 As of 2026-12-15. The single place with the current description of the system: what is in the product, how the session, permissions, modules and security work, and the decisions that still apply, with the reason where the code cannot show it. Code cites it by section ("ARCHITECTURE § 3.2 D-U5"); decision ids (D-U…, D-S…, D1…) come from the feature specifications, which were removed on 2026-12-09 after implementation (git history before that date, `docs/archive/`). Endpoint shapes: the service's OpenAPI ([API-CONTRACTS.md](API-CONTRACTS.md)); the C# records are the source of truth.
 

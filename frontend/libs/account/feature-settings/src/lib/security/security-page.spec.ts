@@ -2,8 +2,8 @@ import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { AuthApi, AuthStore } from '@myapp/auth/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthApi, AuthStore } from '@fr-tech/auth/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import settingsPl from '../../i18n/pl.json';
 import { SettingsActions } from '../actions/settings-actions';
