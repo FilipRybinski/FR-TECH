@@ -42,6 +42,8 @@ export class EventInfoFields {
   /** The event already has a cover (edit): shown until replaced or removed. */
   readonly existingCover = input<string | null>(null);
   readonly removeExisting = model(false);
+  /** Text why the cover cannot be changed now (closed or lost drive); removing still works. */
+  readonly coverLocked = input<string | null>(null);
 
   protected readonly limits = PHOTO_DROP_LIMITS;
   protected readonly locale = inject(PreferencesStore).language;
@@ -88,6 +90,16 @@ export class EventInfoFields {
       file.size <= PHOTO_DROP_LIMITS.coverBytes;
     this.coverError.set(!ok);
     if (ok) this.cover.set(file);
+  }
+
+  protected readonly changed = computed(
+    () => this.cover() !== null || this.removeExisting(),
+  );
+
+  protected undo(): void {
+    this.cover.set(null);
+    this.removeExisting.set(false);
+    this.coverError.set(false);
   }
 
   protected clear(): void {

@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from './edit/unsaved-guard';
 import type { Route } from '@angular/router';
 import { provideI18nScope } from '@fr-tech/shared/util-i18n';
 
@@ -45,6 +46,7 @@ export const photoDropRoutes: Route[] = [
       {
         path: ':eventId/edit',
         title: 'titles.photoDropEdit',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./edit/event-edit-page').then((m) => m.EventEditPage),
       },

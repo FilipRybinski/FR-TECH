@@ -371,7 +371,188 @@
     "title": "Edytuj wydarzenie",
     "save": "Zapisz zmiany",
     "saving": "Zapisujemy…",
-    "archived": "Wydarzenie w archiwum nie może być edytowane."
+    "archived": "Wydarzenie w archiwum nie może być edytowane.",
+    "sections": "Sekcje strony",
+    "problems": "Popraw te pola, zanim zapiszesz:",
+    "section": {
+      "event": "Wydarzenie",
+      "drive": "Dysk i folder",
+      "rules": "Zasady",
+      "access": "Dostęp"
+    },
+    "state": {
+      "active": "Zbiórka trwa",
+      "closed": "Zbiórka zamknięta",
+      "archived": "W archiwum"
+    },
+    "restore": "Przywróć z archiwum",
+    "saved": "Zmiany zapisane.",
+    "saveErrorKept": "Twoje zmiany zostały na stronie.",
+    "retry": "Spróbuj ponownie",
+    "closedTitle": "Zbiórka jest zamknięta.",
+    "closedText": "Możesz zmienić nazwę i zasady. Link dla gości zadziała dopiero po wznowieniu zbiórki.",
+    "changes": "Zmiany: {{ count }}",
+    "needsConfirm": "część wymaga potwierdzenia",
+    "noChanges": "Brak zmian",
+    "discard": "Odrzuć zmiany",
+    "preview": "Tak zobaczą to goście",
+    "unchangedTitle": "Czego ta edycja nie zmienia",
+    "unchanged": {
+      "photos": "Zdjęcia zostają tam, gdzie są.",
+      "link": "Link dla gości zostaje ten sam.",
+      "status": "Stan zbiórki zostaje taki, jaki jest."
+    },
+    "event": {
+      "coverChange": "Zmień okładkę",
+      "coverUndo": "Cofnij zmianę",
+      "coverLocked": "Okładkę można zmienić tylko przy trwającej zbiórce z połączonym dyskiem."
+    },
+    "field": {
+      "name": "Nazwa",
+      "eventDate": "Data wydarzenia",
+      "organizerLabel": "Podpis organizatora",
+      "greeting": "Powitanie",
+      "cover": "Okładka",
+      "closesAt": "Zamknięcie",
+      "guestNameMode": "Imię gościa",
+      "limit": "Limit plików",
+      "allowVideos": "Filmy",
+      "notifyOwner": "Powiadomienia",
+      "pin": "PIN"
+    },
+    "value": {
+      "eventDate": {
+        "empty": "brak"
+      },
+      "organizerLabel": {
+        "empty": "brak"
+      },
+      "greeting": {
+        "empty": "brak"
+      },
+      "name": {
+        "empty": "brak"
+      },
+      "closesAt": {
+        "empty": "ręcznie"
+      },
+      "guestNameMode": {
+        "empty": "brak"
+      },
+      "limit": {
+        "empty": "bez limitu",
+        "some": "{{ count }} plików"
+      },
+      "allowVideos": {
+        "true": "dozwolone",
+        "false": "niedozwolone",
+        "empty": "brak"
+      },
+      "notifyOwner": {
+        "true": "włączone",
+        "false": "wyłączone",
+        "empty": "brak"
+      },
+      "cover": {
+        "true": "jest",
+        "false": "brak",
+        "empty": "brak"
+      },
+      "pin": {
+        "true": "włączony",
+        "false": "wyłączony",
+        "empty": "wyłączony"
+      }
+    },
+    "effect": {
+      "name": "Goście zobaczą nową nazwę.",
+      "eventDate": "Goście zobaczą nową datę.",
+      "organizerLabel": "Goście zobaczą nowy podpis.",
+      "greeting": "Goście zobaczą nowe powitanie.",
+      "coverNew": "Goście zobaczą nową okładkę.",
+      "coverRemoved": "Goście zobaczą zbiórkę bez okładki.",
+      "closesManual": "Zbiórka nie zamknie się sama. Zamkniesz ją ręcznie.",
+      "closesSooner": "Zbiórka zamknie się wcześniej. Goście stracą możliwość wysyłania o tej porze.",
+      "closesLater": "Goście będą mogli wysyłać dłużej.",
+      "guestNameMode": "Goście zobaczą inne pytanie o imię.",
+      "limitLower": "Goście, którzy mają już więcej plików, nie wyślą kolejnych.",
+      "limitHigher": "Goście wyślą więcej plików.",
+      "videosOn": "Goście będą mogli wysyłać filmy.",
+      "videosOff": "Goście przestaną widzieć możliwość wysyłania filmów.",
+      "notifyOwner": "Zmienią się Twoje powiadomienia.",
+      "pinNew": "Stary PIN przestaje działać od razu. Goście dostaną prośbę o nowy PIN przy kolejnym pliku.",
+      "pinOff": "Goście będą wysyłać bez PIN-u.",
+      "pinOn": "Goście będą musieli podać PIN przed wysyłką."
+    },
+    "review": {
+      "title": "Przejrzyj zmiany przed zapisem",
+      "lead": "Te zmiany od razu wpłyną na gości.",
+      "was": "Było",
+      "now": "Będzie",
+      "confirm": "Zapisz zmiany",
+      "back": "Wróć do edycji"
+    },
+    "leave": {
+      "title": "Masz niezapisane zmiany",
+      "text": "Jeśli wyjdziesz, zmiany przepadną.",
+      "stay": "Zostań na stronie",
+      "discard": "Odrzuć i wyjdź"
+    },
+    "rotate": {
+      "title": "Utworzyć nowy link?",
+      "text": "Stary link i jego kod QR przestaną działać. Goście muszą dostać nowy link.",
+      "confirm": "Utwórz nowy link",
+      "cancel": "Anuluj"
+    },
+    "access": {
+      "pinTitle": "PIN dla gości",
+      "keep": "Zostaw PIN",
+      "keepText": "Obecny PIN działa dalej.",
+      "set": "Ustaw nowy PIN",
+      "setText": "Stary PIN przestanie działać.",
+      "off": "Wyłącz PIN",
+      "offText": "Goście wyślą bez PIN-u.",
+      "none": "Bez PIN-u",
+      "noneText": "Każdy z linkiem może wysyłać.",
+      "require": "Wymagaj PIN-u",
+      "requireText": "Goście podadzą PIN przed wysyłką.",
+      "pinLabel": "PIN (4–6 cyfr)",
+      "newPinLabel": "Nowy PIN (4–6 cyfr)",
+      "setWarnTitle": "Goście podadzą nowy PIN",
+      "setWarn": "Stary PIN przestaje działać od razu. Goście, którzy go wpisali, przy kolejnym pliku zobaczą prośbę o nowy PIN. Rozpoczęte wysyłki się dokończą.",
+      "offWarnTitle": "Goście wyślą bez PIN-u",
+      "offWarn": "Goście, którzy już wpisali PIN, nie zauważą zmiany. Nowi goście nie dostaną prośby o PIN.",
+      "requireNote": "Przekaż PIN gościom osobno, nie w tym samym miejscu co link.",
+      "link": "Link dla gości",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano link",
+      "rotate": "Utwórz nowy link",
+      "rotateNote": "Nowy link unieważnia stary i jego kod QR."
+    },
+    "drive": {
+      "provider": "Google Drive",
+      "status": {
+        "ok": "Połączono",
+        "lost": "Brak dostępu",
+        "ended": "Połączenie zakończone"
+      },
+      "lostTitle": "Brak dostępu do dysku.",
+      "lostText": "Goście nie mogą teraz wysyłać zdjęć. Połącz dysk ponownie.",
+      "endedText": "Dysk nie jest już połączony ze zbiórką. Zdjęcia zostają w folderze na dysku.",
+      "current": "Obecny folder",
+      "inGallery": "Zdjęcia w galerii: {{ count }}",
+      "inFolder": "Zdjęcia w folderze: {{ count }}",
+      "openFolder": "Otwórz folder",
+      "previous": "Poprzedni folder",
+      "previousText": "Zdjęcia zostały tam: {{ count }}. Nie są już w galerii.",
+      "openPrevious": "Otwórz poprzedni folder",
+      "changeNote": "Po zmianie folderu galeria zacznie od zera. Zdjęcia ze starego folderu zostają na dysku.",
+      "action": {
+        "ok": "Zmień dysk lub folder",
+        "lost": "Połącz ponownie",
+        "ended": "Wznów zbiórkę"
+      }
+    }
   },
   "reopen": {
     "closesAt": "Nowa data zamknięcia (opcjonalnie)",
@@ -522,5 +703,56 @@
     "text": "Wróć do listy dostępnych wydarzeń.",
     "loadError": "Nie udało się wczytać wydarzenia.",
     "retry": "Spróbuj ponownie"
+  },
+  "connect": {
+    "steps": "Kroki zmiany dysku",
+    "step": {
+      "impact": "Skutki",
+      "drive": "Dysk i folder",
+      "confirm": "Potwierdzenie",
+      "done": "Gotowe"
+    },
+    "next": "Dalej",
+    "back": "Wstecz",
+    "toEvent": "Wróć do zbiórki",
+    "confirmTitle": "Potwierdź zmianę",
+    "impact": {
+      "replaceTitle": "Co się stanie po zmianie dysku lub folderu",
+      "replace": {
+        "a": "Galeria zacznie od zera. Obecnie ma {{ count }} zdjęć.",
+        "b": "Zdjęcia ze starego folderu zostają na dysku. Zobaczysz do nich link w sekcji Dysk i folder.",
+        "c": "Goście od razu wysyłają do nowego folderu. Trwające wysyłki dostaną błąd i trzeba je ponowić."
+      },
+      "reconnectTitle": "Co się stanie po ponownym połączeniu",
+      "reconnect": {
+        "a": "Goście znów będą mogli wysyłać zdjęcia.",
+        "b": "Wybierz to samo konto i folder, żeby galeria została na miejscu. Inny folder zacznie galerię od zera."
+      },
+      "reopenTitle": "Co się stanie po wznowieniu zbiórki",
+      "reopen": {
+        "a": "Link, kod QR i PIN znów zadziałają.",
+        "b": "Połączysz dysk jeszcze raz i przejdziesz test. Możesz ustawić nowy termin zamknięcia."
+      }
+    },
+    "understood": {
+      "replace": "Rozumiem, że galeria zacznie od zera, a {{ count }} zdjęć zostanie w starym folderze.",
+      "reconnect": "Rozumiem, że inny folder zacznie galerię od zera.",
+      "reopen": "Rozumiem, że goście znów będą mogli wysyłać zdjęcia."
+    },
+    "submit": {
+      "replace": "Zmień dysk lub folder",
+      "reconnect": "Połącz ponownie",
+      "reopen": "Wznów zbiórkę"
+    },
+    "done": {
+      "replace": "Dysk i folder zmienione",
+      "reconnect": "Dysk połączony ponownie",
+      "reopen": "Zbiórka wznowiona"
+    },
+    "doneText": {
+      "replace": "Goście wysyłają teraz do nowego folderu.",
+      "reconnect": "Goście znów mogą wysyłać zdjęcia.",
+      "reopen": "Link, kod QR i PIN znów działają."
+    }
   }
 }

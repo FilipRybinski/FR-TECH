@@ -23,72 +23,303 @@
         <span aria-hidden="true"> / </span>
         <span aria-current="page">{{ t('photoDrop.edit.title') }}</span>
       </nav>
-      <h1
-        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
-      >
-        {{ t('photoDrop.edit.title') }}
-      </h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1
+          class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em]"
+        >
+          {{ t('photoDrop.edit.title') }}
+        </h1>
+        <span
+          class="inline-flex min-h-6 items-center rounded-full border border-border bg-muted px-2.5 text-xs font-semibold"
+          >{{ t('photoDrop.edit.state.' + e.status) }}</span
+        >
+      </div>
     </header>
+
     @if (e.status === 'archived') {
-      <p class="m-0 rounded-xl border border-border bg-muted p-4 text-sm">
-        {{ t('photoDrop.edit.archived') }}
-      </p>
-    } @else {
-      <form
-        novalidate
-        class="flex max-w-3xl flex-col gap-5"
-        (submit)="$event.preventDefault(); save()"
+      <div
+        class="flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-border bg-muted p-4 text-sm"
       >
-        <section [class]="card" class="@container gap-5">
-          <h2 class="m-0 text-lg font-semibold">
-            {{ t('photoDrop.wizard.event.title') }}
-          </h2>
-          <app-event-info-fields
-            [form]="form"
-            [(cover)]="cover"
-            [existingCover]="existingCover()"
-            [(removeExisting)]="removeCover"
-          />
-        </section>
-        <section [class]="card" class="@container gap-5">
-          <h2 class="m-0 text-lg font-semibold">
-            {{ t('photoDrop.wizard.rules.title') }}
-          </h2>
-          <app-event-rules-fields
-            [form]="form"
-            [hasPin]="hasPin()"
-            [closesAtPast]="pastClose()"
-            [pinMissing]="noPin()"
-          />
-        </section>
-        @if (submitError(); as key) {
+        <p class="m-0">{{ t('photoDrop.edit.archived') }}</p>
+        <button
+          z-button
+          class="min-h-11"
+          type="button"
+          [zDisabled]="busy()"
+          (click)="restore()"
+        >
+          {{ t('photoDrop.edit.restore') }}
+        </button>
+      </div>
+    } @else {
+      <div id="pd-saved" tabindex="-1" role="status" class="outline-none">
+        @if (saved()) {
           <p
-            role="alert"
-            class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+            class="m-0 max-w-3xl rounded-xl border border-success/40 bg-success/10 p-3 text-sm font-medium"
           >
-            {{ t(key) }}
+            {{ t('photoDrop.edit.saved') }}
           </p>
         }
-        <div class="flex flex-wrap justify-end gap-2.5">
-          <a
-            z-button
-            class="min-h-11"
-            zType="outline"
-            [routerLink]="[base, e.id]"
-            >{{ t('photoDrop.detail.cancel') }}</a
-          >
+      </div>
+      @if (e.status === 'closed') {
+        <p
+          class="m-0 max-w-3xl rounded-xl border border-border bg-muted p-3 text-sm"
+        >
+          <strong class="block">{{ t('photoDrop.edit.closedTitle') }}</strong>
+          {{ t('photoDrop.edit.closedText') }}
+        </p>
+      }
+
+      <nav
+        class="flex flex-wrap gap-2"
+        [attr.aria-label]="t('photoDrop.edit.sections')"
+      >
+        @for (s of sections; track s) {
           <button
-            z-button
-            class="min-h-11"
-            type="submit"
-            [zDisabled]="saving()"
+            type="button"
+            class="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+            (click)="focusSection(s)"
           >
-            {{
-              saving() ? t('photoDrop.edit.saving') : t('photoDrop.edit.save')
-            }}
+            {{ t('photoDrop.edit.section.' + s) }}
           </button>
+        }
+      </nav>
+
+      @if (problems().length) {
+        <div
+          role="alert"
+          class="max-w-3xl rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+        >
+          <strong class="block">{{ t('photoDrop.edit.problems') }}</strong>
+          <ul class="m-0 ps-5">
+            @for (p of problems(); track p.anchor) {
+              <li>
+                <button
+                  type="button"
+                  class="min-h-11 text-start underline"
+                  (click)="focusField(p.anchor)"
+                >
+                  {{ t(p.key) }}
+                </button>
+              </li>
+            }
+          </ul>
         </div>
-      </form>
+      }
+
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form
+          novalidate
+          class="flex max-w-3xl min-w-0 flex-col gap-5"
+          (submit)="$event.preventDefault(); requestSave()"
+        >
+          <section [class]="card" class="@container gap-5">
+            <h2
+              id="pd-section-event"
+              tabindex="-1"
+              class="m-0 text-lg font-semibold outline-none"
+            >
+              {{ t('photoDrop.edit.section.event') }}
+            </h2>
+            <app-event-info-fields
+              [form]="form"
+              [(cover)]="cover"
+              [existingCover]="existingCover()"
+              [(removeExisting)]="removeCover"
+              [coverLocked]="coverLocked()"
+            />
+          </section>
+          <section [class]="card" class="@container gap-5">
+            <h2
+              id="pd-section-drive"
+              tabindex="-1"
+              class="m-0 text-lg font-semibold outline-none"
+            >
+              {{ t('photoDrop.edit.section.drive') }}
+            </h2>
+            <app-drive-section
+              [event]="e"
+              [connectLink]="[base, e.id, 'connect']"
+            />
+          </section>
+          <section [class]="card" class="@container gap-5">
+            <h2
+              id="pd-section-rules"
+              tabindex="-1"
+              class="m-0 text-lg font-semibold outline-none"
+            >
+              {{ t('photoDrop.edit.section.rules') }}
+            </h2>
+            <app-event-rules-fields
+              [form]="form"
+              [hasPin]="hasPin()"
+              [showPin]="false"
+              [closesAtPast]="pastClose()"
+            />
+          </section>
+          <section [class]="card" class="@container gap-5">
+            <h2
+              id="pd-section-access"
+              tabindex="-1"
+              class="m-0 text-lg font-semibold outline-none"
+            >
+              {{ t('photoDrop.edit.section.access') }}
+            </h2>
+            <app-access-section
+              [form]="form"
+              [hasPin]="hasPin()"
+              [guestUrl]="e.guestUrl"
+              [pinMissing]="noPin()"
+              [(mode)]="pinMode"
+              (rotate)="rotateOpen.set(true)"
+            />
+          </section>
+
+          @if (submitError(); as key) {
+            <div
+              role="alert"
+              class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+            >
+              <span>{{ t(key) }} {{ t('photoDrop.edit.saveErrorKept') }}</span>
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                class="min-h-11"
+                (click)="requestSave()"
+              >
+                {{ t('photoDrop.edit.retry') }}
+              </button>
+            </div>
+          }
+
+          <div
+            class="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-card"
+          >
+            <p role="status" class="m-0 text-sm" aria-live="polite">
+              @if (changes().length) {
+                {{ t('photoDrop.edit.changes', { count: changes().length }) }}
+                @if (heavy()) {
+                  <span class="text-muted-foreground"
+                    >· {{ t('photoDrop.edit.needsConfirm') }}</span
+                  >
+                }
+              } @else {
+                <span class="text-muted-foreground">{{
+                  t('photoDrop.edit.noChanges')
+                }}</span>
+              }
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                class="min-h-11"
+                [zDisabled]="!changes().length || saving()"
+                (click)="discard()"
+              >
+                {{ t('photoDrop.edit.discard') }}
+              </button>
+              <button
+                z-button
+                class="min-h-11"
+                type="submit"
+                [zDisabled]="saving() || !changes().length"
+              >
+                {{
+                  saving()
+                    ? t('photoDrop.edit.saving')
+                    : t('photoDrop.edit.save')
+                }}
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <aside class="flex min-w-0 flex-col gap-4">
+          <section [class]="card">
+            <h2 class="m-0 text-base font-semibold">
+              {{ t('photoDrop.edit.preview') }}
+            </h2>
+            <app-wizard-preview
+              [name]="model().name"
+              [date]="model().eventDate"
+              [organizer]="model().organizerLabel"
+              [greeting]="model().greeting"
+              [cover]="cover()"
+            />
+          </section>
+          <section [class]="card">
+            <h2 class="m-0 text-base font-semibold">
+              {{ t('photoDrop.edit.unchangedTitle') }}
+            </h2>
+            <ul class="m-0 ps-5 text-sm text-muted-foreground">
+              <li>{{ t('photoDrop.edit.unchanged.photos') }}</li>
+              <li>{{ t('photoDrop.edit.unchanged.link') }}</li>
+              <li>{{ t('photoDrop.edit.unchanged.status') }}</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      @if (reviewOpen()) {
+        <app-confirm-dialog
+          [heading]="t('photoDrop.edit.review.title')"
+          [confirmLabel]="t('photoDrop.edit.review.confirm')"
+          [cancelLabel]="t('photoDrop.edit.review.back')"
+          [busy]="saving()"
+          (confirmed)="save()"
+          (cancelled)="reviewOpen.set(false)"
+        >
+          <p class="m-0">{{ t('photoDrop.edit.review.lead') }}</p>
+          <ul class="m-0 mt-3 flex list-none flex-col gap-3 p-0">
+            @for (c of changes(); track c.field) {
+              <li class="rounded-lg border border-border p-3">
+                <strong class="block text-foreground">{{
+                  t('photoDrop.edit.field.' + c.field)
+                }}</strong>
+                <span class="block"
+                  >{{ t('photoDrop.edit.review.was') }}:
+                  {{ show(c, c.was) }}</span
+                >
+                <span class="block"
+                  >{{ t('photoDrop.edit.review.now') }}:
+                  {{ show(c, c.now) }}</span
+                >
+                <span class="block text-foreground">{{
+                  t('photoDrop.edit.effect.' + c.effect)
+                }}</span>
+              </li>
+            }
+          </ul>
+        </app-confirm-dialog>
+      }
+      @if (rotateOpen()) {
+        <app-confirm-dialog
+          [heading]="t('photoDrop.edit.rotate.title')"
+          [confirmLabel]="t('photoDrop.edit.rotate.confirm')"
+          [cancelLabel]="t('photoDrop.edit.rotate.cancel')"
+          [danger]="true"
+          [busy]="busy()"
+          (confirmed)="rotate()"
+          (cancelled)="rotateOpen.set(false)"
+        >
+          {{ t('photoDrop.edit.rotate.text') }}
+        </app-confirm-dialog>
+      }
+      @if (leaveOpen()) {
+        <app-confirm-dialog
+          [heading]="t('photoDrop.edit.leave.title')"
+          [confirmLabel]="t('photoDrop.edit.leave.discard')"
+          [cancelLabel]="t('photoDrop.edit.leave.stay')"
+          [danger]="true"
+          (confirmed)="answerLeave(true)"
+          (cancelled)="answerLeave(false)"
+        >
+          {{ t('photoDrop.edit.leave.text') }}
+        </app-confirm-dialog>
+      }
     }
   } @else if (event.isError()) {
     <app-event-load-error [error]="event.error()" (retry)="event.refetch()" />

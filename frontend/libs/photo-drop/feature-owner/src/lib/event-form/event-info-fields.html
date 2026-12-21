@@ -102,26 +102,52 @@
         />
         <button
           type="button"
-          class="text-sm font-medium text-destructive hover:underline"
+          class="min-h-11 text-sm font-medium text-destructive hover:underline"
           (click)="clear()"
         >
           {{ t('photoDrop.wizard.event.coverRemove') }}
         </button>
       }
       <label
-        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium focus-within:ring-3 focus-within:ring-ring/50 hover:bg-accent"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 text-sm font-medium focus-within:ring-3 focus-within:ring-ring/50"
+        [class]="
+          coverLocked()
+            ? 'cursor-not-allowed opacity-60'
+            : 'cursor-pointer hover:bg-accent'
+        "
       >
         <input
           type="file"
           accept="image/jpeg,image/png"
           class="sr-only"
           aria-labelledby="pd-cover-label"
-          aria-describedby="pd-cover-hint"
+          [attr.aria-describedby]="
+            coverLocked() ? 'pd-cover-locked' : 'pd-cover-hint'
+          "
+          [disabled]="coverLocked() !== null"
           (change)="pick($event)"
         />
-        {{ t('photoDrop.wizard.event.coverAdd') }}
+        {{
+          t(
+            shown()
+              ? 'photoDrop.edit.event.coverChange'
+              : 'photoDrop.wizard.event.coverAdd'
+          )
+        }}
       </label>
+      @if (changed()) {
+        <button
+          type="button"
+          class="min-h-11 text-sm font-medium text-muted-foreground hover:text-foreground hover:underline"
+          (click)="undo()"
+        >
+          {{ t('photoDrop.edit.event.coverUndo') }}
+        </button>
+      }
     </div>
+    @if (coverLocked(); as locked) {
+      <span id="pd-cover-locked" [class]="hint">{{ locked }}</span>
+    }
     @if (coverError()) {
       <span class="text-sm text-destructive" role="alert">{{
         t('photoDrop.wizard.event.coverInvalid')

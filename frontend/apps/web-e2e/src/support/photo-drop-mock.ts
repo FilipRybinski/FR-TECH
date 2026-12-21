@@ -8,6 +8,7 @@ import type {
   PendingConnectionDto,
   PhotoDropSummaryDto,
   PhotoEventDto,
+  UpdatePhotoEventRequest,
   PhotoEventListItemDto,
   PhotoEventPageDto,
   ProviderDto,
@@ -103,6 +104,7 @@ function newEvent(
       lastTestAt: NOW,
       lastTestOk: true,
       lowSpace: false,
+      previousFolder: null,
       endsAt: null,
     },
     rules: {
@@ -146,6 +148,8 @@ export interface PhotoDropMock {
   deleted: () => string[];
   /** PINs the guest tried so far. */
   pinAttempts: () => string[];
+  /** Bodies of the owner's edits (`PUT events/{id}`) so far. */
+  updates: () => unknown[];
 }
 
 /** One listed event of the fake owner (the list only, no detail page behind it). */
@@ -188,6 +192,8 @@ export async function mockPhotoDrop(
     reminderConflict?: boolean;
     /** The event starts closed (guests are turned away, the gallery is closed). */
     closed?: boolean;
+    /** The event starts in the archive (read-only). */
+    archived?: boolean;
     /** The owner has no access to the event: its pages answer 403. */
     denied?: boolean;
     /** Photos of the event (done uploads, IMG_0001.jpg ...). */
@@ -203,20 +209,22 @@ export async function mockPhotoDrop(
   } = {},
 ): Promise<PhotoDropMock> {
   let event: PhotoEventDto | null =
-    options.withEvent || options.closed || options.denied
-      ? options.closed
-        ? newEvent(
-            'Wesele Ani i Tomka',
-            'closed',
-            NOW,
-            options.closesAt ?? null,
-          )
-        : newEvent(
-            'Wesele Ani i Tomka',
-            'active',
-            null,
-            options.closesAt ?? null,
-          )
+    options.withEvent || options.closed || options.archived || options.denied
+      ? options.archived
+        ? newEvent('Wesele Ani i Tomka', 'archived', NOW)
+        : options.closed
+          ? newEvent(
+              'Wesele Ani i Tomka',
+              'closed',
+              NOW,
+              options.closesAt ?? null,
+            )
+          : newEvent(
+              'Wesele Ani i Tomka',
+              'active',
+              null,
+              options.closesAt ?? null,
+            )
       : null;
   let photos = Array.from({ length: options.uploads ?? 0 }, (_, i) =>
     seededUpload(i + 1),
@@ -224,6 +232,7 @@ export async function mockPhotoDrop(
   let images = 0;
   const deleted: string[] = [];
   const pinAttempts: string[] = [];
+  const updates: unknown[] = [];
   let pendingFolder: typeof folder | null = null;
   let received = 0;
 
@@ -379,13 +388,32 @@ export async function mockPhotoDrop(
       },
     } satisfies PhotoEventPageDto);
   });
-  await page.route(new RegExp(`/PhotoDrop/events/${EVENT_ID}$`), (route) =>
-    options.denied
-      ? json(route, 403, { code: 'FORBIDDEN', reason: '' })
-      : event
-        ? json(route, 200, event)
-        : json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' }),
-  );
+  await page.route(new RegExp(`/PhotoDrop/events/${EVENT_ID}$`), (route) => {
+    if (options.denied)
+      return json(route, 403, { code: 'FORBIDDEN', reason: '' });
+    if (!event)
+      return json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' });
+    if (route.request().method() === 'PUT') {
+      const body: UpdatePhotoEventRequest = route.request().postDataJSON();
+      updates.push(body);
+      event = {
+        ...event,
+        name: body.name,
+        eventDate: body.eventDate ?? null,
+        organizerLabel: body.organizerLabel ?? null,
+        greeting: body.greeting ?? null,
+        rules: {
+          ...event.rules,
+          closesAt: body.rules.closesAt ?? null,
+          perDeviceLimit: body.rules.perDeviceLimit ?? null,
+          allowVideos: body.rules.allowVideos,
+          notifyOwner: body.rules.notifyOwner,
+          requiresPin: body.rules.keepPin || !!body.rules.pin,
+        },
+      };
+    }
+    return json(route, 200, event);
+  });
   await page.route(
     new RegExp(`/PhotoDrop/events/${EVENT_ID}/close$`),
     (route) => {
@@ -597,5 +625,6 @@ export async function mockPhotoDrop(
     imageRequests: () => images,
     deleted: () => deleted,
     pinAttempts: () => pinAttempts,
+    updates: () => updates,
   };
 }

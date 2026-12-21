@@ -39,74 +39,200 @@
       }
     </header>
 
+    <ol
+      class="m-0 flex max-w-3xl list-none flex-wrap gap-2 p-0 text-sm"
+      [attr.aria-label]="t('photoDrop.connect.steps')"
+    >
+      @for (s of steps; track s; let i = $index) {
+        <li
+          class="rounded-full border px-3 py-1"
+          [class]="
+            i === stepIndex()
+              ? 'border-primary font-semibold'
+              : 'border-border text-muted-foreground'
+          "
+          [attr.aria-current]="i === stepIndex() ? 'step' : null"
+        >
+          {{ i + 1 }}. {{ t('photoDrop.connect.step.' + s) }}
+        </li>
+      }
+    </ol>
+
     <section [class]="card" class="max-w-3xl gap-5">
-      <app-cloud-step
-        [eventName]="e.name"
-        [eventId]="e.id"
-        [returnTo]="returnTo()"
-        [oauthError]="pendingId() ? null : (error() ?? null)"
-        [(pendingId)]="pendingId"
-        [(tested)]="tested"
-      />
-      @if (reopening()) {
-        <div class="flex max-w-sm flex-col gap-1.5">
-          <label for="pd-reopen-closes" [class]="label">{{
-            t('photoDrop.reopen.closesAt')
-          }}</label>
-          <app-date-time-field
-            zId="pd-reopen-closes"
-            withTime
-            defaultTime="20:00"
-            [minDate]="today"
-            [locale]="locale()"
-            [placeholder]="t('photoDrop.dateField.pick')"
-            [timeLabel]="t('photoDrop.dateField.time')"
-            [clearLabel]="t('photoDrop.dateField.clear')"
-            [(value)]="closesAt"
-          />
-        </div>
-      }
-      @if (submitError(); as key) {
-        <p
-          role="alert"
-          class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
-        >
-          {{ t(key) }}
-        </p>
-      }
-      <div
-        class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
-      >
-        <button
-          z-button
-          class="min-h-11"
-          zType="ghost"
-          type="button"
-          (click)="cancel()"
-        >
-          {{ t('photoDrop.detail.cancel') }}
-        </button>
-        <div class="flex flex-wrap items-center gap-3">
-          @if (!canSave()) {
-            <span [class]="hint">{{
-              t('photoDrop.wizard.cloud.nextLocked')
-            }}</span>
-          }
-          <button
-            z-button
-            class="min-h-11"
-            type="button"
-            [zDisabled]="!canSave() || saving()"
-            (click)="save()"
+      @switch (step()) {
+        @case ('impact') {
+          <h2 class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.connect.impact.' + mode() + 'Title') }}
+          </h2>
+          <ul class="m-0 flex flex-col gap-2 ps-5 text-sm">
+            @for (k of impactKeys(); track k) {
+              <li>
+                {{
+                  t('photoDrop.connect.impact.' + mode() + '.' + k, {
+                    count: e.stats.photos,
+                  })
+                }}
+              </li>
+            }
+          </ul>
+          <div
+            class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
           >
-            {{
-              reopening()
-                ? t('photoDrop.reopen.submit')
-                : t('photoDrop.wizard.cloud.save')
-            }}
-          </button>
-        </div>
-      </div>
+            <button
+              z-button
+              class="min-h-11"
+              zType="ghost"
+              type="button"
+              (click)="cancel()"
+            >
+              {{ t('photoDrop.detail.cancel') }}
+            </button>
+            <button
+              z-button
+              class="min-h-11"
+              type="button"
+              (click)="step.set('drive')"
+            >
+              {{ t('photoDrop.connect.next') }}
+            </button>
+          </div>
+        }
+        @case ('drive') {
+          <app-cloud-step
+            [eventName]="e.name"
+            [eventId]="e.id"
+            [returnTo]="returnTo()"
+            [oauthError]="pendingId() ? null : (error() ?? null)"
+            [(pendingId)]="pendingId"
+            [(tested)]="tested"
+          />
+          <div
+            class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
+          >
+            <button
+              z-button
+              class="min-h-11"
+              zType="ghost"
+              type="button"
+              (click)="cancel()"
+            >
+              {{ t('photoDrop.detail.cancel') }}
+            </button>
+            <div class="flex flex-wrap items-center gap-3">
+              @if (!canSave()) {
+                <span [class]="hint">{{
+                  t('photoDrop.wizard.cloud.nextLocked')
+                }}</span>
+              }
+              <button
+                z-button
+                class="min-h-11"
+                type="button"
+                [zDisabled]="!canSave()"
+                (click)="step.set('confirm')"
+              >
+                {{ t('photoDrop.connect.next') }}
+              </button>
+            </div>
+          </div>
+        }
+        @case ('confirm') {
+          <h2 class="m-0 text-lg font-semibold">
+            {{ t('photoDrop.connect.confirmTitle') }}
+          </h2>
+          @if (reopening()) {
+            <div class="flex max-w-sm flex-col gap-1.5">
+              <label for="pd-reopen-closes" [class]="label">{{
+                t('photoDrop.reopen.closesAt')
+              }}</label>
+              <app-date-time-field
+                zId="pd-reopen-closes"
+                withTime
+                defaultTime="20:00"
+                [minDate]="today"
+                [locale]="locale()"
+                [placeholder]="t('photoDrop.dateField.pick')"
+                [timeLabel]="t('photoDrop.dateField.time')"
+                [clearLabel]="t('photoDrop.dateField.clear')"
+                [(value)]="closesAt"
+              />
+            </div>
+          }
+          <label
+            class="flex min-h-11 items-start gap-2 text-sm"
+            for="pd-understood"
+          >
+            <input
+              id="pd-understood"
+              type="checkbox"
+              class="mt-1 size-5"
+              [checked]="understood()"
+              (change)="understood.set(!understood())"
+            />
+            <span>{{
+              t('photoDrop.connect.understood.' + mode(), {
+                count: e.stats.photos,
+              })
+            }}</span>
+          </label>
+          @if (submitError(); as key) {
+            <p
+              role="alert"
+              class="m-0 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm"
+            >
+              {{ t(key) }}
+            </p>
+          }
+          <div
+            class="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-4"
+          >
+            <button
+              z-button
+              class="min-h-11"
+              zType="ghost"
+              type="button"
+              (click)="cancel()"
+            >
+              {{ t('photoDrop.detail.cancel') }}
+            </button>
+            <div class="flex flex-wrap gap-2">
+              <button
+                z-button
+                zType="outline"
+                class="min-h-11"
+                type="button"
+                (click)="step.set('drive')"
+              >
+                {{ t('photoDrop.connect.back') }}
+              </button>
+              <button
+                z-button
+                class="min-h-11"
+                type="button"
+                [zDisabled]="!understood() || saving()"
+                (click)="save()"
+              >
+                {{ t('photoDrop.connect.submit.' + mode()) }}
+              </button>
+            </div>
+          </div>
+        }
+        @case ('done') {
+          <div role="status" class="flex flex-col gap-3">
+            <h2 class="m-0 text-lg font-semibold">
+              {{ t('photoDrop.connect.done.' + mode()) }}
+            </h2>
+            <p class="m-0 text-sm text-muted-foreground">
+              {{ t('photoDrop.connect.doneText.' + mode()) }}
+            </p>
+            <div>
+              <a z-button class="min-h-11" [routerLink]="[listPath, e.id]">{{
+                t('photoDrop.connect.toEvent')
+              }}</a>
+            </div>
+          </div>
+        }
+      }
     </section>
   } @else if (event.isError()) {
     <app-event-load-error [error]="event.error()" (retry)="event.refetch()" />

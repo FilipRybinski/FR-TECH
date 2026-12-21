@@ -139,35 +139,39 @@
     }}</z-switch>
   </fieldset>
 
-  <div class="flex flex-col gap-2">
-    <z-switch [formField]="f.requirePin" class="text-sm font-medium">{{
-      t('photoDrop.wizard.rules.pin')
-    }}</z-switch>
-    <span [class]="hint">{{ t('photoDrop.wizard.rules.pinText') }}</span>
-    @if (f.requirePin().value()) {
-      <div class="flex max-w-[330px] flex-col gap-1.5">
-        <label for="pd-pin" [class]="label">{{
-          t('photoDrop.wizard.rules.pinLabel')
-        }}</label>
-        <app-pin-cells
-          inputId="pd-pin"
-          autocomplete="off"
-          [formField]="f.pin"
-          [errored]="pinMissing()"
-          [describedBy]="
-            pinMissing() || f.pin().invalid() ? 'pd-pin-error' : null
-          "
-        />
-        @if (pinMissing() || f.pin().invalid()) {
-          <span id="pd-pin-error" class="text-sm text-destructive">{{
-            t('photoDrop.wizard.rules.pinInvalid')
-          }}</span>
-        } @else if (hasPin()) {
-          <span [class]="hint">{{ t('photoDrop.wizard.rules.pinKeep') }}</span>
-        }
-      </div>
-    }
-  </div>
+  @if (showPin()) {
+    <div class="flex flex-col gap-2">
+      <z-switch [formField]="f.requirePin" class="text-sm font-medium">{{
+        t('photoDrop.wizard.rules.pin')
+      }}</z-switch>
+      <span [class]="hint">{{ t('photoDrop.wizard.rules.pinText') }}</span>
+      @if (f.requirePin().value()) {
+        <div class="flex max-w-[330px] flex-col gap-1.5">
+          <label for="pd-pin" [class]="label">{{
+            t('photoDrop.wizard.rules.pinLabel')
+          }}</label>
+          <app-pin-cells
+            inputId="pd-pin"
+            autocomplete="off"
+            [formField]="f.pin"
+            [errored]="pinMissing()"
+            [describedBy]="
+              pinMissing() || f.pin().invalid() ? 'pd-pin-error' : null
+            "
+          />
+          @if (pinMissing() || f.pin().invalid()) {
+            <span id="pd-pin-error" class="text-sm text-destructive">{{
+              t('photoDrop.wizard.rules.pinInvalid')
+            }}</span>
+          } @else if (hasPin()) {
+            <span [class]="hint">{{
+              t('photoDrop.wizard.rules.pinKeep')
+            }}</span>
+          }
+        </div>
+      }
+    </div>
+  }
 
   <div class="flex flex-col gap-2">
     <z-switch [formField]="f.notifyOwner" class="text-sm font-medium">{{

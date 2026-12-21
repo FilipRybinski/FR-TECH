@@ -45,6 +45,8 @@ export class EventRulesFields {
   readonly hasPin = input(false);
   readonly closesAtPast = input(false);
   readonly pinMissing = input(false);
+  /** The edit page shows the PIN in its own "Dostęp" section. */
+  readonly showPin = input(true);
 
   protected readonly limits = LIMIT_CHOICES;
   protected readonly locale = inject(PreferencesStore).language;

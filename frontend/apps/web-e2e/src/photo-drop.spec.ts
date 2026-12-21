@@ -504,3 +504,102 @@ test('an event the owner cannot access shows the denied state and asks for no im
   expect(images).toEqual([]);
   expect(mock.imageRequests()).toBe(0);
 });
+
+test.describe('editing a collection', () => {
+  test('a small edit saves at once, without the review', async ({ page }) => {
+    await mockIdentity(page, { signedIn: true });
+    const mock = await mockPhotoDrop(page, { withEvent: true });
+    await page.goto(`/app/photo-drop/${EVENT_ID}/edit`);
+
+    const save = page.getByRole('button', { name: 'Zapisz zmiany' });
+    await expect(save).toBeDisabled();
+    await page.getByLabel('Nazwa zbiórki').fill('Wesele Ani i Tomka 2');
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Zmiany: 1' }),
+    ).toBeVisible();
+    await save.click();
+
+    await expect(page.getByText('Zmiany zapisane.')).toBeVisible();
+    expect(mock.updates()).toHaveLength(1);
+  });
+
+  test('a heavy edit (a PIN) shows the review first and saves only after confirming', async ({
+    page,
+  }) => {
+    await mockIdentity(page, { signedIn: true });
+    const mock = await mockPhotoDrop(page, { withEvent: true });
+    await page.goto(`/app/photo-drop/${EVENT_ID}/edit`);
+
+    await page.getByRole('radio', { name: /Wymagaj PIN-u/ }).click();
+    await page.keyboard.press('Tab');
+    await page.getByLabel('PIN (4–6 cyfr)').first().focus();
+    await page.keyboard.type('4821');
+    await expect(page.getByText('część wymaga potwierdzenia')).toBeVisible();
+    await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+
+    const review = page.getByRole('dialog', {
+      name: 'Przejrzyj zmiany przed zapisem',
+    });
+    await expect(review).toBeVisible();
+    expect(mock.updates()).toHaveLength(0);
+    await review.getByRole('button', { name: 'Wróć do edycji' }).click();
+    expect(mock.updates()).toHaveLength(0);
+
+    await expect(review).toBeHidden();
+    await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await review.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await expect(page.getByText('Zmiany zapisane.')).toBeVisible();
+    expect(JSON.stringify(mock.updates()[0])).toContain('"pin":"4821"');
+  });
+
+  test('leaving with unsaved changes asks first', async ({ page }) => {
+    await mockIdentity(page, { signedIn: true });
+    await mockPhotoDrop(page, { withEvent: true });
+    await page.goto(`/app/photo-drop/${EVENT_ID}/edit`);
+
+    await page.getByLabel('Nazwa zbiórki').fill('Inna nazwa');
+    await page
+      .getByRole('link', { name: 'Wróć do szczegółów zbiórki' })
+      .click();
+    const ask = page.getByRole('dialog', { name: 'Masz niezapisane zmiany' });
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: 'Zostań na stronie' }).click();
+    await expect(page).toHaveURL(/\/edit$/);
+
+    await page
+      .getByRole('link', { name: 'Wróć do szczegółów zbiórki' })
+      .click();
+    await page.getByRole('button', { name: 'Odrzuć i wyjdź' }).click();
+    await expect(page).toHaveURL(new RegExp(`/app/photo-drop/${EVENT_ID}$`));
+  });
+
+  test('an archived collection is read-only and can be restored', async ({
+    page,
+  }) => {
+    await mockIdentity(page, { signedIn: true });
+    await mockPhotoDrop(page, { archived: true });
+    await page.goto(`/app/photo-drop/${EVENT_ID}/edit`);
+
+    await expect(page.getByLabel('Nazwa zbiórki')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Przywróć z archiwum' }),
+    ).toBeVisible();
+  });
+
+  test('the drive section offers the change of drive or folder', async ({
+    page,
+  }) => {
+    await mockIdentity(page, { signedIn: true });
+    await mockPhotoDrop(page, { withEvent: true });
+    await page.goto(`/app/photo-drop/${EVENT_ID}/edit`);
+
+    await expect(page.getByText('Połączono', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Zmień dysk lub folder' }).click();
+    await expect(page).toHaveURL(/\/connect$/);
+    await expect(
+      page.getByRole('heading', {
+        name: 'Co się stanie po zmianie dysku lub folderu',
+      }),
+    ).toBeVisible();
+  });
+});

@@ -371,7 +371,188 @@
     "title": "Edit event",
     "save": "Save changes",
     "saving": "Saving…",
-    "archived": "An archived event cannot be edited."
+    "archived": "An archived event cannot be edited.",
+    "sections": "Page sections",
+    "problems": "Fix these fields before saving:",
+    "section": {
+      "event": "Event",
+      "drive": "Drive and folder",
+      "rules": "Rules",
+      "access": "Access"
+    },
+    "state": {
+      "active": "Collection open",
+      "closed": "Collection closed",
+      "archived": "Archived"
+    },
+    "restore": "Restore from archive",
+    "saved": "Changes saved.",
+    "saveErrorKept": "Your changes are still on this page.",
+    "retry": "Try again",
+    "closedTitle": "This collection is closed.",
+    "closedText": "You can change the name and rules. The guest link works again after you resume the collection.",
+    "changes": "Changes: {{ count }}",
+    "needsConfirm": "some need confirmation",
+    "noChanges": "No changes",
+    "discard": "Discard changes",
+    "preview": "What guests will see",
+    "unchangedTitle": "What this edit does not change",
+    "unchanged": {
+      "photos": "Photos stay where they are.",
+      "link": "The guest link stays the same.",
+      "status": "The state of the collection stays as it is."
+    },
+    "event": {
+      "coverChange": "Change cover",
+      "coverUndo": "Undo change",
+      "coverLocked": "The cover can only be changed while the collection is open and the drive is connected."
+    },
+    "field": {
+      "name": "Name",
+      "eventDate": "Event date",
+      "organizerLabel": "Organizer label",
+      "greeting": "Greeting",
+      "cover": "Cover",
+      "closesAt": "Closing",
+      "guestNameMode": "Guest name",
+      "limit": "File limit",
+      "allowVideos": "Videos",
+      "notifyOwner": "Notifications",
+      "pin": "PIN"
+    },
+    "value": {
+      "eventDate": {
+        "empty": "none"
+      },
+      "organizerLabel": {
+        "empty": "none"
+      },
+      "greeting": {
+        "empty": "none"
+      },
+      "name": {
+        "empty": "none"
+      },
+      "closesAt": {
+        "empty": "manually"
+      },
+      "guestNameMode": {
+        "empty": "none"
+      },
+      "limit": {
+        "empty": "no limit",
+        "some": "{{ count }} files"
+      },
+      "allowVideos": {
+        "true": "allowed",
+        "false": "not allowed",
+        "empty": "none"
+      },
+      "notifyOwner": {
+        "true": "on",
+        "false": "off",
+        "empty": "none"
+      },
+      "cover": {
+        "true": "set",
+        "false": "none",
+        "empty": "none"
+      },
+      "pin": {
+        "true": "on",
+        "false": "off",
+        "empty": "off"
+      }
+    },
+    "effect": {
+      "name": "Guests will see the new name.",
+      "eventDate": "Guests will see the new date.",
+      "organizerLabel": "Guests will see the new label.",
+      "greeting": "Guests will see the new greeting.",
+      "coverNew": "Guests will see the new cover.",
+      "coverRemoved": "Guests will see the collection without a cover.",
+      "closesManual": "The collection will not close by itself. You will close it by hand.",
+      "closesSooner": "The collection closes earlier. Guests lose the chance to upload after that time.",
+      "closesLater": "Guests will be able to upload for longer.",
+      "guestNameMode": "Guests will see a different question about their name.",
+      "limitLower": "Guests who already sent more files will not be able to send more.",
+      "limitHigher": "Guests will be able to send more files.",
+      "videosOn": "Guests will be able to upload videos.",
+      "videosOff": "Guests will no longer see the option to upload videos.",
+      "notifyOwner": "Your notifications will change.",
+      "pinNew": "The old PIN stops working at once. Guests will be asked for the new PIN with their next file.",
+      "pinOff": "Guests will upload without a PIN.",
+      "pinOn": "Guests will have to enter a PIN before uploading."
+    },
+    "review": {
+      "title": "Review changes before saving",
+      "lead": "These changes affect guests right away.",
+      "was": "Was",
+      "now": "Will be",
+      "confirm": "Save changes",
+      "back": "Back to editing"
+    },
+    "leave": {
+      "title": "You have unsaved changes",
+      "text": "If you leave, your changes are lost.",
+      "stay": "Stay on page",
+      "discard": "Discard and leave"
+    },
+    "rotate": {
+      "title": "Create a new link?",
+      "text": "The old link and its QR code stop working. Guests need the new link.",
+      "confirm": "Create new link",
+      "cancel": "Cancel"
+    },
+    "access": {
+      "pinTitle": "PIN for guests",
+      "keep": "Keep PIN",
+      "keepText": "The current PIN keeps working.",
+      "set": "Set a new PIN",
+      "setText": "The old PIN stops working.",
+      "off": "Turn PIN off",
+      "offText": "Guests upload without a PIN.",
+      "none": "No PIN",
+      "noneText": "Anyone with the link can upload.",
+      "require": "Require a PIN",
+      "requireText": "Guests enter a PIN before uploading.",
+      "pinLabel": "PIN (4–6 digits)",
+      "newPinLabel": "New PIN (4–6 digits)",
+      "setWarnTitle": "Guests will enter the new PIN",
+      "setWarn": "The old PIN stops working at once. Guests who entered it will be asked for the new PIN with their next file. Uploads already started will finish.",
+      "offWarnTitle": "Guests will upload without a PIN",
+      "offWarn": "Guests who already entered the PIN will not notice any change. New guests will not be asked for a PIN.",
+      "requireNote": "Give guests the PIN separately, not in the same place as the link.",
+      "link": "Guest link",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "rotate": "Create a new link",
+      "rotateNote": "A new link cancels the old one and its QR code."
+    },
+    "drive": {
+      "provider": "Google Drive",
+      "status": {
+        "ok": "Connected",
+        "lost": "No access",
+        "ended": "Connection ended"
+      },
+      "lostTitle": "No access to the drive.",
+      "lostText": "Guests cannot upload photos right now. Connect the drive again.",
+      "endedText": "The drive is no longer connected to this collection. Photos stay in the folder on the drive.",
+      "current": "Current folder",
+      "inGallery": "Photos in the gallery: {{ count }}",
+      "inFolder": "Photos in the folder: {{ count }}",
+      "openFolder": "Open folder",
+      "previous": "Previous folder",
+      "previousText": "Photos left there: {{ count }}. They are no longer in the gallery.",
+      "openPrevious": "Open previous folder",
+      "changeNote": "After changing the folder the gallery starts from zero. Photos in the old folder stay on the drive.",
+      "action": {
+        "ok": "Change drive or folder",
+        "lost": "Reconnect",
+        "ended": "Resume collection"
+      }
+    }
   },
   "reopen": {
     "closesAt": "New closing date (optional)",
@@ -522,5 +703,56 @@
     "text": "Return to the list of available events.",
     "loadError": "We could not load the event.",
     "retry": "Try again"
+  },
+  "connect": {
+    "steps": "Steps of changing the drive",
+    "step": {
+      "impact": "Impact",
+      "drive": "Drive and folder",
+      "confirm": "Confirmation",
+      "done": "Done"
+    },
+    "next": "Next",
+    "back": "Back",
+    "toEvent": "Back to the collection",
+    "confirmTitle": "Confirm the change",
+    "impact": {
+      "replaceTitle": "What happens when you change the drive or folder",
+      "replace": {
+        "a": "The gallery starts from zero. It has {{ count }} photos now.",
+        "b": "Photos in the old folder stay on the drive. You will see a link to them in Drive and folder.",
+        "c": "Guests upload to the new folder at once. Uploads in progress fail and must be retried."
+      },
+      "reconnectTitle": "What happens when you reconnect",
+      "reconnect": {
+        "a": "Guests will be able to upload photos again.",
+        "b": "Pick the same account and folder to keep the gallery. A different folder starts the gallery from zero."
+      },
+      "reopenTitle": "What happens when you resume the collection",
+      "reopen": {
+        "a": "The link, QR code and PIN work again.",
+        "b": "You connect the drive again and pass the test. You can set a new closing time."
+      }
+    },
+    "understood": {
+      "replace": "I understand the gallery starts from zero and {{ count }} photos stay in the old folder.",
+      "reconnect": "I understand a different folder starts the gallery from zero.",
+      "reopen": "I understand guests will be able to upload again."
+    },
+    "submit": {
+      "replace": "Change drive or folder",
+      "reconnect": "Reconnect",
+      "reopen": "Resume collection"
+    },
+    "done": {
+      "replace": "Drive and folder changed",
+      "reconnect": "Drive reconnected",
+      "reopen": "Collection resumed"
+    },
+    "doneText": {
+      "replace": "Guests now upload to the new folder.",
+      "reconnect": "Guests can upload photos again.",
+      "reopen": "The link, QR code and PIN work again."
+    }
   }
 }
