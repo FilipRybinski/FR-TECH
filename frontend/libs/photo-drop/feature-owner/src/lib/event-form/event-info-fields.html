@@ -20,11 +20,14 @@
     }
   </div>
 
-  <div class="grid gap-5 sm:grid-cols-2">
+  <div class="grid gap-5 @[460px]:grid-cols-2">
     <div class="flex flex-col gap-1.5">
-      <label for="pd-date" [class]="label">{{
-        t('photoDrop.wizard.event.date')
-      }}</label>
+      <label for="pd-date" [class]="label"
+        >{{ t('photoDrop.wizard.event.date') }}
+        <span class="font-normal text-muted-foreground">{{
+          t('photoDrop.wizard.event.optional')
+        }}</span></label
+      >
       <app-date-time-field
         zId="pd-date"
         [formField]="f.eventDate"
@@ -35,9 +38,12 @@
       />
     </div>
     <div class="flex flex-col gap-1.5">
-      <label for="pd-org" [class]="label">{{
-        t('photoDrop.wizard.event.organizer')
-      }}</label>
+      <label for="pd-org" [class]="label"
+        >{{ t('photoDrop.wizard.event.organizer') }}
+        <span class="font-normal text-muted-foreground">{{
+          t('photoDrop.wizard.event.optional')
+        }}</span></label
+      >
       <input
         z-input
         class="min-h-11"

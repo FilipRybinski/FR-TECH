@@ -127,7 +127,7 @@ describe('PhotoGallery', () => {
     button(el, 'Gęsta siatka')?.click();
     await settle(fixture);
     expect(grid()?.className).toContain('grid-cols-3');
-    expect(grid()?.className).toContain('@[950px]:grid-cols-6');
+    expect(grid()?.className).toContain('@[880px]:grid-cols-6');
 
     button(el, 'Lista')?.click();
     await settle(fixture);
@@ -182,6 +182,26 @@ describe('PhotoGallery', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('in selection mode a click on the tile selects it and does not open the preview', async () => {
+    api.uploads.mockResolvedValue(
+      uploadPage([upload('u1', 'Pomost.jpg'), upload('u2', 'Las.jpg')]),
+    );
+    const { fixture, el } = await render();
+    button(el, 'Zaznacz')?.click();
+    await settle(fixture);
+    const tile = () =>
+      el.querySelector<HTMLButtonElement>('li > button[data-photo-id="u1"]');
+    tile()?.click();
+    await settle(fixture);
+    expect(tile()?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('app-photo-viewer')).toBeNull();
+    expect(el.textContent).toContain('Zaznaczone: 1');
+    tile()?.click();
+    await settle(fixture);
+    expect(tile()?.getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector('app-photo-viewer')).toBeNull();
   });
 
   it('asks for no photos at all when the collection is closed', async () => {

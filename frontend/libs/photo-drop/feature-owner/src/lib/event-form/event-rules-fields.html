@@ -6,7 +6,7 @@
     </legend>
     <div
       role="radiogroup"
-      class="grid gap-2.5 sm:grid-cols-2"
+      class="grid gap-2 @[460px]:grid-cols-2"
       [attr.aria-label]="t('photoDrop.wizard.rules.close')"
     >
       @for (auto of [false, true]; track auto) {
@@ -14,27 +14,42 @@
         <button
           type="button"
           role="radio"
+          class="flex min-h-11 items-center gap-2.5 rounded-[9px] border bg-background px-3 py-2 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          [class]="
+            on
+              ? 'border-primary bg-accent font-semibold'
+              : 'border-border hover:border-muted-foreground'
+          "
           [attr.aria-checked]="on"
-          [class]="choice(on)"
+          [attr.aria-describedby]="on ? 'pd-close-hint' : null"
           (click)="f.autoClose().value.set(auto)"
         >
-          <span class="font-semibold">{{
+          <span
+            aria-hidden="true"
+            class="flex size-[18px] flex-none items-center justify-center rounded-full border-[1.5px]"
+            [class]="on ? 'border-primary' : 'border-muted-foreground'"
+          >
+            @if (on) {
+              <span class="size-2 rounded-full bg-primary"></span>
+            }
+          </span>
+          <span>{{
             t(
               auto
                 ? 'photoDrop.wizard.rules.auto'
                 : 'photoDrop.wizard.rules.manual'
             )
           }}</span>
-          <span class="text-xs text-muted-foreground">{{
-            t(
-              auto
-                ? 'photoDrop.wizard.rules.autoText'
-                : 'photoDrop.wizard.rules.manualText'
-            )
-          }}</span>
         </button>
       }
     </div>
+    <span id="pd-close-hint" [class]="hint">{{
+      t(
+        f.autoClose().value()
+          ? 'photoDrop.wizard.rules.autoText'
+          : 'photoDrop.wizard.rules.manualText'
+      )
+    }}</span>
     @if (f.autoClose().value()) {
       <div class="flex max-w-sm flex-col gap-1.5">
         <label for="pd-closes" [class]="label">{{
@@ -60,71 +75,61 @@
     }
   </fieldset>
 
-  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-    <legend [class]="label" class="mb-2.5 p-0">
-      {{ t('photoDrop.wizard.rules.guestName') }}
-    </legend>
-    <div
-      role="radiogroup"
-      class="flex flex-wrap gap-2"
-      [attr.aria-label]="t('photoDrop.wizard.rules.guestName')"
-    >
-      @for (mode of modes; track mode) {
-        @let on = f.guestNameMode().value() === mode;
-        <button
-          type="button"
-          role="radio"
-          [attr.aria-checked]="on"
-          class="min-h-10 rounded-lg border-[1.5px] px-3.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          [class]="
-            on
-              ? 'border-primary bg-accent text-foreground'
-              : 'border-border text-muted-foreground hover:text-foreground'
-          "
-          (click)="f.guestNameMode().value.set(mode)"
-        >
-          {{ t(nameKey(mode)) }}
-        </button>
-      }
+  <div class="grid gap-5 @[460px]:grid-cols-2">
+    <div class="flex flex-col gap-1.5">
+      <label for="pd-guest-name" [class]="label">{{
+        t('photoDrop.wizard.rules.guestName')
+      }}</label>
+      <select
+        z-native-select
+        id="pd-guest-name"
+        class="min-h-11 w-full"
+        aria-describedby="pd-guest-name-hint"
+        (change)="setName($event)"
+      >
+        @for (mode of modes; track mode) {
+          <option
+            [value]="mode"
+            [selected]="f.guestNameMode().value() === mode"
+          >
+            {{ t(nameKey(mode)) }}
+          </option>
+        }
+      </select>
+      <span id="pd-guest-name-hint" [class]="hint">{{
+        t('photoDrop.wizard.rules.guestNameHint')
+      }}</span>
     </div>
-    <span [class]="hint">{{ t('photoDrop.wizard.rules.guestNameHint') }}</span>
-  </fieldset>
-
-  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-    <legend [class]="label" class="mb-2.5 p-0">
-      {{ t('photoDrop.wizard.rules.limit') }}
-    </legend>
-    <div
-      role="radiogroup"
-      class="flex flex-wrap gap-2"
-      [attr.aria-label]="t('photoDrop.wizard.rules.limit')"
-    >
-      @for (limit of limits; track limit) {
-        @let on = f.limit().value() === limit;
-        <button
-          type="button"
-          role="radio"
-          [attr.aria-checked]="on"
-          class="min-h-10 rounded-lg border-[1.5px] px-3.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          [class]="
-            on
-              ? 'border-primary bg-accent text-foreground'
-              : 'border-border text-muted-foreground hover:text-foreground'
-          "
-          (click)="f.limit().value.set(limit)"
-        >
-          {{
-            limit > 0
-              ? t('photoDrop.wizard.rules.limitFiles', { count: limit })
-              : t('photoDrop.wizard.rules.noLimit')
-          }}
-        </button>
-      }
+    <div class="flex flex-col gap-1.5">
+      <label for="pd-limit" [class]="label">{{
+        t('photoDrop.wizard.rules.limit')
+      }}</label>
+      <select
+        z-native-select
+        id="pd-limit"
+        class="min-h-11 w-full"
+        aria-describedby="pd-limit-hint"
+        (change)="setLimit($event)"
+      >
+        @for (limit of limits; track limit) {
+          <option [value]="limit" [selected]="f.limit().value() === limit">
+            {{
+              limit > 0
+                ? t('photoDrop.wizard.rules.limitFiles', { count: limit })
+                : t('photoDrop.wizard.rules.noLimit')
+            }}
+          </option>
+        }
+      </select>
+      <span id="pd-limit-hint" [class]="hint">{{
+        t('photoDrop.wizard.rules.limitHint')
+      }}</span>
     </div>
-    <span [class]="hint">{{ t('photoDrop.wizard.rules.limitHint') }}</span>
-  </fieldset>
+  </div>
 
-  <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+  <fieldset
+    class="m-0 flex flex-col gap-2.5 border-0 border-t border-border p-0 pt-4"
+  >
     <legend [class]="label" class="mb-2.5 p-0">
       {{ t('photoDrop.wizard.rules.files') }}
     </legend>

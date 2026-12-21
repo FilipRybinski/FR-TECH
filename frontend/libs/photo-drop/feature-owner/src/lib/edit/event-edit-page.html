@@ -39,7 +39,7 @@
         class="flex max-w-3xl flex-col gap-5"
         (submit)="$event.preventDefault(); save()"
       >
-        <section [class]="card" class="gap-5">
+        <section [class]="card" class="@container gap-5">
           <h2 class="m-0 text-lg font-semibold">
             {{ t('photoDrop.wizard.event.title') }}
           </h2>
@@ -50,7 +50,7 @@
             [(removeExisting)]="removeCover"
           />
         </section>
-        <section [class]="card" class="gap-5">
+        <section [class]="card" class="@container gap-5">
           <h2 class="m-0 text-lg font-semibold">
             {{ t('photoDrop.wizard.rules.title') }}
           </h2>

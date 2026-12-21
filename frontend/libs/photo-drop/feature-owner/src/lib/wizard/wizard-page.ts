@@ -83,7 +83,7 @@ function toStep(value: string | undefined): Step {
     ZardInputComponent,
   ],
   templateUrl: './wizard-page.html',
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: '@container flex flex-col gap-6' },
 })
 export class WizardPage {
   private readonly api = inject(PhotoDropApi);

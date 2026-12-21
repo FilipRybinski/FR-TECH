@@ -5,15 +5,10 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { PinCells } from '@fr-tech/photo-drop/ui';
 import { PreferencesStore } from '@fr-tech/shared/state';
 import { DateTimeField } from '@fr-tech/shared/ui/date-time';
+import { ZardNativeSelectDirective } from '@zard/components/native-select';
 import { ZardSwitchComponent } from '@zard/components/switch';
 
-import {
-  CHOICE,
-  CHOICE_OFF,
-  CHOICE_ON,
-  FIELD_LABEL,
-  HINT,
-} from '../shared/styles';
+import { FIELD_LABEL, HINT } from '../shared/styles';
 import {
   type EventFormModel,
   LIMIT_CHOICES,
@@ -37,6 +32,7 @@ const NAME_KEYS: Record<
     DateTimeField,
     FormField,
     PinCells,
+    ZardNativeSelectDirective,
     TranslocoDirective,
     ZardSwitchComponent,
   ],
@@ -58,8 +54,17 @@ export class EventRulesFields {
   protected readonly label = FIELD_LABEL;
   protected readonly hint = HINT;
 
-  protected choice(on: boolean): string {
-    return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
+  protected setName(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const value = event.target.value;
+    const mode = NAME_MODES.find((m) => m === value);
+    if (mode) this.form().guestNameMode().value.set(mode);
+  }
+
+  protected setLimit(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    const limit = Number(event.target.value);
+    if (LIMIT_CHOICES.includes(limit)) this.form().limit().value.set(limit);
   }
 
   protected nameKey(mode: EventRulesDto['guestNameMode']): string {

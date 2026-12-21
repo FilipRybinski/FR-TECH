@@ -173,6 +173,7 @@
                   t('photoDrop.gallery.open', { name: p.name })
                 "
                 [attr.data-photo-id]="p.id"
+                [attr.aria-pressed]="selecting() ? isSelected(p.id) : null"
                 (click)="open(p.id, $event)"
               >
                 <img
@@ -260,6 +261,9 @@
                       type="button"
                       class="min-h-11 text-start font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       [attr.data-photo-id]="p.id"
+                      [attr.aria-pressed]="
+                        selecting() ? isSelected(p.id) : null
+                      "
                       (click)="open(p.id, $event)"
                     >
                       {{ p.name }}
@@ -291,6 +295,7 @@
                   type="button"
                   class="min-h-11 text-start font-semibold [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   [attr.data-photo-id]="p.id"
+                  [attr.aria-pressed]="selecting() ? isSelected(p.id) : null"
                   (click)="open(p.id, $event)"
                 >
                   {{ p.name }}

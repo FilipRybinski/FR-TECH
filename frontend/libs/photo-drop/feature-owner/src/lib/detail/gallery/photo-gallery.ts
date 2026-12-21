@@ -105,8 +105,8 @@ export class PhotoGallery {
   protected readonly placeholders = [0, 1, 2, 3, 4, 5];
   protected readonly gridClass = computed(() =>
     this.dense()
-      ? 'grid-cols-3 @3xl:grid-cols-5 @[950px]:grid-cols-6'
-      : 'grid-cols-2 @3xl:grid-cols-3',
+      ? 'grid-cols-3 @[400px]:grid-cols-5 @[880px]:grid-cols-6'
+      : 'grid-cols-2 @[400px]:grid-cols-3',
   );
 
   // Selection (F4)
@@ -247,6 +247,11 @@ export class PhotoGallery {
   }
 
   protected open(id: string, event: Event): void {
+    // In selection mode the whole tile (click, tap, Space) only toggles the selection.
+    if (this.selecting()) {
+      this.toggle(id);
+      return;
+    }
     this.opener =
       event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
     this.viewedId.set(id);

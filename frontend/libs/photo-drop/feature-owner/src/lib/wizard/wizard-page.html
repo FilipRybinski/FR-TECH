@@ -10,23 +10,25 @@
   </h1>
 
   <ol
-    class="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0"
+    class="m-0 grid list-none grid-cols-4 gap-1 p-0 @[430px]:gap-2"
     [attr.aria-label]="t('photoDrop.wizard.stepsLabel')"
   >
     @for (s of steps; track s.step) {
       @let state = stepState(s.step);
       <li
-        class="flex items-center gap-2 text-sm"
+        class="flex min-w-0 flex-col items-start gap-1 border-t-[3px] px-px pt-2 text-[0.6875rem] leading-tight @[430px]:flex-row @[430px]:items-center @[430px]:gap-2 @[430px]:px-1 @[430px]:text-[0.8125rem]"
         [class]="
           state === 'current'
-            ? 'font-semibold text-foreground'
-            : 'text-muted-foreground'
+            ? 'border-primary font-semibold text-foreground'
+            : state === 'done'
+              ? 'border-success text-muted-foreground'
+              : 'border-border text-muted-foreground'
         "
         [attr.aria-current]="state === 'current' ? 'step' : null"
       >
         <span
           aria-hidden="true"
-          class="flex size-7 flex-none items-center justify-center rounded-full text-xs font-bold"
+          class="flex size-[22px] flex-none items-center justify-center rounded-full text-[0.6875rem] font-bold"
           [class]="
             state === 'done'
               ? 'bg-success text-success-foreground'
@@ -36,13 +38,13 @@
           "
           >{{ state === 'done' ? '✓' : s.step }}</span
         >
-        {{ t(s.label) }}
+        <span class="min-w-0 [overflow-wrap:anywhere]">{{ t(s.label) }}</span>
       </li>
     }
   </ol>
 
   <div
-    class="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_320px]"
+    class="grid items-start gap-5 @[700px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
   >
     <div class="flex min-w-0 flex-col gap-5">
       @switch (current()) {
@@ -50,7 +52,7 @@
           <form
             novalidate
             [class]="card"
-            class="gap-5"
+            class="@container gap-5"
             (submit)="$event.preventDefault(); toCloud()"
           >
             <div class="flex flex-col gap-1">
@@ -85,7 +87,7 @@
           </form>
         }
         @case (2) {
-          <section [class]="card" class="gap-5">
+          <section [class]="card" class="@container gap-5">
             <app-cloud-step
               [eventName]="model().name"
               [returnTo]="returnTo"
@@ -134,7 +136,7 @@
           <form
             novalidate
             [class]="card"
-            class="gap-5"
+            class="@container gap-5"
             (submit)="$event.preventDefault(); create()"
           >
             <div class="flex flex-col gap-1">
@@ -208,7 +210,7 @@
         }
         @case (4) {
           @if (created(); as event) {
-            <section [class]="card" class="gap-5">
+            <section [class]="card" class="@container gap-5">
               <div class="flex flex-col gap-1">
                 <h2
                   id="pd-step-heading"
@@ -309,7 +311,7 @@
       }
     </div>
 
-    <aside class="flex flex-col gap-3 md:sticky md:top-4">
+    <aside class="flex flex-col gap-3 @[700px]:sticky @[700px]:top-4">
       @if (current() === 2) {
         <section
           class="flex flex-col gap-1.5 rounded-xl border border-border bg-soft p-4"
