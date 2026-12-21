@@ -63,6 +63,7 @@
       </span>
       <button
         z-button
+        class="min-h-11"
         zType="ghost"
         zSize="sm"
         type="button"
@@ -146,6 +147,7 @@
           <input
             #folderField
             z-input
+            class="min-h-11"
             maxlength="80"
             [value]="folderName()"
             [attr.aria-invalid]="folderInvalid() ? true : null"
@@ -173,6 +175,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <button
             z-button
+            class="min-h-11"
             type="button"
             aria-describedby="pd-save-required"
             [zDisabled]="busy()"
@@ -213,6 +216,7 @@
         <div>
           <button
             z-button
+            class="min-h-11"
             type="button"
             aria-describedby="pd-test-info"
             [zType]="tested()?.ok ? 'outline' : 'default'"
@@ -288,6 +292,7 @@
             </span>
             <button
               z-button
+              class="min-h-11"
               type="button"
               [zDisabled]="busy() || !p.enabled"
               (click)="connect(p.key)"

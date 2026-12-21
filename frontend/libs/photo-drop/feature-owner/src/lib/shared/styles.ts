@@ -4,6 +4,6 @@ export const CARD =
 export const FIELD_LABEL = 'text-sm font-medium';
 export const HINT = 'text-xs leading-normal text-muted-foreground';
 export const CHOICE =
-  'flex flex-col gap-1 rounded-xl border-[1.5px] bg-background p-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
+  'flex min-h-11 flex-col gap-1 rounded-xl border-[1.5px] bg-background p-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 export const CHOICE_ON = 'border-primary ring-3 ring-primary/22';
 export const CHOICE_OFF = 'border-border hover:border-muted-foreground';

@@ -32,7 +32,7 @@ import {
 import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
 import { apiErrorCode } from '@fr-tech/shared/util-config';
 import { APP_PATHS } from '@fr-tech/shared/util-models';
-import { ZardButtonComponent } from '@zard/components/button';
+import { buttonVariants, ZardButtonComponent } from '@zard/components/button';
 
 import { deviceId } from '../device-id';
 import type { GuestKey } from '../guest-keys';
@@ -152,6 +152,8 @@ export class GuestPage {
   /** Panel look shared by the guest blocks (Zard card tokens). */
   protected readonly card =
     'flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6';
+  /** The file picker is a label, so the button look comes from the shared variants. */
+  protected readonly pickButton = `${buttonVariants({ zType: 'default', zSize: 'lg' })} min-h-11 cursor-pointer has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50`;
   protected readonly dropIdle = `${this.card} items-center text-center`;
   protected readonly dropActive =
     'flex min-w-0 flex-col items-center gap-3 rounded-[14px] border border-primary bg-accent p-5 text-center shadow-card sm:p-6';

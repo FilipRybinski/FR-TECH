@@ -143,11 +143,7 @@
                 <p class="m-0 text-sm text-muted-foreground">
                   {{ t('guest.drop.text') }}
                 </p>
-                <label
-                  z-button
-                  zSize="lg"
-                  class="cursor-pointer has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
-                >
+                <label [class]="pickButton">
                   {{ t('guest.drop.pick') }}
                   <input
                     type="file"
@@ -248,6 +244,7 @@
                     @if (item.status === 'failed') {
                       <button
                         z-button
+                        class="min-h-11"
                         zType="outline"
                         zSize="sm"
                         type="button"
@@ -257,7 +254,7 @@
                       </button>
                       <button
                         type="button"
-                        class="flex size-9 flex-none items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                        class="flex size-11 flex-none items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                         [attr.aria-label]="
                           t('guest.queue.remove', { name: item.name })
                         "
@@ -271,7 +268,12 @@
               </ul>
               @if (queueState() === 'done' && !limitReached()) {
                 <div>
-                  <button z-button type="button" (click)="addMore()">
+                  <button
+                    z-button
+                    class="min-h-11"
+                    type="button"
+                    (click)="addMore()"
+                  >
                     {{ t('guest.queue.more') }}
                   </button>
                 </div>
@@ -339,7 +341,7 @@
             }}
           </p>
           @if (s === 'unavailable' || s === 'busy') {
-            <button z-button type="button" (click)="load()">
+            <button z-button class="min-h-11" type="button" (click)="load()">
               {{ t('guest.state.retry') }}
             </button>
           }

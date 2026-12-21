@@ -9,7 +9,7 @@ import { lucideArrowLeft } from '@ng-icons/lucide';
   viewProviders: [provideIcons({ lucideArrowLeft })],
   template: `
     <a
-      class="inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
       [routerLink]="destination()"
       [queryParams]="query()"
     >

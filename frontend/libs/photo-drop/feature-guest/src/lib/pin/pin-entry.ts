@@ -62,7 +62,12 @@ import { ZardButtonComponent } from '@zard/components/button';
           </p>
         }
       </div>
-      <button z-button type="submit" class="self-start" [zDisabled]="busy()">
+      <button
+        z-button
+        type="submit"
+        class="min-h-11 self-start"
+        [zDisabled]="busy()"
+      >
         {{ busy() ? t('guest.pin.checking') : t('guest.pin.submit') }}
       </button>
     </form>

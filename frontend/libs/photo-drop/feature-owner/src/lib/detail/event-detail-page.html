@@ -71,9 +71,13 @@
           ><strong>{{ t('photoDrop.detail.errorBanner') }}</strong>
           {{ t('photoDrop.detail.errorBannerText') }}</span
         >
-        <a z-button zSize="sm" [routerLink]="[base, e.id, 'connect']">{{
-          t('photoDrop.detail.reconnect')
-        }}</a>
+        <a
+          z-button
+          class="min-h-11"
+          zSize="sm"
+          [routerLink]="[base, e.id, 'connect']"
+          >{{ t('photoDrop.detail.reconnect') }}</a
+        >
       </div>
     } @else if (e.status === 'active' && e.storage?.lowSpace) {
       <div
@@ -153,7 +157,7 @@
             </h2>
             @if (e.status !== 'archived') {
               <a
-                class="text-sm font-medium text-primary hover:underline"
+                class="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                 [routerLink]="[base, e.id, 'edit']"
                 >{{ t('photoDrop.detail.editRules') }}</a
               >
@@ -308,6 +312,7 @@
             <div class="flex flex-wrap gap-2">
               <button
                 z-button
+                class="min-h-11"
                 zSize="sm"
                 type="button"
                 [zDisabled]="runner.running()"
@@ -321,6 +326,7 @@
               </button>
               <a
                 z-button
+                class="min-h-11"
                 zSize="sm"
                 zType="outline"
                 [routerLink]="[base, e.id, 'connect']"
@@ -329,6 +335,7 @@
               @if (e.storage) {
                 <a
                   z-button
+                  class="min-h-11"
                   zSize="sm"
                   zType="ghost"
                   [routerLink]="guidePath"
@@ -340,7 +347,7 @@
           } @else {
             @if (folderLink(e); as url) {
               <a
-                class="text-sm font-medium text-primary hover:underline"
+                class="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
                 [href]="url"
                 target="_blank"
                 rel="noopener"
@@ -402,7 +409,7 @@
             zType="destructive"
             zSize="sm"
             type="button"
-            class="self-start"
+            class="min-h-11 self-start text-red-800 dark:text-red-300"
             (click)="deleteName.set(''); deleteOpen.set(true)"
           >
             {{ t('photoDrop.detail.delete') }}
@@ -452,10 +459,22 @@
         {{ t('photoDrop.detail.closeNote') }}
       </p>
       <z-dialog-footer>
-        <button z-button zType="outline" type="button" z-dialog-close>
+        <button
+          z-button
+          class="min-h-11"
+          zType="outline"
+          type="button"
+          z-dialog-close
+        >
           {{ t('photoDrop.detail.cancel') }}
         </button>
-        <button z-button type="button" [zDisabled]="busy()" (click)="close()">
+        <button
+          z-button
+          class="min-h-11"
+          type="button"
+          [zDisabled]="busy()"
+          (click)="close()"
+        >
           {{
             t(
               closeArchive()
@@ -480,17 +499,25 @@
         }}</span>
         <input
           z-input
+          class="min-h-11"
           [value]="deleteName()"
           [placeholder]="e.name"
           (input)="deleteName.set(value($event))"
         />
       </label>
       <z-dialog-footer>
-        <button z-button zType="outline" type="button" z-dialog-close>
+        <button
+          z-button
+          class="min-h-11"
+          zType="outline"
+          type="button"
+          z-dialog-close
+        >
           {{ t('photoDrop.detail.cancel') }}
         </button>
         <button
           z-button
+          class="min-h-11 text-red-800 dark:text-red-300"
           zType="destructive"
           type="button"
           [zDisabled]="busy() || deleteName().trim() !== e.name.trim()"

@@ -70,10 +70,19 @@
           </p>
         }
         <div class="flex flex-wrap justify-end gap-2.5">
-          <a z-button zType="outline" [routerLink]="[base, e.id]">{{
-            t('photoDrop.detail.cancel')
-          }}</a>
-          <button z-button type="submit" [zDisabled]="saving()">
+          <a
+            z-button
+            class="min-h-11"
+            zType="outline"
+            [routerLink]="[base, e.id]"
+            >{{ t('photoDrop.detail.cancel') }}</a
+          >
+          <button
+            z-button
+            class="min-h-11"
+            type="submit"
+            [zDisabled]="saving()"
+          >
             {{
               saving() ? t('photoDrop.edit.saving') : t('photoDrop.edit.save')
             }}

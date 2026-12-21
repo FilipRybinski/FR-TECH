@@ -45,7 +45,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
             z-button
             zType="destructive"
             type="button"
-            class="min-h-11"
+            class="min-h-11 text-red-800 dark:text-red-300"
             [zDisabled]="busy()"
             [attr.aria-busy]="busy()"
             (click)="confirmed.emit()"
