@@ -107,37 +107,6 @@
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div class="flex min-w-0 flex-col gap-5">
-        <section id="share" [class]="card" aria-labelledby="pd-share-title">
-          <h2 id="pd-share-title" class="m-0 text-lg font-semibold">
-            {{ t('photoDrop.share.title') }}
-          </h2>
-          <app-share-panel
-            [eventId]="e.id"
-            [name]="e.name"
-            [url]="e.guestUrl"
-            [active]="e.status === 'active'"
-          />
-          @if (e.status === 'active') {
-            <div
-              class="flex flex-wrap items-center gap-3 border-t border-border pt-3"
-            >
-              <button
-                z-button
-                zType="ghost"
-                zSize="sm"
-                type="button"
-                [zDisabled]="busy()"
-                (click)="rotate()"
-              >
-                {{ t('photoDrop.share.rotate') }}
-              </button>
-              <span class="text-xs text-muted-foreground">{{
-                t('photoDrop.share.rotateText')
-              }}</span>
-            </div>
-          }
-        </section>
-
         <section
           class="grid grid-cols-2 gap-3 sm:grid-cols-4"
           [attr.aria-label]="t('photoDrop.detail.stats.photos')"

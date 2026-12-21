@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { cloudUrl, PhotoDropApi } from '@fr-tech/photo-drop/data-access';
 import { type PillTone, StatusPill } from '@fr-tech/photo-drop/ui';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 import { ZardButtonComponent } from '@zard/components/button';
 
@@ -64,8 +65,7 @@ import { formatEventDate } from '../shared/format';
                 <a
                   z-button
                   class="min-h-11"
-                  [routerLink]="[]"
-                  fragment="share"
+                  [routerLink]="[base, event().id, 'share']"
                   queryParamsHandling="preserve"
                   >{{ t('photoDrop.gallery.guestLink') }}</a
                 >
@@ -94,6 +94,7 @@ export class EventHero {
   private readonly transloco = inject(TranslocoService);
 
   readonly event = input.required<PhotoEventDto>();
+  protected readonly base = APP_PATHS.photoDrop;
 
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
 

@@ -242,7 +242,31 @@
     "rotateText": "Stary link i wydrukowane kody QR przestaną działać.",
     "rotateConfirm": "Wygenerować nowy link?",
     "rotated": "Nowy link gotowy",
-    "rotatedText": "Wymień wydrukowane plakaty."
+    "rotatedText": "Wymień wydrukowane plakaty.",
+    "page": {
+      "back": "Wróć do galerii",
+      "title": "Link dla gości",
+      "tag": "Tylko dodawanie",
+      "inviteTitle": "Zaproś do dodawania zdjęć",
+      "pinOn": "PIN włączony",
+      "pinOff": "PIN wyłączony",
+      "closesAt": "termin {{ date }}",
+      "closesManual": "zamykana ręcznie",
+      "newLink": "Nowy link",
+      "noteWithPin": "Przekaż PIN osobno. Nowy link unieważni poprzedni link i kod QR.",
+      "noteNoPin": "Nowy link unieważni poprzedni link i kod QR.",
+      "accessTitle": "Dostęp do zbiórki",
+      "guestRole": "Gość z linkiem i PIN-em",
+      "guestRoleNoPin": "Gość z linkiem",
+      "guestText": "Dodaje pliki. Nie widzi galerii ani folderu.",
+      "ownerRole": "Właściciel",
+      "ownerText": "Przegląda galerię i zarządza plikami w chmurze.",
+      "inactive": "Zbiórka nie jest aktywna, więc link i kod QR nie działają.",
+      "rotateTitle": "Utworzyć nowy link?",
+      "rotateText": "Obecny link i kod QR przestaną działać.",
+      "rotateCancel": "Anuluj",
+      "rotateConfirm": "Utwórz link"
+    }
   },
   "detail": {
     "folder": "Folder: {{ path }}",

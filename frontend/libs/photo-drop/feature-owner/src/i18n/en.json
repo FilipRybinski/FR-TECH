@@ -242,7 +242,31 @@
     "rotateText": "The old link and printed QR codes will stop working.",
     "rotateConfirm": "Generate a new link?",
     "rotated": "New link ready",
-    "rotatedText": "Replace the printed posters."
+    "rotatedText": "Replace the printed posters.",
+    "page": {
+      "back": "Back to gallery",
+      "title": "Guest link",
+      "tag": "Upload only",
+      "inviteTitle": "Invite guests to upload",
+      "pinOn": "PIN enabled",
+      "pinOff": "PIN disabled",
+      "closesAt": "closes {{ date }}",
+      "closesManual": "closed manually",
+      "newLink": "New link",
+      "noteWithPin": "Share the PIN separately. A new link invalidates the previous link and QR code.",
+      "noteNoPin": "A new link invalidates the previous link and QR code.",
+      "accessTitle": "Collection access",
+      "guestRole": "Guest with the link and PIN",
+      "guestRoleNoPin": "Guest with the link",
+      "guestText": "Can upload files. Cannot see the gallery or folder.",
+      "ownerRole": "Owner",
+      "ownerText": "Can view the gallery and manage files in the cloud.",
+      "inactive": "The collection is not active, so the link and QR code do not work.",
+      "rotateTitle": "Create a new link?",
+      "rotateText": "The current link and QR code will stop working.",
+      "rotateCancel": "Cancel",
+      "rotateConfirm": "Create link"
+    }
   },
   "detail": {
     "folder": "Folder: {{ path }}",

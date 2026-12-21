@@ -55,6 +55,12 @@ export const photoDropRoutes: Route[] = [
           import('./connect/connect-page').then((m) => m.ConnectPage),
       },
       {
+        path: ':eventId/share',
+        title: 'titles.photoDropShare',
+        loadComponent: () =>
+          import('./share-panel/share-page').then((m) => m.SharePage),
+      },
+      {
         path: ':eventId/poster',
         title: 'titles.photoDropPoster',
         loadComponent: () =>

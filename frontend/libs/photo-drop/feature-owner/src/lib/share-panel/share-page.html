@@ -1,0 +1,180 @@
+<ng-container *transloco="let t">
+  <app-photo-drop-back
+    [destination]="[base, eventId()]"
+    [label]="t('photoDrop.share.page.back')"
+    [query]="listQuery()"
+  />
+  @if (event.data(); as e) {
+    <header class="flex min-w-0 flex-col items-start gap-2">
+      <app-status-pill
+        [label]="t('photoDrop.share.page.tag')"
+        [tone]="e.status === 'active' ? 'success' : 'muted'"
+      />
+      <h1
+        #title
+        tabindex="-1"
+        class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em] outline-none"
+      >
+        {{ t('photoDrop.share.page.title') }}
+      </h1>
+      <p class="m-0 text-sm [overflow-wrap:anywhere] text-muted-foreground">
+        {{ e.name }}
+      </p>
+    </header>
+
+    <div class="grid items-start gap-5 md:grid-cols-2">
+      <section [class]="card" aria-labelledby="pd-share-invite">
+        <h2 id="pd-share-invite" class="m-0 text-lg font-semibold">
+          {{ t('photoDrop.share.page.inviteTitle') }}
+        </h2>
+        @if (e.status === 'active') {
+          <app-qr
+            class="w-[200px] self-center border border-border"
+            [value]="e.guestUrl"
+            [label]="t('photoDrop.share.qrAria', { name: e.name })"
+          />
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{
+              t('photoDrop.share.link')
+            }}</span>
+            <input
+              readonly
+              class="h-10 min-w-0 rounded-lg border border-input bg-muted px-3 font-mono text-sm text-foreground"
+              [value]="e.guestUrl"
+              (focus)="selectAll($event)"
+            />
+          </label>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ meta(e.rules.requiresPin, e.closesAt) }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              z-button
+              type="button"
+              class="min-h-11"
+              (click)="copy(e.guestUrl)"
+            >
+              {{
+                copied()
+                  ? t('photoDrop.share.copied')
+                  : t('photoDrop.share.copy')
+              }}
+            </button>
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              class="min-h-11"
+              [zDisabled]="busy()"
+              (click)="rotateOpen.set(true)"
+            >
+              {{ t('photoDrop.share.page.newLink') }}
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              z-button
+              zType="outline"
+              zSize="sm"
+              type="button"
+              (click)="png(e.guestUrl, e.name)"
+            >
+              {{ t('photoDrop.share.png') }}
+            </button>
+            <button
+              z-button
+              zType="outline"
+              zSize="sm"
+              type="button"
+              (click)="svg(e.guestUrl, e.name)"
+            >
+              {{ t('photoDrop.share.svg') }}
+            </button>
+            <a
+              z-button
+              zType="outline"
+              zSize="sm"
+              [routerLink]="[base, e.id, 'poster']"
+              >{{ t('photoDrop.share.poster') }}</a
+            >
+            <button
+              z-button
+              zType="outline"
+              zSize="sm"
+              type="button"
+              (click)="share(e.guestUrl, e.name)"
+            >
+              {{ t('photoDrop.share.share') }}
+            </button>
+          </div>
+          <p class="m-0 text-xs leading-normal text-muted-foreground">
+            {{
+              t(
+                e.rules.requiresPin
+                  ? 'photoDrop.share.page.noteWithPin'
+                  : 'photoDrop.share.page.noteNoPin'
+              )
+            }}
+          </p>
+        } @else {
+          <p role="status" class="m-0 text-sm text-muted-foreground">
+            {{ t('photoDrop.share.page.inactive') }}
+          </p>
+        }
+      </section>
+
+      <section [class]="card" aria-labelledby="pd-share-access">
+        <h2 id="pd-share-access" class="m-0 text-lg font-semibold">
+          {{ t('photoDrop.share.page.accessTitle') }}
+        </h2>
+        <dl class="m-0 flex flex-col gap-4 text-sm">
+          <div class="flex flex-col gap-1">
+            <dt class="font-semibold">
+              {{
+                t(
+                  e.rules.requiresPin
+                    ? 'photoDrop.share.page.guestRole'
+                    : 'photoDrop.share.page.guestRoleNoPin'
+                )
+              }}
+            </dt>
+            <dd class="m-0 text-muted-foreground">
+              {{ t('photoDrop.share.page.guestText') }}
+            </dd>
+          </div>
+          <div class="flex flex-col gap-1">
+            <dt class="font-semibold">
+              {{ t('photoDrop.share.page.ownerRole') }}
+            </dt>
+            <dd class="m-0 text-muted-foreground">
+              {{ t('photoDrop.share.page.ownerText') }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <z-dialog [(zVisible)]="rotateOpen">
+      <z-dialog-header>
+        <z-dialog-title>{{
+          t('photoDrop.share.page.rotateTitle')
+        }}</z-dialog-title>
+        <z-dialog-description>{{
+          t('photoDrop.share.page.rotateText')
+        }}</z-dialog-description>
+      </z-dialog-header>
+      <z-dialog-footer>
+        <button z-button zType="outline" type="button" z-dialog-close>
+          {{ t('photoDrop.share.page.rotateCancel') }}
+        </button>
+        <button z-button type="button" [zDisabled]="busy()" (click)="rotate()">
+          {{ t('photoDrop.share.page.rotateConfirm') }}
+        </button>
+      </z-dialog-footer>
+    </z-dialog>
+  } @else if (event.isError()) {
+    <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
+  } @else {
+    <app-skeleton-page />
+  }
+</ng-container>

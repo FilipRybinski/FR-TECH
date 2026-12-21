@@ -1,12 +1,12 @@
 import { SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { type Params, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   cloudUrl,
   eventQueryOptions,
-  parseEventsFilter,
   PhotoDropApi,
   photoDropKeys,
   statsQueryOptions,
@@ -23,6 +23,7 @@ import { ZardInputComponent } from '@zard/components/input';
 import type { PhotoDropKey } from '../photo-drop-keys';
 import { ConnectionTestRunner } from '../shared/connection-test';
 import { errorKey } from '../shared/errors';
+import { listQueryParams } from '../shared/list-query';
 import {
   eventValue,
   formatDateTime,
@@ -31,7 +32,6 @@ import {
 } from '../shared/format';
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
 import { EndReminderRow } from '../end-reminder/end-reminder-row';
-import { SharePanel } from '../share-panel/share-panel';
 import { EventHero } from './event-hero';
 import { PhotoGallery } from './gallery/photo-gallery';
 import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
@@ -54,7 +54,6 @@ import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
     ZardDialogImports,
     StatusPill,
     TestSteps,
-    SharePanel,
     EndReminderRow,
     EventHero,
     PhotoGallery,
@@ -66,6 +65,7 @@ import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop
 export class EventDetailPage {
   private readonly api = inject(PhotoDropApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly queryClient = inject(QueryClient);
   private readonly snackbar = inject(SnackbarStore);
   private readonly transloco = inject(TranslocoService);
@@ -94,13 +94,20 @@ export class EventDetailPage {
   protected readonly guidePath = APP_PATHS.photoDropClouds;
 
   protected readonly lang = computed(() => this.transloco.getActiveLang());
-  protected readonly listQuery = computed<Params>(() => {
-    const query: Params = {};
-    if (this.status()) query['status'] = parseEventsFilter(this.status());
-    if (this.q()) query['q'] = this.q();
-    if (this.view()) query['view'] = this.view() === 'list' ? 'list' : 'cards';
-    return query;
-  });
+  protected readonly listQuery = computed(() =>
+    listQueryParams(this.status(), this.q(), this.view()),
+  );
+
+  constructor() {
+    // Old `#share` links lead to the guest link page.
+    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
+      if (fragment === 'share')
+        void this.router.navigate([this.base, this.eventId(), 'share'], {
+          queryParamsHandling: 'preserve',
+          replaceUrl: true,
+        });
+    });
+  }
 
   protected choice(on: boolean): string {
     return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
@@ -227,14 +234,6 @@ export class EventDetailPage {
     return this.run(
       () => this.api.restore(this.eventId()),
       'photoDrop.detail.restoredToast',
-    );
-  }
-
-  protected async rotate(): Promise<void> {
-    await this.run(
-      () => this.api.rotateCode(this.eventId()),
-      'photoDrop.share.rotated',
-      'photoDrop.share.rotatedText',
     );
   }
 

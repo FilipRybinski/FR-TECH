@@ -153,8 +153,7 @@
         <a
           z-button
           class="min-h-11"
-          [routerLink]="[]"
-          fragment="share"
+          [routerLink]="[base, event().id, 'share']"
           queryParamsHandling="preserve"
           >{{ t('photoDrop.gallery.guestLink') }}</a
         >

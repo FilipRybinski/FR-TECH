@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
@@ -75,6 +76,7 @@ export class PhotoGallery {
   private readonly injector = inject(Injector);
 
   readonly event = input.required<PhotoEventDto>();
+  protected readonly base = APP_PATHS.photoDrop;
   /** Number of photos in the heading "Zdjęcia gości (N)". */
   readonly total = input.required<number>();
 
