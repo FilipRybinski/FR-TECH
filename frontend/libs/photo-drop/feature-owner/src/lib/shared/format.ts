@@ -30,6 +30,15 @@ export function formatShort(iso: string | null, lang: string): string {
   });
 }
 
+/** UTC ISO → "23:59" in the user's zone. */
+export function formatTime(iso: string | null, lang: string): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString(intlLocale(lang), {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 /** UTC ISO → "14.12.2026, 23:59". */
 export function formatDateTime(iso: string | null, lang: string): string {
   if (!iso) return '';

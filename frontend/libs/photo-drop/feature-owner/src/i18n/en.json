@@ -245,7 +245,6 @@
     "rotatedText": "Replace the printed posters."
   },
   "detail": {
-    "crumb": "Event",
     "folder": "Folder: {{ path }}",
     "openFolder": "Open in the cloud ↗",
     "edit": "Edit",
@@ -267,17 +266,7 @@
       "last": "Last photo",
       "lastNone": "none yet"
     },
-    "recent": "Recently added",
-    "allInCloud": "All in the cloud ↗",
-    "thumbNote": "Thumbnails are fetched from the cloud on the fly – only you see them and we do not store them.",
-    "thumbClosed": "After closing we no longer have access to the cloud – see the photos in the cloud folder.",
-    "noPhotos": "Nobody has added photos yet.",
     "anonymous": "Guest",
-    "photoMenu": "Photo options",
-    "deletePhoto": "Delete from the cloud",
-    "deletePhotoTitle": "Delete the photo from the cloud?",
-    "deletePhotoText": "This cannot be undone.",
-    "photoDeleted": "Photo deleted",
     "rules": "Rules",
     "editRules": "Edit rules",
     "ruleClose": "Closing",
@@ -435,5 +424,41 @@
     "pick": "Pick a date",
     "time": "Time",
     "clear": "Clear date"
+  },
+  "gallery": {
+    "allEvents": "All events",
+    "guestLink": "Guest link",
+    "openFolder": "Open cloud folder",
+    "title": "Guest photos",
+    "viewGroup": "Photo view",
+    "view": {
+      "grid": "Grid",
+      "list": "List",
+      "dense": "Compact grid"
+    },
+    "open": "Open preview: {{ name }}",
+    "tableCaption": "Photos",
+    "column": {
+      "photo": "Photo",
+      "by": "Added by",
+      "time": "Time"
+    },
+    "loading": "Loading photos…",
+    "error": {
+      "title": "Could not load photos",
+      "text": "Try again. If the problem persists, check the cloud connection.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No photos yet",
+      "text": "Share the upload link with your guests."
+    },
+    "more": "Show more",
+    "loadingMore": "Loading more photos…",
+    "moreError": "Could not load more photos. Try again.",
+    "closed": {
+      "title": "Collection closed",
+      "text": "Photos are available in the owner’s cloud folder."
+    }
   }
 }

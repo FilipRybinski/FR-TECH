@@ -92,6 +92,13 @@ export class EventsPage {
     );
   });
 
+  /** Passed to the event page so that "Wszystkie wydarzenia" brings the list back as it was. */
+  protected readonly detailQuery = computed<Params>(() => ({
+    status: this.filter(),
+    q: this.phrase() || null,
+    view: this.mode(),
+  }));
+
   protected readonly filters = FILTERS;
   protected readonly views = VIEWS;
   protected readonly base = APP_PATHS.photoDrop;

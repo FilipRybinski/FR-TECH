@@ -38,10 +38,13 @@ export function eventQueryOptions(api: PhotoDropApi, id: string) {
   });
 }
 
+/** The owner's gallery: all uploads, a page (24) at a time by cursor. */
 export function uploadsQueryOptions(api: PhotoDropApi, id: string) {
-  return queryOptions({
+  return infiniteQueryOptions({
     queryKey: [...photoDropKeys.event(id), 'uploads'],
-    queryFn: () => api.uploads(id, null),
+    queryFn: ({ pageParam }) => api.uploads(id, pageParam),
+    initialPageParam: firstPage,
+    getNextPageParam: (page) => page.nextCursor,
   });
 }
 

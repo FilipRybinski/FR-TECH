@@ -1,18 +1,17 @@
-import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { type Params, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   cloudUrl,
   eventQueryOptions,
+  parseEventsFilter,
   PhotoDropApi,
   photoDropKeys,
   statsQueryOptions,
-  uploadsQueryOptions,
 } from '@fr-tech/photo-drop/data-access';
-import { type PillTone, StatusPill, TestSteps } from '@fr-tech/photo-drop/ui';
+import { StatusPill, TestSteps } from '@fr-tech/photo-drop/ui';
 import { formatBytes } from '@fr-tech/photo-drop/util-upload';
 import { SnackbarStore } from '@fr-tech/shared/state';
 import { APP_PATHS } from '@fr-tech/shared/util-models';
@@ -27,27 +26,24 @@ import { errorKey } from '../shared/errors';
 import {
   eventValue,
   formatDateTime,
-  formatEventDate,
   formatShort,
   intlLocale,
 } from '../shared/format';
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
 import { EndReminderRow } from '../end-reminder/end-reminder-row';
 import { SharePanel } from '../share-panel/share-panel';
+import { EventHero } from './event-hero';
+import { PhotoGallery } from './gallery/photo-gallery';
 import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
-
-/** "Ostatnio dodane": at most 12 thumbnails per view (§ 4.5). */
-const THUMBNAILS = 12;
 
 /**
  * /app/photo-drop/:eventId (`EventDetail*`, § 3.3): header and actions by
- * status, banners, sharing, stats, recent photos, rules, the cloud
+ * status, banners, the photo gallery, sharing, stats, rules, the cloud
  * connection card with the test, top guests, delete.
  */
 @Component({
   selector: 'app-photo-drop-detail',
   imports: [
-    ZardSkeletonComponent,
     SkeletonList,
     SkeletonPage,
     PhotoDropBack,
@@ -60,6 +56,8 @@ const THUMBNAILS = 12;
     TestSteps,
     SharePanel,
     EndReminderRow,
+    EventHero,
+    PhotoGallery,
   ],
   providers: [ConnectionTestRunner],
   templateUrl: './event-detail-page.html',
@@ -74,32 +72,21 @@ export class EventDetailPage {
   protected readonly runner = inject(ConnectionTestRunner);
 
   readonly eventId = input.required<string>();
+  /** The list's `?status=&q=&view=`, passed by the list so that "Wszystkie wydarzenia" restores it. */
+  readonly status = input<string | undefined>(undefined);
+  readonly q = input<string | undefined>(undefined);
+  readonly view = input<string | undefined>(undefined);
 
   protected readonly event = injectQuery(() =>
     eventQueryOptions(this.api, this.eventId()),
   );
-  protected readonly active = computed(
-    () => this.event.data()?.status === 'active',
-  );
-  protected readonly uploads = injectQuery(() => ({
-    ...uploadsQueryOptions(this.api, this.eventId()),
-    enabled: this.active(),
-  }));
   protected readonly stats = injectQuery(() =>
     statsQueryOptions(this.api, this.eventId()),
   );
-  protected readonly thumbs = computed(() =>
-    (this.uploads.data()?.items ?? [])
-      .filter((u) => u.status === 'done')
-      .slice(0, THUMBNAILS),
-  );
-
   protected readonly closeOpen = signal(false);
   protected readonly closeArchive = signal(false);
   protected readonly deleteOpen = signal(false);
   protected readonly deleteName = signal('');
-  protected readonly photoToDelete = signal<string | null>(null);
-  protected readonly menuFor = signal<string | null>(null);
   protected readonly busy = signal(false);
 
   protected readonly card = CARD;
@@ -107,6 +94,13 @@ export class EventDetailPage {
   protected readonly guidePath = APP_PATHS.photoDropClouds;
 
   protected readonly lang = computed(() => this.transloco.getActiveLang());
+  protected readonly listQuery = computed<Params>(() => {
+    const query: Params = {};
+    if (this.status()) query['status'] = parseEventsFilter(this.status());
+    if (this.q()) query['q'] = this.q();
+    if (this.view()) query['view'] = this.view() === 'list' ? 'list' : 'cards';
+    return query;
+  });
 
   protected choice(on: boolean): string {
     return `${CHOICE} ${on ? CHOICE_ON : CHOICE_OFF}`;
@@ -114,27 +108,6 @@ export class EventDetailPage {
 
   protected value(event: Event): string {
     return eventValue(event);
-  }
-
-  protected tone(e: PhotoEventDto): PillTone {
-    if (e.status === 'active')
-      return e.storage?.status === 'error' ? 'destructive' : 'success';
-    return e.status === 'closed' ? 'warning' : 'muted';
-  }
-
-  protected statusKey(e: PhotoEventDto): PhotoDropKey {
-    return e.status === 'active' && e.storage?.status === 'error'
-      ? 'photoDrop.status.error'
-      : `photoDrop.status.${e.status}`;
-  }
-
-  protected date(e: PhotoEventDto): string | null {
-    return formatEventDate(e.eventDate, this.lang());
-  }
-
-  protected folderPath(e: PhotoEventDto): string | null {
-    if (!e.storage) return null;
-    return `${this.transloco.translate(`photoDrop.folderRoot.${e.storage.provider}`)} › ${e.storage.folder.name}`;
   }
 
   protected short(iso: string | null): string {
@@ -152,10 +125,6 @@ export class EventDetailPage {
   /** Folder link only for `https://drive.google.com/...`, otherwise no button. */
   protected folderLink(e: PhotoEventDto): string | null {
     return cloudUrl(e.storage?.folder?.webUrl);
-  }
-
-  protected thumbnail(uploadId: string): string {
-    return this.api.thumbnailUrl(this.eventId(), uploadId);
   }
 
   protected connStatus(e: PhotoEventDto): PhotoDropKey {
@@ -210,10 +179,6 @@ export class EventDetailPage {
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('');
-  }
-
-  protected photoDialog(open: boolean): void {
-    if (!open) this.photoToDelete.set(null);
   }
 
   // ---- actions
@@ -290,26 +255,6 @@ export class EventDetailPage {
       this.snackbar.error(this.transloco.translate(errorKey(error)));
     } finally {
       this.busy.set(false);
-    }
-  }
-
-  protected async deletePhoto(): Promise<void> {
-    const uploadId = this.photoToDelete();
-    if (!uploadId) return;
-    this.busy.set(true);
-    try {
-      await this.api.deleteUpload(this.eventId(), uploadId);
-      this.snackbar.success(
-        this.transloco.translate('photoDrop.detail.photoDeleted'),
-      );
-      void this.queryClient.invalidateQueries({
-        queryKey: photoDropKeys.event(this.eventId()),
-      });
-    } catch (error) {
-      this.snackbar.error(this.transloco.translate(errorKey(error)));
-    } finally {
-      this.busy.set(false);
-      this.photoToDelete.set(null);
     }
   }
 

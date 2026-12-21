@@ -1,5 +1,6 @@
 import {
   formatEventDate,
+  formatTime,
   formatWarsaw,
   fromLocalInput,
   qrFileName,
@@ -36,6 +37,12 @@ describe('format', () => {
     expect(qrFileName('Wesele Ani i Tomka – Łódź', 'png')).toBe(
       'zbiorka-wesele-ani-i-tomka-lodz-qr.png',
     );
+  });
+
+  it('formats only the time of an instant', () => {
+    const iso = fromLocalInput('2026-12-14T16:42');
+    expect(formatTime(iso, 'pl')).toBe('16:42');
+    expect(formatTime(null, 'pl')).toBe('');
   });
 
   it('shortens the guest url', () => {

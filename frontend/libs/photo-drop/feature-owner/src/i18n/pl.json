@@ -245,7 +245,6 @@
     "rotatedText": "Wymień wydrukowane plakaty."
   },
   "detail": {
-    "crumb": "Wydarzenie",
     "folder": "Folder: {{ path }}",
     "openFolder": "Otwórz w chmurze ↗",
     "edit": "Edytuj",
@@ -267,17 +266,7 @@
       "last": "Ostatnie zdjęcie",
       "lastNone": "jeszcze brak"
     },
-    "recent": "Ostatnio dodane",
-    "allInCloud": "Wszystkie w chmurze ↗",
-    "thumbNote": "Miniatury pobieramy z chmury w locie – widzisz je tylko Ty i nie zapisujemy ich.",
-    "thumbClosed": "Po zamknięciu nie mamy już dostępu do chmury – zdjęcia obejrzysz w folderze w chmurze.",
-    "noPhotos": "Jeszcze nikt nie dodał zdjęć.",
     "anonymous": "Gość",
-    "photoMenu": "Opcje zdjęcia",
-    "deletePhoto": "Usuń z chmury",
-    "deletePhotoTitle": "Usunąć zdjęcie z chmury?",
-    "deletePhotoText": "Tej operacji nie cofniesz.",
-    "photoDeleted": "Zdjęcie usunięte",
     "rules": "Zasady",
     "editRules": "Edytuj zasady",
     "ruleClose": "Zamknięcie",
@@ -435,5 +424,41 @@
     "pick": "Wybierz datę",
     "time": "Godzina",
     "clear": "Wyczyść datę"
+  },
+  "gallery": {
+    "allEvents": "Wszystkie wydarzenia",
+    "guestLink": "Link dla gości",
+    "openFolder": "Otwórz folder w chmurze",
+    "title": "Zdjęcia gości",
+    "viewGroup": "Widok zdjęć",
+    "view": {
+      "grid": "Siatka",
+      "list": "Lista",
+      "dense": "Gęsta siatka"
+    },
+    "open": "Otwórz podgląd: {{ name }}",
+    "tableCaption": "Zdjęcia",
+    "column": {
+      "photo": "Zdjęcie",
+      "by": "Dodane przez",
+      "time": "Godzina"
+    },
+    "loading": "Ładowanie zdjęć…",
+    "error": {
+      "title": "Nie udało się załadować zdjęć",
+      "text": "Spróbuj ponownie. Jeśli problem wróci, sprawdź połączenie z chmurą.",
+      "retry": "Spróbuj ponownie"
+    },
+    "empty": {
+      "title": "Nie ma jeszcze zdjęć",
+      "text": "Udostępnij gościom link do dodawania plików."
+    },
+    "more": "Pokaż więcej",
+    "loadingMore": "Ładowanie kolejnych zdjęć…",
+    "moreError": "Nie udało się załadować kolejnych zdjęć. Spróbuj ponownie.",
+    "closed": {
+      "title": "Zbiórka zakończona",
+      "text": "Zdjęcia są dostępne w folderze właściciela w chmurze."
+    }
   }
 }
