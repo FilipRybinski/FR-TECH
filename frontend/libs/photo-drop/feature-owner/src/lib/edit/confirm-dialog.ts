@@ -1,7 +1,9 @@
 import { ZardButtonComponent } from '@zard/components/button';
 import {
   Component,
+  DestroyRef,
   effect,
+  inject,
   type ElementRef,
   input,
   output,
@@ -69,6 +71,12 @@ export class ConfirmDialog {
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    // The dialog is removed from the DOM when closed, so the browser cannot return focus by itself:
+    // give it back to the element that opened the dialog (Esc, "back" and the confirmed action alike).
+    const opener = document.activeElement;
+    inject(DestroyRef).onDestroy(() => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    });
     effect(() => {
       const el = this.dialog()?.nativeElement;
       if (el && !el.open) el.showModal();

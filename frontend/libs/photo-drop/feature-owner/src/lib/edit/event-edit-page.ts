@@ -268,7 +268,9 @@ export class EventEditPage implements HasUnsavedChanges, OnDestroy {
       case 'notifyOwner':
       case 'cover':
       case 'pin':
-        return t(`photoDrop.edit.value.${change.field}.${String(value)}`);
+        return change.effect === 'pinNew' && value === true
+          ? t('photoDrop.edit.value.pin.changed')
+          : t(`photoDrop.edit.value.${change.field}.${String(value)}`);
       default:
         return String(value);
     }

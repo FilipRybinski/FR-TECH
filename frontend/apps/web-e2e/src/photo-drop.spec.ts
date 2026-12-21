@@ -547,6 +547,13 @@ test.describe('editing a collection', () => {
 
     await expect(review).toBeHidden();
     await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await expect(review).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'Zapisz zmiany' }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
     await review.getByRole('button', { name: 'Zapisz zmiany' }).click();
     await expect(page.getByText('Zmiany zapisane.')).toBeVisible();
     expect(JSON.stringify(mock.updates()[0])).toContain('"pin":"4821"');

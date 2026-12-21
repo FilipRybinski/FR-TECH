@@ -90,6 +90,9 @@ export class EventDetailPage {
   protected readonly deleteOpen = signal(false);
   protected readonly deleteName = signal('');
   protected readonly busy = signal(false);
+  protected readonly galleryView = signal<
+    'ready' | 'loading' | 'error' | 'empty'
+  >('loading');
 
   protected readonly card = CARD;
   protected readonly base = APP_PATHS.photoDrop;

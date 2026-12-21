@@ -21,7 +21,7 @@
       </div>
     }
 
-    <app-event-hero [event]="e" />
+    <app-event-hero [event]="e" [compact]="galleryView() !== 'ready'" />
     <div class="flex flex-wrap gap-2">
       @switch (e.status) {
         @case ('active') {
@@ -107,6 +107,7 @@
     <app-photo-gallery
       [event]="e"
       [total]="stats.data()?.photos ?? e.stats.photos"
+      (view)="galleryView.set($event)"
     />
 
     <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">

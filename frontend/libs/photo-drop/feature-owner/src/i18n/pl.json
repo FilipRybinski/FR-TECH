@@ -461,7 +461,8 @@
       "pin": {
         "true": "włączony",
         "false": "wyłączony",
-        "empty": "wyłączony"
+        "empty": "wyłączony",
+        "changed": "zostanie zmieniony"
       }
     },
     "effect": {
@@ -480,7 +481,7 @@
       "videosOn": "Goście będą mogli wysyłać filmy.",
       "videosOff": "Goście przestaną widzieć możliwość wysyłania filmów.",
       "notifyOwner": "Zmienią się Twoje powiadomienia.",
-      "pinNew": "Stary PIN przestaje działać od razu. Goście dostaną prośbę o nowy PIN przy kolejnym pliku.",
+      "pinNew": "Stary PIN przestaje działać od razu. Goście dostaną prośbę o nowy PIN przy kolejnym pliku. Wysyłki już rozpoczęte zostaną dokończone.",
       "pinOff": "Goście będą wysyłać bez PIN-u.",
       "pinOn": "Goście będą musieli podać PIN przed wysyłką."
     },

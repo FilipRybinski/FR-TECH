@@ -36,19 +36,44 @@ import { formatEventDate } from '../shared/format';
             <img
               [src]="src"
               alt=""
-              class="aspect-[16/6] min-h-40 w-full bg-accent object-cover"
+              class="aspect-[16/6] min-h-56 w-full bg-accent object-cover"
             />
             <div
-              class="absolute inset-x-0 bottom-0 flex min-w-0 flex-col items-start gap-2 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 text-white sm:p-6 sm:pt-16"
+              class="absolute inset-0 flex min-w-0 flex-col items-start justify-end gap-3 bg-gradient-to-t from-black/85 via-black/55 to-black/10 p-4 text-white sm:bg-gradient-to-r sm:from-black/90 sm:via-black/60 sm:to-black/5 sm:p-6"
             >
               <app-status-pill [label]="t(statusKey())" [tone]="tone()" />
               <h1
                 #title
                 tabindex="-1"
-                class="m-0 font-heading text-2xl leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] outline-none sm:text-[1.875rem]"
+                class="m-0 max-w-[41rem] font-heading text-2xl leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] outline-none sm:text-[1.875rem]"
               >
                 {{ event().name }}
               </h1>
+              @if (date(); as d) {
+                <p class="m-0 text-sm text-white/90">{{ d }}</p>
+              }
+              @if (event().status === 'active') {
+                <div class="flex flex-wrap gap-2">
+                  <a
+                    z-button
+                    class="min-h-11"
+                    [routerLink]="[base, event().id, 'share']"
+                    queryParamsHandling="preserve"
+                    >{{ t('photoDrop.gallery.guestLink') }}</a
+                  >
+                  @if (folderLink(); as url) {
+                    <a
+                      z-button
+                      zType="outline"
+                      class="min-h-11 border-[#a0aeca] bg-[#18233a] text-[#eaf0fa] hover:bg-[#bfd3ff] hover:text-[#17274f]"
+                      [href]="url"
+                      target="_blank"
+                      rel="noopener"
+                      >{{ t('photoDrop.gallery.openFolder') }}</a
+                    >
+                  }
+                </div>
+              }
             </div>
           </div>
         }
@@ -65,9 +90,9 @@ import { formatEventDate } from '../shared/format';
               >
                 {{ event().name }}
               </h1>
-            }
-            @if (date(); as d) {
-              <p class="m-0 text-sm text-muted-foreground">{{ d }}</p>
+              @if (date(); as d) {
+                <p class="m-0 text-sm text-muted-foreground">{{ d }}</p>
+              }
             }
             @if (folderPath(); as path) {
               <p
@@ -77,7 +102,7 @@ import { formatEventDate } from '../shared/format';
               </p>
             }
           </div>
-          @if (event().status === 'active') {
+          @if (!cover() && event().status === 'active') {
             <div class="flex flex-wrap gap-2">
               <a
                 z-button
@@ -110,13 +135,15 @@ export class EventHero {
   private readonly transloco = inject(TranslocoService);
 
   readonly event = input.required<PhotoEventDto>();
+  /** Compact panel without the cover (the photo list is loading, failed or empty), as in the mockup. */
+  readonly compact = input(false);
   protected readonly base = APP_PATHS.photoDrop;
 
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
 
   protected readonly cover = computed(() => {
     const e = this.event();
-    return e.hasCover && e.status === 'active'
+    return e.hasCover && e.status === 'active' && !this.compact()
       ? this.api.coverUrl(e.code)
       : null;
   });

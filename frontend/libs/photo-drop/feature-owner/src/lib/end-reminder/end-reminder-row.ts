@@ -25,7 +25,7 @@ const LEAD_MS = 24 * 60 * 60 * 1000;
 
 const TRACK = mergeClasses(
   switchVariants(),
-  'after:-inset-y-[13px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+  'after:-inset-y-[15px] aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
 );
 const THUMB =
   'pointer-events-none block size-4 rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground';

@@ -461,7 +461,8 @@
       "pin": {
         "true": "on",
         "false": "off",
-        "empty": "off"
+        "empty": "off",
+        "changed": "will be changed"
       }
     },
     "effect": {
@@ -480,7 +481,7 @@
       "videosOn": "Guests will be able to upload videos.",
       "videosOff": "Guests will no longer see the option to upload videos.",
       "notifyOwner": "Your notifications will change.",
-      "pinNew": "The old PIN stops working at once. Guests will be asked for the new PIN with their next file.",
+      "pinNew": "The old PIN stops working at once. Guests will be asked for the new PIN with their next file. Uploads already in progress will be finished.",
       "pinOff": "Guests will upload without a PIN.",
       "pinOn": "Guests will have to enter a PIN before uploading."
     },

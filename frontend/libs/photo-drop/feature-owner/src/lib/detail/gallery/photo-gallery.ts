@@ -9,6 +9,7 @@ import {
   inject,
   Injector,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -92,6 +93,16 @@ export class PhotoGallery {
       .filter((u) => u.status === 'done')
       .map((u) => toGalleryPhoto(u, lang));
   });
+  /** What the list shows now; the event page uses it to keep the hero compact without photos. */
+  readonly view = output<'ready' | 'loading' | 'error' | 'empty'>();
+  private readonly viewState = computed<
+    'ready' | 'loading' | 'error' | 'empty'
+  >(() => {
+    if (!this.active()) return 'ready';
+    if (this.uploads.isPending()) return 'loading';
+    if (this.photos().length > 0) return 'ready';
+    return this.uploads.isError() ? 'error' : 'empty';
+  });
   protected readonly count = computed(() =>
     Math.max(this.total(), this.photos().length),
   );
@@ -137,6 +148,7 @@ export class PhotoGallery {
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
 
   constructor() {
+    effect(() => this.view.emit(this.viewState()));
     // "Dalej" on the last loaded photo: show the first photo of the next page.
     effect(() => {
       const from = this.advanceFrom();
