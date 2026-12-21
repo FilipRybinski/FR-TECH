@@ -36,7 +36,7 @@ export const SAVE_DEBOUNCE_MS = 600;
 const CACHE_PREFIX = 'fr-dashboard:';
 
 /** Layouts kept for "Cofnij" (this session only). */
-export const MAX_HISTORY = 30;
+const MAX_HISTORY = 30;
 /** Wait before sending again after the Gateway refused with 429 (too many saves). */
 export const RETRY_AFTER_LIMIT_MS = 5000;
 

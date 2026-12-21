@@ -111,11 +111,12 @@ export interface PanelPress {
           z-button
           zType="ghost"
           type="button"
+          class="size-11 p-0 text-lg"
           data-testid="panel-close"
+          [attr.aria-label]="t('home.panel.close')"
           (click)="closed.emit()"
         >
           <span aria-hidden="true">×</span>
-          {{ t('home.panel.close') }}
         </button>
       </div>
       <p class="m-0 text-[13px] text-muted-foreground">
