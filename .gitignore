@@ -10,3 +10,4 @@ mail-pickup/
 
 __pycache__/
 *.pyc
+.align-backups/

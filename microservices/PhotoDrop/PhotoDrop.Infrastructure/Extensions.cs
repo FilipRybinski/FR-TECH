@@ -10,6 +10,7 @@ using PhotoDrop.Core.Repositories;
 using PhotoDrop.Core.Resources;
 using PhotoDrop.Core.Storage;
 using PhotoDrop.Infrastructure.Caching;
+using PhotoDrop.Infrastructure.DAL;
 using PhotoDrop.Infrastructure.DAL.Context;
 using PhotoDrop.Infrastructure.DAL.Repositories;
 using PhotoDrop.Infrastructure.Jobs;
@@ -74,7 +75,9 @@ internal sealed class DatabaseInitializer(IServiceProvider serviceProvider) : IH
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<PhotoDropDbContext>().Database.MigrateAsync(cancellationToken);
+        var context = scope.ServiceProvider.GetRequiredService<PhotoDropDbContext>();
+        await context.Database.MigrateAsync(cancellationToken);
+        await PhotoDropSchemaCheck.EnsureAsync(context, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -419,6 +419,8 @@ public sealed class DeleteCoverHandler(EventServices services, StorageAccess acc
     public async Task<PhotoEventDto> HandleAsync(DeleteCover command, CancellationToken cancellationToken)
     {
         var photoEvent = await services.GetAsync(command.UserId, command.EventId, cancellationToken);
+        // Refuse before touching the cloud file: an archived collection must stay unchanged.
+        photoEvent.EnsureNotArchived();
         if (photoEvent.CoverFileId is { } fileId && photoEvent.Storage is { HasToken: true } storage)
         {
             try

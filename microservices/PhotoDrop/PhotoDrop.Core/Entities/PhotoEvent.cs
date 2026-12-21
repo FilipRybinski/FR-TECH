@@ -308,7 +308,8 @@ public class PhotoEvent
         NotifyOwner = rules.NotifyOwner;
     }
 
-    private void EnsureNotArchived()
+    /// <summary>Archived collections are read only; call before any side effect (e.g. a file operation).</summary>
+    public void EnsureNotArchived()
     {
         if (Status == EventStatus.Archived)
         {

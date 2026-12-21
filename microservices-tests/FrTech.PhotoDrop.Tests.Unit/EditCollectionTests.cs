@@ -103,4 +103,40 @@ public class EditCollectionTests
 
         Assert.Null(photoEvent.Storage.PreviousFolderId);
     }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+    [Fact]
+    public async Task Deleting_the_cover_of_an_archived_collection_is_refused_before_the_cloud_file_is_touched()
+    {
+        var env = new TestEnvironment();
+        var photoEvent = await env.CreateEventAsync();
+        await new SetCoverHandler(env.EventServices, env.Access).HandleAsync(new SetCover(TestEnvironment.Owner, photoEvent.Id, Png), None);
+        var cover = photoEvent.CoverFileId;
+        Assert.NotNull(cover);
+        await new CloseEventHandler(env.EventServices).HandleAsync(new CloseEvent(TestEnvironment.Owner, photoEvent.Id, false), None);
+        await new ArchiveEventHandler(env.EventServices).HandleAsync(new ArchiveEvent(TestEnvironment.Owner, photoEvent.Id), None);
+
+        await Assert.ThrowsAsync<EventArchivedException>(() =>
+            new DeleteCoverHandler(env.EventServices, env.Access, NullLogger<DeleteCoverHandler>.Instance)
+                .HandleAsync(new DeleteCover(TestEnvironment.Owner, photoEvent.Id), None));
+
+        Assert.Empty(env.Storage.Deleted);
+        Assert.Equal(cover, photoEvent.CoverFileId);
+    }
+
+    [Fact]
+    public async Task Setting_the_cover_of_an_archived_collection_writes_no_file()
+    {
+        var env = new TestEnvironment();
+        var photoEvent = await env.CreateEventAsync();
+        await new CloseEventHandler(env.EventServices).HandleAsync(new CloseEvent(TestEnvironment.Owner, photoEvent.Id, false), None);
+        await new ArchiveEventHandler(env.EventServices).HandleAsync(new ArchiveEvent(TestEnvironment.Owner, photoEvent.Id), None);
+
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            new SetCoverHandler(env.EventServices, env.Access).HandleAsync(new SetCover(TestEnvironment.Owner, photoEvent.Id, Png), None));
+
+        Assert.Empty(env.Storage.Written);
+        Assert.Null(photoEvent.CoverFileId);
+    }
 }
