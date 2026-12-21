@@ -5,11 +5,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideClock,
+  lucideInfo,
   lucideLoaderCircle,
   lucideMail,
   lucideShieldCheck,
   lucideTriangleAlert,
   lucideWifiOff,
+  lucideX,
 } from '@ng-icons/lucide';
 import {
   ACCOUNT_RULES,
@@ -30,6 +32,9 @@ import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { SettingsActions } from '../actions/settings-actions';
 import { ReauthFlow, type ReauthView } from './reauth-flow';
 
+/** Panel classes: a bottom sheet on a phone, a card from `sm`; c5n is 440 px wide like the mockup dialog. */
+const PANEL =
+  'max-h-[calc(100dvh-1rem)] overflow-y-auto motion-reduce:transition-none! max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:transform-none max-sm:rounded-t-3xl max-sm:rounded-b-none max-sm:px-4 max-sm:pt-6 max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-sm:duration-[240ms] max-sm:ease-[cubic-bezier(0.2,0,0,1)] max-sm:data-[state=closed]:translate-y-6 max-sm:data-[state=closed]:transform-none sm:rounded-3xl sm:p-6 motion-reduce:starting:transform-none! motion-reduce:starting:opacity-100! max-sm:starting:translate-y-6 max-sm:motion-reduce:starting:translate-y-0!';
 const initial = { password: '', code: '', recovery: '' };
 
 /**
@@ -53,11 +58,13 @@ const initial = { password: '', code: '', recovery: '' };
   viewProviders: [
     provideIcons({
       lucideClock,
+      lucideInfo,
       lucideLoaderCircle,
       lucideMail,
       lucideShieldCheck,
       lucideTriangleAlert,
       lucideWifiOff,
+      lucideX,
     }),
   ],
   templateUrl: './reauth-dialog.html',
@@ -112,6 +119,10 @@ export class ReauthDialog {
   );
   protected readonly googleDisabled = computed(
     () => this.flow.googleLinked() && this.flow.context() === 'dis',
+  );
+
+  protected readonly panelClass = computed(() =>
+    this.flow.view() === 'noCodes' ? `${PANEL} sm:max-w-[440px]` : PANEL,
   );
 
   protected readonly second = computed(() => {

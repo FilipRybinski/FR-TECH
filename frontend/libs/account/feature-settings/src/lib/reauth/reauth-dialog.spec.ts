@@ -150,4 +150,50 @@ describe('ReauthDialog', () => {
     expect(link?.getAttribute('href')).toBe('mailto:admin@example.test');
     expect(link?.textContent).toContain('Napisz do administratora');
   });
+
+  it('c5n: header has the shield tile, a Polish close X and no second library close button', async () => {
+    flow.view.set('noCodes');
+    const body = await render();
+    expect(
+      body.querySelector('[data-testid="reauth-head-tile"]'),
+    ).not.toBeNull();
+    const x = body.querySelector('[data-testid="reauth-close-x"]');
+    expect(x?.getAttribute('aria-label')).toBe('Zamknij');
+    expect(
+      body.querySelector('[data-testid="z-close-header-button"]'),
+    ).toBeNull();
+    x?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(flow.cancel).toHaveBeenCalled();
+  });
+
+  it('c5n: the primary action and the text close button are in the window', async () => {
+    flow.view.set('noCodes');
+    const body = await render();
+    expect(
+      body.querySelector('[data-testid="reauth-no-codes-alert"]'),
+    ).not.toBeNull();
+    expect(body.querySelector('[data-reauth-focus]')?.textContent).toContain(
+      'Poproś o wyłączenie weryfikacji',
+    );
+    expect(
+      body
+        .querySelector('[data-testid="reauth-no-codes-close"]')
+        ?.textContent?.trim(),
+    ).toBe('Zamknij');
+  });
+
+  it('c5n: entry under prefers-reduced-motion has no transition or start offset (important, beats the panel CSS)', async () => {
+    flow.view.set('noCodes');
+    const body = await render();
+    const panel = body.querySelector('[data-slot="dialog-content"]');
+    const classes = panel?.className ?? '';
+    for (const rule of [
+      'motion-reduce:transition-none!',
+      'motion-reduce:starting:opacity-100!',
+      'motion-reduce:starting:transform-none!',
+      'max-sm:motion-reduce:starting:translate-y-0!',
+    ])
+      expect(classes).toContain(rule);
+    expect(classes).toContain('sm:max-w-[440px]');
+  });
 });
