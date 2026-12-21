@@ -73,14 +73,11 @@ interface SkeletonBlock {
   h: number;
 }
 const SKELETON_DESKTOP: readonly SkeletonBlock[] = [
-  { col: 1, row: 1, w: 2, h: 2 },
+  { col: 1, row: 1, w: 2, h: 1 },
   { col: 3, row: 1, w: 2, h: 1 },
-  { col: 3, row: 2, w: 2, h: 1 },
-  { col: 1, row: 3, w: 4, h: 1 },
 ];
 const SKELETON_PHONE: readonly SkeletonBlock[] = [
   { col: 1, row: 1, w: 2, h: 1 },
-  { col: 1, row: 2, w: 2, h: 1 },
 ];
 
 type Announce =
@@ -188,7 +185,7 @@ export class DashboardHomePage {
   protected readonly sizes = computed(() =>
     this.onPhone() ? MOBILE_SIZES : DESKTOP_SIZES,
   );
-  /** Placeholders of the loading state: the grid of an empty edit view (3 rows, a phone 2), so the page does not jump. */
+  /** Placeholders of the loading state: one row of tiles, the usual first layout (a cached layout is drawn at once, without a placeholder). */
   protected readonly skeleton = computed(() =>
     this.onPhone() ? SKELETON_PHONE : SKELETON_DESKTOP,
   );
