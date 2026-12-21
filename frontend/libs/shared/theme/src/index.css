@@ -1,5 +1,5 @@
 /*
- * MyApp design system: the single entry point for all global styles.
+ * FR-TECH design system: the single entry point for all global styles.
  * The app imports this file from apps/<app>/src/styles.css.
  *
  * Layers (each layer only uses the one above it):

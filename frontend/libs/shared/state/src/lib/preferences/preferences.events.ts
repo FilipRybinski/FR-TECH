@@ -5,7 +5,7 @@ import type {
   TextScale,
   ThemePreference,
   UserPreferences,
-} from '@myapp/shared/util-models';
+} from '@fr-tech/shared/util-models';
 
 /**
  * Everything that can happen to the user's preferences. Components dispatch

@@ -6,8 +6,8 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import authPl from '../../i18n/pl.json';
 import { ResetPasswordPage } from './reset-password-page';

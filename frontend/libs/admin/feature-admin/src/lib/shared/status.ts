@@ -1,5 +1,5 @@
-import type { AdminUserListItemDto } from '@myapp/shared/util-api-contracts/identity/types';
-import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { AdminUserListItemDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import type { SentItemDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 /** Badge colour of an account status (tokens). */
 export function userStatusClass(

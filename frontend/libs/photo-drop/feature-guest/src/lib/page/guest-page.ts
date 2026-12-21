@@ -21,8 +21,8 @@ import {
   CloudUpload,
   guestErrorDetails,
   PhotoDropPublicApi,
-} from '@myapp/photo-drop/data-access';
-import { Qr } from '@myapp/photo-drop/ui';
+} from '@fr-tech/photo-drop/data-access';
+import { Qr } from '@fr-tech/photo-drop/ui';
 import {
   checkFile,
   fileType,
@@ -31,17 +31,17 @@ import {
   memoryQueueStorage,
   type UploadItem,
   UploadQueue,
-} from '@myapp/photo-drop/util-upload';
-import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
-import { apiErrorCode } from '@myapp/shared/util-config';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/util-upload';
+import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { deviceId } from '../device-id';
 import type { GuestKey } from '../guest-keys';
 import { guestTransport } from '../guest-transport';
 import { PinEntry } from '../pin/pin-entry';
-import type { GuestEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { GuestEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 type PageState =
   'loading' | 'ready' | 'invalid' | 'closed' | 'unavailable' | 'busy';

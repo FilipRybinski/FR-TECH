@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMail } from '@ng-icons/lucide';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 import { HEADING_CLASS, PROVIDER_CLASS, SUBMIT_CLASS } from '../field-classes';
 import { AuthAlert } from '../shared/auth-alert';

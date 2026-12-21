@@ -2,8 +2,8 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { Footer } from '../footer/footer';

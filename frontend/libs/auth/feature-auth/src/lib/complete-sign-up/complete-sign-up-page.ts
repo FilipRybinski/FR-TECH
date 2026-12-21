@@ -30,9 +30,9 @@ import {
   isInvalidAccountLink,
   isTermsChanged,
   toAuthError,
-} from '@myapp/auth/data-access';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, TERMS_VERSION } from '@myapp/shared/util-models';
+} from '@fr-tech/auth/data-access';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, TERMS_VERSION } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardCheckboxComponent } from '@zard/components/checkbox';
 import { ZardInputComponent } from '@zard/components/input';

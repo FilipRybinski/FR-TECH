@@ -5,11 +5,11 @@ import {
   AccountApi,
   accountQueryKeys,
   fieldErrorCodes,
-} from '@myapp/account/data-access';
-import { AuthApi, AuthStore, authQueryKeys } from '@myapp/auth/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
-import { toApiError } from '@myapp/shared/util-config';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/account/data-access';
+import { AuthApi, AuthStore, authQueryKeys } from '@fr-tech/auth/data-access';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { toApiError } from '@fr-tech/shared/util-config';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { QueryClient } from '@tanstack/angular-query';
 
 import { ReauthFlow, type ReauthContext } from '../reauth/reauth-flow';

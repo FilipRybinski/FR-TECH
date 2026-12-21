@@ -1,5 +1,5 @@
 import type { Route } from '@angular/router';
-import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
+import { provideI18nScope, type TitleKey } from '@fr-tech/shared/util-i18n';
 
 import { LANDING_SCOPE } from './landing-keys';
 import { LandingPage } from './landing-page/landing-page';

@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
-import type { NavLink } from '@myapp/shared/util-models';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
+import type { NavLink } from '@fr-tech/shared/util-models';
 
 import { VISITOR } from '../session/visitor';
 import { PublicNavbar } from './public-navbar';

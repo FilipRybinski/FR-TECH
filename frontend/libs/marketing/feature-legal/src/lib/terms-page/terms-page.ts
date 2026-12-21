@@ -3,10 +3,10 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCookie, lucideFileText } from '@ng-icons/lucide';
-import { CookieConsentStore } from '@myapp/shared/state';
-import { Footer, PublicNavbar } from '@myapp/shared/ui-layout';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import { CookieConsentStore } from '@fr-tech/shared/state';
+import { Footer, PublicNavbar } from '@fr-tech/shared/ui-layout';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { STORAGE_ROWS, TERMS_SECTIONS } from '../legal-content';

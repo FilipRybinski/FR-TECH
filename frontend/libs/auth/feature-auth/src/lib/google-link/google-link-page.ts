@@ -29,9 +29,9 @@ import {
   GoogleLinkApi,
   toAuthError,
   type SignInResult,
-} from '@myapp/auth/data-access';
-import { apiErrorCode } from '@myapp/shared/util-config';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/auth/data-access';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 

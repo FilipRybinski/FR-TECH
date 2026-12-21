@@ -5,12 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 import * as z from 'zod/mini';
 
 import { NotificationStore } from './notification-store';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 const N1 = '0d6a0c1e-0000-4000-8000-000000000001';
 const N2 = '0d6a0c1e-0000-4000-8000-000000000002';

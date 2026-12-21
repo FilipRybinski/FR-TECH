@@ -1,5 +1,5 @@
-import { scopedKeyGuard } from '@myapp/shared/util-i18n';
-import type { ScopedKey } from '@myapp/shared/util-models';
+import { scopedKeyGuard } from '@fr-tech/shared/util-i18n';
+import type { ScopedKey } from '@fr-tech/shared/util-models';
 
 import authPl from '../i18n/pl.json';
 

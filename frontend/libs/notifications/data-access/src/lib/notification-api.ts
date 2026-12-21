@@ -1,16 +1,16 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import type {
   NotificationDto,
   NotificationPageDto,
-} from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/notification/types';
 import {
   zDeletedIdsDto,
   zNotificationDto,
   zNotificationPageDto,
   zUnreadCountDto,
-} from '@myapp/shared/util-api-contracts/notification/zod';
+} from '@fr-tech/shared/util-api-contracts/notification/zod';
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 

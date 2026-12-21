@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, DestroyRef, effect, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import type { AppTheme } from '@myapp/shared/util-models';
+import type { AppTheme } from '@fr-tech/shared/util-models';
 import { signalStore, withComputed, withHooks, withState } from '@ngrx/signals';
 import { injectDispatch, on, withReducer } from '@ngrx/signals/events';
 

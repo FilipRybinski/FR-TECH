@@ -1,12 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CloudUpload, PhotoDropPublicApi } from '@myapp/photo-drop/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import {
+  CloudUpload,
+  PhotoDropPublicApi,
+} from '@fr-tech/photo-drop/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import guestPl from '../../i18n/pl.json';
 import { GuestPage } from './guest-page';
-import type { GuestEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { GuestEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 const event: GuestEventDto = {
   name: 'Wesele Ani i Tomka',

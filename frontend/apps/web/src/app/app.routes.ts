@@ -4,11 +4,11 @@ import {
   featureGuard,
   guestGuard,
   publicGuard,
-} from '@myapp/auth/data-access';
-import { NotFoundPage } from '@myapp/shared/ui-layout';
+} from '@fr-tech/auth/data-access';
+import { NotFoundPage } from '@fr-tech/shared/ui-layout';
 
 /**
- * Paths are English (see APP_PATHS in @myapp/shared/util-models). Every route
+ * Paths are English (see APP_PATHS in @fr-tech/shared/util-models). Every route
  * declares who may open it (publicGuard, guestGuard, authGuard, featureGuard)
  * on itself or a parent: app.routes.spec.ts fails otherwise.
  */
@@ -19,40 +19,40 @@ export const appRoutes: Route[] = [
     pathMatch: 'full',
     canMatch: [guestGuard],
     loadChildren: () =>
-      import('@myapp/marketing/feature-landing').then((m) => m.landingRoutes),
+      import('@fr-tech/marketing/feature-landing').then((m) => m.landingRoutes),
   },
   {
     path: 'cv',
     canMatch: [publicGuard],
     loadChildren: () =>
-      import('@myapp/marketing/feature-cv').then((m) => m.cvRoutes),
+      import('@fr-tech/marketing/feature-cv').then((m) => m.cvRoutes),
   },
   {
     // Regulamin, privacy and cookie policy (#privacy, #cookies): for everyone.
     path: 'terms',
     canMatch: [publicGuard],
     loadChildren: () =>
-      import('@myapp/marketing/feature-legal').then((m) => m.legalRoutes),
+      import('@fr-tech/marketing/feature-legal').then((m) => m.legalRoutes),
   },
   {
     // The panel: signed-in users, while the `dashboard` flag is on.
     path: 'app',
     canMatch: [authGuard, featureGuard('dashboard')],
     loadChildren: () =>
-      import('@myapp/dashboard/feature-shell').then((m) => m.dashboardRoutes),
+      import('@fr-tech/dashboard/feature-shell').then((m) => m.dashboardRoutes),
   },
   {
     // "Zbiórka zdjęć": the anonymous guest page /e/:code (no panel code downloaded).
     path: 'e',
     canMatch: [publicGuard],
     loadChildren: () =>
-      import('@myapp/photo-drop/feature-guest').then((m) => m.guestRoutes),
+      import('@fr-tech/photo-drop/feature-guest').then((m) => m.guestRoutes),
   },
   {
     // /login and /register (one route matcher inside).
     path: '',
     loadChildren: () =>
-      import('@myapp/auth/feature-auth').then((m) => m.authRoutes),
+      import('@fr-tech/auth/feature-auth').then((m) => m.authRoutes),
   },
   {
     // Unknown address: "Nie ma takiej strony", the address stays (server answers 200).

@@ -7,11 +7,11 @@ import {
   AccountApi,
   accountQueryKeys,
   twoFactorDisableQueryOptions,
-} from '@myapp/account/data-access';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/account/data-access';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /**
  * Mockup D8: while a request to turn off two-step verification waits, every signed-in session shows

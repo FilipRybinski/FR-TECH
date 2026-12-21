@@ -6,8 +6,11 @@ import {
   validateStandardSchema,
 } from '@angular/forms/signals';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { AuthStore, toTwoFactorDisableFailure } from '@myapp/auth/data-access';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import {
+  AuthStore,
+  toTwoFactorDisableFailure,
+} from '@fr-tech/auth/data-access';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 

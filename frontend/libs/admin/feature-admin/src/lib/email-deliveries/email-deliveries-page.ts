@@ -1,12 +1,12 @@
-import { SkeletonTable } from '@myapp/shared/ui';
+import { SkeletonTable } from '@fr-tech/shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import {
   AdminApi,
   emailDeliveriesQueryOptions,
-} from '@myapp/admin/data-access';
-import type { MailgunDeliveryDto } from '@myapp/shared/util-api-contracts/mailer/types';
+} from '@fr-tech/admin/data-access';
+import type { MailgunDeliveryDto } from '@fr-tech/shared/util-api-contracts/mailer/types';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

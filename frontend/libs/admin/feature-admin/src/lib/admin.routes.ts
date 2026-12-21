@@ -1,5 +1,5 @@
 import type { Route } from '@angular/router';
-import { provideI18nScope } from '@myapp/shared/util-i18n';
+import { provideI18nScope } from '@fr-tech/shared/util-i18n';
 
 import { ADMIN_SCOPE } from './admin-keys';
 

@@ -4,9 +4,9 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { provideIcons } from '@ng-icons/core';
 import { lucideBellOff, lucideCheck, lucideClock } from '@ng-icons/lucide';
-import { AuthStore, isInvalidAccountLink } from '@myapp/auth/data-access';
-import { preferencesEvents } from '@myapp/shared/state';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { AuthStore, isInvalidAccountLink } from '@fr-tech/auth/data-access';
+import { preferencesEvents } from '@fr-tech/shared/state';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectDispatch } from '@ngrx/signals/events';
 import { ZardButtonComponent } from '@zard/components/button';
 

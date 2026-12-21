@@ -21,7 +21,7 @@ export default defineConfig(
     input: `./openapi/${service}.json`,
     output: {
       path: `${outputRoot}/${service}`,
-      // Imported per file: @myapp/shared/util-api-contracts/<service>/types|zod.
+      // Imported per file: @fr-tech/shared/util-api-contracts/<service>/types|zod.
       entryFile: false,
       clean: true,
       postProcess: [],

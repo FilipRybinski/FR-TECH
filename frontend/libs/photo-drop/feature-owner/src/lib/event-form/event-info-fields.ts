@@ -9,10 +9,10 @@ import {
 } from '@angular/core';
 import { type FieldTree, FormField } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PHOTO_DROP_LIMITS } from '@myapp/photo-drop/data-access';
-import { PreferencesStore } from '@myapp/shared/state';
-import { DateTimeField } from '@myapp/shared/ui/date-time';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import { PHOTO_DROP_LIMITS } from '@fr-tech/photo-drop/data-access';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { DateTimeField } from '@fr-tech/shared/ui/date-time';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
 import { ZardInputComponent } from '@zard/components/input';
 import { ZardTextareaComponent } from '@zard/components/textarea';
 

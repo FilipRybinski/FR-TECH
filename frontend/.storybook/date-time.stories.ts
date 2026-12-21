@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { DateTimeField } from '@myapp/shared/ui/date-time';
+import { DateTimeField } from '@fr-tech/shared/ui/date-time';
 
 const meta: Meta<DateTimeField> = {
   title: 'Formularze/Data i godzina',

@@ -1,11 +1,11 @@
-import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { IdentityDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AuthStore } from '@myapp/auth/data-access';
-import { CookieConsentStore } from '@myapp/shared/state';
-import { HeaderMenus } from '@myapp/shared/ui-layout';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { CookieConsentStore } from '@fr-tech/shared/state';
+import { HeaderMenus } from '@fr-tech/shared/ui-layout';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import dashboardPl from '../../i18n/pl.json';
 import { GearMenu } from './gear-menu';

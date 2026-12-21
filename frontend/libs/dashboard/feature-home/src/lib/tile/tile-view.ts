@@ -1,4 +1,4 @@
-import type { GridTile } from '@myapp/dashboard/util-grid';
+import type { GridTile } from '@fr-tech/dashboard/util-grid';
 
 /** What a tile shows at its size (design `TileGrid`): phones have shorter rows, so less. */
 export interface TileView {

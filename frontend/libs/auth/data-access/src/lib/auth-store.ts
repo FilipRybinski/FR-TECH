@@ -8,8 +8,8 @@ import {
   withState,
 } from '@ngrx/signals';
 import { injectDispatch } from '@ngrx/signals/events';
-import { featureFlagsQueryKey } from '@myapp/shared/data-access-feature-flags';
-import { PreferencesStore } from '@myapp/shared/state';
+import { featureFlagsQueryKey } from '@fr-tech/shared/data-access-feature-flags';
+import { PreferencesStore } from '@fr-tech/shared/state';
 import type {
   AccountActionDto,
   CompleteSignUp,
@@ -23,7 +23,7 @@ import type {
   ResetPasswordCheckDto,
   TwoFactorDisableCheckDto,
   TwoFactorDisableStatusDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { AuthApi } from './auth-api';

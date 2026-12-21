@@ -1,6 +1,6 @@
 import { type Provider } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
-import { API_BASE_URL } from '@myapp/shared/util-config';
+import { API_BASE_URL } from '@fr-tech/shared/util-config';
 
 /**
  * Gateway URL for the native apps, set at build time by the `mobile`

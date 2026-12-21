@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { QueryClient } from '@tanstack/angular-query';
 
 import {

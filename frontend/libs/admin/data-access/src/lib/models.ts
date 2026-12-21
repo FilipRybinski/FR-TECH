@@ -1,5 +1,5 @@
-import { DENIABLE_MODULES } from '@myapp/shared/util-models';
-import type { AdminUserListItemDto } from '@myapp/shared/util-api-contracts/identity/types';
+import { DENIABLE_MODULES } from '@fr-tech/shared/util-models';
+import type { AdminUserListItemDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 
 /** Filters of the user list (and of the CSV export). */
 export interface AdminUserFilter {

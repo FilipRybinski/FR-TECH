@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Service } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 /** Where the browser goes after the Terms changed (screen 6 shows the warning and removes the marker). */
 const TERMS_CHANGED_URL = `${APP_PATHS.register}?terms=changed`;

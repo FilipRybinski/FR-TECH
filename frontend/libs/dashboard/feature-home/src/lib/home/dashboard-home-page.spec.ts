@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AdminApi } from '@myapp/admin/data-access';
-import { AuthStore } from '@myapp/auth/data-access';
-import { DashboardLayoutStore } from '@myapp/dashboard/data-access-layout';
-import { PhotoDropApi } from '@myapp/photo-drop/data-access';
-import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AdminApi } from '@fr-tech/admin/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { DashboardLayoutStore } from '@fr-tech/dashboard/data-access-layout';
+import { PhotoDropApi } from '@fr-tech/photo-drop/data-access';
+import { FeatureFlags } from '@fr-tech/shared/data-access-feature-flags';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import homeEn from '../../i18n/en.json';

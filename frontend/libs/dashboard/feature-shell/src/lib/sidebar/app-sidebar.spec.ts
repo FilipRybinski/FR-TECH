@@ -1,12 +1,12 @@
-import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { IdentityDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import { DashboardLayoutStore } from '@myapp/dashboard/data-access-layout';
-import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { DashboardLayoutStore } from '@fr-tech/dashboard/data-access-layout';
+import { FeatureFlags } from '@fr-tech/shared/data-access-feature-flags';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import dashboardPl from '../../i18n/pl.json';
 import { AppSidebar } from './app-sidebar';

@@ -1,9 +1,9 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { AccountApi } from '@myapp/account/data-access';
-import { apiAttemptsLeft, toApiError } from '@myapp/shared/util-config';
-import type { ReauthResult } from '@myapp/shared/util-api-contracts/identity/types';
+import { AccountApi } from '@fr-tech/account/data-access';
+import { apiAttemptsLeft, toApiError } from '@fr-tech/shared/util-config';
+import type { ReauthResult } from '@fr-tech/shared/util-api-contracts/identity/types';
 
 /** The windows of "Potwierdź, że to Ty" (mockup CTX); `trusted` is the removal of a trusted browser. */
 export type ReauthContext = 'email' | 'del' | 'dis' | 'link' | 'trusted';

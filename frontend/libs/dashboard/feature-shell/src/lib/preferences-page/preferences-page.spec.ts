@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthApi, AuthStore, PreferencesSync } from '@myapp/auth/data-access';
-import { PreferencesStore, SnackbarStore } from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthApi, AuthStore, PreferencesSync } from '@fr-tech/auth/data-access';
+import { PreferencesStore, SnackbarStore } from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import dashboardPl from '../../i18n/pl.json';
 import { PreferencesPage } from './preferences-page';

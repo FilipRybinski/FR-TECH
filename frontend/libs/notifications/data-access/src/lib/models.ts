@@ -1,4 +1,4 @@
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 /** Tabs of the panel: Wszystkie / Aktualizacje / Od administratora (backend `filter`, key `messages`). */
 export type NotificationFilter = 'all' | 'updates' | 'messages';

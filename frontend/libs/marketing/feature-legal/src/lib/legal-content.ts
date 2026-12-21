@@ -1,4 +1,4 @@
-import type { AppFragment } from '@myapp/shared/util-models';
+import type { AppFragment } from '@fr-tech/shared/util-models';
 
 import { isLegalKey, type LegalKey } from './legal-keys';
 
@@ -99,7 +99,7 @@ export interface StorageRow {
 /**
  * Everything the app stores in the browser. Keep in sync with the code: a new
  * cookie or storage key needs a row here, and a functional one also a check
- * of `functionalStorageAllowed()` (@myapp/shared/state).
+ * of `functionalStorageAllowed()` (@fr-tech/shared/state).
  */
 const ROWS: readonly (readonly [
   RowId,
@@ -115,7 +115,7 @@ const ROWS: readonly (readonly [
   ['reauth', '__Host-frtech-reauth', 'cookie', 'necessary'],
   ['consent', 'cookie-consent', 'localStorage', 'necessary'],
   ['themeLanguage', 'theme, lang, textScale', 'localStorage', 'necessary'],
-  ['loginEmail', 'myapp.login.email', 'localStorage', 'necessary'],
+  ['loginEmail', 'frtech.login.email', 'localStorage', 'necessary'],
   ['photoDropDevice', 'fr-photodrop-device', 'localStorage', 'necessary'],
   ['photoDropPin', 'fr-photodrop-pin:*', 'sessionStorage', 'necessary'],
   ['photoDropDraft', 'fr-photo-drop-draft', 'sessionStorage', 'necessary'],

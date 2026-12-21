@@ -6,10 +6,10 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
-import { SnackbarStore } from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import inboxPl from '../../i18n/pl.json';

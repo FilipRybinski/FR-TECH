@@ -8,9 +8,9 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { SnackbarStore } from '@myapp/shared/state';
-import { errorToast } from '@myapp/shared/util-config';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { errorToast } from '@fr-tech/shared/util-config';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorInterceptor } from './api-error-toasts';

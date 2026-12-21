@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { ThemeToggle } from './theme-toggle';
-import { PreferencesStore } from '@myapp/shared/state';
+import { PreferencesStore } from '@fr-tech/shared/state';
 
 describe('ThemeToggle', () => {
   beforeEach(() => {

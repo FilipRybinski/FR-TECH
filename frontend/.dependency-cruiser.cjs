@@ -39,7 +39,7 @@ module.exports = {
       name: 'no-relative-import-across-libraries',
       severity: 'error',
       comment:
-        'Use the library import path (@myapp/...), never ../../ into another library.',
+        'Use the library import path (@fr-tech/...), never ../../ into another library.',
       from: { path: '^libs/([^/]+)/([^/]+)/' },
       to: {
         dependencyTypes: ['local'],

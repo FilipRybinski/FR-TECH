@@ -1,12 +1,12 @@
 import { computed, inject, type Signal } from '@angular/core';
-import { ADMIN_PATHS } from '@myapp/admin/data-access';
-import { AuthStore } from '@myapp/auth/data-access';
+import { ADMIN_PATHS } from '@fr-tech/admin/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   type FeatureFlag,
   FeatureFlags,
-} from '@myapp/shared/data-access-feature-flags';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type TileModuleKey } from '@myapp/shared/util-models';
+} from '@fr-tech/shared/data-access-feature-flags';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type TileModuleKey } from '@fr-tech/shared/util-models';
 
 /**
  * A module of the panel (docs/ARCHITECTURE.md § 4): one source for the sidebar,

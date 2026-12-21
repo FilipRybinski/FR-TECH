@@ -23,10 +23,10 @@ import {
   AdminApi,
   adminQueryKeys,
   ADMIN_PATHS,
-} from '@myapp/admin/data-access';
-import { PreferencesStore } from '@myapp/shared/state';
-import { DateTimeField } from '@myapp/shared/ui/date-time';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
+} from '@fr-tech/admin/data-access';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { DateTimeField } from '@fr-tech/shared/ui/date-time';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardCheckboxComponent } from '@zard/components/checkbox';
@@ -40,7 +40,7 @@ import { AdminPageHeader } from '../shared/page-header';
 import { CARD, FIELD_LABEL } from '../shared/styles';
 import { composeSchema, type ComposeModel } from './compose-schema';
 import { type Recipient, recipientsFromState } from './recipients';
-import type { DirectBatchResultDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { DirectBatchResultDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 export type ComposeType = 'direct' | 'update' | 'admin';
 

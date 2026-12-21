@@ -1,4 +1,4 @@
-import { SIGN_UP_RULES } from '@myapp/auth/data-access';
+import { SIGN_UP_RULES } from '@fr-tech/auth/data-access';
 import * as z from 'zod/mini';
 
 import type { AuthKey } from './auth-keys';

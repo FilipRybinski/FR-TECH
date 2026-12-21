@@ -5,8 +5,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft } from '@ng-icons/lucide';
 import { AuthIllustration } from './auth-illustration';
 import { AuthPanelArt, type PanelArt } from './auth-panel-art';
-import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
-import { HeaderActions } from '@myapp/shared/ui-layout';
+import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
+import { HeaderActions } from '@fr-tech/shared/ui-layout';
 
 /**
  * Layout of every auth screen (design V3): one rounded card on the soft page.

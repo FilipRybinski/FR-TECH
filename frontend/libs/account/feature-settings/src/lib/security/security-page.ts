@@ -12,12 +12,12 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideUnlink } from '@ng-icons/lucide';
-import { AuthApi, AuthStore } from '@myapp/auth/data-access';
+import { AuthApi, AuthStore } from '@fr-tech/auth/data-access';
 import {
   accountQueryOptions,
   sessionsQueryOptions,
-} from '@myapp/account/data-access';
-import { SkeletonList, SkeletonPage } from '@myapp/shared/ui';
+} from '@fr-tech/account/data-access';
+import { SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
@@ -28,7 +28,7 @@ import {
   type ReauthContext,
 } from '../reauth/reauth-flow';
 import { TrustedBrowsers } from './trusted-browsers';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /**
  * Settings → Bezpieczeństwo. Password, two-step verification, Google and sessions. The

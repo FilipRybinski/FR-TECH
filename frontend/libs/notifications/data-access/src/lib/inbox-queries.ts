@@ -1,7 +1,7 @@
 import type {
   NotificationDto,
   NotificationPageDto,
-} from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/notification/types';
 import {
   infiniteQueryOptions,
   type InfiniteData,

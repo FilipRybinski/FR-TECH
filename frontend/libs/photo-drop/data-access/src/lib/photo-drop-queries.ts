@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/angular-query';
 
 import type { PhotoDropApi } from './photo-drop-api';
-import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /** Query keys: everything under `['photo-drop']`, invalidated after changes. */
 const ALL: readonly ['photo-drop'] = ['photo-drop'];

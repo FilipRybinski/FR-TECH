@@ -1,4 +1,4 @@
-import { functionalStorageAllowed } from '@myapp/shared/state';
+import { functionalStorageAllowed } from '@fr-tech/shared/state';
 
 /** localStorage keys of a guest's notification state (SPEC § 4.6). */
 const READ_KEY = 'notifications.read';

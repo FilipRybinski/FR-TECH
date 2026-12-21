@@ -3,8 +3,8 @@ import { type CanMatchFn, Router } from '@angular/router';
 import {
   type FeatureFlag,
   FeatureFlags,
-} from '@myapp/shared/data-access-feature-flags';
-import { APP_PATHS, type ModuleKey } from '@myapp/shared/util-models';
+} from '@fr-tech/shared/data-access-feature-flags';
+import { APP_PATHS, type ModuleKey } from '@fr-tech/shared/util-models';
 
 import { AuthStore } from './auth-store';
 

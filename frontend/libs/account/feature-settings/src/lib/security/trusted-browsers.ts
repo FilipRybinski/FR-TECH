@@ -3,13 +3,13 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import {
   accountQueryKeys,
   trustedBrowsersQueryOptions,
-} from '@myapp/account/data-access';
-import { SkeletonList } from '@myapp/shared/ui';
+} from '@fr-tech/account/data-access';
+import { SkeletonList } from '@fr-tech/shared/ui';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { SettingsActions } from '../actions/settings-actions';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /**
  * Settings → Bezpieczeństwo: browsers that skip the second step at sign-in (mockup D9). They also

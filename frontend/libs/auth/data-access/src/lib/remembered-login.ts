@@ -1,5 +1,5 @@
 /** localStorage key of the address "Zapamiętaj mnie" keeps for the login form (password and code tabs). */
-export const REMEMBERED_LOGIN_EMAIL = 'myapp.login.email';
+export const REMEMBERED_LOGIN_EMAIL = 'frtech.login.email';
 
 /** The remembered address and with it the "Zapamiętaj mnie" state (it is on while an address is kept). */
 export function readRememberedLoginEmail(): string {

@@ -21,13 +21,13 @@ import {
   lucideShieldCheck,
   lucideUsers,
 } from '@ng-icons/lucide';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   type AppModuleDef,
   DashboardLayoutStore,
-} from '@myapp/dashboard/data-access-layout';
-import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/dashboard/data-access-layout';
+import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
 import { ADMIN_LINKS, injectPanelNav } from '../nav/panel-nav';

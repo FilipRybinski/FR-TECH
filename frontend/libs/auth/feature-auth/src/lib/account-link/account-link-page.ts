@@ -8,16 +8,16 @@ import {
   lucideLink2Off,
   lucideLoaderCircle,
 } from '@ng-icons/lucide';
-import { AuthStore, isInvalidAccountLink } from '@myapp/auth/data-access';
-import type { AccountActionDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { apiErrorCode } from '@myapp/shared/util-config';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { AuthStore, isInvalidAccountLink } from '@fr-tech/auth/data-access';
+import type { AccountActionDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { SUBMIT_CLASS } from '../field-classes';
 import { AuthLayout } from '../shared/auth-layout';
 import { ScreenHeading } from '../shared/screen-heading';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /** Which e-mail link the page answers (route data). */
 export type AccountLinkKind = 'emailChange' | 'accountAction';

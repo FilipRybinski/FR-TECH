@@ -30,10 +30,10 @@ import {
   readRememberedLoginEmail,
   toAuthError,
   writeRememberedLoginEmail,
-} from '@myapp/auth/data-access';
-import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, TERMS_VERSION } from '@myapp/shared/util-models';
+} from '@fr-tech/auth/data-access';
+import type { SignInStepDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, TERMS_VERSION } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardCheckboxComponent } from '@zard/components/checkbox';
 import { ZardInputComponent } from '@zard/components/input';

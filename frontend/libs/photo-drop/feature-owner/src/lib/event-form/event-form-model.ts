@@ -1,4 +1,4 @@
-import { PHOTO_DROP_LIMITS } from '@myapp/photo-drop/data-access';
+import { PHOTO_DROP_LIMITS } from '@fr-tech/photo-drop/data-access';
 import * as z from 'zod/mini';
 
 import type { PhotoDropKey } from '../photo-drop-keys';
@@ -7,7 +7,7 @@ import type {
   EventRulesDto,
   PhotoEventDto,
   UpdatePhotoEventRequest,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 const message = (key: PhotoDropKey): string => key;
 

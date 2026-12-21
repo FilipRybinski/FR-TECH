@@ -9,10 +9,13 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { eventQueryOptions, PhotoDropApi } from '@myapp/photo-drop/data-access';
-import { Qr } from '@myapp/photo-drop/ui';
-import { Logo } from '@myapp/shared/ui';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import {
+  eventQueryOptions,
+  PhotoDropApi,
+} from '@fr-tech/photo-drop/data-access';
+import { Qr } from '@fr-tech/photo-drop/ui';
+import { Logo } from '@fr-tech/shared/ui';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

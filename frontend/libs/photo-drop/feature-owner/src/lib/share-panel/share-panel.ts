@@ -1,8 +1,8 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { Qr } from '@myapp/photo-drop/ui';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { Qr } from '@fr-tech/photo-drop/ui';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { ShareActions } from '../shared/share-actions';

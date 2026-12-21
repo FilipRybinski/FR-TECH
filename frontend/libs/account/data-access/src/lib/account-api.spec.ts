@@ -4,8 +4,8 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import type { AccountDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { API_BASE_URL } from '@myapp/shared/util-config';
+import type { AccountDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import { API_BASE_URL } from '@fr-tech/shared/util-config';
 
 import { AccountApi } from './account-api';
 import { fieldErrorCodes } from './field-errors';

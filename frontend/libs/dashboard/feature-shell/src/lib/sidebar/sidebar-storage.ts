@@ -1,4 +1,4 @@
-import { functionalStorageAllowed } from '@myapp/shared/state';
+import { functionalStorageAllowed } from '@fr-tech/shared/state';
 
 /** localStorage key of the desktop sidebar state (SPEC § 4.5). */
 const COLLAPSED_KEY = 'sidebar.collapsed';

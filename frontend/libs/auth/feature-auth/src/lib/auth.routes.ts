@@ -6,8 +6,8 @@ import {
   type UrlMatchResult,
   type UrlSegment,
 } from '@angular/router';
-import { guestGuard, publicGuard } from '@myapp/auth/data-access';
-import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
+import { guestGuard, publicGuard } from '@fr-tech/auth/data-access';
+import { provideI18nScope, type TitleKey } from '@fr-tech/shared/util-i18n';
 
 import { AuthPage, type AuthMode } from './auth-page/auth-page';
 import { AUTH_SCOPE } from './auth-keys';

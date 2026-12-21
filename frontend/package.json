@@ -28,7 +28,7 @@
     "storybook": "storybook dev --port 6006 --disable-telemetry",
     "storybook:build": "tsc -p .storybook/tsconfig.json --noEmit && storybook build --output-dir dist/storybook --disable-telemetry",
     "test:a11y": "nx e2e web-e2e accessibility.spec.ts",
-    "api:spec": "dotnet build ../MyApp.sln -p:OpenApiGenerateDocuments=true -v q -nologo",
+    "api:spec": "dotnet build ../FrTech.sln -p:OpenApiGenerateDocuments=true -v q -nologo",
     "api:generate": "openapi-ts",
     "e2e:shard": "node tools/e2e-shard.mjs"
   },

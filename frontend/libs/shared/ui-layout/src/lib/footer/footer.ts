@@ -1,10 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { CookieConsentStore } from '@myapp/shared/state';
-import { Logo } from '@myapp/shared/ui';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import { CookieConsentStore } from '@fr-tech/shared/state';
+import { Logo } from '@fr-tech/shared/ui';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 
 import { VISITOR, visibleLinks } from '../session/visitor';
 

@@ -1,11 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { NotificationStore } from '@myapp/notifications/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { NotificationStore } from '@fr-tech/notifications/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { NotificationBell } from './notification-bell';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 const N1 = '0d6a0c1e-0000-4000-8000-000000000001';
 const N2 = '0d6a0c1e-0000-4000-8000-000000000002';

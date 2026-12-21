@@ -1,4 +1,4 @@
-import { SkeletonTable } from '@myapp/shared/ui';
+import { SkeletonTable } from '@fr-tech/shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -9,8 +9,8 @@ import {
   sentQueryOptions,
   type SentType,
   ADMIN_PATHS,
-} from '@myapp/admin/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
+} from '@fr-tech/admin/data-access';
+import { SnackbarStore } from '@fr-tech/shared/state';
 import { injectInfiniteQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
@@ -20,7 +20,7 @@ import { AdminConfirm } from '../shared/confirm';
 import { AdminPageHeader } from '../shared/page-header';
 import { sentStatusClass } from '../shared/status';
 import { CARD, TAB, TAB_OFF, TAB_ON } from '../shared/styles';
-import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { SentItemDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 const SEARCH_DELAY_MS = 250;
 

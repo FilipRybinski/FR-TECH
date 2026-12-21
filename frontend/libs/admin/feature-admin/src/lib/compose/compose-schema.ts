@@ -1,4 +1,4 @@
-import { ADMIN_LIMITS } from '@myapp/admin/data-access';
+import { ADMIN_LIMITS } from '@fr-tech/admin/data-access';
 import * as z from 'zod/mini';
 
 import type { AdminKey } from '../admin-keys';

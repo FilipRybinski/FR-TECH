@@ -9,7 +9,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { API_BASE_URL } from '@myapp/shared/util-config';
+import { API_BASE_URL } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthStore } from './auth-store';

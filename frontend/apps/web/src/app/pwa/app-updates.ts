@@ -18,7 +18,7 @@ import {
   type VersionReadyEvent,
 } from '@angular/service-worker';
 import { TranslocoService } from '@jsverse/transloco';
-import type { CommonKey } from '@myapp/shared/util-i18n';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
 import { ZardSonnerService } from '@zard/components/sonner';
 import { filter } from 'rxjs';
 

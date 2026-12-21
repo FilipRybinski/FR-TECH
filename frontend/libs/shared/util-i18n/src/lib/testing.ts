@@ -1,6 +1,6 @@
 import { importProvidersFrom } from '@angular/core';
 import { type Translation, TranslocoTestingModule } from '@jsverse/transloco';
-import { DEFAULT_LANGUAGE, LANGUAGES } from '@myapp/shared/util-models';
+import { DEFAULT_LANGUAGE, LANGUAGES } from '@fr-tech/shared/util-models';
 
 import commonPl from '../i18n/pl.json';
 

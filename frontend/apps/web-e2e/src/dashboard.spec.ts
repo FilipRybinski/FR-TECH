@@ -160,15 +160,15 @@ test(
           localStorage.setItem(key, email);
         }
       },
-      ['myapp.login.email', TEST_USER.email],
+      ['frtech.login.email', TEST_USER.email],
     );
     await page.goto('/app/dashboard');
     expect(
-      await page.evaluate(() => localStorage.getItem('myapp.login.email')),
+      await page.evaluate(() => localStorage.getItem('frtech.login.email')),
     ).toBe(TEST_USER.email);
     await signOut(page);
     expect(
-      await page.evaluate(() => localStorage.getItem('myapp.login.email')),
+      await page.evaluate(() => localStorage.getItem('frtech.login.email')),
     ).toBeNull();
     await page.goto('/login');
     await expect(page.getByLabel('E-mail')).toHaveValue('');

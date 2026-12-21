@@ -3,14 +3,14 @@ import type {
   CloudChunkResult,
   CloudUpload,
   PhotoDropPublicApi,
-} from '@myapp/photo-drop/data-access';
+} from '@fr-tech/photo-drop/data-access';
 import {
   UploadError,
   type UploadFailure,
   type UploadSession,
   type UploadTransport,
-} from '@myapp/photo-drop/util-upload';
-import { apiErrorCode } from '@myapp/shared/util-config';
+} from '@fr-tech/photo-drop/util-upload';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
 
 /** Errors that end the whole page (event closed, cloud gone): the page switches its state. */
 const EVENT_CODES = new Set([

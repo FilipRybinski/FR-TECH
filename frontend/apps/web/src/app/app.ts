@@ -1,8 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { PreferencesStore } from '@myapp/shared/state';
-import { RouteProgress, SnackbarHost } from '@myapp/shared/ui';
-import { CookieBanner, SkipLink } from '@myapp/shared/ui-layout';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { RouteProgress, SnackbarHost } from '@fr-tech/shared/ui';
+import { CookieBanner, SkipLink } from '@fr-tech/shared/ui-layout';
 import { ZardSonnerComponent } from '@zard/components/sonner';
 
 @Component({

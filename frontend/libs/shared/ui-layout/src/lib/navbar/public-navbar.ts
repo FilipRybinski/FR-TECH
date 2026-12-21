@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMenu, lucideX } from '@ng-icons/lucide';
-import { LanguageToggle, Logo, ThemeToggle } from '@myapp/shared/ui';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import type { NavLink } from '@myapp/shared/util-models';
+import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import type { NavLink } from '@fr-tech/shared/util-models';
 
 import { HeaderActions } from '../header-actions/header-actions';
 import { DASHBOARD_ACTION, VISITOR, visibleLinks } from '../session/visitor';

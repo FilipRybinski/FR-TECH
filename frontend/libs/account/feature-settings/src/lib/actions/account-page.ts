@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { accountQueryOptions } from '@myapp/account/data-access';
-import { SkeletonPage } from '@myapp/shared/ui';
+import { accountQueryOptions } from '@fr-tech/account/data-access';
+import { SkeletonPage } from '@fr-tech/shared/ui';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLanguages } from '@ng-icons/lucide';
 import { injectDispatch } from '@ngrx/signals/events';
-import { preferencesEvents } from '@myapp/shared/state';
+import { preferencesEvents } from '@fr-tech/shared/state';
 
 /**
  * "PL / EN" button: shows the current language and switches to the other one

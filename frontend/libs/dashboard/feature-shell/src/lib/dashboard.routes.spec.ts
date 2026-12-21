@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AuthStore } from '@myapp/auth/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { signal } from '@angular/core';
 
 import dashboardPl from '../i18n/pl.json';

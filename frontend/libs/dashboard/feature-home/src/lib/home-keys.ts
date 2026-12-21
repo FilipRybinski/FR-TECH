@@ -1,4 +1,4 @@
-import type { ScopedKey } from '@myapp/shared/util-models';
+import type { ScopedKey } from '@fr-tech/shared/util-models';
 
 import type homePl from '../i18n/pl.json';
 

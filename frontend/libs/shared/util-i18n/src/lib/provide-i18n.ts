@@ -16,7 +16,7 @@ import {
   isLanguage,
   LANGUAGES,
   type Language,
-} from '@myapp/shared/util-models';
+} from '@fr-tech/shared/util-models';
 
 import { TranslatedTitleStrategy } from './title-strategy';
 
@@ -43,7 +43,7 @@ class CommonTranslationLoader implements TranslocoLoader {
 
 /**
  * App-level i18n: Transloco and translated titles. The active language is
- * global state (PreferencesStore in @myapp/shared/state).
+ * global state (PreferencesStore in @fr-tech/shared/state).
  */
 export function provideI18n(): EnvironmentProviders {
   return makeEnvironmentProviders([

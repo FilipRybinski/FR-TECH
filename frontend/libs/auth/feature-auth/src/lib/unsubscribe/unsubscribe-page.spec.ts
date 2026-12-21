@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import { PreferencesStore } from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import authPl from '../../i18n/pl.json';
 import { UnsubscribePage } from './unsubscribe-page';

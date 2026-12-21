@@ -9,8 +9,8 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMail, lucideUser } from '@ng-icons/lucide';
-import { AuthStore } from '@myapp/auth/data-access';
-import { fieldErrorKey } from '@myapp/shared/util-i18n';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { fieldErrorKey } from '@fr-tech/shared/util-i18n';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 

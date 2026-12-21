@@ -4,12 +4,12 @@ import {
   ADMIN_PATHS,
   recentSentQueryOptions,
   userCountsQueryOptions,
-} from '@myapp/admin/data-access';
+} from '@fr-tech/admin/data-access';
 import {
   PhotoDropApi,
   summaryQueryOptions,
-} from '@myapp/photo-drop/data-access';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/data-access';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery } from '@tanstack/angular-query';
 
 import type { HomeKey } from '../home-keys';

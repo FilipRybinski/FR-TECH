@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AccountApi } from '@myapp/account/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AccountApi } from '@fr-tech/account/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import dashboardPl from '../../i18n/pl.json';

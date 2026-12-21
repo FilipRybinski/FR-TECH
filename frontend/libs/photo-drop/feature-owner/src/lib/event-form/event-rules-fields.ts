@@ -2,8 +2,8 @@ import { startOfToday } from 'date-fns';
 import { Component, inject, input } from '@angular/core';
 import { type FieldTree, FormField } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PreferencesStore } from '@myapp/shared/state';
-import { DateTimeField } from '@myapp/shared/ui/date-time';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { DateTimeField } from '@fr-tech/shared/ui/date-time';
 import { ZardSwitchComponent } from '@zard/components/switch';
 
 import {
@@ -18,7 +18,7 @@ import {
   LIMIT_CHOICES,
   NAME_MODES,
 } from './event-form-model';
-import type { EventRulesDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { EventRulesDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 const NAME_KEYS: Record<
   EventRulesDto['guestNameMode'],

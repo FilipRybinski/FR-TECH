@@ -1,9 +1,9 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import type { GridTile } from '@myapp/dashboard/util-grid';
-import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { zDashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/zod';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+import type { GridTile } from '@fr-tech/dashboard/util-grid';
+import type { DashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import { zDashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/identity/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 
 /** The store shows its own messages (409 is not an error for the user). */

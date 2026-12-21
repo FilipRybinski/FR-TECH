@@ -3,8 +3,8 @@ import { Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMail } from '@ng-icons/lucide';
-import { AccountApi, accountQueryOptions } from '@myapp/account/data-access';
-import { SkeletonPage } from '@myapp/shared/ui';
+import { AccountApi, accountQueryOptions } from '@fr-tech/account/data-access';
+import { SkeletonPage } from '@fr-tech/shared/ui';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

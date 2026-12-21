@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PhotoDropApi, photoDropKeys } from '@myapp/photo-drop/data-access';
-import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
-import { apiErrorCode } from '@myapp/shared/util-config';
+import { PhotoDropApi, photoDropKeys } from '@fr-tech/photo-drop/data-access';
+import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
 import { QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { switchVariants } from '@zard/components/switch';

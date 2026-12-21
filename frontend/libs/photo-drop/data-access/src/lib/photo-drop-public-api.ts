@@ -12,8 +12,8 @@ import {
   zUploadCompletedDto,
   zUploadProgressDto,
   zUploadStartDto,
-} from '@myapp/shared/util-api-contracts/photodrop/zod';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-api-contracts/photodrop/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 
@@ -21,7 +21,7 @@ import { xhrPut } from './xhr-put';
 import type {
   GuestEventDto,
   UploadStartDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /** Extra fields of PhotoDrop errors (`{ code, reason, ... }`). */
 const guestErrorDetailsSchema = z.object({

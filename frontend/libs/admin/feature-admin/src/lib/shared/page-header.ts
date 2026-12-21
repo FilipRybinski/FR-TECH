@@ -1,4 +1,4 @@
-import { ADMIN_PATHS } from '@myapp/admin/data-access';
+import { ADMIN_PATHS } from '@fr-tech/admin/data-access';
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';

@@ -4,13 +4,13 @@ import {
   CloudUpload,
   PhotoDropApi,
   type TestTarget,
-} from '@myapp/photo-drop/data-access';
-import type { TestStepView } from '@myapp/photo-drop/ui';
+} from '@fr-tech/photo-drop/data-access';
+import type { TestStepView } from '@fr-tech/photo-drop/ui';
 import type {
   TestResultDto,
   TestStartDto,
   TestStepDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /** Keys of the 7 steps, in the order of the backend (§ 4.7). */
 const STEP_KEYS = [

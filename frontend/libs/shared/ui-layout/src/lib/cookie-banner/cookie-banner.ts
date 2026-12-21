@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCookie, lucideX } from '@ng-icons/lucide';
-import { CookieConsentStore } from '@myapp/shared/state';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { CookieConsentStore } from '@fr-tech/shared/state';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardSwitchComponent } from '@zard/components/switch';
 

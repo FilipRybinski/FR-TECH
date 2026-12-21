@@ -6,26 +6,26 @@ import type {
   AuditPageDto,
   BlockUserRequest,
   BulkResultDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 import {
   zAdminUserDto,
   zAdminUserPageDto,
   zAuditPageDto,
   zBulkResultDto,
-} from '@myapp/shared/util-api-contracts/identity/zod';
-import type { GetMailerAdminDeliveriesResponse } from '@myapp/shared/util-api-contracts/mailer/types';
-import { zGetMailerAdminDeliveriesResponse } from '@myapp/shared/util-api-contracts/mailer/zod';
+} from '@fr-tech/shared/util-api-contracts/identity/zod';
+import type { GetMailerAdminDeliveriesResponse } from '@fr-tech/shared/util-api-contracts/mailer/types';
+import { zGetMailerAdminDeliveriesResponse } from '@fr-tech/shared/util-api-contracts/mailer/zod';
 import type {
   CreateAnnouncementRequest,
   DirectBatchResultDto,
   SendDirectBatchRequest,
   SentPageDto,
-} from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/notification/types';
 import {
   zDirectBatchResultDto,
   zSentPageDto,
-} from '@myapp/shared/util-api-contracts/notification/zod';
-import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-api-contracts/notification/zod';
+import { API_BASE_URL, apiUrl } from '@fr-tech/shared/util-config';
 import { firstValueFrom, type Observable } from 'rxjs';
 
 import type { AdminUserFilter, BulkAction, SentFilter } from './models';

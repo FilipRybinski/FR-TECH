@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { SkeletonList } from '@myapp/shared/ui';
+import { SkeletonList } from '@fr-tech/shared/ui';
 
 const meta: Meta<SkeletonList> = {
   title: 'Wczytywanie/Lista',

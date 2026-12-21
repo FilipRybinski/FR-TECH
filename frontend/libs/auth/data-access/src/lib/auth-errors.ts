@@ -3,7 +3,7 @@ import {
   apiErrorCode,
   isUnexpectedError,
   toApiError,
-} from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-config';
 
 import {
   accountBlockedSchema,

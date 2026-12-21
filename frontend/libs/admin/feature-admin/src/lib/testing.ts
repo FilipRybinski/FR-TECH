@@ -1,12 +1,12 @@
 import { provideRouter } from '@angular/router';
-import { AdminApi } from '@myapp/admin/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AdminApi } from '@fr-tech/admin/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import adminPl from '../i18n/pl.json';
 import { AdminConfirm } from './shared/confirm';
-import type { AdminUserListItemDto } from '@myapp/shared/util-api-contracts/identity/types';
-import type { SentItemDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { AdminUserListItemDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import type { SentItemDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 export function listItem(
   overrides: Partial<AdminUserListItemDto> = {},

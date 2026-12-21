@@ -9,7 +9,7 @@ import type {
   TrustedBrowserDto,
   TwoFactorDisablePendingDto,
   TwoFactorSetupDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 import {
   zAccountActionDto,
   zAccountDto,
@@ -22,8 +22,8 @@ import {
   zTrustedBrowserDto,
   zTwoFactorDisableStatusDto,
   zTwoFactorSetupDto,
-} from '@myapp/shared/util-api-contracts/identity/zod';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-api-contracts/identity/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom, map } from 'rxjs';
 import * as z from 'zod/mini';
 

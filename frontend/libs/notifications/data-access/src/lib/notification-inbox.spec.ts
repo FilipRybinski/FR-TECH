@@ -5,8 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import { type InboxData, inboxItems, inboxQueryKeys } from './inbox-queries';

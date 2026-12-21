@@ -5,8 +5,8 @@ import {
   preferencesEvents,
   PreferencesStore,
   SnackbarStore,
-} from '@myapp/shared/state';
-import type { UserPreferences } from '@myapp/shared/util-models';
+} from '@fr-tech/shared/state';
+import type { UserPreferences } from '@fr-tech/shared/util-models';
 
 import { AuthApi } from './auth-api';
 import { AuthStore } from './auth-store';

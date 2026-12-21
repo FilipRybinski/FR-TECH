@@ -1,4 +1,4 @@
-import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
+import type { FeatureFlagsConfiguration } from '@fr-tech/shared/util-api-contracts/featureflags/types';
 
 /**
  * A flag of the FeatureFlags service (`FeatureFlagsConfiguration` in

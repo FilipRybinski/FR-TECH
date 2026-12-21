@@ -1,4 +1,4 @@
-import { apiErrorCode } from '@myapp/shared/util-config';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
 
 import { isPhotoDropKey, type PhotoDropKey } from '../photo-drop-keys';
 

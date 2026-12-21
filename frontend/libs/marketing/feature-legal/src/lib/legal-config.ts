@@ -1,4 +1,4 @@
-import { TERMS_VERSION } from '@myapp/shared/util-models';
+import { TERMS_VERSION } from '@fr-tech/shared/util-models';
 
 /**
  * Data of the service provider shown in the terms. Replace the [bracketed]

@@ -1,7 +1,7 @@
 import { DOCUMENT, inject, Service } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { qrPngDataUrl, qrSvgFile } from '@myapp/photo-drop/ui';
-import { SnackbarStore } from '@myapp/shared/state';
+import { qrPngDataUrl, qrSvgFile } from '@fr-tech/photo-drop/ui';
+import { SnackbarStore } from '@fr-tech/shared/state';
 
 import { qrFileName } from './format';
 

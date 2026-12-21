@@ -9,10 +9,10 @@ import {
 } from '@angular/core';
 import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { apiErrorCode } from '@myapp/shared/util-config';
-import { AuthStore, toAuthError } from '@myapp/auth/data-access';
-import type { SignInStepDto } from '@myapp/shared/util-api-contracts/identity/types';
-import { fieldErrorKey, LocalDatePipe } from '@myapp/shared/util-i18n';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
+import { AuthStore, toAuthError } from '@fr-tech/auth/data-access';
+import type { SignInStepDto } from '@fr-tech/shared/util-api-contracts/identity/types';
+import { fieldErrorKey, LocalDatePipe } from '@fr-tech/shared/util-i18n';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 

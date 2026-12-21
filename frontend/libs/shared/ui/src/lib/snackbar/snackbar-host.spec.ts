@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { SnackbarStore } from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { SnackbarHost } from './snackbar-host';
 

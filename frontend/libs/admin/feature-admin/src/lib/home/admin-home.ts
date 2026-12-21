@@ -1,4 +1,4 @@
-import { SkeletonList } from '@myapp/shared/ui';
+import { SkeletonList } from '@fr-tech/shared/ui';
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -16,7 +16,7 @@ import {
   recentSentQueryOptions,
   userCountsQueryOptions,
   ADMIN_PATHS,
-} from '@myapp/admin/data-access';
+} from '@fr-tech/admin/data-access';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

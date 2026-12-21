@@ -13,14 +13,14 @@ import {
   userCountsQueryOptions,
   usersQueryOptions,
   ADMIN_PATHS,
-} from '@myapp/admin/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
+} from '@fr-tech/admin/data-access';
+import { SnackbarStore } from '@fr-tech/shared/state';
 import {
   injectInfiniteQuery,
   injectQuery,
   QueryClient,
 } from '@tanstack/angular-query';
-import { CheckBox, SkeletonTable } from '@myapp/shared/ui';
+import { CheckBox, SkeletonTable } from '@fr-tech/shared/ui';
 import {
   ZardSelectComponent,
   ZardSelectItemComponent,
@@ -37,7 +37,7 @@ import type { Recipient } from '../compose/recipients';
 import type {
   AdminUserListItemDto,
   BulkResultDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 
 const SEARCH_DELAY_MS = 250;
 const ROLES: readonly AdminUserListItemDto['role'][] = [

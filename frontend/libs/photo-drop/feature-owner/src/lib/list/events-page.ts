@@ -1,4 +1,4 @@
-import { SkeletonCards } from '@myapp/shared/ui';
+import { SkeletonCards } from '@fr-tech/shared/ui';
 import {
   Component,
   computed,
@@ -13,10 +13,10 @@ import {
   eventsQueryOptions,
   PhotoDropApi,
   photoDropKeys,
-} from '@myapp/photo-drop/data-access';
-import { StatusPill, type PillTone } from '@myapp/photo-drop/ui';
-import { SnackbarStore } from '@myapp/shared/state';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/data-access';
+import { StatusPill, type PillTone } from '@fr-tech/photo-drop/ui';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectInfiniteQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
@@ -29,7 +29,7 @@ import { TAB, TAB_OFF, TAB_ON } from '../shared/styles';
 import type {
   PhotoEventDto,
   PhotoEventListItemDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 const STATUSES: readonly PhotoEventDto['status'][] = [
   'active',

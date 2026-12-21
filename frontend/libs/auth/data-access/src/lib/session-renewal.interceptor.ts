@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { catchError, from, type Observable, switchMap, throwError } from 'rxjs';
 
 import { AuthApi } from './auth-api';

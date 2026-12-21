@@ -6,13 +6,13 @@ import {
   provideRouter,
   Router,
 } from '@angular/router';
-import { TERMS_VERSION } from '@myapp/shared/util-models';
+import { TERMS_VERSION } from '@fr-tech/shared/util-models';
 import {
   AuthApi,
   AuthStore,
   REMEMBERED_LOGIN_EMAIL,
-} from '@myapp/auth/data-access';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+} from '@fr-tech/auth/data-access';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import authPl from '../../i18n/pl.json';
 import { LoginForm } from './login-form';

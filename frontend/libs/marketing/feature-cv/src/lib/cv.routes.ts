@@ -1,5 +1,5 @@
 import type { Route } from '@angular/router';
-import { provideI18nScope, type TitleKey } from '@myapp/shared/util-i18n';
+import { provideI18nScope, type TitleKey } from '@fr-tech/shared/util-i18n';
 
 import { CV_SCOPE } from './cv-keys';
 import { CvPage } from './cv-page/cv-page';

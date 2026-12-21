@@ -9,10 +9,10 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideMenu, lucideX } from '@ng-icons/lucide';
-import { Logo } from '@myapp/shared/ui';
-import { HeaderActions } from '@myapp/shared/ui-layout';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import { Logo } from '@fr-tech/shared/ui';
+import { HeaderActions } from '@fr-tech/shared/ui-layout';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 import { ZardSheetComponent } from '@zard/components/sheet';
 
 import { GearMenu } from '../gear-menu/gear-menu';

@@ -1,4 +1,4 @@
-import type { Language } from '@myapp/shared/util-models';
+import type { Language } from '@fr-tech/shared/util-models';
 
 const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],

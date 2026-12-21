@@ -1,6 +1,6 @@
 import { InjectionToken, type Signal, signal } from '@angular/core';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 
 /** Who looks at a public page, as far as the shared layouts care. */
 export interface Visitor {

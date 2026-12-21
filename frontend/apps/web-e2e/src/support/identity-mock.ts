@@ -14,9 +14,9 @@ import type {
   TwoFactorDisablePendingDto,
   TwoFactorSetupDto,
   UnsubscribedDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
-import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
+import type { FeatureFlagsConfiguration } from '@fr-tech/shared/util-api-contracts/featureflags/types';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 import * as z from 'zod/mini';
 
 /** Body of POST /Identity/SignIn, validated like a real backend would. */

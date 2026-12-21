@@ -8,7 +8,7 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 
 import { readGuestState, storeGuestState } from './guest-storage';
@@ -23,7 +23,7 @@ import { NotificationApi } from './notification-api';
 import type {
   NotificationDto,
   NotificationStateChangedDto,
-} from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/notification/types';
 
 /** Who the list is for: guests see public notifications only. */
 type Audience = 'guest' | 'user';

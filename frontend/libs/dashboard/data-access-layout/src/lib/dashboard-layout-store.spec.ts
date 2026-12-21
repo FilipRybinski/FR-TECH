@@ -1,18 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AuthStore } from '@myapp/auth/data-access';
-import type { GridTile } from '@myapp/dashboard/util-grid';
-import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
-import { SnackbarStore } from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import type { GridTile } from '@fr-tech/dashboard/util-grid';
+import { FeatureFlags } from '@fr-tech/shared/data-access-feature-flags';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { DashboardLayoutApi } from './dashboard-layout-api';
 import {
   DashboardLayoutStore,
   SAVE_DEBOUNCE_MS,
 } from './dashboard-layout-store';
-import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { DashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 
 const USER = '11111111-1111-1111-1111-111111111111';
 

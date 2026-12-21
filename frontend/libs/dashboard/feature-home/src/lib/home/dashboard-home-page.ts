@@ -4,19 +4,19 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   type AppModuleDef,
   DashboardLayoutStore,
   findAppModule,
   injectAvailableModules,
   type LayoutChange,
-} from '@myapp/dashboard/data-access-layout';
+} from '@fr-tech/dashboard/data-access-layout';
 import {
   type TileGridChange,
   TileGrid,
   type TileGridTexts,
-} from '@myapp/dashboard/ui-tile-grid';
+} from '@fr-tech/dashboard/ui-tile-grid';
 import {
   DESKTOP_COLUMNS,
   DESKTOP_SIZES,
@@ -27,10 +27,10 @@ import {
   MOBILE_SIZES,
   moveBy,
   resizeTo,
-} from '@myapp/dashboard/util-grid';
-import { ModuleArt } from '@myapp/shared/ui';
-import { injectEnterAnimation } from '@myapp/shared/ui/motion';
-import { APP_PATHS, type TileModuleKey } from '@myapp/shared/util-models';
+} from '@fr-tech/dashboard/util-grid';
+import { ModuleArt } from '@fr-tech/shared/ui';
+import { injectEnterAnimation } from '@fr-tech/shared/ui/motion';
+import { APP_PATHS, type TileModuleKey } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
 

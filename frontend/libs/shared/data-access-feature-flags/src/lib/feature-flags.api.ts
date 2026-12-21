@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
-import { zFeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/zod';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+import type { FeatureFlagsConfiguration } from '@fr-tech/shared/util-api-contracts/featureflags/types';
+import { zFeatureFlagsConfiguration } from '@fr-tech/shared/util-api-contracts/featureflags/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 
 /** HTTP client of the FeatureFlags service (through the Gateway). */

@@ -8,7 +8,7 @@ import {
   lucideTriangleAlert,
   lucideX,
 } from '@ng-icons/lucide';
-import { SnackbarStore, type SnackbarVariant } from '@myapp/shared/state';
+import { SnackbarStore, type SnackbarVariant } from '@fr-tech/shared/state';
 
 const ICONS: Readonly<Record<SnackbarVariant, string>> = {
   success: 'lucideCheck',

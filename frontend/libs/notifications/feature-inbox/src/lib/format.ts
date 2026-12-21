@@ -1,5 +1,5 @@
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
-import type { Language } from '@myapp/shared/util-models';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
+import type { Language } from '@fr-tech/shared/util-models';
 
 /** "14 gru 2026, 12:06" / "Dec 14, 2026, 12:06 PM": absolute date in the UI language, local time zone. */
 export function formatInboxDate(iso: string, language: Language): string {

@@ -8,10 +8,10 @@ import {
   lucideLayoutGrid,
   lucideUsers,
 } from '@ng-icons/lucide';
-import { injectScrollReveal } from '@myapp/shared/ui/motion';
-import { Footer, PublicNavbar } from '@myapp/shared/ui-layout';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS, type NavLink } from '@myapp/shared/util-models';
+import { injectScrollReveal } from '@fr-tech/shared/ui/motion';
+import { Footer, PublicNavbar } from '@fr-tech/shared/ui-layout';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import type { LandingKey } from '../landing-keys';

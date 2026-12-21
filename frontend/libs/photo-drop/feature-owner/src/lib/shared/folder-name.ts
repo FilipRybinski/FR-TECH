@@ -1,4 +1,4 @@
-import { PHOTO_DROP_LIMITS } from '@myapp/photo-drop/data-access';
+import { PHOTO_DROP_LIMITS } from '@fr-tech/photo-drop/data-access';
 
 /** Characters the clouds refuse in a folder name (backend `ChooseFolderRequestValidator`). */
 const FOLDER_FORBIDDEN = /[/\\:*?"<>|]/;

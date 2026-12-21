@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { API_BASE_URL } from '@myapp/shared/util-config';
+import { API_BASE_URL } from '@fr-tech/shared/util-config';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 

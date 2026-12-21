@@ -8,10 +8,10 @@ import {
   lucideSlidersHorizontal,
   lucideUserCog,
 } from '@ng-icons/lucide';
-import { AuthStore } from '@myapp/auth/data-access';
-import { CookieConsentStore } from '@myapp/shared/state';
-import { HeaderMenus } from '@myapp/shared/ui-layout';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { CookieConsentStore } from '@fr-tech/shared/state';
+import { HeaderMenus } from '@fr-tech/shared/ui-layout';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
 import { initials } from '../user-display';

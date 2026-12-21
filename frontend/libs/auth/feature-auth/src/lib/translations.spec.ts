@@ -1,4 +1,4 @@
-import { translationPaths } from '@myapp/shared/util-i18n/testing';
+import { translationPaths } from '@fr-tech/shared/util-i18n/testing';
 
 import en from '../i18n/en.json';
 import pl from '../i18n/pl.json';

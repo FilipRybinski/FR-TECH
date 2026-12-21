@@ -13,7 +13,7 @@ import { signal } from '@angular/core';
 import {
   type FeatureFlag,
   FeatureFlags,
-} from '@myapp/shared/data-access-feature-flags';
+} from '@fr-tech/shared/data-access-feature-flags';
 
 import { AuthStore } from './auth-store';
 import {

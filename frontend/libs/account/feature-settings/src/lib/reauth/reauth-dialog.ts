@@ -20,9 +20,9 @@ import {
   compactCode,
   isAppCode,
   isRecoveryCode,
-} from '@myapp/account/data-access';
-import { AuthStore } from '@myapp/auth/data-access';
-import { AdminContact } from '@myapp/shared/ui';
+} from '@fr-tech/account/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { AdminContact } from '@fr-tech/shared/ui';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';

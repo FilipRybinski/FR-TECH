@@ -7,7 +7,7 @@ import {
   languageFromBrowser,
   type ThemePreference,
   type UserPreferences,
-} from '@myapp/shared/util-models';
+} from '@fr-tech/shared/util-models';
 
 /** localStorage keys; `theme` is also read by the inline script in index.html. */
 const THEME_STORAGE_KEY = 'theme';

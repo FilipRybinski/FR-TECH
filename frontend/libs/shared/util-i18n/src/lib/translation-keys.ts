@@ -1,4 +1,4 @@
-import type { ScopedKey, TranslationTree } from '@myapp/shared/util-models';
+import type { ScopedKey, TranslationTree } from '@fr-tech/shared/util-models';
 
 /** All dot-paths of string leaves, e.g. `['nav.start', 'nav.cv']`. */
 export function translationPaths(tree: TranslationTree, prefix = ''): string[] {

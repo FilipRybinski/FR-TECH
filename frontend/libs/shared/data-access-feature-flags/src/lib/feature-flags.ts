@@ -10,7 +10,7 @@ import {
   DEFAULT_FEATURE_FLAGS,
   type FeatureFlag,
 } from './feature-flags.models';
-import type { FeatureFlagsConfiguration } from '@myapp/shared/util-api-contracts/featureflags/types';
+import type { FeatureFlagsConfiguration } from '@fr-tech/shared/util-api-contracts/featureflags/types';
 
 type FeatureFlagsQueryKey = readonly ['featureFlags'];
 
@@ -33,7 +33,7 @@ function featureFlagsQueryOptions(api: FeatureFlagsApi) {
 /**
  * Which features are on (GET /FeatureFlags/GetFeatureFlags), loaded once at
  * app start next to the session. Routes use `featureGuard(flag)`
- * (`@myapp/auth/data-access`), templates `enabled(flag)`. Until loaded, or when
+ * (`@fr-tech/auth/data-access`), templates `enabled(flag)`. Until loaded, or when
  * the backend fails, DEFAULT_FEATURE_FLAGS apply.
  */
 @Service()

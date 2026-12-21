@@ -5,8 +5,8 @@ import type {
   AdminUserListItemDto,
   AdminUserPageDto,
   AuditPageDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
-import type { SentPageDto } from '@myapp/shared/util-api-contracts/notification/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
+import type { SentPageDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 import { mockIdentity, TEST_USER } from './support/identity-mock';
 

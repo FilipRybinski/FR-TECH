@@ -3,8 +3,8 @@ import { provideRouter } from '@angular/router';
 import {
   CookieConsentStore,
   functionalStorageAllowed,
-} from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+} from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { CookieBanner } from './cookie-banner';
 

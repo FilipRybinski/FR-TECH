@@ -1,4 +1,4 @@
-import type { TranslationKey } from '@myapp/shared/util-models';
+import type { TranslationKey } from '@fr-tech/shared/util-models';
 
 import commonPl from '../i18n/pl.json';
 import { translationPaths } from './translation-keys';

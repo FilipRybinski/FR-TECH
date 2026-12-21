@@ -1,6 +1,6 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import type {
   AccountActionDto,
   IdentityDto,
@@ -17,7 +17,7 @@ import type {
   TwoFactorDisableStatusDto,
   ResetPasswordCheckDto,
   UpdatePreferences,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 import {
   zAccountActionDto,
   zAdminContactDto,
@@ -30,7 +30,7 @@ import {
   zTwoFactorDisableNotMeDto,
   zTwoFactorDisableStatusDto,
   zUnsubscribedDto,
-} from '@myapp/shared/util-api-contracts/identity/zod';
+} from '@fr-tech/shared/util-api-contracts/identity/zod';
 import { firstValueFrom } from 'rxjs';
 import * as z from 'zod/mini';
 

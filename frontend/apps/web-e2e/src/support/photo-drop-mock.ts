@@ -17,7 +17,7 @@ import type {
   UploadCompletedDto,
   UploadPageDto,
   UploadStartDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /*
  * Fake PhotoDrop for e2e (HANDOFF "Zmiany kontraktu" 2026-12-06): the owner

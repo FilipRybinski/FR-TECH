@@ -2,14 +2,14 @@ import type { HttpInterceptorFn } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { inject, Service } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { SnackbarStore, type SnackbarVariant } from '@myapp/shared/state';
+import { SnackbarStore, type SnackbarVariant } from '@fr-tech/shared/state';
 import {
   type ApiError,
   ERROR_TOAST,
   isUnexpectedError,
   toApiError,
-} from '@myapp/shared/util-config';
-import type { CommonKey } from '@myapp/shared/util-i18n';
+} from '@fr-tech/shared/util-config';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
 import { catchError, throwError } from 'rxjs';
 
 /** What the snackbar says for one kind of failure (SPEC § 4.10). */

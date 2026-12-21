@@ -26,7 +26,7 @@ import {
   MAX_TILE_HEIGHT,
   overlaps,
   place,
-} from '@myapp/dashboard/util-grid';
+} from '@fr-tech/dashboard/util-grid';
 
 /** What the parent draws inside a tile. */
 export interface TileContext {

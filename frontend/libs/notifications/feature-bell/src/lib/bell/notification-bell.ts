@@ -1,4 +1,4 @@
-import { SkeletonList } from '@myapp/shared/ui';
+import { SkeletonList } from '@fr-tech/shared/ui';
 import {
   Component,
   computed,
@@ -21,14 +21,14 @@ import {
   NOTIFICATION_FILTERS,
   type NotificationFilter,
   NotificationStore,
-} from '@myapp/notifications/data-access';
-import { PreferencesStore } from '@myapp/shared/state';
-import { HeaderMenus } from '@myapp/shared/ui-layout';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/notifications/data-access';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { HeaderMenus } from '@fr-tech/shared/ui-layout';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 import { pluralForm, relativeTime } from '../format';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
 
 const MENU_ID = 'notifications';
 

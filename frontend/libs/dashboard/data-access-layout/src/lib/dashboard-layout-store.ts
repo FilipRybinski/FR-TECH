@@ -10,22 +10,22 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   deriveMobile,
   DESKTOP_COLUMNS,
   findSpot,
   type GridTile,
   MOBILE_COLUMNS,
-} from '@myapp/dashboard/util-grid';
-import { functionalStorageAllowed, SnackbarStore } from '@myapp/shared/state';
-import { apiErrorCode } from '@myapp/shared/util-config';
-import type { CommonKey } from '@myapp/shared/util-i18n';
-import type { TileModuleKey } from '@myapp/shared/util-models';
+} from '@fr-tech/dashboard/util-grid';
+import { functionalStorageAllowed, SnackbarStore } from '@fr-tech/shared/state';
+import { apiErrorCode } from '@fr-tech/shared/util-config';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import type { TileModuleKey } from '@fr-tech/shared/util-models';
 
 import { injectAvailableModules } from './app-modules';
 import { DashboardLayoutApi } from './dashboard-layout-api';
-import type { DashboardLayoutDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { DashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 
 /** Wait after the last change before saving (a drag is one change). */
 export const SAVE_DEBOUNCE_MS = 600;

@@ -11,13 +11,13 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
-import { AuthStore } from '@myapp/auth/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   zNotificationDto,
   zNotificationStateChangedDto,
   zNotificationWithdrawnDto,
-} from '@myapp/shared/util-api-contracts/notification/zod';
-import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-api-contracts/notification/zod';
+import { API_BASE_URL, apiUrl } from '@fr-tech/shared/util-config';
 import { QueryClient } from '@tanstack/angular-query';
 
 import { NotificationStore } from './notification-store';

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 import { LINK_CLASS } from '../field-classes';
 

@@ -7,7 +7,7 @@ import {
   isAppCode,
   isDeleteConfirmation,
   isRecoveryCode,
-} from '@myapp/account/data-access';
+} from '@fr-tech/account/data-access';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
 import { ZardInputComponent } from '@zard/components/input';

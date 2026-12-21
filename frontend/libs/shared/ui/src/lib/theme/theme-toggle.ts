@@ -3,7 +3,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMoon, lucideSun } from '@ng-icons/lucide';
 import { injectDispatch } from '@ngrx/signals/events';
-import { preferencesEvents, PreferencesStore } from '@myapp/shared/state';
+import { preferencesEvents, PreferencesStore } from '@fr-tech/shared/state';
 
 import { ZardSwitchComponent } from '../components/switch';
 

@@ -26,9 +26,9 @@ import {
   type InboxStatus,
   NotificationApi,
   NotificationStore,
-} from '@myapp/notifications/data-access';
-import type { NotificationDto } from '@myapp/shared/util-api-contracts/notification/types';
-import { PreferencesStore, SnackbarStore } from '@myapp/shared/state';
+} from '@fr-tech/notifications/data-access';
+import type { NotificationDto } from '@fr-tech/shared/util-api-contracts/notification/types';
+import { PreferencesStore, SnackbarStore } from '@fr-tech/shared/state';
 import { injectInfiniteQuery } from '@tanstack/angular-query';
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
 

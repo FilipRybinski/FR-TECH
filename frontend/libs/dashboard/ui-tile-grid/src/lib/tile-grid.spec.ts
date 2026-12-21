@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { GridTile } from '@myapp/dashboard/util-grid';
+import type { GridTile } from '@fr-tech/dashboard/util-grid';
 
 import { TileGrid, type TileGridChange, type TileGridTexts } from './tile-grid';
 

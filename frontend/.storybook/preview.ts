@@ -1,6 +1,6 @@
 /// <reference types='vite/client' />
 import { applicationConfig, type Preview } from '@storybook/angular-vite';
-import { provideI18n } from '@myapp/shared/util-i18n';
+import { provideI18n } from '@fr-tech/shared/util-i18n';
 
 import '../apps/web/src/styles.css';
 
@@ -17,7 +17,7 @@ const preview: Preview = {
   ],
   globalTypes: {
     theme: {
-      description: 'Motyw MyApp',
+      description: 'Motyw FR-TECH',
       toolbar: {
         icon: 'paintbrush',
         items: ['light', 'dark'],

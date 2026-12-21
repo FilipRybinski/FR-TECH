@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { createQueryClient } from '@myapp/shared/util-config';
+import { createQueryClient } from '@fr-tech/shared/util-config';
 import { provideTanStackQuery } from '@tanstack/angular-query';
 
 import { FeatureFlags } from './feature-flags';

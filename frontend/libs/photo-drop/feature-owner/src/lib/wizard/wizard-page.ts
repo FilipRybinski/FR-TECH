@@ -12,8 +12,8 @@ import {
 import { form, validateStandardSchema } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { PhotoDropApi, photoDropKeys } from '@myapp/photo-drop/data-access';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { PhotoDropApi, photoDropKeys } from '@fr-tech/photo-drop/data-access';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
@@ -42,7 +42,7 @@ import {
 import type {
   PhotoEventDto,
   TestResultDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 type Step = 1 | 2 | 3 | 4;
 

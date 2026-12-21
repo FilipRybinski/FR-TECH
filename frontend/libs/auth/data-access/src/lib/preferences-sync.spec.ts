@@ -9,12 +9,12 @@ import {
   preferencesEvents,
   PreferencesStore,
   SnackbarStore,
-} from '@myapp/shared/state';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+} from '@fr-tech/shared/state';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { provideTanStackQuery, QueryClient } from '@tanstack/angular-query';
 
 import { AuthStore } from './auth-store';
-import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { IdentityDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 import { PreferencesSync } from './preferences-sync';
 
 const user: IdentityDto = {

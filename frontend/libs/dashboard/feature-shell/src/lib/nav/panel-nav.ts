@@ -1,13 +1,13 @@
 import { computed, inject, type Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { ADMIN_PATHS } from '@myapp/admin/data-access';
-import { AuthStore } from '@myapp/auth/data-access';
+import { ADMIN_PATHS } from '@fr-tech/admin/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   type AppModuleDef,
   injectAvailableModules,
-} from '@myapp/dashboard/data-access-layout';
-import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
+} from '@fr-tech/dashboard/data-access-layout';
+import { FeatureFlags } from '@fr-tech/shared/data-access-feature-flags';
 import { filter, map } from 'rxjs';
 
 import type { DashboardKey } from '../dashboard-keys';

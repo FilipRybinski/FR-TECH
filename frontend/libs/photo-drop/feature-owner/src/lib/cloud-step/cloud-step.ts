@@ -1,5 +1,5 @@
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
-import { SkeletonList } from '@myapp/shared/ui';
+import { SkeletonList } from '@fr-tech/shared/ui';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -15,9 +15,9 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   PhotoDropApi,
   providersQueryOptions,
-} from '@myapp/photo-drop/data-access';
-import { TestSteps } from '@myapp/photo-drop/ui';
-import { formatBytes } from '@myapp/photo-drop/util-upload';
+} from '@fr-tech/photo-drop/data-access';
+import { TestSteps } from '@fr-tech/photo-drop/ui';
+import { formatBytes } from '@fr-tech/photo-drop/util-upload';
 import { injectQuery } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
@@ -44,7 +44,7 @@ import type {
   PendingConnectionDto,
   ProviderDto,
   TestResultDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 type FolderMode = 'new' | 'existing';
 

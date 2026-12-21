@@ -1,6 +1,6 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { API_BASE_URL, apiErrorCode } from '@myapp/shared/util-config';
+import { API_BASE_URL, apiErrorCode } from '@fr-tech/shared/util-config';
 
 import { FakeXhr } from './fake-xhr';
 import { guestErrorDetails, PhotoDropPublicApi } from './photo-drop-public-api';

@@ -4,7 +4,7 @@ import {
   type UnrecoverableStateEvent,
   type VersionEvent,
 } from '@angular/service-worker';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { ZardSonnerService } from '@zard/components/sonner';
 import { Subject } from 'rxjs';
 

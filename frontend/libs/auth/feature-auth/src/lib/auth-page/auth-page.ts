@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { AuthStore, safeReturnUrl } from '@myapp/auth/data-access';
+import { AuthStore, safeReturnUrl } from '@fr-tech/auth/data-access';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { HEADING_CLASS } from '../field-classes';

@@ -18,15 +18,15 @@ import {
   auditQueryOptions,
   userQueryOptions,
   ADMIN_PATHS,
-} from '@myapp/admin/data-access';
-import { AuthStore } from '@myapp/auth/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
+} from '@fr-tech/admin/data-access';
+import { AuthStore } from '@fr-tech/auth/data-access';
+import { SnackbarStore } from '@fr-tech/shared/state';
 import {
   injectInfiniteQuery,
   injectQuery,
   QueryClient,
 } from '@tanstack/angular-query';
-import { CheckBox, SkeletonList, SkeletonPage } from '@myapp/shared/ui';
+import { CheckBox, SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import {
   ZardSelectComponent,
   ZardSelectItemComponent,
@@ -45,7 +45,7 @@ import type {
   AdminUserDto,
   AdminUserListItemDto,
   AuditEntryDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
 
 export type BlockDuration = 'day' | 'week' | 'month' | 'forever';
 

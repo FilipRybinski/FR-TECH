@@ -1,7 +1,7 @@
 import { HttpClient, type HttpContext } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
-import { zGoogleLinkDto } from '@myapp/shared/util-api-contracts/identity/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
+import { zGoogleLinkDto } from '@fr-tech/shared/util-api-contracts/identity/zod';
 import { firstValueFrom } from 'rxjs';
 
 /**

@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { UploadError, type UploadSession } from '@myapp/photo-drop/util-upload';
+import {
+  UploadError,
+  type UploadSession,
+} from '@fr-tech/photo-drop/util-upload';
 
 import { cloudFailure, guestTransport, serverFailure } from './guest-transport';
 

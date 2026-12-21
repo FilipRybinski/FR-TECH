@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
 import { type CanMatchFn, type Route, Router } from '@angular/router';
-import { adminGuard, AuthStore, moduleGuard } from '@myapp/auth/data-access';
-import { NotFoundContent } from '@myapp/shared/ui-layout';
-import { provideI18nScope } from '@myapp/shared/util-i18n';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import { adminGuard, AuthStore, moduleGuard } from '@fr-tech/auth/data-access';
+import { NotFoundContent } from '@fr-tech/shared/ui-layout';
+import { provideI18nScope } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 
 import { DASHBOARD_SCOPE } from './dashboard-keys';
 import { PreferencesPage } from './preferences-page/preferences-page';
@@ -21,7 +21,7 @@ const dashboardAllowed: CanMatchFn = () =>
 /**
  * Routes of /app. The app protects them with authGuard on its `app` route,
  * so guests do not even download this code. Modules come from the registry
- * (`@myapp/dashboard/data-access-layout`, docs/ARCHITECTURE.md § 4).
+ * (`@fr-tech/dashboard/data-access-layout`, docs/ARCHITECTURE.md § 4).
  */
 export const dashboardRoutes: Route[] = [
   {
@@ -39,7 +39,7 @@ export const dashboardRoutes: Route[] = [
         path: 'dashboard',
         canMatch: [dashboardAllowed],
         loadChildren: () =>
-          import('@myapp/dashboard/feature-home').then((m) => m.homeRoutes),
+          import('@fr-tech/dashboard/feature-home').then((m) => m.homeRoutes),
       },
       {
         path: 'preferences',
@@ -52,7 +52,7 @@ export const dashboardRoutes: Route[] = [
         path: 'notifications',
         title: 'titles.notifications',
         loadChildren: () =>
-          import('@myapp/notifications/feature-inbox').then(
+          import('@fr-tech/notifications/feature-inbox').then(
             (m) => m.inboxRoutes,
           ),
       },
@@ -60,7 +60,7 @@ export const dashboardRoutes: Route[] = [
         // Account settings under the gear (docs/ARCHITECTURE.md § 3.2): every account has them.
         path: 'settings',
         loadChildren: () =>
-          import('@myapp/account/feature-settings').then(
+          import('@fr-tech/account/feature-settings').then(
             (m) => m.settingsRoutes,
           ),
       },
@@ -69,7 +69,7 @@ export const dashboardRoutes: Route[] = [
         path: 'photo-drop',
         canMatch: [moduleGuard('photo-drop', 'photoDrop')],
         loadChildren: () =>
-          import('@myapp/photo-drop/feature-owner').then(
+          import('@fr-tech/photo-drop/feature-owner').then(
             (m) => m.photoDropRoutes,
           ),
       },
@@ -78,7 +78,7 @@ export const dashboardRoutes: Route[] = [
         path: 'admin',
         canMatch: [adminGuard],
         loadChildren: () =>
-          import('@myapp/admin/feature-admin').then((m) => m.adminRoutes),
+          import('@fr-tech/admin/feature-admin').then((m) => m.adminRoutes),
       },
       {
         // Unknown address (also an admin or module page this user may not open): the same page for all.

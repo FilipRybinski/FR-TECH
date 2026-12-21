@@ -14,8 +14,8 @@ import {
   ADMIN_PATHS,
   AdminApi,
   userCountsQueryOptions,
-} from '@myapp/admin/data-access';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/admin/data-access';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery } from '@tanstack/angular-query';
 
 import { ADMIN_LINKS, injectPanelNav } from './panel-nav';

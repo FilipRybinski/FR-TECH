@@ -17,12 +17,12 @@ import {
   AuthStore,
   toAuthError,
   toTwoFactorDisableFailure,
-} from '@myapp/auth/data-access';
+} from '@fr-tech/auth/data-access';
 import type {
   TwoFactorDisableCheckDto,
   TwoFactorDisablePendingDto,
-} from '@myapp/shared/util-api-contracts/identity/types';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/shared/util-api-contracts/identity/types';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardInputComponent } from '@zard/components/input';
 
@@ -41,8 +41,8 @@ import { createCooldown } from '../shared/cooldown';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
 import { ScreenHeading } from '../shared/screen-heading';
-import { AdminContact } from '@myapp/shared/ui';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { AdminContact } from '@fr-tech/shared/ui';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /**
  * Mockups a8 (trusted browser) / a8u (unknown browser) = `ask`, a8e = `ask` with a network failure, a8w = `done`,

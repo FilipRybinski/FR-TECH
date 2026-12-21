@@ -1,4 +1,4 @@
-import { SkeletonPage } from '@myapp/shared/ui';
+import { SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -16,9 +16,9 @@ import {
   eventQueryOptions,
   PhotoDropApi,
   photoDropKeys,
-} from '@myapp/photo-drop/data-access';
-import { SnackbarStore } from '@myapp/shared/state';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/data-access';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 

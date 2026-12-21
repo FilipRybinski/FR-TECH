@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
-import { contentRange, offsetFromRange } from '@myapp/photo-drop/util-upload';
-import { API_BASE_URL, apiUrl } from '@myapp/shared/util-config';
+import { contentRange, offsetFromRange } from '@fr-tech/photo-drop/util-upload';
+import { API_BASE_URL, apiUrl } from '@fr-tech/shared/util-config';
 
 import { xhrPut } from './xhr-put';
 

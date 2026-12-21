@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { injectDispatch } from '@ngrx/signals/events';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 
 import { preferencesEvents } from './preferences.events';
 import { PreferencesStore } from './preferences.store';

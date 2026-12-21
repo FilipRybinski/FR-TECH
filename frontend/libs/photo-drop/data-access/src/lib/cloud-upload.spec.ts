@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { API_BASE_URL } from '@myapp/shared/util-config';
+import { API_BASE_URL } from '@fr-tech/shared/util-config';
 
 import { CloudUpload } from './cloud-upload';
 import { FakeXhr } from './fake-xhr';

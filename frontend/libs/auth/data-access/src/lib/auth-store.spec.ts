@@ -15,14 +15,14 @@ import { firstValueFrom } from 'rxjs';
 import { authEvents } from './auth-events';
 import { authQueryKeys } from './auth-queries';
 import { AuthStore } from './auth-store';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { credentialsInterceptor } from './credentials.interceptor';
 import {
   readRememberedLoginEmail,
   REMEMBERED_LOGIN_EMAIL,
   writeRememberedLoginEmail,
 } from './remembered-login';
-import type { IdentityDto } from '@myapp/shared/util-api-contracts/identity/types';
+import type { IdentityDto } from '@fr-tech/shared/util-api-contracts/identity/types';
 
 const user: IdentityDto = {
   id: '7d1f6c1e-0000-4000-8000-000000000001',

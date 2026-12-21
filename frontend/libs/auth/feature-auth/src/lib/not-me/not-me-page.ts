@@ -9,8 +9,11 @@ import {
   lucideLoaderCircle,
   lucideShieldAlert,
 } from '@ng-icons/lucide';
-import { AuthStore, toTwoFactorDisableFailure } from '@myapp/auth/data-access';
-import { APP_PATHS } from '@myapp/shared/util-models';
+import {
+  AuthStore,
+  toTwoFactorDisableFailure,
+} from '@fr-tech/auth/data-access';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
 
 import { HEADING_CLASS, SUBMIT_CLASS } from '../field-classes';
@@ -19,7 +22,7 @@ import { AuthLayout } from '../shared/auth-layout';
 import { takeTokenFromHash } from '../shared/fragment-token';
 import { keepOutOfSearch } from '../shared/noindex';
 import { ScreenHeading } from '../shared/screen-heading';
-import { LocalDatePipe } from '@myapp/shared/util-i18n';
+import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
 /** Mockups D5 (confirm), D6 (done), D7 (expired or used). */
 type NotMeState = 'checking' | 'confirm' | 'done' | 'expired' | 'error';

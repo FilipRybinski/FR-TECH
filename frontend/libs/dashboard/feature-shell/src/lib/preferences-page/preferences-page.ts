@@ -1,17 +1,17 @@
 import { Component, inject } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { injectDispatch } from '@ngrx/signals/events';
-import { PreferencesSync } from '@myapp/auth/data-access';
+import { PreferencesSync } from '@fr-tech/auth/data-access';
 import {
   preferencesEvents,
   PreferencesStore,
   SnackbarStore,
-} from '@myapp/shared/state';
+} from '@fr-tech/shared/state';
 import type {
   Language,
   TextScale,
   ThemePreference,
-} from '@myapp/shared/util-models';
+} from '@fr-tech/shared/util-models';
 
 import type { DashboardKey } from '../dashboard-keys';
 

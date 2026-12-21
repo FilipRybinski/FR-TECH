@@ -13,18 +13,22 @@ import {
   credentialsInterceptor,
   sessionRenewalInterceptor,
   PreferencesSync,
-} from '@myapp/auth/data-access';
-import { provideNotificationRealtime } from '@myapp/notifications/data-access';
-import { NotificationBell } from '@myapp/notifications/feature-bell';
-import { PreferencesStore } from '@myapp/shared/state';
-import { FeatureFlags } from '@myapp/shared/data-access-feature-flags';
-import { HEADER_ACTIONS, VISITOR, type Visitor } from '@myapp/shared/ui-layout';
-import { provideMotion, provideZard } from '@myapp/shared/ui';
-import { createQueryClient } from '@myapp/shared/util-config';
+} from '@fr-tech/auth/data-access';
+import { provideNotificationRealtime } from '@fr-tech/notifications/data-access';
+import { NotificationBell } from '@fr-tech/notifications/feature-bell';
+import { PreferencesStore } from '@fr-tech/shared/state';
+import { FeatureFlags } from '@fr-tech/shared/data-access-feature-flags';
+import {
+  HEADER_ACTIONS,
+  VISITOR,
+  type Visitor,
+} from '@fr-tech/shared/ui-layout';
+import { provideMotion, provideZard } from '@fr-tech/shared/ui';
+import { createQueryClient } from '@fr-tech/shared/util-config';
 import {
   acceptLanguageInterceptor,
   provideI18n,
-} from '@myapp/shared/util-i18n';
+} from '@fr-tech/shared/util-i18n';
 import { provideTanStackQuery } from '@tanstack/angular-query';
 import { withDevtools } from '@tanstack/angular-query-devtools';
 

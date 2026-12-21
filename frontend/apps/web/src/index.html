@@ -36,7 +36,7 @@
           document.documentElement.dataset.textScale =
             s === 'sm' || s === 'lg' || s === 'xl' ? s : 'md';
           // Language: stored choice, else the browser's (pl -> pl, rest -> en).
-          // Same rule as languageFromBrowser() in @myapp/shared/util-models.
+          // Same rule as languageFromBrowser() in @fr-tech/shared/util-models.
           var l = localStorage.getItem('lang');
           if (l !== 'pl' && l !== 'en') {
             var b =

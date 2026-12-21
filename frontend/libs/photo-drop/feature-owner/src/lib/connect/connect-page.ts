@@ -1,5 +1,5 @@
 import { startOfToday } from 'date-fns';
-import { SkeletonPage } from '@myapp/shared/ui';
+import { SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -15,10 +15,10 @@ import {
   eventQueryOptions,
   PhotoDropApi,
   photoDropKeys,
-} from '@myapp/photo-drop/data-access';
-import { PreferencesStore, SnackbarStore } from '@myapp/shared/state';
-import { DateTimeField } from '@myapp/shared/ui/date-time';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/data-access';
+import { PreferencesStore, SnackbarStore } from '@fr-tech/shared/state';
+import { DateTimeField } from '@fr-tech/shared/ui/date-time';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 
@@ -27,7 +27,7 @@ import type { PhotoDropKey } from '../photo-drop-keys';
 import { errorKey } from '../shared/errors';
 import { fromLocalInput, toLocalInput } from '../shared/format';
 import { CARD, FIELD_LABEL, HINT } from '../shared/styles';
-import type { TestResultDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { TestResultDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /**
  * /app/photo-drop/:eventId/connect (`EventDetail` "Połącz ponownie / zmień

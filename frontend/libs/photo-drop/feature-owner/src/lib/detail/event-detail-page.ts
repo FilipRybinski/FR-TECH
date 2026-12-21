@@ -1,5 +1,5 @@
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
-import { SkeletonList, SkeletonPage } from '@myapp/shared/ui';
+import { SkeletonList, SkeletonPage } from '@fr-tech/shared/ui';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -10,11 +10,11 @@ import {
   photoDropKeys,
   statsQueryOptions,
   uploadsQueryOptions,
-} from '@myapp/photo-drop/data-access';
-import { type PillTone, StatusPill, TestSteps } from '@myapp/photo-drop/ui';
-import { formatBytes } from '@myapp/photo-drop/util-upload';
-import { SnackbarStore } from '@myapp/shared/state';
-import { APP_PATHS } from '@myapp/shared/util-models';
+} from '@fr-tech/photo-drop/data-access';
+import { type PillTone, StatusPill, TestSteps } from '@fr-tech/photo-drop/ui';
+import { formatBytes } from '@fr-tech/photo-drop/util-upload';
+import { SnackbarStore } from '@fr-tech/shared/state';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { injectQuery, QueryClient } from '@tanstack/angular-query';
 import { ZardButtonComponent } from '@zard/components/button';
 import { ZardDialogImports } from '@zard/components/dialog';
@@ -33,7 +33,7 @@ import {
 import { CARD, CHOICE, CHOICE_OFF, CHOICE_ON } from '../shared/styles';
 import { EndReminderRow } from '../end-reminder/end-reminder-row';
 import { SharePanel } from '../share-panel/share-panel';
-import type { PhotoEventDto } from '@myapp/shared/util-api-contracts/photodrop/types';
+import type { PhotoEventDto } from '@fr-tech/shared/util-api-contracts/photodrop/types';
 
 /** "Ostatnio dodane": at most 12 thumbnails per view (§ 4.5). */
 const THUMBNAILS = 12;

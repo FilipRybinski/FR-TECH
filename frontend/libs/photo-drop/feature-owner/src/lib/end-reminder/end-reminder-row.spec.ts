@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { PhotoDropApi, photoDropKeys } from '@myapp/photo-drop/data-access';
+import { PhotoDropApi, photoDropKeys } from '@fr-tech/photo-drop/data-access';
 import type {
   EndReminderDto,
   PhotoEventDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
-import { provideI18nTesting } from '@myapp/shared/util-i18n/testing';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
+import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import {
   provideTanStackQuery,
   QueryClient,

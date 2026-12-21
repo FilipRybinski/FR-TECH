@@ -13,8 +13,8 @@ import {
   zTestResultDto,
   zTestStartDto,
   zUploadPageDto,
-} from '@myapp/shared/util-api-contracts/photodrop/zod';
-import { API_BASE_URL, apiUrl, errorToast } from '@myapp/shared/util-config';
+} from '@fr-tech/shared/util-api-contracts/photodrop/zod';
+import { API_BASE_URL, apiUrl, errorToast } from '@fr-tech/shared/util-config';
 import { firstValueFrom } from 'rxjs';
 import type {
   EventFullStatsDto,
@@ -29,7 +29,7 @@ import type {
   TestStartDto,
   UpdatePhotoEventRequest,
   UploadPageDto,
-} from '@myapp/shared/util-api-contracts/photodrop/types';
+} from '@fr-tech/shared/util-api-contracts/photodrop/types';
 import * as z from 'zod/mini';
 
 /** The page shows 4xx itself (form errors, CONNECTION_NOT_TESTED…). */
