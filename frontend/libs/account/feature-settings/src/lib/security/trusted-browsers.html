@@ -4,7 +4,11 @@
   class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
   data-testid="trusted-browsers"
 >
-  <h2 id="st-trusted" class="m-0 text-lg font-semibold">
+  <h2
+    id="st-trusted"
+    tabindex="-1"
+    class="m-0 scroll-mt-24 text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+  >
     {{ t('settings.trusted.heading') }}
   </h2>
   <p class="m-0 text-sm text-muted-foreground">

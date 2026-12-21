@@ -2,12 +2,40 @@
   @if (account.isPending()) {
     <app-skeleton-page [aside]="false" />
   } @else if (account.data(); as data) {
+    <details
+      #shortcuts
+      data-testid="page-shortcuts"
+      class="rounded-xl border border-border bg-card"
+    >
+      <summary
+        class="flex min-h-11 cursor-pointer items-center px-4 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {{ t('settings.security.onThisPage') }}
+      </summary>
+      <nav
+        [attr.aria-label]="t('settings.security.onThisPage')"
+        class="flex flex-col px-2 pb-2"
+      >
+        @for (link of shortcutLinks(data.twoFactorEnabled); track link.id) {
+          <a
+            [href]="'#' + link.id"
+            class="flex min-h-11 items-center rounded-lg px-2 text-primary underline underline-offset-4 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            (click)="goTo($event, link.id, shortcuts)"
+            >{{ t(link.label) }}</a
+          >
+        }
+      </nav>
+    </details>
     <section
       id="password"
       tabindex="-1"
       class="flex scroll-mt-24 flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-in motion-safe:fade-in"
     >
-      <h2 class="text-lg font-semibold">
+      <h2
+        id="st-password"
+        tabindex="-1"
+        class="scroll-mt-24 text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
         {{ t('settings.flow.passwordHeading') }}
       </h2>
       @if (data.hasPassword !== false) {
@@ -34,7 +62,13 @@
     <section
       class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
     >
-      <h2 class="text-lg font-semibold">{{ t('settings.flow.twoFactor') }}</h2>
+      <h2
+        id="st-two-factor"
+        tabindex="-1"
+        class="scroll-mt-24 text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {{ t('settings.flow.twoFactor') }}
+      </h2>
       @if (data.twoFactorEnabled) {
         <p>
           {{
@@ -129,7 +163,11 @@
     class="flex flex-col gap-3"
     data-testid="google-card"
   >
-    <h2 id="st-google" class="m-0 text-base font-bold">
+    <h2
+      id="st-google"
+      tabindex="-1"
+      class="m-0 scroll-mt-24 text-base font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
       {{ t('settings.security.googleHeading') }}
     </h2>
     <div class="overflow-hidden rounded-2xl border border-border bg-card">
@@ -217,7 +255,13 @@
   <section
     class="flex flex-col items-start gap-3 rounded-[14px] border border-border bg-card p-6 shadow-card motion-safe:animate-in motion-safe:fade-in"
   >
-    <h2 class="text-lg font-semibold">{{ t('settings.flow.sessions') }}</h2>
+    <h2
+      id="st-sessions"
+      tabindex="-1"
+      class="scroll-mt-24 text-lg font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {{ t('settings.flow.sessions') }}
+    </h2>
     @if (sessions.isPending()) {
       <app-skeleton-list />
     } @else if (sessions.data(); as devices) {

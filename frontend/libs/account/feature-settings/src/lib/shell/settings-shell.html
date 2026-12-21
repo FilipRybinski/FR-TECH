@@ -15,14 +15,14 @@
 
   <nav
     [attr.aria-label]="t('settings.tabs.label')"
-    class="flex w-max max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-muted p-1"
+    class="flex w-max max-w-full flex-wrap gap-1 rounded-xl border border-border bg-muted p-1"
   >
     @for (tab of tabs; track tab.path) {
       <a
         [routerLink]="tab.path"
         routerLinkActive="bg-card text-foreground shadow-card"
         ariaCurrentWhenActive="page"
-        class="inline-flex min-h-[2.375rem] items-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-[2.375rem] sm:px-4 sm:whitespace-nowrap"
       >
         <ng-icon [name]="tab.icon" size="16" aria-hidden="true" />
         {{ t(tab.label) }}

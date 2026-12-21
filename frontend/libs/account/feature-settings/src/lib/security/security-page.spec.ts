@@ -173,3 +173,31 @@ describe('SecurityPage – password card anchor', () => {
     expect(document.activeElement).not.toBe(el.querySelector('#password'));
   });
 });
+
+describe('SecurityPage – "On this page" shortcuts', () => {
+  it('lists only visible cards in document order and focuses the heading', async () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    setup({ available: false, linked: false });
+    const fixture = TestBed.createComponent(SecurityPage);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('details nav a')];
+    const ids = links.map((a) => a.getAttribute('href'));
+    expect(ids).toEqual([
+      '#st-password',
+      '#st-two-factor',
+      '#st-google',
+      '#st-sessions',
+    ]);
+    expect(el.querySelector('details summary')?.textContent).toContain(
+      'Na tej stronie',
+    );
+    links[3].click();
+    expect(document.activeElement).toBe(el.querySelector('#st-sessions'));
+    expect(scroll).toHaveBeenCalled();
+    el.remove();
+  });
+});

@@ -16,6 +16,7 @@
     "emailConfirmedNoDate": "Confirmed"
   },
   "security": {
+    "onThisPage": "On this page",
     "googleHeading": "Connected accounts",
     "googleConnected": "Connected",
     "googleNot": "Not connected",

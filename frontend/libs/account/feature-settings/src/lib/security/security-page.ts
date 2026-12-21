@@ -27,6 +27,7 @@ import {
   ReauthFlow,
   type ReauthContext,
 } from '../reauth/reauth-flow';
+import type { SettingsKey } from '../settings-keys';
 import { TrustedBrowsers } from './trusted-browsers';
 import { LocalDatePipe } from '@fr-tech/shared/util-i18n';
 
@@ -57,6 +58,36 @@ export class SecurityPage {
   protected readonly sessions = injectQuery(() =>
     sessionsQueryOptions(this.actions.api),
   );
+  /** "On this page": only the cards that are on screen, in document order. */
+  protected shortcutLinks(
+    twoFactorEnabled: boolean | undefined,
+  ): readonly { id: string; label: SettingsKey }[] {
+    return [
+      { id: 'st-password', label: 'settings.flow.passwordHeading' },
+      { id: 'st-two-factor', label: 'settings.flow.twoFactor' },
+      ...(twoFactorEnabled
+        ? [{ id: 'st-trusted', label: 'settings.trusted.heading' } as const]
+        : []),
+      { id: 'st-google', label: 'settings.security.googleHeading' },
+      { id: 'st-sessions', label: 'settings.flow.sessions' },
+    ];
+  }
+
+  /** Jumps to a card heading and moves focus there (no URL change). */
+  protected goTo(event: Event, id: string, menu: HTMLDetailsElement): void {
+    event.preventDefault();
+    const heading = document.getElementById(id);
+    if (!heading) return;
+    menu.open = false;
+    heading.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+    });
+    heading.focus({ preventScroll: true });
+  }
+
   protected readonly hasOtherSessions = computed(
     () => this.sessions.data()?.some((device) => !device.current) ?? false,
   );
