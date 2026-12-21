@@ -101,6 +101,9 @@ function measureInPage(narrow: boolean) {
     const r = el.getBoundingClientRect();
     if (r.right <= 0 || r.bottom <= 0) return false;
     if (modal && !modal.contains(el)) return false;
+    // the content of a closed <details> is not rendered for the user
+    const det = el.closest('details');
+    if (det && !det.open && !el.closest('summary')) return false;
     if (/skip|pomi/i.test((el as HTMLElement).innerText || '') && r.top < 0)
       return false;
     // an input hidden for a custom control (sr-only) is not a target of its own
@@ -186,7 +189,12 @@ function measureInPage(narrow: boolean) {
       cs.overflowY !== 'visible' &&
       el.tagName !== 'INPUT' &&
       el.tagName !== 'SELECT';
-    const ellipsis = cs.textOverflow === 'ellipsis';
+    // a text field scrolls its long value by itself (a link, a code): not a clipped action
+    const ellipsis =
+      cs.textOverflow === 'ellipsis' ||
+      (el.tagName === 'INPUT' &&
+        !clipY &&
+        !(el as HTMLInputElement).type.match(/checkbox|radio/));
     if ((clipX || clipY) && !ellipsis) out.clipped.push(name(el));
   }
   if (narrow) {
@@ -203,6 +211,13 @@ function measureInPage(narrow: boolean) {
       if (input.type === 'checkbox' || input.type === 'radio') {
         const l = el.closest('label');
         if (l) box = l.getBoundingClientRect();
+      }
+      // the hit area of a switch is its ::after layer
+      const after = getComputedStyle(el, '::after');
+      if (after.position === 'absolute') {
+        const aw = parseFloat(after.width);
+        const ah = parseFloat(after.height);
+        if (aw > box.width && ah > box.height) box = new DOMRect(0, 0, aw, ah);
       }
       if (box.width < 44 - 0.5 || box.height < 44 - 0.5)
         out.smallTargets.push(
