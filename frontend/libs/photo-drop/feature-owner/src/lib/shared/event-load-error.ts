@@ -37,13 +37,13 @@ export function isAccessDenied(error: unknown): boolean {
         [query]="listQuery()"
       />
       <section
-        class="flex min-h-[195px] flex-col items-start justify-center gap-3 rounded-[14px] border border-border bg-card p-5 shadow-card sm:p-6"
+        class="flex min-h-[195px] flex-col items-start justify-center gap-3 rounded-[14px] border border-border bg-card p-[clamp(14px,2.4cqi,26px)] shadow-card"
       >
         @if (denied()) {
           <h1
             #title
             tabindex="-1"
-            class="m-0 font-heading text-[1.875rem] leading-tight font-bold tracking-[-0.02em] outline-none"
+            class="m-0 font-heading text-[clamp(30px,5.25cqi,61px)] leading-[1.02] font-bold tracking-[-0.055em] text-balance outline-none"
           >
             {{ t('photoDrop.denied.title') }}
           </h1>
@@ -66,7 +66,7 @@ export function isAccessDenied(error: unknown): boolean {
       </section>
     </ng-container>
   `,
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: '@container flex flex-col gap-6' },
 })
 export class EventLoadError {
   readonly error = input<unknown>(null);

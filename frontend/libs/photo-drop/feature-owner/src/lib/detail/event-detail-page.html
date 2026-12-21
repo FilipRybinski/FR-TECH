@@ -5,12 +5,24 @@
       [label]="t('photoDrop.gallery.allEvents')"
       [query]="listQuery()"
     />
+    <app-event-hero [event]="e" [compact]="galleryView() !== 'ready'" />
     @if (e.status === 'closed') {
       <div
         role="status"
-        class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
+        class="flex flex-col items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm"
       >
-        {{ t('photoDrop.detail.closedBanner', { date: short(e.closedAt) }) }}
+        <span>{{
+          t('photoDrop.detail.closedBanner', { date: short(e.closedAt) })
+        }}</span>
+        @if (folderLink(e); as url) {
+          <a
+            class="inline-flex min-h-11 items-center font-medium text-brand hover:underline"
+            [href]="url"
+            target="_blank"
+            rel="noopener"
+            >{{ t('photoDrop.detail.openFolder') }}</a
+          >
+        }
       </div>
     } @else if (e.status === 'archived') {
       <div
@@ -20,8 +32,6 @@
         {{ t('photoDrop.detail.archivedBanner') }}
       </div>
     }
-
-    <app-event-hero [event]="e" [compact]="galleryView() !== 'ready'" />
     <div class="flex flex-wrap gap-2">
       @switch (e.status) {
         @case ('active') {

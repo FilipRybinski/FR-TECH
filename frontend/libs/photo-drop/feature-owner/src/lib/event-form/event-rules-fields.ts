@@ -6,7 +6,6 @@ import { PinCells } from '@fr-tech/photo-drop/ui';
 import { PreferencesStore } from '@fr-tech/shared/state';
 import { DateTimeField } from '@fr-tech/shared/ui/date-time';
 import { ZardNativeSelectDirective } from '@zard/components/native-select';
-import { ZardSwitchComponent } from '@zard/components/switch';
 
 import { FIELD_LABEL, HINT } from '../shared/styles';
 import {
@@ -34,7 +33,6 @@ const NAME_KEYS: Record<
     PinCells,
     ZardNativeSelectDirective,
     TranslocoDirective,
-    ZardSwitchComponent,
   ],
   templateUrl: './event-rules-fields.html',
   host: { class: 'flex flex-col gap-6' },

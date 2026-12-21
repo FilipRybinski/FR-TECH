@@ -661,6 +661,7 @@
     "finish": "Zakończ wybór",
     "selectColumn": "Wybór",
     "pick": "Zaznacz zdjęcie: {{ name }}",
+    "togglePick": "Zaznacz lub odznacz: {{ name }}",
     "selection": {
       "count": "Zaznaczone: {{ count }}",
       "clear": "Wyczyść",

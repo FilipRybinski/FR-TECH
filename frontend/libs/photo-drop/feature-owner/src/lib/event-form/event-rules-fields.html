@@ -134,16 +134,26 @@
       {{ t('photoDrop.wizard.rules.files') }}
     </legend>
     <p class="m-0 text-sm">✓ {{ t('photoDrop.wizard.rules.photos') }}</p>
-    <z-switch [formField]="f.allowVideos" class="text-sm">{{
-      t('photoDrop.wizard.rules.videos')
-    }}</z-switch>
+    <label class="flex min-h-11 items-center gap-2.5 text-sm">
+      <input
+        type="checkbox"
+        class="size-5 shrink-0 rounded-[4px] accent-primary"
+        [formField]="f.allowVideos"
+      />
+      <span>{{ t('photoDrop.wizard.rules.videos') }}</span>
+    </label>
   </fieldset>
 
   @if (showPin()) {
     <div class="flex flex-col gap-2">
-      <z-switch [formField]="f.requirePin" class="text-sm font-medium">{{
-        t('photoDrop.wizard.rules.pin')
-      }}</z-switch>
+      <label class="flex min-h-11 items-center gap-2.5 text-sm font-medium">
+        <input
+          type="checkbox"
+          class="size-5 shrink-0 rounded-[4px] accent-primary"
+          [formField]="f.requirePin"
+        />
+        <span>{{ t('photoDrop.wizard.rules.pin') }}</span>
+      </label>
       <span [class]="hint">{{ t('photoDrop.wizard.rules.pinText') }}</span>
       @if (f.requirePin().value()) {
         <div class="flex max-w-[330px] flex-col gap-1.5">
@@ -174,9 +184,14 @@
   }
 
   <div class="flex flex-col gap-2">
-    <z-switch [formField]="f.notifyOwner" class="text-sm font-medium">{{
-      t('photoDrop.wizard.rules.notify')
-    }}</z-switch>
+    <label class="flex min-h-11 items-center gap-2.5 text-sm font-medium">
+      <input
+        type="checkbox"
+        class="size-5 shrink-0 rounded-[4px] accent-primary"
+        [formField]="f.notifyOwner"
+      />
+      <span>{{ t('photoDrop.wizard.rules.notify') }}</span>
+    </label>
     <span [class]="hint">{{ t('photoDrop.wizard.rules.notifyText') }}</span>
   </div>
 </ng-container>

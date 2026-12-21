@@ -661,6 +661,7 @@
     "finish": "Finish selection",
     "selectColumn": "Selection",
     "pick": "Select photo: {{ name }}",
+    "togglePick": "Select or deselect: {{ name }}",
     "selection": {
       "count": "Selected: {{ count }}",
       "clear": "Clear",

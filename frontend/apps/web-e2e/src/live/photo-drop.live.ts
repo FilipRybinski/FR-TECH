@@ -323,7 +323,8 @@ const owner =
     return page;
   };
 
-const imageName = /^(Otwórz podgląd|Open preview)/;
+const imageName =
+  /^(Otwórz podgląd|Open preview|Zaznacz lub odznacz|Select or deselect)/;
 
 async function ready(page: Page, ms = 700) {
   await page

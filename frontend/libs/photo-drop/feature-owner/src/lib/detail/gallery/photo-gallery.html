@@ -10,22 +10,6 @@
         }
       </h2>
       <div class="flex flex-wrap items-center gap-2">
-        @if (photos().length > 0) {
-          <button
-            z-button
-            type="button"
-            class="min-h-11"
-            [zType]="selecting() ? 'secondary' : 'outline'"
-            [attr.aria-pressed]="selecting()"
-            (click)="toggleSelecting()"
-          >
-            {{
-              selecting()
-                ? t('photoDrop.gallery.finish')
-                : t('photoDrop.gallery.select')
-            }}
-          </button>
-        }
         <div
           role="group"
           class="inline-flex gap-0.5 rounded-xl border border-border bg-muted p-0.5"
@@ -56,6 +40,22 @@
             </button>
           }
         </div>
+        @if (photos().length > 0) {
+          <button
+            z-button
+            type="button"
+            class="min-h-11"
+            [zType]="selecting() ? 'secondary' : 'outline'"
+            [attr.aria-pressed]="selecting()"
+            (click)="toggleSelecting()"
+          >
+            {{
+              selecting()
+                ? t('photoDrop.gallery.finish')
+                : t('photoDrop.gallery.select')
+            }}
+          </button>
+        }
       </div>
     </div>
 
@@ -170,7 +170,9 @@
                 type="button"
                 class="block min-h-11 w-full rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 [attr.aria-label]="
-                  t('photoDrop.gallery.open', { name: p.name })
+                  selecting()
+                    ? t('photoDrop.gallery.togglePick', { name: p.name })
+                    : t('photoDrop.gallery.open', { name: p.name })
                 "
                 [attr.data-photo-id]="p.id"
                 [attr.aria-pressed]="selecting() ? isSelected(p.id) : null"
