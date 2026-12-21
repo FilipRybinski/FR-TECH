@@ -1,4 +1,5 @@
 import { SkeletonPage } from '@fr-tech/shared/ui';
+import { EventLoadError } from '../shared/event-load-error';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -40,6 +41,7 @@ import { CARD } from '../shared/styles';
 @Component({
   selector: 'app-photo-drop-edit',
   imports: [
+    EventLoadError,
     SkeletonPage,
     PhotoDropBack,
     RouterLink,

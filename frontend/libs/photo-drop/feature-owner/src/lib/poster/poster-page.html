@@ -1,14 +1,10 @@
 <ng-container *transloco="let t">
-  <app-photo-drop-back
-    [destination]="event.isError() ? base : [base, eventId()]"
-    [label]="
-      t(
-        event.isError()
-          ? 'photoDrop.detail.back'
-          : 'photoDrop.navigation.backToEvent'
-      )
-    "
-  />
+  @if (!event.isError()) {
+    <app-photo-drop-back
+      [destination]="[base, eventId()]"
+      [label]="t('photoDrop.navigation.backToEvent')"
+    />
+  }
   @if (event.data(); as e) {
     <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
       <h1 class="m-0 font-heading text-2xl font-bold">
@@ -60,7 +56,7 @@
       <app-logo [size]="28" />
     </article>
   } @else if (event.isError()) {
-    <p class="m-0 text-sm">{{ t('photoDrop.detail.notFound') }}</p>
+    <app-event-load-error [error]="event.error()" (retry)="event.refetch()" />
   } @else {
     <div role="status" aria-busy="true" class="flex flex-col gap-5">
       <span class="sr-only">{{ t('loading.label') }}</span>

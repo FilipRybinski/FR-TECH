@@ -1,4 +1,5 @@
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
+import { EventLoadError } from '../shared/event-load-error';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import { DOCUMENT } from '@angular/common';
 import {
@@ -28,6 +29,7 @@ import { formatEventDate, shortUrl } from '../shared/format';
 @Component({
   selector: 'app-photo-drop-poster',
   imports: [
+    EventLoadError,
     ZardSkeletonComponent,
     PhotoDropBack,
     TranslocoDirective,

@@ -75,7 +75,6 @@
     "UPLOAD_NOT_FOUND": "The upload expired – try again.",
     "EVENT_CLOSED": "The photo drop has been closed.",
     "STORAGE_UNAVAILABLE": "The organizer's cloud is not responding right now.",
-    "TOO_MANY_REQUESTS": "Too many attempts, wait a moment.",
     "NETWORK": "Could not send – check your connection.",
     "unknown": "Could not send the file."
   },

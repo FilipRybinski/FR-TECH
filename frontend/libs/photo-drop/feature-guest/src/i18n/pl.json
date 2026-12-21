@@ -75,7 +75,6 @@
     "UPLOAD_NOT_FOUND": "Wysyłka wygasła – spróbuj ponownie.",
     "EVENT_CLOSED": "Zbiórka została zamknięta.",
     "STORAGE_UNAVAILABLE": "Chmura organizatora chwilowo nie odpowiada.",
-    "TOO_MANY_REQUESTS": "Za dużo prób, odczekaj chwilę.",
     "NETWORK": "Nie udało się wysłać – sprawdź połączenie.",
     "unknown": "Nie udało się wysłać pliku."
   },

@@ -67,10 +67,6 @@
     "google": "Dysk Google",
     "unavailable": "Niedostępny dostawca"
   },
-  "providerShort": {
-    "google": "Dysku Google",
-    "unavailable": "Niedostępny dostawca"
-  },
   "providerMono": {
     "google": "G",
     "unavailable": "Niedostępny dostawca"
@@ -230,33 +226,20 @@
       "note": "Goście mogą tylko dodawać pliki.",
       "noteWithPin": "Podaj PIN osobno. Goście mogą tylko dodawać pliki.",
       "goList": "Wróć do wydarzeń"
-    },
-    "notTested": "Połączenie nie przeszło jeszcze testu. Przetestuj je w kroku 2.",
-    "leaveTitle": "Porzucić kreator?",
-    "leaveText": "Połączenie z chmurą zostanie odłączone, a wpisane dane – utracone."
+    }
   },
   "share": {
-    "title": "Udostępnij gościom",
-    "inactive": "Nieaktywny",
     "qrAria": "Kod QR do zbiórki {{ name }}",
-    "scan": "Zeskanuj i dodaj zdjęcia",
     "link": "Link dla gości",
     "copy": "Kopiuj link",
-    "copyShort": "Kopiuj",
     "copied": "Skopiowano ✓",
     "copiedToast": "Skopiowano link",
     "copiedText": "Wyślij go gościom w wiadomości.",
     "png": "Pobierz QR (PNG)",
     "svg": "Pobierz QR (SVG)",
-    "pngShort": "Pobierz PNG",
-    "svgShort": "Pobierz SVG",
     "poster": "Drukuj plakat",
     "share": "Udostępnij",
     "shareText": "Dodaj zdjęcia z wydarzenia „{{ name }}” – bez logowania.",
-    "tip": "Wskazówka: postaw wydrukowany plakat przy wejściu i na stołach, a link wyślij gościom, którzy wyjechali wcześniej.",
-    "rotate": "Wygeneruj nowy link",
-    "rotateText": "Stary link i wydrukowane kody QR przestaną działać.",
-    "rotateConfirm": "Wygenerować nowy link?",
     "rotated": "Nowy link gotowy",
     "rotatedText": "Wymień wydrukowane plakaty.",
     "page": {
@@ -367,7 +350,6 @@
     "reopenedToast": "Zbiórka znów trwa",
     "storageToast": "Chmura połączona",
     "savedToast": "Zapisano zmiany",
-    "notFound": "Nie znaleźliśmy tego wydarzenia.",
     "back": "Wróć do listy",
     "endReminder": {
       "label": "Przypomnij mi e-mailem 24 h przed końcem zbiórki",
@@ -398,7 +380,6 @@
   "poster": {
     "title": "Plakat z kodem QR",
     "print": "Drukuj",
-    "back": "Wróć",
     "heading": "Podziel się zdjęciami",
     "lead": "Zeskanuj aparatem telefonu i dodaj zdjęcia z dzisiejszego dnia.",
     "lead2": "Bez logowania i bez instalowania aplikacji.",
@@ -423,8 +404,6 @@
   "guide": {
     "title": "Jak połączyć chmurę",
     "lead": "Chmurę łączysz w kreatorze wydarzenia (krok 2) – osobno dla każdego wydarzenia. Po zamknięciu zbiórki dostęp FR-TECH do chmury jest usuwany. Poniżej znajdziesz instrukcję dla Dysku Google.",
-    "note": "Każde wydarzenie ma własne połączenie z jedną chmurą. Różne wydarzenia mogą używać różnych chmur i kont.",
-    "listLabel": "Chmury",
     "need": "Potrzebujesz",
     "where": "Zdjęcia trafią do",
     "access": "FR-TECH ma dostęp do",
@@ -455,10 +434,6 @@
       "p2": "Brak miejsca na Dysku – goście zobaczą „Zbiórka chwilowo niedostępna”; zwolnij miejsce lub kup więcej w Google One.",
       "p3": "Zmieniłeś hasło lub usunąłeś dostęp – połącz konto ponownie, wydarzenia wrócą do działania."
     }
-  },
-  "providerFree": {
-    "google": "za darmo 15 GB",
-    "unavailable": "Niedostępny dostawca"
   },
   "dateField": {
     "pick": "Wybierz datę",

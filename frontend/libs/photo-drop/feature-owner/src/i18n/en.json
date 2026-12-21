@@ -67,10 +67,6 @@
     "google": "Google Drive",
     "unavailable": "Unavailable provider"
   },
-  "providerShort": {
-    "google": "Google Drive",
-    "unavailable": "Unavailable provider"
-  },
   "providerMono": {
     "google": "G",
     "unavailable": "Unavailable provider"
@@ -230,33 +226,20 @@
       "note": "Guests can only upload files.",
       "noteWithPin": "Share the PIN separately. Guests can only upload files.",
       "goList": "Back to events"
-    },
-    "notTested": "The connection has not passed the test yet. Test it in step 2.",
-    "leaveTitle": "Leave the wizard?",
-    "leaveText": "The cloud connection will be removed and the entered data lost."
+    }
   },
   "share": {
-    "title": "Share with guests",
-    "inactive": "Inactive",
     "qrAria": "QR code of the drop {{ name }}",
-    "scan": "Scan and add photos",
     "link": "Link for guests",
     "copy": "Copy link",
-    "copyShort": "Copy",
     "copied": "Copied ✓",
     "copiedToast": "Link copied",
     "copiedText": "Send it to guests in a message.",
     "png": "Download QR (PNG)",
     "svg": "Download QR (SVG)",
-    "pngShort": "Download PNG",
-    "svgShort": "Download SVG",
     "poster": "Print poster",
     "share": "Share",
     "shareText": "Add photos from “{{ name }}” – no sign-in needed.",
-    "tip": "Tip: put the printed poster at the entrance and on the tables, and send the link to guests who left early.",
-    "rotate": "Generate a new link",
-    "rotateText": "The old link and printed QR codes will stop working.",
-    "rotateConfirm": "Generate a new link?",
     "rotated": "New link ready",
     "rotatedText": "Replace the printed posters.",
     "page": {
@@ -367,7 +350,6 @@
     "reopenedToast": "The drop is on again",
     "storageToast": "Cloud connected",
     "savedToast": "Changes saved",
-    "notFound": "We could not find this event.",
     "back": "Back to the list",
     "endReminder": {
       "label": "Email me 24 hours before the collection ends",
@@ -398,7 +380,6 @@
   "poster": {
     "title": "QR code poster",
     "print": "Print",
-    "back": "Back",
     "heading": "Share your photos",
     "lead": "Scan with your phone camera and add photos from today.",
     "lead2": "No sign-in and no app to install.",
@@ -423,8 +404,6 @@
   "guide": {
     "title": "How to connect a cloud",
     "lead": "You connect a cloud in the event wizard (step 2) – separately for each event. When the drop closes, FR-TECH's access to the cloud is removed. Follow the Google Drive guide below.",
-    "note": "Each event has its own connection to one cloud. Different events can use different clouds and accounts.",
-    "listLabel": "Clouds",
     "need": "You need",
     "where": "Photos go to",
     "access": "FR-TECH can access",
@@ -455,10 +434,6 @@
       "p2": "No space on Drive – guests see “Photo drop temporarily unavailable”; free up space or buy more in Google One.",
       "p3": "You changed your password or removed access – connect the account again and events will work again."
     }
-  },
-  "providerFree": {
-    "google": "free 15 GB",
-    "unavailable": "Unavailable provider"
   },
   "dateField": {
     "pick": "Pick a date",

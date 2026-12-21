@@ -1,5 +1,6 @@
 import { startOfToday } from 'date-fns';
 import { SkeletonPage } from '@fr-tech/shared/ui';
+import { EventLoadError } from '../shared/event-load-error';
 import { PhotoDropBack } from '../shared/photo-drop-back';
 import {
   Component,
@@ -37,6 +38,7 @@ import type { TestResultDto } from '@fr-tech/shared/util-api-contracts/photodrop
 @Component({
   selector: 'app-photo-drop-connect',
   imports: [
+    EventLoadError,
     SkeletonPage,
     PhotoDropBack,
     RouterLink,
