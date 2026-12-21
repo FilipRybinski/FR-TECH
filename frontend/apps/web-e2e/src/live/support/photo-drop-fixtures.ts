@@ -111,6 +111,7 @@ function eventDto(status: 'active' | 'closed', photos: number) {
       lastTestAt: NOW,
       lastTestOk: true,
       lowSpace: false,
+      previousFolder: null,
       endsAt: null,
     },
     rules: {

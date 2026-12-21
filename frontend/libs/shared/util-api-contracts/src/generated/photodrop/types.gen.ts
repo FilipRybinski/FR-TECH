@@ -139,6 +139,7 @@ export type EventStorageDto = {
     lastTestOk: boolean;
     lowSpace: boolean;
     endsAt: string | null;
+    previousFolder: PreviousFolderDto | null;
 };
 
 export type FolderDto = {
@@ -233,6 +234,13 @@ export type PhotoEventPageDto = {
 export type PinTokenDto = {
     pinToken: string;
     expiresAt: string;
+};
+
+export type PreviousFolderDto = {
+    name: string;
+    webUrl: string | null;
+    photos: number;
+    changedAt: string;
 };
 
 export type ProviderDto = {

@@ -119,22 +119,6 @@ export const zEventStatsDto = z.object({
     lastUploadAt: z.nullable(z.iso.datetime({ offset: true }))
 });
 
-export const zEventStorageDto = z.object({
-    provider: z.enum(['google', 'unavailable']),
-    accountEmail: z.string(),
-    status: z.enum([
-        'active',
-        'error',
-        'ended'
-    ]),
-    error: z.nullable(z.string()),
-    folder: zEventFolderDto,
-    lastTestAt: z.nullable(z.iso.datetime({ offset: true })),
-    lastTestOk: z.boolean(),
-    lowSpace: z.boolean(),
-    endsAt: z.nullable(z.iso.datetime({ offset: true }))
-});
-
 export const zFolderDto = z.object({
     id: z.nullable(z.string()),
     name: z.string(),
@@ -170,30 +154,6 @@ export const zOwnFolderDto = z.object({
     createdAt: z.nullable(z.iso.datetime({ offset: true }))
 });
 
-export const zPhotoEventDto = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    eventDate: z.nullable(z.iso.date()),
-    organizerLabel: z.nullable(z.string()),
-    greeting: z.nullable(z.string()),
-    hasCover: z.boolean(),
-    status: z.enum([
-        'active',
-        'closed',
-        'archived'
-    ]),
-    closesAt: z.nullable(z.iso.datetime({ offset: true })),
-    closedAt: z.nullable(z.iso.datetime({ offset: true })),
-    archivedAt: z.nullable(z.iso.datetime({ offset: true })),
-    code: z.string(),
-    guestUrl: z.string(),
-    storage: z.nullable(zEventStorageDto),
-    rules: zEventRulesDto,
-    endReminder: zEndReminderDto,
-    stats: zEventStatsDto,
-    createdAt: z.iso.datetime({ offset: true })
-});
-
 export const zPhotoEventListItemDto = z.object({
     id: z.uuid(),
     name: z.string(),
@@ -227,6 +187,54 @@ export const zPhotoEventPageDto = z.object({
 export const zPinTokenDto = z.object({
     pinToken: z.string(),
     expiresAt: z.iso.datetime({ offset: true })
+});
+
+export const zPreviousFolderDto = z.object({
+    name: z.string(),
+    webUrl: z.nullable(z.string()),
+    photos: z.int(),
+    changedAt: z.iso.datetime({ offset: true })
+});
+
+export const zEventStorageDto = z.object({
+    provider: z.enum(['google', 'unavailable']),
+    accountEmail: z.string(),
+    status: z.enum([
+        'active',
+        'error',
+        'ended'
+    ]),
+    error: z.nullable(z.string()),
+    folder: zEventFolderDto,
+    lastTestAt: z.nullable(z.iso.datetime({ offset: true })),
+    lastTestOk: z.boolean(),
+    lowSpace: z.boolean(),
+    endsAt: z.nullable(z.iso.datetime({ offset: true })),
+    previousFolder: z.nullable(zPreviousFolderDto)
+});
+
+export const zPhotoEventDto = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    eventDate: z.nullable(z.iso.date()),
+    organizerLabel: z.nullable(z.string()),
+    greeting: z.nullable(z.string()),
+    hasCover: z.boolean(),
+    status: z.enum([
+        'active',
+        'closed',
+        'archived'
+    ]),
+    closesAt: z.nullable(z.iso.datetime({ offset: true })),
+    closedAt: z.nullable(z.iso.datetime({ offset: true })),
+    archivedAt: z.nullable(z.iso.datetime({ offset: true })),
+    code: z.string(),
+    guestUrl: z.string(),
+    storage: z.nullable(zEventStorageDto),
+    rules: zEventRulesDto,
+    endReminder: zEndReminderDto,
+    stats: zEventStatsDto,
+    createdAt: z.iso.datetime({ offset: true })
 });
 
 export const zProviderDto = z.object({

@@ -34,6 +34,7 @@ export function galleryEvent(
       lastTestAt: null,
       lastTestOk: false,
       lowSpace: false,
+      previousFolder: null,
       endsAt: null,
     },
     rules: {

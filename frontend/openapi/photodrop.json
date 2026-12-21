@@ -2803,6 +2803,7 @@
           "lastTestAt",
           "lastTestOk",
           "lowSpace",
+          "previousFolder",
           "provider",
           "status"
         ],
@@ -2851,6 +2852,14 @@
           "endsAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "previousFolder": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreviousFolderDto"
+              }
+            ],
             "nullable": true
           }
         },
@@ -3295,6 +3304,32 @@
             "type": "string"
           },
           "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviousFolderDto": {
+        "required": [
+          "changedAt",
+          "name",
+          "photos",
+          "webUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "webUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "photos": {
+            "type": "integer"
+          },
+          "changedAt": {
             "type": "string",
             "format": "date-time"
           }
