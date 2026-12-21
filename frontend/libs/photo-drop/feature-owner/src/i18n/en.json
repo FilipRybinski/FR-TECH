@@ -459,6 +459,47 @@
     "closed": {
       "title": "Collection closed",
       "text": "Photos are available in the owner’s cloud folder."
+    },
+    "select": "Select",
+    "finish": "Finish selection",
+    "selectColumn": "Selection",
+    "pick": "Select photo: {{ name }}",
+    "selection": {
+      "count": "Selected: {{ count }}",
+      "clear": "Clear",
+      "visible": "Select visible",
+      "folder": "Folder",
+      "delete": "Delete",
+      "barLabel": "Selected photos"
+    },
+    "share": {
+      "title": "Sharing photos",
+      "text": "Share photos through your storage folder. The collection link lets guests upload files.",
+      "selected": "Share selected"
+    },
+    "deleteDialog": {
+      "title": "Delete selected photos?",
+      "text": "The selected files will be deleted from this collection’s folder.",
+      "count": "Selected: {{ count }}",
+      "cancel": "Cancel",
+      "confirm": "Delete photos",
+      "busy": "Deleting…"
+    },
+    "result": {
+      "done": "Photos deleted: {{ done }}.",
+      "partial": "Deleted {{ done }} of {{ total }}. The rest stay selected, try again."
     }
+  },
+  "viewer": {
+    "label": "Photo preview",
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "position": "{{ pos }} / {{ total }}",
+    "openInCloud": "Open in cloud",
+    "videoNote": "Play the video in the cloud.",
+    "shown": "Photo: {{ name }}, {{ pos }} of {{ total }}"
   }
 }

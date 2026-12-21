@@ -459,6 +459,47 @@
     "closed": {
       "title": "Zbiórka zakończona",
       "text": "Zdjęcia są dostępne w folderze właściciela w chmurze."
+    },
+    "select": "Zaznacz",
+    "finish": "Zakończ wybór",
+    "selectColumn": "Wybór",
+    "pick": "Zaznacz zdjęcie: {{ name }}",
+    "selection": {
+      "count": "Zaznaczone: {{ count }}",
+      "clear": "Wyczyść",
+      "visible": "Zaznacz widoczne",
+      "folder": "Folder",
+      "delete": "Usuń",
+      "barLabel": "Zaznaczone zdjęcia"
+    },
+    "share": {
+      "title": "Udostępnianie zdjęć",
+      "text": "Udostępnij zdjęcia z folderu na swoim dysku. Link zbiórki służy gościom do dodawania plików.",
+      "selected": "Udostępnij wybrane"
+    },
+    "deleteDialog": {
+      "title": "Usunąć zaznaczone zdjęcia?",
+      "text": "Wybrane pliki zostaną usunięte z folderu tej zbiórki.",
+      "count": "Zaznaczone: {{ count }}",
+      "cancel": "Anuluj",
+      "confirm": "Usuń zdjęcia",
+      "busy": "Usuwanie…"
+    },
+    "result": {
+      "done": "Usunięto zdjęcia: {{ done }}.",
+      "partial": "Usunięto {{ done }} z {{ total }}. Pozostałe zostały zaznaczone, spróbuj ponownie."
     }
+  },
+  "viewer": {
+    "label": "Podgląd zdjęcia",
+    "close": "Zamknij",
+    "prev": "Wstecz",
+    "next": "Dalej",
+    "zoomOut": "Pomniejsz",
+    "zoomIn": "Powiększ",
+    "position": "{{ pos }} / {{ total }}",
+    "openInCloud": "Otwórz w chmurze",
+    "videoNote": "Wideo odtworzysz w chmurze.",
+    "shown": "Zdjęcie: {{ name }}, {{ pos }} z {{ total }}"
   }
 }

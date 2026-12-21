@@ -9,37 +9,87 @@
           >
         }
       </h2>
-      <div
-        role="group"
-        class="inline-flex gap-0.5 rounded-xl border border-border bg-muted p-0.5"
-        [attr.aria-label]="t('photoDrop.gallery.viewGroup')"
-      >
-        @for (l of layouts; track l) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (photos().length > 0) {
           <button
             z-button
             type="button"
             class="min-h-11"
-            [zType]="layout() === l ? 'secondary' : 'ghost'"
-            [attr.aria-pressed]="layout() === l"
-            (click)="setLayout(l)"
+            [zType]="selecting() ? 'secondary' : 'outline'"
+            [attr.aria-pressed]="selecting()"
+            (click)="toggleSelecting()"
           >
-            {{ t('photoDrop.gallery.view.' + l) }}
+            {{
+              selecting()
+                ? t('photoDrop.gallery.finish')
+                : t('photoDrop.gallery.select')
+            }}
           </button>
         }
-        @if (layout() === 'grid') {
-          <button
-            z-button
-            type="button"
-            class="min-h-11"
-            [zType]="dense() ? 'secondary' : 'ghost'"
-            [attr.aria-pressed]="dense()"
-            (click)="dense.set(!dense())"
-          >
-            {{ t('photoDrop.gallery.view.dense') }}
-          </button>
-        }
+        <div
+          role="group"
+          class="inline-flex gap-0.5 rounded-xl border border-border bg-muted p-0.5"
+          [attr.aria-label]="t('photoDrop.gallery.viewGroup')"
+        >
+          @for (l of layouts; track l) {
+            <button
+              z-button
+              type="button"
+              class="min-h-11"
+              [zType]="layout() === l ? 'secondary' : 'ghost'"
+              [attr.aria-pressed]="layout() === l"
+              (click)="setLayout(l)"
+            >
+              {{ t('photoDrop.gallery.view.' + l) }}
+            </button>
+          }
+          @if (layout() === 'grid') {
+            <button
+              z-button
+              type="button"
+              class="min-h-11"
+              [zType]="dense() ? 'secondary' : 'ghost'"
+              [attr.aria-pressed]="dense()"
+              (click)="dense.set(!dense())"
+            >
+              {{ t('photoDrop.gallery.view.dense') }}
+            </button>
+          }
+        </div>
       </div>
     </div>
+
+    @if (selecting()) {
+      <app-selection-bar
+        [count]="selected().size"
+        [folderUrl]="folderLink()"
+        (cleared)="clearSelection()"
+        (visibleSelected)="selectVisible()"
+        (removed)="askDelete()"
+      />
+    }
+    @if (result(); as r) {
+      <p
+        class="m-0 rounded-lg border px-4 py-3 text-sm"
+        [class]="
+          partial()
+            ? 'border-destructive/40 bg-destructive/10'
+            : 'border-border bg-muted'
+        "
+        [attr.role]="partial() ? 'alert' : 'status'"
+      >
+        @if (partial()) {
+          {{
+            t('photoDrop.gallery.result.partial', {
+              done: r.done,
+              total: r.total,
+            })
+          }}
+        } @else {
+          {{ t('photoDrop.gallery.result.done', { done: r.done }) }}
+        }
+      </p>
+    }
 
     @if (uploads.isPending()) {
       <div class="flex flex-col gap-4" aria-busy="true">
@@ -116,7 +166,7 @@
           [class]="gridClass()"
         >
           @for (p of photos(); track p.id) {
-            <li class="flex min-w-0 flex-col gap-1.5">
+            <li class="relative flex min-w-0 flex-col gap-1.5">
               <button
                 type="button"
                 class="block min-h-11 w-full rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -124,15 +174,29 @@
                   t('photoDrop.gallery.open', { name: p.name })
                 "
                 [attr.data-photo-id]="p.id"
+                (click)="open(p.id, $event)"
               >
                 <img
                   [src]="thumbnail(p)"
                   [alt]="p.name"
                   loading="lazy"
                   decoding="async"
-                  class="aspect-[4/3] w-full rounded-lg border border-border bg-muted object-cover"
+                  class="aspect-[4/3] w-full rounded-lg border bg-muted object-cover"
+                  [class]="
+                    isSelected(p.id)
+                      ? 'border-primary ring-2 ring-primary'
+                      : 'border-border'
+                  "
                 />
               </button>
+              @if (selecting()) {
+                <app-photo-pick
+                  class="absolute start-0.5 top-0.5"
+                  [checked]="isSelected(p.id)"
+                  [label]="t('photoDrop.gallery.pick', { name: p.name })"
+                  (toggled)="toggle(p.id)"
+                />
+              }
               <div class="flex min-w-0 flex-col gap-0.5 px-0.5">
                 <strong
                   class="truncate text-sm leading-tight"
@@ -160,6 +224,11 @@
             </caption>
             <thead z-table-header>
               <tr z-table-row>
+                @if (selecting()) {
+                  <th z-table-head scope="col">
+                    {{ t('photoDrop.gallery.selectColumn') }}
+                  </th>
+                }
                 <th z-table-head scope="col">
                   {{ t('photoDrop.gallery.column.photo') }}
                 </th>
@@ -174,6 +243,15 @@
             <tbody z-table-body>
               @for (p of photos(); track p.id) {
                 <tr z-table-row>
+                  @if (selecting()) {
+                    <td z-table-cell>
+                      <app-photo-pick
+                        [checked]="isSelected(p.id)"
+                        [label]="t('photoDrop.gallery.pick', { name: p.name })"
+                        (toggled)="toggle(p.id)"
+                      />
+                    </td>
+                  }
                   <th
                     z-table-head
                     scope="row"
@@ -183,6 +261,7 @@
                       type="button"
                       class="min-h-11 text-start font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       [attr.data-photo-id]="p.id"
+                      (click)="open(p.id, $event)"
                     >
                       {{ p.name }}
                     </button>
@@ -200,19 +279,30 @@
           class="m-0 flex list-none flex-col divide-y divide-border rounded-[14px] border border-border bg-card p-0 shadow-card @xl:hidden"
         >
           @for (p of photos(); track p.id) {
-            <li class="flex min-w-0 flex-col px-4 py-1">
-              <button
-                type="button"
-                class="min-h-11 text-start font-semibold [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                [attr.data-photo-id]="p.id"
-              >
-                {{ p.name }}
-              </button>
-              <p
-                class="m-0 pb-2 text-sm [overflow-wrap:anywhere] text-muted-foreground tabular-nums"
-              >
-                {{ p.guest || t('photoDrop.detail.anonymous') }} · {{ p.time }}
-              </p>
+            <li class="flex min-w-0 items-start gap-2 px-4 py-1">
+              @if (selecting()) {
+                <app-photo-pick
+                  [checked]="isSelected(p.id)"
+                  [label]="t('photoDrop.gallery.pick', { name: p.name })"
+                  (toggled)="toggle(p.id)"
+                />
+              }
+              <div class="flex min-w-0 flex-col">
+                <button
+                  type="button"
+                  class="min-h-11 text-start font-semibold [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                  [attr.data-photo-id]="p.id"
+                  (click)="open(p.id, $event)"
+                >
+                  {{ p.name }}
+                </button>
+                <p
+                  class="m-0 pb-2 text-sm [overflow-wrap:anywhere] text-muted-foreground tabular-nums"
+                >
+                  {{ p.guest || t('photoDrop.detail.anonymous') }} ·
+                  {{ p.time }}
+                </p>
+              </div>
             </li>
           }
         </ul>
@@ -242,6 +332,31 @@
           <div #sentinel class="h-px w-full" aria-hidden="true"></div>
         }
       </div>
+    }
+    @if (confirming()) {
+      <app-delete-photos-dialog
+        [count]="selected().size"
+        [busy]="deleting()"
+        (confirmed)="confirmDelete()"
+        (cancelled)="cancelDelete()"
+      />
+    }
+    @if (viewed(); as v) {
+      <app-photo-viewer
+        [photo]="v"
+        [position]="viewedIndex() + 1"
+        [total]="count()"
+        [hasPrev]="viewedIndex() > 0"
+        [hasNext]="
+          viewedIndex() < photos().length - 1 || !!uploads.hasNextPage()
+        "
+        [busy]="uploads.isFetchingNextPage()"
+        [previewSrc]="preview(v)"
+        [thumbnailSrc]="thumbnail(v)"
+        (closed)="closeViewer()"
+        (previous)="showPrevious()"
+        (next)="showNext()"
+      />
     }
   } @else {
     <section

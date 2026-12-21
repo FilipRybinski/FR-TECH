@@ -1,0 +1,136 @@
+<ng-container *transloco="let t">
+  <dialog
+    #dialog
+    class="m-auto flex h-[min(92dvh,56rem)] w-[min(96vw,64rem)] flex-col gap-3 rounded-[14px] border border-border bg-card p-4 text-card-foreground shadow-card backdrop:bg-foreground/60"
+    aria-labelledby="photo-viewer-title"
+    (close)="closed.emit()"
+  >
+    <header class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <h2
+          id="photo-viewer-title"
+          class="m-0 text-base font-semibold [overflow-wrap:anywhere]"
+          [attr.title]="photo().name"
+        >
+          {{ photo().name }}
+        </h2>
+        <p class="m-0 text-sm text-muted-foreground tabular-nums">
+          {{
+            t('photoDrop.viewer.position', {
+              pos: position(),
+              total: total(),
+            })
+          }}
+        </p>
+      </div>
+      <button
+        z-button
+        zType="outline"
+        type="button"
+        class="min-h-11 shrink-0"
+        (click)="closed.emit()"
+      >
+        {{ t('photoDrop.viewer.close') }}
+      </button>
+    </header>
+
+    <div
+      #stage
+      tabindex="0"
+      class="flex min-h-0 flex-1 overflow-auto rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      [attr.aria-label]="t('photoDrop.viewer.label')"
+      [style.touch-action]="zoom() === 1 ? 'pan-y' : 'auto'"
+      (pointerdown)="onPointerDown($event)"
+      (pointerup)="onPointerUp($event)"
+    >
+      <img
+        class="m-auto h-auto max-h-full max-w-none object-contain"
+        [style.width.%]="percent()"
+        [style.max-height]="zoom() === 1 ? '100%' : 'none'"
+        [src]="src()"
+        [alt]="photo().name"
+        (error)="onImageError()"
+      />
+    </div>
+
+    <p class="sr-only" role="status" aria-live="polite">
+      {{
+        t('photoDrop.viewer.shown', {
+          name: photo().name,
+          pos: position(),
+          total: total(),
+        })
+      }}
+    </p>
+
+    @if (photo().isVideo) {
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t('photoDrop.viewer.videoNote') }}
+      </p>
+    }
+
+    <footer class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="min-h-11"
+          [zDisabled]="!hasPrev()"
+          (click)="goPrevious()"
+        >
+          {{ t('photoDrop.viewer.prev') }}
+        </button>
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="min-h-11"
+          [zDisabled]="!canNext()"
+          [attr.aria-busy]="busy()"
+          (click)="goNext()"
+        >
+          {{ t('photoDrop.viewer.next') }}
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="min-h-11 min-w-11"
+          [attr.aria-label]="t('photoDrop.viewer.zoomOut')"
+          [zDisabled]="!canZoomOut()"
+          (click)="step(-1)"
+        >
+          −
+        </button>
+        <span class="min-w-12 text-center text-sm tabular-nums"
+          >{{ percent() }}%</span
+        >
+        <button
+          z-button
+          zType="outline"
+          type="button"
+          class="min-h-11 min-w-11"
+          [attr.aria-label]="t('photoDrop.viewer.zoomIn')"
+          [zDisabled]="!canZoomIn()"
+          (click)="step(1)"
+        >
+          +
+        </button>
+        @if (photo().cloudUrl; as url) {
+          <a
+            z-button
+            zType="outline"
+            class="min-h-11"
+            target="_blank"
+            rel="noopener"
+            [href]="url"
+            >{{ t('photoDrop.viewer.openInCloud') }}</a
+          >
+        }
+      </div>
+    </footer>
+  </dialog>
+</ng-container>
