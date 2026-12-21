@@ -9,7 +9,13 @@
       "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
       "!{projectRoot}/tsconfig.spec.json"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/vitest.config.mts",
+      "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/eslint.angular.mjs",
+      "{workspaceRoot}/package-lock.json"
+    ]
   },
   "plugins": [
     {
@@ -44,6 +50,33 @@
     "@angular/build:unit-test": {
       "cache": true,
       "inputs": ["default", "^production"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": ["default", "^production"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "^production"]
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^production"]
+    },
+    "build": {
+      "cache": true,
+      "inputs": ["production", "^production"]
+    },
+    "e2e": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        { "env": "CI" },
+        { "env": "BASE_URL" },
+        { "env": "E2E_WORKERS" },
+        { "env": "LIVE_E2E" }
+      ]
     }
   },
   "generators": {
@@ -61,5 +94,6 @@
     "@nx/angular:component": {
       "style": "none"
     }
-  }
+  },
+  "parallel": 4
 }
