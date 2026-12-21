@@ -33,7 +33,7 @@
     </header>
 
     <div class="flex flex-1 flex-col gap-7 px-4 pt-4 pb-10 sm:px-8">
-      <div #navRow class="relative flex items-center justify-center">
+      <div #navRow class="relative hidden items-center justify-center sm:flex">
         <div class="hidden flex-1 sm:block"></div>
         <nav
           [attr.aria-label]="t('nav.label')"
@@ -121,7 +121,7 @@
     class="gap-0 border-sidebar-border bg-sidebar p-0"
   >
     <div class="relative h-full">
-      <app-sidebar (navigated)="menuOpen.set(false)" />
+      <app-sidebar [siteLinks]="siteLinks" (navigated)="menuOpen.set(false)" />
       <button
         type="button"
         class="absolute end-2 top-2.5 inline-flex size-11 items-center justify-center rounded-[10px] text-foreground hover:bg-sidebar-accent"

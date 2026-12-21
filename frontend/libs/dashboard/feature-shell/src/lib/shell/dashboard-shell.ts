@@ -76,6 +76,11 @@ export class DashboardShell {
     { labelKey: 'nav.contact', link: APP_PATHS.cv, fragment: 'contact' },
   ];
 
+  /** Public pages shown in the mobile menu, which replaces the top bar below 640 px. */
+  protected readonly siteLinks = this.navItems.filter(
+    (item) => item.link !== APP_PATHS.dashboard,
+  );
+
   /** Mega menu of "Pulpit": opens on hover, or with the chevron (click, keyboard, touch). */
   protected readonly megaOpen = signal<boolean>(false);
   private readonly navRow =

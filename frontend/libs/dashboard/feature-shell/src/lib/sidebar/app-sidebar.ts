@@ -27,7 +27,8 @@ import {
   DashboardLayoutStore,
 } from '@fr-tech/dashboard/data-access-layout';
 import { LanguageToggle, Logo, ThemeToggle } from '@fr-tech/shared/ui';
-import { APP_PATHS } from '@fr-tech/shared/util-models';
+import type { CommonKey } from '@fr-tech/shared/util-i18n';
+import { APP_PATHS, type NavLink } from '@fr-tech/shared/util-models';
 import { ZardAvatarComponent } from '@zard/components/avatar';
 
 import { ADMIN_LINKS, injectPanelNav } from '../nav/panel-nav';
@@ -75,6 +76,8 @@ export class AppSidebar {
 
   /** Shows the "Zwiń menu" / "Rozwiń menu" button (desktop only, not in the mobile sheet). */
   readonly collapsible = input(false);
+  /** Public pages (About, Contact) shown at the end of the list; used by the mobile sheet. */
+  readonly siteLinks = input<readonly NavLink<CommonKey>[]>([]);
   /** Icons only, 76 px wide. */
   readonly collapsed = model(false);
 

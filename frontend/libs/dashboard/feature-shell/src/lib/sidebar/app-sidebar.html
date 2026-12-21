@@ -167,6 +167,23 @@
         </a>
       }
     }
+    @if (siteLinks().length > 0) {
+      <p
+        class="mx-2.5 mt-[18px] mb-2 text-xs font-medium text-muted-foreground"
+      >
+        {{ t('nav.label') }}
+      </p>
+      @for (item of siteLinks(); track item.labelKey) {
+        <a
+          [routerLink]="item.link"
+          [fragment]="item.fragment"
+          [class]="linkClass"
+          class="px-2.5"
+          (click)="navigated.emit()"
+          >{{ t(item.labelKey) }}</a
+        >
+      }
+    }
   </nav>
 
   <div class="flex flex-col gap-1.5 border-t border-sidebar-border p-3">
