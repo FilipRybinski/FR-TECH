@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type {
+  DeleteUploadsResultDto,
   DeviceStatusDto,
   EndReminderDto,
   EventFullStatsDto,
@@ -15,6 +16,7 @@ import type {
   TestStartDto,
   TestStepDto,
   UploadCompletedDto,
+  UploadDto,
   UploadPageDto,
   UploadStartDto,
 } from '@fr-tech/shared/util-api-contracts/photodrop/types';
@@ -138,6 +140,41 @@ function listItem(e: PhotoEventDto): PhotoEventListItemDto {
 export interface PhotoDropMock {
   /** Bytes the fake cloud received from guests. */
   received: () => number;
+  /** Requests for photo thumbnails and previews so far (a closed or denied event must make none). */
+  imageRequests: () => number;
+  /** Ids sent to the bulk delete so far. */
+  deleted: () => string[];
+  /** PINs the guest tried so far. */
+  pinAttempts: () => string[];
+}
+
+/** One listed event of the fake owner (the list only, no detail page behind it). */
+export interface ListedEvent {
+  name: string;
+  status: PhotoEventDto['status'];
+}
+
+/** A 1x1 PNG answered for every thumbnail and preview. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const uploadId = (n: number) =>
+  `5e1d0c1e-0000-4000-8000-0000000b${String(n).padStart(4, '0')}`;
+
+function seededUpload(n: number): UploadDto {
+  return {
+    id: uploadId(n),
+    guestName: n % 2 ? 'Kasia' : null,
+    mimeType: 'image/jpeg',
+    bytes: 1024 * n,
+    status: 'done',
+    createdAt: NOW,
+    driveWebViewLink: null,
+    fileName: `IMG_${String(n).padStart(4, '0')}.jpg`,
+    completedAt: NOW,
+  };
 }
 
 /** Fakes PhotoDrop for one page; the owner starts with no events, or with one active. */
@@ -149,11 +186,44 @@ export async function mockPhotoDrop(
     closesAt?: string;
     /** The end-reminder PUT answers 409 `END_REMINDER_UNAVAILABLE`. */
     reminderConflict?: boolean;
+    /** The event starts closed (guests are turned away, the gallery is closed). */
+    closed?: boolean;
+    /** The owner has no access to the event: its pages answer 403. */
+    denied?: boolean;
+    /** Photos of the event (done uploads, IMG_0001.jpg ...). */
+    uploads?: number;
+    /** The bulk delete deletes all but the first id, which fails `storageError`. */
+    partialDelete?: boolean;
+    /** Events of the list page (replaces the single event in the list). */
+    listed?: ListedEvent[];
+    /** The guest has to give this PIN; five wrong ones lock for `lockSeconds`. */
+    pin?: string;
+    /** Retry-After of the PIN lock (seconds), default 600. */
+    lockSeconds?: number;
   } = {},
 ): Promise<PhotoDropMock> {
-  let event: PhotoEventDto | null = options.withEvent
-    ? newEvent('Wesele Ani i Tomka', 'active', null, options.closesAt ?? null)
-    : null;
+  let event: PhotoEventDto | null =
+    options.withEvent || options.closed || options.denied
+      ? options.closed
+        ? newEvent(
+            'Wesele Ani i Tomka',
+            'closed',
+            NOW,
+            options.closesAt ?? null,
+          )
+        : newEvent(
+            'Wesele Ani i Tomka',
+            'active',
+            null,
+            options.closesAt ?? null,
+          )
+      : null;
+  let photos = Array.from({ length: options.uploads ?? 0 }, (_, i) =>
+    seededUpload(i + 1),
+  );
+  let images = 0;
+  const deleted: string[] = [];
+  const pinAttempts: string[] = [];
   let pendingFolder: typeof folder | null = null;
   let received = 0;
 
@@ -263,8 +333,36 @@ export async function mockPhotoDrop(
       event = newEvent(name);
       return json(route, 201, event);
     }
-    const status =
-      new URL(route.request().url()).searchParams.get('status') ?? 'all';
+    const query = new URL(route.request().url()).searchParams;
+    const status = query.get('status') ?? 'all';
+    if (options.listed) {
+      const phrase = (query.get('q') ?? '').toLowerCase();
+      const all = options.listed;
+      const items = all
+        .map((l, i) => ({ l, i }))
+        .filter(
+          ({ l }) =>
+            (status === 'all' ||
+              (status === 'ended'
+                ? l.status !== 'active'
+                : l.status === status)) &&
+            l.name.toLowerCase().includes(phrase),
+        )
+        .map(({ l, i }) => ({
+          ...listItem(newEvent(l.name, l.status)),
+          id: `5e1d0c1e-0000-4000-8000-00000000f${String(i).padStart(3, '0')}`,
+        }));
+      const count = (s: string) => all.filter((l) => l.status === s).length;
+      return json(route, 200, {
+        items,
+        nextCursor: null,
+        counts: {
+          active: count('active'),
+          closed: count('closed'),
+          archived: count('archived'),
+        },
+      } satisfies PhotoEventPageDto);
+    }
     const matches =
       status === 'all' ||
       (status === 'ended'
@@ -282,9 +380,11 @@ export async function mockPhotoDrop(
     } satisfies PhotoEventPageDto);
   });
   await page.route(new RegExp(`/PhotoDrop/events/${EVENT_ID}$`), (route) =>
-    event
-      ? json(route, 200, event)
-      : json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' }),
+    options.denied
+      ? json(route, 403, { code: 'FORBIDDEN', reason: '' })
+      : event
+        ? json(route, 200, event)
+        : json(route, 404, { code: 'EVENT_NOT_FOUND', reason: '' }),
   );
   await page.route(
     new RegExp(`/PhotoDrop/events/${EVENT_ID}/close$`),
@@ -332,7 +432,46 @@ export async function mockPhotoDrop(
   await page.route(
     new RegExp(`/PhotoDrop/events/${EVENT_ID}/uploads([?].*)?$`),
     (route) =>
-      json(route, 200, { items: [], nextCursor: null } satisfies UploadPageDto),
+      options.denied
+        ? json(route, 403, { code: 'FORBIDDEN', reason: '' })
+        : json(route, 200, {
+            items: photos,
+            nextCursor: null,
+          } satisfies UploadPageDto),
+  );
+  await page.route(
+    new RegExp(
+      `/PhotoDrop/events/${EVENT_ID}/uploads/[^/]+/(thumbnail|preview)$`,
+    ),
+    (route) => {
+      images += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: PIXEL,
+      });
+    },
+  );
+  await page.route(
+    new RegExp(`/PhotoDrop/events/${EVENT_ID}/uploads/delete$`),
+    (route) => {
+      const body: unknown = route.request().postDataJSON();
+      const ids: string[] =
+        typeof body === 'object' &&
+        body !== null &&
+        'ids' in body &&
+        Array.isArray(body.ids)
+          ? body.ids.map(String)
+          : [];
+      const failed = options.partialDelete ? ids.slice(0, 1) : [];
+      const done = ids.filter((id) => !failed.includes(id));
+      deleted.push(...done);
+      photos = photos.filter((p) => !done.includes(p.id));
+      return json(route, 200, {
+        deleted: done,
+        failed: failed.map((id) => ({ id, code: 'storageError' as const })),
+      } satisfies DeleteUploadsResultDto);
+    },
   );
   await page.route(
     new RegExp(`/PhotoDrop/events/${EVENT_ID}/stats$`),
@@ -381,7 +520,7 @@ export async function mockPhotoDrop(
       greeting: 'Dziękujemy, że jesteście z nami!',
       hasCover: false,
       guestNameMode: 'optional',
-      requiresPin: false,
+      requiresPin: options.pin !== undefined,
       limits: {
         perDevice: 50,
         maxPhotoBytes: 25 * 1024 * 1024,
@@ -390,6 +529,38 @@ export async function mockPhotoDrop(
       },
       closesAt: null,
     } satisfies GuestEventDto);
+  });
+  let wrongPins = 0;
+  await page.route(`**/PhotoDrop/e/${GUEST_CODE}/pin`, (route) => {
+    const body: unknown = route.request().postDataJSON();
+    const pin =
+      typeof body === 'object' &&
+      body !== null &&
+      'pin' in body &&
+      typeof body.pin === 'string'
+        ? body.pin
+        : '';
+    pinAttempts.push(pin);
+    if (wrongPins >= 5) {
+      return route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        headers: { 'Retry-After': String(options.lockSeconds ?? 600) },
+        body: JSON.stringify({ code: 'TOO_MANY_ATTEMPTS', reason: '' }),
+      });
+    }
+    if (pin !== options.pin) {
+      wrongPins += 1;
+      return json(route, 403, {
+        code: 'INVALID_PIN',
+        reason: '',
+        attemptsLeft: 5 - wrongPins,
+      });
+    }
+    return json(route, 200, {
+      pinToken: 'pin-token',
+      expiresAt: '2026-12-31T10:00:00Z',
+    });
   });
   await page.route(`**/PhotoDrop/e/${GUEST_CODE}/devices/*`, (route) =>
     json(route, 200, {
@@ -421,5 +592,10 @@ export async function mockPhotoDrop(
       } satisfies UploadCompletedDto),
   );
 
-  return { received: () => received };
+  return {
+    received: () => received,
+    imageRequests: () => images,
+    deleted: () => deleted,
+    pinAttempts: () => pinAttempts,
+  };
 }

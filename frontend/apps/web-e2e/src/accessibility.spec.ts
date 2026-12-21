@@ -92,17 +92,27 @@ test('public photo upload is accessible @a11y', async ({ page }, testInfo) => {
     mimeType: 'image/png',
     buffer: photo,
   });
-  await expect(page.getByText('Wysłano ✓')).toBeVisible();
+  await expect(page.getByText('1 / 1 plików wysłanych')).toBeVisible();
   expect(cloud.received()).toBe(photo.length);
   await audit(page, testInfo, undefined, 'guest-upload-complete');
 
-  await page
-    .getByRole('button', { name: 'Gotowe – pokaż podsumowanie' })
-    .press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Dziękujemy, Kasia!' }),
+    page.getByRole('heading', { name: 'Zdjęcia zostały wysłane' }),
   ).toBeVisible();
-  await audit(page, testInfo, undefined, 'guest-summary');
+});
+
+test('public photo upload asks for the PIN accessibly @a11y', async ({
+  page,
+}, testInfo) => {
+  await mockIdentity(page);
+  await mockPhotoDrop(page, { pin: '123456' });
+  await page.goto(`/e/${GUEST_CODE}`);
+  await expect(page.getByText('Podaj PIN zbiórki')).toBeVisible();
+  await audit(page, testInfo, undefined, 'guest-pin');
+  await page.getByLabel(/PIN \(4–6 cyfr\)/).fill('111111');
+  await page.getByRole('button', { name: 'Odblokuj zbiórkę' }).click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  await audit(page, testInfo, undefined, 'guest-pin-error');
 });
 
 test('end reminder switch on the collection page is accessible @a11y', async ({

@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 import { mockIdentity } from './support/identity-mock';
 import { EVENT_ID, GUEST_CODE, mockPhotoDrop } from './support/photo-drop-mock';
 
+const IMAGE_REQUEST = /\/uploads\/[^/]+\/(thumbnail|preview)$/;
+
 const PHOTO = {
   name: 'IMG_0001.jpg',
   mimeType: 'image/jpeg',
@@ -16,7 +18,7 @@ test(
     await mockIdentity(page, { signedIn: true });
     await mockPhotoDrop(page);
     await page.goto('/app/photo-drop');
-    await page.getByRole('link', { name: 'Utwórz zbiórkę' }).click();
+    await page.getByRole('button', { name: 'Utwórz zbiórkę' }).click();
     await expect(page).toHaveURL(/\/app\/photo-drop\/new/);
 
     await page.getByLabel('Nazwa zbiórki').fill('Wesele Ani i Tomka');
@@ -81,8 +83,8 @@ test('an organizer can return from collection screens without browser history', 
     await expect(page).toHaveURL(new RegExp(`/app/photo-drop/${EVENT_ID}$`));
   }
 
-  await page.getByRole('link', { name: 'Wróć do listy' }).click();
-  await expect(page).toHaveURL(/\/app\/photo-drop\?status=active$/);
+  await page.getByRole('link', { name: 'Wszystkie wydarzenia' }).click();
+  await expect(page).toHaveURL(/\/app\/photo-drop(\?.*)?$/);
 
   await page.goto('/app/photo-drop/clouds');
   await page.getByRole('link', { name: 'Wróć do listy' }).click();
@@ -172,22 +174,21 @@ test('a guest sends a photo straight to the fake cloud', async ({ page }) => {
     .locator('input[type="file"][multiple]')
     .first()
     .setInputFiles(PHOTO);
-  await expect(page.getByText('Wysłano ✓')).toBeVisible();
-  expect(cloud.received()).toBe(PHOTO.buffer.length);
-
-  await page
-    .getByRole('button', { name: 'Gotowe – pokaż podsumowanie' })
-    .click();
+  await expect(page.getByText('1 / 1 plików wysłanych')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Dziękujemy, Kasia!' }),
+    page.getByRole('heading', { name: 'Zdjęcia zostały wysłane' }),
   ).toBeVisible();
+  await expect(page.getByText(PHOTO.name)).toBeVisible();
+  // The guest sees file names only, never the photos (no images in the queue).
+  await expect(page.locator('main img')).toHaveCount(0);
+  expect(cloud.received()).toBe(PHOTO.buffer.length);
   await expect(
-    page.getByText('Wysłano 1 z 50 możliwych z tego urządzenia.'),
+    page.getByText('Dodaj kolejne pliki', { exact: false }),
   ).toBeVisible();
 });
 
 test(
-  'after the organizer closes the event guests see "Zbiórka zakończona"',
+  'after the organizer closes the event guests see "Zbiórka zamknięta"',
   { tag: '@desktop' },
   async ({ page }) => {
     await mockIdentity(page, { signedIn: true });
@@ -202,46 +203,304 @@ test(
 
     await page.goto(`/e/${GUEST_CODE}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Zbiórka zakończona',
+      'Zbiórka zamknięta',
     );
     await expect(page.getByText('Wesele Ani i Tomka')).toBeVisible();
   },
 );
 
+test('a guest asks for the PIN: a wrong one is announced, the right one opens the drop zone', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  const cloud = await mockPhotoDrop(page, { pin: '123456' });
+  await page.goto(`/e/${GUEST_CODE}`);
+  await expect(page.getByText('Podaj PIN zbiórki')).toBeVisible();
+  await expect(page.getByText('Wybierz pliki')).toHaveCount(0);
+
+  const pin = page.getByLabel(/PIN \(4–6 cyfr\)/);
+  await expect(pin).toHaveAttribute('autocomplete', 'one-time-code');
+  await pin.fill('111111');
+  await page.getByRole('button', { name: 'Odblokuj zbiórkę' }).click();
+  const alert = page
+    .getByRole('alert')
+    .filter({ hasText: 'Ten PIN jest nieprawidłowy' });
+  await expect(alert).toContainText('Pozostałe próby: 4.');
+  await expect(pin).toHaveAttribute('aria-describedby', /.+/);
+  await expect(pin).toBeFocused();
+
+  await pin.fill('123456');
+  await page.getByRole('button', { name: 'Odblokuj zbiórkę' }).click();
+  await expect(page.getByText('Wybierz pliki').first()).toBeVisible();
+  expect(cloud.pinAttempts()).toEqual(['111111', '123456']);
+});
+
+test('after too many wrong PINs the guest reads how long to wait', async ({
+  page,
+}) => {
+  await mockIdentity(page);
+  await mockPhotoDrop(page, { pin: '123456', lockSeconds: 30 });
+  await page.goto(`/e/${GUEST_CODE}`);
+  const pin = page.getByLabel(/PIN \(4–6 cyfr\)/);
+  for (let i = 0; i < 6; i++) {
+    await pin.fill('000000');
+    await page.getByRole('button', { name: 'Odblokuj zbiórkę' }).click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+  }
+  await expect(page.getByRole('alert').first()).toContainText('30');
+});
+
+test('a guest who goes offline during an upload sees the pause', async ({
+  page,
+  context,
+}) => {
+  await mockIdentity(page);
+  await mockPhotoDrop(page);
+  // The upload hangs, so the connection is lost while the file is on its way.
+  await page.route('**/PhotoDrop/dev/fake-storage/session-1', () => undefined);
+  await page.goto(`/e/${GUEST_CODE}`);
+  await page
+    .locator('input[type="file"][multiple]')
+    .first()
+    .setInputFiles(PHOTO);
+  await expect(page.getByText('0 / 1 plików wysłanych')).toBeVisible();
+
+  await context.setOffline(true);
+  await expect(
+    page.getByRole('heading', { name: 'Wysyłanie wstrzymane' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Brak internetu' }),
+  ).toBeVisible();
+  await expect(page.getByText(PHOTO.name)).toBeVisible();
+  await context.setOffline(false);
+});
+
+test('P6: a wizard without a name keeps the focus on the first error', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page);
+  await page.goto('/app/photo-drop/new');
+  await page.getByRole('button', { name: 'Dalej: podłącz dysk' }).click();
+  const name = page.getByLabel('Nazwa zbiórki');
+  await expect(page.getByText('Wpisz nazwę zbiórki.')).toBeVisible();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+});
+
 test(
-  'a pin in the sidebar adds the tile; the tile menu moves it from the keyboard',
+  'changing the saved folder asks for a new save and a new connection test',
   { tag: '@desktop' },
   async ({ page }) => {
     await mockIdentity(page, { signedIn: true });
-    await mockPhotoDrop(page, { withEvent: true });
-    await page.goto('/app/dashboard');
+    await mockPhotoDrop(page);
+    await page.goto('/app/photo-drop/new');
+    await page.getByLabel('Nazwa zbiórki').fill('Wesele Ani i Tomka');
+    await page.getByRole('button', { name: 'Dalej: podłącz dysk' }).click();
+    await page.getByRole('button', { name: 'Połącz Dysk Google' }).click();
+    await page.getByRole('button', { name: 'Zapisz folder' }).click();
+    await page.getByRole('button', { name: 'Sprawdź połączenie' }).click();
+    await expect(page.getByText('Test udany.')).toBeVisible();
+    const next = page.getByRole('button', { name: 'Dalej: zasady' });
+    await expect(next).toBeEnabled();
+
+    await page.getByLabel('Nazwa nowego folderu').fill('Inny folder');
+    await expect(next).toBeDisabled();
+    await expect(page.getByText('Test udany.')).toHaveCount(0);
     await expect(
-      page.getByText('Twój pulpit jest jeszcze pusty'),
+      page.getByText(
+        'Zapisanie folderu jest wymagane przed testem połączenia.',
+      ),
     ).toBeVisible();
 
-    const pin = page.getByRole('button', {
-      name: 'Przypnij do pulpitu: Zbiórka zdjęć',
-    });
-    await pin.click();
-    await expect(
-      page.getByRole('button', { name: 'Odepnij z pulpitu: Zbiórka zdjęć' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    const grid = page.getByRole('list', { name: 'Kafelki pulpitu' });
-    await expect(
-      grid.getByRole('heading', { name: 'Zbiórka zdjęć' }),
-    ).toBeVisible();
-
-    const menuButton = grid.getByRole('button', {
-      name: 'Opcje kafelka: Zbiórka zdjęć',
-    });
-    await menuButton.focus();
-    await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: 'W prawo' }).press('Enter');
-    await expect(page.locator('main p[aria-live="polite"]')).toHaveText(
-      'Przeniesiono kafelek Zbiórka zdjęć: kolumna 2, wiersz 1.',
-    );
-
-    await page.getByRole('button', { name: '2×2' }).click();
-    await expect(grid.getByText('aktywne zbiórki')).toBeVisible();
+    await page.getByRole('button', { name: 'Zapisz folder' }).click();
+    await page
+      .getByRole('button', { name: /Sprawdź (połączenie|ponownie)/ })
+      .click();
+    await expect(page.getByText('Test udany.')).toBeVisible();
+    await expect(next).toBeEnabled();
   },
 );
+
+const LISTED = [
+  { name: 'Wesele Ani i Tomka', status: 'active' as const },
+  { name: 'Urodziny Zosi', status: 'active' as const },
+  { name: 'Chrzest Leona', status: 'closed' as const },
+];
+
+test('the events list keeps filter, search and view in the URL', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { listed: LISTED });
+  await page.goto('/app/photo-drop');
+  await expect(page.getByText('Wesele Ani i Tomka').first()).toBeVisible();
+  await expect(
+    page.getByText('Chrzest Leona').locator('visible=true').first(),
+  ).toBeVisible();
+
+  const filters = page.getByRole('group', { name: 'Status wydarzenia' });
+  await filters.getByRole('button', { name: 'Zakończone' }).click();
+  await expect(page).toHaveURL(/status=ended/);
+  await expect(
+    page.getByText('Chrzest Leona').locator('visible=true').first(),
+  ).toBeVisible();
+  await expect(page.getByText('Urodziny Zosi')).toHaveCount(0);
+  await expect(
+    filters.getByRole('button', { name: 'Zakończone' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  const views = page.getByRole('group', { name: 'Widok wydarzeń' });
+  await views.getByRole('button', { name: 'Lista' }).click();
+  await expect(page).toHaveURL(/view=list/);
+
+  await page.reload();
+  await expect(page).toHaveURL(/status=ended/);
+  await expect(page).toHaveURL(/view=list/);
+  await expect(
+    page.getByRole('group', { name: 'Widok wydarzeń' }).getByRole('button', {
+      name: 'Lista',
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByText('Chrzest Leona').locator('visible=true').first(),
+  ).toBeVisible();
+});
+
+test('P2: an empty search result explains itself and both ways out work', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { listed: LISTED });
+  await page.goto('/app/photo-drop?status=all&q=nic-takiego');
+  await expect(page.getByText('Brak pasujących wydarzeń')).toBeVisible();
+  await page.getByRole('button', { name: 'Wyczyść wyszukiwanie' }).click();
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(page.getByText('Wesele Ani i Tomka').first()).toBeVisible();
+
+  await mockPhotoDrop(page, { listed: [LISTED[0], LISTED[1]] });
+  await page.goto('/app/photo-drop?status=ended');
+  await expect(page.getByText('Brak pasujących wydarzeń')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Pokaż wszystkie', exact: true })
+    .click();
+  await expect(page).toHaveURL(/status=all/);
+  await expect(page.getByText('Wesele Ani i Tomka').first()).toBeVisible();
+});
+
+test('the gallery selects photos, confirms the delete and reports a partial result', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  const mock = await mockPhotoDrop(page, {
+    withEvent: true,
+    uploads: 4,
+    partialDelete: true,
+  });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+  await expect(
+    page.getByRole('heading', { name: 'Zdjęcia gości' }),
+  ).toBeVisible();
+
+  const views = page.getByRole('group', { name: 'Widok zdjęć' });
+  await views.getByRole('button', { name: 'Lista' }).click();
+  await views.getByRole('button', { name: 'Siatka', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Zaznacz', exact: true }).click();
+  await page
+    .getByRole('checkbox', { name: 'Zaznacz zdjęcie: IMG_0001.jpg' })
+    .check();
+  await page
+    .getByRole('checkbox', { name: 'Zaznacz zdjęcie: IMG_0002.jpg' })
+    .check();
+  await expect(page.getByText('Zaznaczone: 2').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Usunąć zaznaczone zdjęcia?',
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(dialog).toBeHidden();
+  expect(mock.deleted()).toEqual([]);
+
+  await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Usuń zdjęcia' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Usunięto 1 z 2. Pozostałe zostały zaznaczone, spróbuj ponownie.',
+  );
+  expect(mock.deleted()).toHaveLength(1);
+  await expect(page.getByText('Zaznaczone: 1').first()).toBeVisible();
+});
+
+test('the photo viewer works from the keyboard and gives the focus back', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  await mockPhotoDrop(page, { withEvent: true, uploads: 3 });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+
+  const tile = page.getByRole('button', {
+    name: 'Otwórz podgląd: IMG_0002.jpg',
+  });
+  await tile.focus();
+  await page.keyboard.press('Enter');
+  const viewer = page.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByText('2 / 3')).toBeVisible();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByText('3 / 3')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(viewer.getByText('1 / 3')).toBeVisible();
+
+  await page.keyboard.press('+');
+  await expect(viewer.locator('img')).toHaveAttribute('style', /width: 150%/);
+  await page.keyboard.press('-');
+  await expect(viewer.locator('img')).toHaveAttribute('style', /width: 100%/);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Otwórz podgląd: IMG_0002.jpg' }),
+  ).toBeFocused();
+});
+
+test('a closed event shows no photos and asks for no thumbnails or previews', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  const mock = await mockPhotoDrop(page, { closed: true, uploads: 3 });
+  const images: string[] = [];
+  page.on('request', (r) => {
+    if (IMAGE_REQUEST.test(new URL(r.url()).pathname)) images.push(r.url());
+  });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+  await expect(
+    page.getByText('Zdjęcia są dostępne w folderze właściciela w chmurze.'),
+  ).toBeVisible();
+  expect(images).toEqual([]);
+  expect(mock.imageRequests()).toBe(0);
+});
+
+test('an event the owner cannot access shows the denied state and asks for no images', async ({
+  page,
+}) => {
+  await mockIdentity(page, { signedIn: true });
+  const mock = await mockPhotoDrop(page, { denied: true, uploads: 3 });
+  const images: string[] = [];
+  page.on('request', (r) => {
+    if (IMAGE_REQUEST.test(new URL(r.url()).pathname)) images.push(r.url());
+  });
+  await page.goto(`/app/photo-drop/${EVENT_ID}`);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Nie masz dostępu do tego widoku',
+    }),
+  ).toBeVisible();
+  expect(images).toEqual([]);
+  expect(mock.imageRequests()).toBe(0);
+});
