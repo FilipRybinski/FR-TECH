@@ -8,7 +8,7 @@
 #   CONFIRM_EVENTS=<event id>,<event id> bash scripts/align-photodrop.sh   # events whose folder never changed (operator checked)
 #
 # Steps: 1) pg_dump backup (custom format, restore with pg_restore), 2) add Uploads.FolderId and EventStorages.Previous*,
-# 3) backfill Uploads.FolderId only when unambiguous (see below), the rest stays '' and is listed, 4) swap the index. All in one transaction,
+# 3) backfill Uploads.FolderId ONLY for events listed in CONFIRM_EVENTS, the rest stays '' and is listed, 4) swap the index. All in one transaction,
 # idempotent (a second run changes nothing). Data is preserved. Stop PhotoDrop first if it is running against this DB.
 set -euo pipefail
 
@@ -44,17 +44,11 @@ ALTER TABLE "EventStorages" ADD COLUMN IF NOT EXISTS "PreviousFolderWebUrl" char
 ALTER TABLE "EventStorages" ADD COLUMN IF NOT EXISTS "PreviousFolderChangedAt" timestamp without time zone NULL;
 
 ALTER TABLE "Uploads" ADD COLUMN IF NOT EXISTS "FolderId" character varying(512) NULL;
--- The old schema did not record the folder of an upload and not the history of folder changes. Nothing is guessed.
--- An upload gets the current folder of its event only when it is unambiguous:
---   * the event is listed in CONFIRM_EVENTS (comma separated ids; the operator confirmed the folder never changed), or
---   * the upload is at least 10 minutes newer than EventStorages.ConnectedAt (that column changes on every connect and
---     folder change; the margin covers an upload that read the old folder while the change was being saved).
--- Every other upload gets '' : it is kept, counted in the guest limit, never shown as a file of the current folder
--- (gallery, counters and "finish" compare the folder), and listed below for a manual decision.
-UPDATE "Uploads" u
-   SET "FolderId" = s."FolderId"
-  FROM "EventStorages" s
- WHERE s."EventId" = u."EventId" AND u."FolderId" IS NULL AND u."CreatedAt" >= s."ConnectedAt" + interval '10 minutes';
+-- The old schema recorded neither the folder of an upload nor the history of folder changes, so nothing can be proven
+-- and nothing is guessed (no time rule). An upload gets the current folder of its event ONLY when the operator confirmed
+-- that event in CONFIRM_EVENTS (comma separated ids: "the folder of this collection never changed"). Every other upload
+-- gets '' : it is kept, counted in the guest limit, never shown as a file of the current folder (gallery, counters and
+-- "finish" compare the folder), and listed below for a manual decision.
 UPDATE "Uploads" u
    SET "FolderId" = s."FolderId"
   FROM "EventStorages" s
