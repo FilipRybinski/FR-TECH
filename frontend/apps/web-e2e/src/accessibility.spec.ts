@@ -194,6 +194,15 @@ test('dashboard and account settings are accessible @a11y', async ({
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await audit(page, testInfo, undefined, 'dashboard');
 
+  await page.getByRole('button', { name: 'Edytuj pulpit' }).click();
+  await page
+    .getByRole('button', { name: 'Dodaj: Zbiórka zdjęć', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Przeciągnij: Zbiórka zdjęć' }),
+  ).toBeVisible();
+  await audit(page, testInfo, undefined, 'dashboard-edit');
+
   await page.goto('/app/settings/security');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await audit(page, testInfo, undefined, 'settings');

@@ -14,9 +14,13 @@ import { AuthStore } from '@fr-tech/auth/data-access';
 import {
   deriveMobile,
   DESKTOP_COLUMNS,
+  defaultAddSize,
   findSpot,
+  fitsRows,
+  type GridRect,
   type GridTile,
   MOBILE_COLUMNS,
+  place,
 } from '@fr-tech/dashboard/util-grid';
 import { functionalStorageAllowed, SnackbarStore } from '@fr-tech/shared/state';
 import { apiErrorCode } from '@fr-tech/shared/util-config';
@@ -30,6 +34,16 @@ import type { DashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/iden
 /** Wait after the last change before saving (a drag is one change). */
 export const SAVE_DEBOUNCE_MS = 600;
 const CACHE_PREFIX = 'fr-dashboard:';
+
+/** Layouts kept for "Cofnij" (this session only). */
+export const MAX_HISTORY = 30;
+/** Wait before sending again after the Gateway refused with 429 (too many saves). */
+export const RETRY_AFTER_LIMIT_MS = 5000;
+
+interface Snapshot {
+  desktop: readonly GridTile[];
+  mobile: readonly GridTile[] | null;
+}
 
 /** Snackbar after a change (SPEC § 4.10, variant Sukces). */
 export type LayoutChange =
@@ -54,6 +68,8 @@ interface LayoutState {
   loaded: boolean;
   /** Changed locally, not saved yet (offline or waiting for the debounce). */
   dirty: boolean;
+  /** Layouts before each change of this session, the last one first to undo. */
+  history: readonly Snapshot[];
 }
 
 const initialState: LayoutState = {
@@ -63,6 +79,7 @@ const initialState: LayoutState = {
   owner: null,
   loaded: false,
   dirty: false,
+  history: [],
 };
 
 interface CachedLayout {
@@ -165,7 +182,7 @@ export const DashboardLayoutStore = signalStore(
       _timer: timer,
     };
   }),
-  withComputed(({ desktop, mobile, _available }) => {
+  withComputed(({ desktop, mobile, history, _available }) => {
     const visible = (tiles: readonly GridTile[]) => {
       const keys = new Set<string>(_available().map((module) => module.key));
       return tiles.filter((tile) => keys.has(tile.module));
@@ -178,6 +195,7 @@ export const DashboardLayoutStore = signalStore(
       pinnedKeys: computed(
         () => new Set<string>(desktop().map((tile) => tile.module)),
       ),
+      canUndo: computed(() => history().length > 0),
     };
   }),
   withMethods((store) => {
@@ -195,13 +213,15 @@ export const DashboardLayoutStore = signalStore(
       }
     };
 
-    const apply = (layout: CachedLayout) => {
+    /** Takes a server layout; `clearHistory` when it replaces what the user sees (not after their own save). */
+    const apply = (layout: CachedLayout, clearHistory: boolean) => {
       store._saved.value = layout;
       patchState(store, {
         desktop: layout.desktop,
         mobile: layout.mobile,
         version: layout.version,
         dirty: false,
+        ...(clearHistory ? { history: [] } : {}),
       });
       persist();
     };
@@ -220,7 +240,7 @@ export const DashboardLayoutStore = signalStore(
           store.desktop() === sent.desktop &&
           store.mobile() === sent.mobile
         ) {
-          apply(fromServer(result));
+          apply(fromServer(result), false);
         } else {
           // Changed again while saving: keep the new tiles, take the new version.
           store._saved.value = fromServer(result);
@@ -230,8 +250,9 @@ export const DashboardLayoutStore = signalStore(
       } catch (error) {
         if (apiErrorCode(error) === 'DASHBOARD_CONFLICT') {
           try {
-            apply(fromServer(await store._api.get()));
+            apply(fromServer(await store._api.get()), true);
           } catch {
+            patchState(store, { history: [] });
             // Keep the local layout; the next change tries again.
           }
           store._snackbar.warning(
@@ -243,8 +264,18 @@ export const DashboardLayoutStore = signalStore(
         if (error instanceof HttpErrorResponse && error.status === 0) {
           return; // offline: stays dirty, sent on `online`
         }
+        if (error instanceof HttpErrorResponse && error.status === 429) {
+          // Too many saves from this address: stays dirty, tried again shortly, no message.
+          clearTimeout(store._timer.value);
+          store._timer.value = setTimeout(
+            () => void save(),
+            RETRY_AFTER_LIMIT_MS,
+          );
+          return;
+        }
         const previous = store._saved.value;
-        if (previous) apply(previous);
+        if (previous) apply(previous, true);
+        else patchState(store, { history: [] });
         store._snackbar.error(
           translate('dashboardLayout.saveFailed'),
           translate('dashboardLayout.saveFailedText'),
@@ -262,7 +293,16 @@ export const DashboardLayoutStore = signalStore(
       mobile: readonly GridTile[] | null,
       kind: LayoutChange | null,
     ) => {
-      patchState(store, { desktop, mobile, dirty: true });
+      const before: Snapshot = {
+        desktop: store.desktop(),
+        mobile: store.mobile(),
+      };
+      patchState(store, {
+        desktop,
+        mobile,
+        dirty: true,
+        history: [...store.history(), before].slice(-MAX_HISTORY),
+      });
       persist();
       schedule();
       if (kind) {
@@ -324,19 +364,22 @@ export const DashboardLayoutStore = signalStore(
         return;
       }
       try {
-        apply(fromServer(await store._api.get()));
+        apply(fromServer(await store._api.get()), true);
       } catch {
         // Offline or the server failed: the cached layout stays.
       }
       patchState(store, { loaded: true });
     };
 
-    const remove = (key: string): void => {
+    const remove = (
+      key: string,
+      kind: LayoutChange | null = 'unpinned',
+    ): void => {
       const mobile = store.mobile();
       change(
         store.desktop().filter((tile) => tile.module !== key),
         mobile ? mobile.filter((tile) => tile.module !== key) : null,
-        'unpinned',
+        kind,
       );
     };
 
@@ -364,9 +407,70 @@ export const DashboardLayoutStore = signalStore(
         }
       },
 
-      /** "Dodaj kafelek": the chosen size on the first free place. */
-      add(key: TileModuleKey, w: number, h: number): void {
-        if (!store.pinnedKeys().has(key)) addTile(key, w, h, 'added');
+      /**
+       * Adds a module from the panel: at `rect` (dropped there; tiles in the way
+       * slide down) or on the first free place, 2×1 (1×1 on one column).
+       * `false` when it is already pinned or the place is below row 100.
+       */
+      add(
+        key: TileModuleKey,
+        onPhone: boolean,
+        rect?: GridRect,
+        kind: LayoutChange | null = null,
+      ): boolean {
+        if (store.pinnedKeys().has(key)) return false;
+        const columns = onPhone ? MOBILE_COLUMNS : DESKTOP_COLUMNS;
+        const size = defaultAddSize(columns);
+        const grow = (
+          base: readonly GridTile[],
+          cols: number,
+          at?: GridRect,
+        ) => {
+          if (!at) {
+            const w = Math.min(size.w, cols);
+            return [
+              ...base,
+              { module: key, ...findSpot(base, w, size.h, cols) },
+            ];
+          }
+          return place([...base, { module: key, ...at }], key, at);
+        };
+        const mobileBase = store.mobile() ?? deriveMobile(store.desktop());
+        const desktop = grow(
+          store.desktop(),
+          DESKTOP_COLUMNS,
+          onPhone ? undefined : rect,
+        );
+        const phone = grow(
+          mobileBase,
+          MOBILE_COLUMNS,
+          onPhone ? rect : undefined,
+        );
+        if (!fitsRows(desktop) || !fitsRows(phone)) return false;
+        // A derived phone layout stays derived unless the user changed the phone one.
+        change(desktop, store.mobile() || onPhone ? phone : null, kind);
+        return true;
+      },
+
+      /** Undo of the last change of this session; saved like any change. `false` with nothing to undo. */
+      undo(): boolean {
+        const history = store.history();
+        const last = history[history.length - 1];
+        if (!last) return false;
+        patchState(store, {
+          desktop: last.desktop,
+          mobile: last.mobile,
+          dirty: true,
+          history: history.slice(0, -1),
+        });
+        persist();
+        schedule();
+        return true;
+      },
+
+      /** Forgets the undo steps (the grid changed shape, or the page was left). */
+      clearHistory(): void {
+        patchState(store, { history: [] });
       },
 
       remove,
@@ -378,8 +482,9 @@ export const DashboardLayoutStore = signalStore(
       arrange(
         tiles: readonly GridTile[],
         onPhone: boolean,
-        kind: LayoutChange,
-      ): void {
+        kind: LayoutChange | null,
+      ): boolean {
+        if (!fitsRows(tiles)) return false;
         const changed = new Map(tiles.map((tile) => [tile.module, tile]));
         const merge = (all: readonly GridTile[]) =>
           all.map((tile) => changed.get(tile.module) ?? tile);
@@ -389,6 +494,7 @@ export const DashboardLayoutStore = signalStore(
         } else {
           change(merge(store.desktop()), store.mobile(), kind);
         }
+        return true;
       },
 
       /** Sends what waits (after `online`, before leaving). */

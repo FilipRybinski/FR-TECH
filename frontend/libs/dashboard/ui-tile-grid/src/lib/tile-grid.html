@@ -1,99 +1,131 @@
 @let t = texts();
 <div
-  #grid
-  role="list"
-  class="app-tile-grid-bounds relative grid"
-  [attr.aria-label]="t.label"
-  [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'"
-  [style.grid-auto-rows.px]="rowHeight()"
-  [style.gap.px]="gap()"
+  data-testid="board-wrap"
+  class="relative rounded-2xl border data-[drop=true]:border-brand"
+  [class]="
+    editing()
+      ? 'border-border bg-card p-[11px]'
+      : 'border-transparent bg-transparent p-0'
+  "
+  [attr.data-drop]="draft() !== null"
 >
-  @for (cell of cells(); track cell.r + '-' + cell.c) {
+  <div class="relative">
     <div
-      aria-hidden="true"
-      class="flex items-end rounded-[14px] border border-dashed border-border bg-muted p-2.5 text-xs text-muted-foreground"
-      [style.grid-area]="cell.r + ' / ' + cell.c"
+      #board
+      role="list"
+      class="relative isolate grid items-stretch"
+      [attr.aria-label]="t.label"
+      [style.grid-template-columns]="
+        'repeat(' + columns() + ', minmax(0, 1fr))'
+      "
+      [style.grid-auto-rows.px]="rowHeight()"
+      [style.gap.px]="gap()"
     >
-      @if (cell.c === 1 && cell.r === rows()) {
-        {{ t.freeCell }}
-      }
-    </div>
-  }
-
-  @for (tile of tiles(); track tile.module) {
-    <div
-      role="listitem"
-      cdkDrag
-      [cdkDragDisabled]="!editing()"
-      [cdkDragStartDelay]="touch() ? 400 : 0"
-      cdkDragBoundary=".app-tile-grid-bounds"
-      (cdkDragStarted)="dragStarted(tile, $event)"
-      (cdkDragMoved)="dragMoved($event)"
-      (cdkDragEnded)="dragEnded($event)"
-      class="relative z-[1] flex min-w-0 rounded-[14px]"
-      [class]="editing() ? 'cursor-grab active:cursor-grabbing' : ''"
-      [class.opacity-35]="active() === tile.module"
-      [style.grid-area]="area(tile)"
-    >
-      <ng-container
-        [ngTemplateOutlet]="tileTemplate()"
-        [ngTemplateOutletContext]="{ $implicit: tile }"
-      />
-      @if (editing()) {
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 rounded-[14px] border-2 border-dashed border-brand"
-        ></div>
+      @for (cell of cells(); track cell.r + '-' + cell.c) {
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-brand shadow-sm"
+          class="cell pointer-events-none -z-10 rounded-[11px] border border-dashed border-border bg-background"
+          [style.grid-area]="cell.r + ' / ' + cell.c"
+        ></span>
+      }
+
+      @for (tile of tiles(); track tile.module) {
+        <div
+          role="listitem"
+          class="relative flex min-h-0 min-w-0"
+          [class]="raised() === tile.module ? 'z-[6]' : 'z-[1]'"
+          [class.tile-arriving]="arriving() === tile.module"
+          [class.opacity-35]="active() === tile.module"
+          [attr.data-module]="tile.module"
+          [style.grid-area]="area(tile)"
         >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="9" cy="6" r="1.6" />
-            <circle cx="15" cy="6" r="1.6" />
-            <circle cx="9" cy="12" r="1.6" />
-            <circle cx="15" cy="12" r="1.6" />
-            <circle cx="9" cy="18" r="1.6" />
-            <circle cx="15" cy="18" r="1.6" />
-          </svg>
-          {{ tile.w }}×{{ tile.h }}
-        </span>
-        <button
-          type="button"
-          class="absolute end-0 bottom-0 flex size-8 cursor-nwse-resize touch-none items-center justify-center rounded-tl-[10px] rounded-br-[14px] bg-primary text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          [attr.aria-label]="t.resize(tile)"
-          [title]="t.resize(tile)"
-          (pointerdown)="startResize(tile, $event)"
-          (mousedown)="stop($event)"
-          (touchstart)="stop($event)"
+          <ng-container
+            [ngTemplateOutlet]="tileTemplate()"
+            [ngTemplateOutletContext]="{ $implicit: tile }"
+          />
+          @if (editing()) {
+            <button
+              type="button"
+              class="handle absolute start-1 top-1 z-[2] flex size-11 cursor-grab touch-none items-center justify-center rounded-[9px] border border-[color-mix(in_srgb,var(--border),var(--muted-foreground)_45%)] bg-card p-0 text-foreground select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand active:cursor-grabbing"
+              data-mode="move"
+              [attr.data-module]="tile.module"
+              [attr.aria-label]="t.move(tile)"
+              [title]="t.moveTitle"
+              aria-describedby="tile-grid-keyboard-hint"
+              (pointerdown)="down($event, tile, 'move')"
+              (keydown)="key($event, tile, 'move')"
+              (click)="activate(tile, 'move')"
+            >
+              <span class="grip" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="handle absolute end-1 bottom-1 z-[2] flex size-11 cursor-nwse-resize touch-none items-center justify-center rounded-[9px] border border-[color-mix(in_srgb,var(--border),var(--muted-foreground)_45%)] bg-card p-0 text-foreground select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand"
+              data-mode="resize"
+              [attr.data-module]="tile.module"
+              [attr.aria-label]="t.resize(tile)"
+              [title]="t.resizeTitle"
+              aria-describedby="tile-grid-keyboard-hint"
+              (pointerdown)="down($event, tile, 'resize')"
+              (keydown)="key($event, tile, 'resize')"
+              (click)="activate(tile, 'resize')"
+            >
+              <span class="corner" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="handle absolute end-1 top-1 z-[2] flex size-11 cursor-pointer touch-none items-center justify-center rounded-[9px] border border-[color-mix(in_srgb,var(--border),var(--muted-foreground)_45%)] bg-card p-0 text-[21px] leading-none text-foreground select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-brand"
+              data-mode="unpin"
+              [attr.data-module]="tile.module"
+              [attr.aria-label]="t.unpin(tile)"
+              [title]="t.unpinTitle"
+              (click)="unpinned.emit(tile.module)"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (draft(); as d) {
+        <span
+          aria-hidden="true"
+          class="ghost pointer-events-none z-[4] grid place-items-center rounded-[11px] border-2 border-brand bg-[color-mix(in_srgb,var(--accent)_78%,transparent)] p-[5px] text-center font-bold text-foreground"
+          [style.grid-area]="area(d)"
+          >{{ draftName() }}</span
         >
-          <svg
-            aria-hidden="true"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          >
-            <path d="M21 11v10H11M21 21 12 12" />
-          </svg>
-        </button>
       }
     </div>
-  }
-
-  @if (preview(); as p) {
-    <div
-      aria-hidden="true"
-      class="pointer-events-none z-[2] flex flex-col items-center justify-center gap-1 rounded-[14px] border-2 border-primary bg-primary/15 text-sm font-semibold text-primary"
-      [style.grid-area]="area(p)"
-    >
-      <span class="text-lg">{{ p.w }}×{{ p.h }}</span>
-      <span class="text-xs font-medium">{{
-        previewCollides() ? t.pushDown : t.dropHere
-      }}</span>
-    </div>
-  }
+    @if (tiles().length === 0) {
+      <p
+        data-testid="grid-empty"
+        class="pointer-events-none absolute inset-x-0 top-0 z-[1] m-0 flex items-center justify-center p-[5px] text-center font-semibold"
+        [class]="
+          editing()
+            ? 'font-medium text-[color-mix(in_srgb,var(--foreground)_61%,var(--card))]'
+            : 'text-muted-foreground'
+        "
+        [class.invisible]="draft() !== null"
+        [style.height.px]="rowHeight()"
+      >
+        {{ editing() ? t.emptyEdit : t.emptyView }}
+      </p>
+    }
+  </div>
+</div>
+@if (editing()) {
+  <p class="ms-px mt-3 mb-0 text-[13px] text-muted-foreground">
+    {{ t.hint }}
+    <span id="tile-grid-keyboard-hint" class="sr-only">{{
+      t.keyboardHint
+    }}</span>
+  </p>
+}
+<div
+  #float
+  class="pointer-events-none fixed top-0 left-0 z-20 max-w-[min(65vw,235px)] rounded-[10px] border border-brand bg-card px-[13px] py-[9px] font-bold text-foreground shadow-[0_10px_24px_#0005]"
+  [hidden]="floating() === null"
+  aria-hidden="true"
+>
+  {{ floating() }}
 </div>

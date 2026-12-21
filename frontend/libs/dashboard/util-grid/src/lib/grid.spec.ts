@@ -2,7 +2,10 @@ import {
   bottomRow,
   deriveMobile,
   findSpot,
+  cellFromPoint,
+  defaultAddSize,
   fitColumns,
+  fitsRows,
   type GridTile,
   moveBy,
   overlaps,
@@ -156,5 +159,36 @@ describe('fitColumns and bottomRow', () => {
   it('finds the last occupied row', () => {
     expect(bottomRow([])).toBe(0);
     expect(bottomRow([tile('a', 1, 2, 1, 3)])).toBe(4);
+  });
+});
+
+describe('rows limit, default size and cell from point', () => {
+  it('fitsRows counts the last row of a tile, not only its first', () => {
+    expect(fitsRows([tile('a', 1, 98, 1, 3)])).toBe(true);
+    expect(fitsRows([tile('a', 1, 99, 1, 3)])).toBe(false);
+    expect(fitsRows([tile('a', 1, 100, 1, 1)])).toBe(true);
+  });
+
+  it('moveBy keeps a tall tile inside row 100', () => {
+    expect(moveBy([tile('a', 1, 98, 1, 3)], 'a', 0, 1, 4)[0].y).toBe(98);
+  });
+
+  it('adds 2×1, or 1×1 on one column', () => {
+    expect(defaultAddSize(4)).toEqual({ w: 2, h: 1 });
+    expect(defaultAddSize(2)).toEqual({ w: 2, h: 1 });
+    expect(defaultAddSize(1)).toEqual({ w: 1, h: 1 });
+  });
+
+  it('maps a point to a cell and refuses points outside the board', () => {
+    const box = { left: 10, top: 20, width: 412, height: 400 };
+    // 4 columns, gap 12: column step 112, row step 162
+    expect(cellFromPoint(box, 12, 162, 4, 11, 21)).toEqual({ c: 1, r: 1 });
+    expect(cellFromPoint(box, 12, 162, 4, 10 + 112, 20 + 162)).toEqual({
+      c: 2,
+      r: 2,
+    });
+    expect(cellFromPoint(box, 12, 162, 4, 421, 419)).toEqual({ c: 4, r: 3 });
+    expect(cellFromPoint(box, 12, 162, 4, 9, 30)).toBeNull();
+    expect(cellFromPoint(box, 12, 162, 4, 30, 420)).toBeNull();
   });
 });

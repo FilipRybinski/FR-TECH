@@ -131,6 +131,43 @@ export function bottomRow(tiles: readonly GridRect[]): number {
   return tiles.reduce((max, tile) => Math.max(max, tile.y + tile.h - 1), 0);
 }
 
+/** Every tile ends in row {@link MAX_ROW} at the latest (the backend refuses a layout that does not). */
+export function fitsRows(tiles: readonly GridRect[]): boolean {
+  return tiles.every((tile) => tile.y >= 1 && tile.y + tile.h - 1 <= MAX_ROW);
+}
+
+/** Size of a tile added from the panel: 2×1 (1×1 on a single column). */
+export function defaultAddSize(columns: number): { w: number; h: number } {
+  return { w: Math.min(2, columns), h: 1 };
+}
+
+/**
+ * The 1-based cell under a point of the board, or null outside it. `box` is the
+ * board's rectangle; `rowStep` is row height plus gap.
+ */
+export function cellFromPoint(
+  box: { left: number; top: number; width: number; height: number },
+  gap: number,
+  rowStep: number,
+  columns: number,
+  x: number,
+  y: number,
+): { c: number; r: number } | null {
+  if (
+    x < box.left ||
+    x >= box.left + box.width ||
+    y < box.top ||
+    y >= box.top + box.height
+  ) {
+    return null;
+  }
+  const colStep = (box.width + gap) / columns;
+  return {
+    c: clamp(Math.floor((x - box.left) / colStep) + 1, 1, columns),
+    r: clamp(Math.floor((y - box.top) / rowStep) + 1, 1, MAX_ROW),
+  };
+}
+
 /** Move by one cell (tile menu "Przesuń o jedno pole"); stays inside the columns and below row 1. */
 export function moveBy(
   tiles: readonly GridTile[],
@@ -143,7 +180,7 @@ export function moveBy(
   if (!tile) return [...tiles];
   return place(tiles, module, {
     x: clamp(tile.x + dx, 1, columns - tile.w + 1),
-    y: clamp(tile.y + dy, 1, MAX_ROW),
+    y: clamp(tile.y + dy, 1, MAX_ROW - tile.h + 1),
   });
 }
 

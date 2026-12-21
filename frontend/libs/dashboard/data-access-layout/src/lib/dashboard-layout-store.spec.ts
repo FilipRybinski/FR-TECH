@@ -10,6 +10,7 @@ import { provideI18nTesting } from '@fr-tech/shared/util-i18n/testing';
 import { DashboardLayoutApi } from './dashboard-layout-api';
 import {
   DashboardLayoutStore,
+  RETRY_AFTER_LIMIT_MS,
   SAVE_DEBOUNCE_MS,
 } from './dashboard-layout-store';
 import type { DashboardLayoutDto } from '@fr-tech/shared/util-api-contracts/identity/types';
@@ -200,10 +201,10 @@ describe('DashboardLayoutStore', () => {
     const { store, api } = setup(layout([], 1));
     await store.load();
     api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
-    store.add('photo-drop', 2, 2);
+    store.add('photo-drop', false);
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
     expect(store.dirty()).toBe(true);
-    expect(store.desktop()).toEqual([tile('photo-drop', 1, 1, 2, 2)]);
+    expect(store.desktop()).toEqual([tile('photo-drop', 1, 1, 2, 1)]);
     await store.flush();
     expect(api.save).toHaveBeenCalledTimes(2);
     expect(store.dirty()).toBe(false);
@@ -223,5 +224,115 @@ describe('DashboardLayoutStore', () => {
     void store.load();
     expect(store.desktopTiles()).toEqual([tile('photo-drop', 2, 1)]);
     expect(store.loaded()).toBe(true);
+  });
+
+  describe('undo and add from the panel', () => {
+    it('keeps a step for every change and undoes it through the normal save', async () => {
+      const { store, api, snackbar } = setup(layout([], 1));
+      await store.load();
+      expect(store.canUndo()).toBe(false);
+      expect(store.add('photo-drop', false)).toBe(true);
+      expect(snackbar.success).not.toHaveBeenCalled();
+      store.arrange([tile('photo-drop', 3, 2, 2, 1)], false, null);
+      expect(store.canUndo()).toBe(true);
+      expect(store.undo()).toBe(true);
+      expect(store.desktop()).toEqual([tile('photo-drop', 1, 1, 2, 1)]);
+      expect(store.undo()).toBe(true);
+      expect(store.desktop()).toEqual([]);
+      expect(store.canUndo()).toBe(false);
+      expect(store.undo()).toBe(false);
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(api.save).toHaveBeenCalledTimes(1);
+      expect(api.save.mock.calls[0][1]).toEqual([]);
+    });
+
+    it('keeps at most 30 steps', async () => {
+      const { store } = setup(layout([tile('photo-drop', 1, 1)], 1));
+      await store.load();
+      for (let i = 0; i < 35; i++) {
+        store.arrange([tile('photo-drop', 1 + (i % 2), 1)], false, null);
+      }
+      let steps = 0;
+      while (store.undo()) steps++;
+      expect(steps).toBe(30);
+    });
+
+    it('keeps the steps after its own save, drops them on a conflict, a failed save and a new load', async () => {
+      const { store, api } = setup(layout([tile('photo-drop', 1, 1)], 1));
+      await store.load();
+      store.arrange([tile('photo-drop', 2, 1)], false, null);
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(store.canUndo()).toBe(true);
+
+      api.save.mockRejectedValueOnce(
+        new HttpErrorResponse({
+          status: 409,
+          error: { code: 'DASHBOARD_CONFLICT' },
+        }),
+      );
+      store.arrange([tile('photo-drop', 3, 1)], false, null);
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(store.canUndo()).toBe(false);
+
+      store.arrange([tile('photo-drop', 4, 1)], false, null);
+      api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(store.canUndo()).toBe(false);
+
+      store.arrange([tile('photo-drop', 2, 1)], false, null);
+      expect(store.canUndo()).toBe(true);
+      await store.flush();
+      await store.load();
+      expect(store.canUndo()).toBe(false);
+    });
+
+    it('treats 429 like a missing network: no rollback, no message, tried again after 5 s', async () => {
+      const { store, api, snackbar } = setup(
+        layout([tile('photo-drop', 1, 1)], 1),
+      );
+      await store.load();
+      api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 429 }));
+      store.arrange([tile('photo-drop', 3, 1)], false, null);
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(store.desktop()).toEqual([tile('photo-drop', 3, 1)]);
+      expect(store.dirty()).toBe(true);
+      expect(snackbar.error).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(RETRY_AFTER_LIMIT_MS);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(store.dirty()).toBe(false);
+    });
+
+    it('adds at a dropped place and slides the tile in the way down', async () => {
+      const { store } = setup(layout([tile('admin', 1, 1, 2, 1)], 1));
+      await store.load();
+      expect(store.add('photo-drop', false, { x: 1, y: 1, w: 2, h: 1 })).toBe(
+        true,
+      );
+      expect(store.desktop()).toEqual([
+        tile('admin', 1, 2, 2, 1),
+        tile('photo-drop', 1, 1, 2, 1),
+      ]);
+      expect(store.add('photo-drop', false)).toBe(false);
+    });
+
+    it('refuses a place that would end below row 100', async () => {
+      const { store } = setup(layout([], 1));
+      await store.load();
+      expect(store.add('photo-drop', false, { x: 1, y: 101, w: 2, h: 1 })).toBe(
+        false,
+      );
+      expect(store.desktop()).toEqual([]);
+      expect(
+        store.arrange([tile('photo-drop', 1, 100, 1, 2)], false, null),
+      ).toBe(false);
+    });
+
+    it('adds a 2×1 to both layouts and keeps a derived phone layout derived', async () => {
+      const { store } = setup(layout([], 1));
+      await store.load();
+      store.add('photo-drop', false);
+      expect(store.mobile()).toBeNull();
+      expect(store.mobileTiles()).toEqual([tile('photo-drop', 1, 1, 2, 1)]);
+    });
   });
 });

@@ -1,6 +1,17 @@
 import { ZardSkeletonComponent } from '@zard/components/skeleton';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -10,11 +21,12 @@ import {
   DashboardLayoutStore,
   findAppModule,
   injectAvailableModules,
-  type LayoutChange,
 } from '@fr-tech/dashboard/data-access-layout';
 import {
-  type TileGridChange,
+  type HandleMode,
   TileGrid,
+  type TileGridAdd,
+  type TileGridChange,
   type TileGridTexts,
 } from '@fr-tech/dashboard/ui-tile-grid';
 import {
@@ -30,9 +42,8 @@ import {
 } from '@fr-tech/dashboard/util-grid';
 import { ModuleArt } from '@fr-tech/shared/ui';
 import { injectEnterAnimation } from '@fr-tech/shared/ui/motion';
-import { APP_PATHS, type TileModuleKey } from '@fr-tech/shared/util-models';
+import { APP_PATHS } from '@fr-tech/shared/util-models';
 import { ZardButtonComponent } from '@zard/components/button';
-import { ZardDialogImports } from '@zard/components/dialog';
 
 import type { HomeKey } from '../home-keys';
 import {
@@ -42,13 +53,7 @@ import {
   type TileTone,
 } from '../tile/tile-data';
 import { tileView, type TileView } from '../tile/tile-view';
-
-/** Sizes offered by "Dodaj kafelek". */
-const ADD_SIZES: readonly { w: number; h: number; label: HomeKey }[] = [
-  { w: 1, h: 1, label: 'home.addDialog.sizes.1x1' },
-  { w: 2, h: 1, label: 'home.addDialog.sizes.2x1' },
-  { w: 2, h: 2, label: 'home.addDialog.sizes.2x2' },
-];
+import { TilePanel, type PanelPress } from '../tile-panel/tile-panel';
 
 const TONES: Readonly<Record<TileTone, string>> = {
   success: 'bg-success/15 text-success',
@@ -56,10 +61,38 @@ const TONES: Readonly<Record<TileTone, string>> = {
   muted: 'bg-muted text-muted-foreground',
 };
 
+/** The panel stands beside the grid when the page is at least this wide (px). */
+const PANEL_BESIDE_MIN = 800;
+/** How long a new tile plays its arrival animation (ms). */
+const ARRIVING_MS = 210;
+
+type Announce =
+  | 'added'
+  | 'moved'
+  | 'resized'
+  | 'unpinned'
+  | 'undone'
+  | 'cancelled'
+  | 'noSpace'
+  | 'panelClosed'
+  | 'done';
+
+const LIVE: Readonly<Record<Announce, HomeKey>> = {
+  added: 'home.live.added',
+  moved: 'home.live.moved',
+  resized: 'home.live.resized',
+  unpinned: 'home.live.unpinned',
+  undone: 'home.live.undone',
+  cancelled: 'home.live.cancelled',
+  noSpace: 'home.live.noSpace',
+  panelClosed: 'home.live.panelClosed',
+  done: 'home.live.done',
+};
+
 /**
- * /app/dashboard (docs/ARCHITECTURE.md § 4): greeting, tiles of
- * pinned modules on a 4-column grid (2 on a phone), "Ułóż kafelki" with drag
- * and resize, the tile menu for keyboard users, "Dodaj kafelek", empty state.
+ * /app/dashboard (docs/ARCHITECTURE.md § 4, design "pulpit"): title, tiles of
+ * pinned modules on a 4-column grid (2 on a phone) and the edit mode: panel
+ * "Kafelki" beside or below the grid, handles on every tile, undo, "Gotowe".
  */
 @Component({
   selector: 'app-dashboard-home',
@@ -68,16 +101,21 @@ const TONES: Readonly<Record<TileTone, string>> = {
     RouterLink,
     TranslocoDirective,
     ZardButtonComponent,
-    ZardDialogImports,
     TileGrid,
+    TilePanel,
     ModuleArt,
   ],
   templateUrl: './dashboard-home-page.html',
+  host: {
+    '(keydown.escape)': 'escape($event)',
+    '(document:pointerdown)': 'outsideMenu($event)',
+  },
 })
 export class DashboardHomePage {
   protected readonly layout = inject(DashboardLayoutStore);
   private readonly auth = inject(AuthStore);
   private readonly transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
 
   protected readonly available = injectAvailableModules();
   private readonly breakpoints = inject(BreakpointObserver);
@@ -88,13 +126,6 @@ export class DashboardHomePage {
     },
   );
   protected readonly onPhone = computed(() => this.mobile().matches);
-  private readonly touchQuery = toSignal(
-    this.breakpoints.observe('(pointer: coarse)'),
-    {
-      initialValue: { matches: false, breakpoints: {} },
-    },
-  );
-  protected readonly touch = computed(() => this.touchQuery().matches);
 
   private readonly welcomeClosed = signal(false);
   /** Hint 7: shown only right after the account is created, until closed. */
@@ -105,15 +136,31 @@ export class DashboardHomePage {
   protected readonly securityPath = APP_PATHS.settingsSecurity;
 
   protected readonly editing = signal(false);
-  protected readonly menuFor = signal<string | null>(null);
-  protected readonly addOpen = signal(false);
-  protected readonly addKey = signal<TileModuleKey | null>(null);
-  protected readonly addSize = signal(0);
+  protected readonly panelOpen = signal(false);
+  protected readonly arriving = signal<string | null>(null);
   protected readonly announcement = signal('');
+  /** The handle menu that is open ("Rozmiar" or "Przesuń"). */
+  protected readonly menuFor = signal<{
+    module: string;
+    mode: HandleMode;
+  } | null>(null);
+  protected readonly menuModule = computed(
+    () => this.menuFor()?.module ?? null,
+  );
+  private readonly pageWidth = signal(
+    typeof window === 'undefined' ? 1280 : window.innerWidth,
+  );
+  protected readonly panelBeside = computed(
+    () => this.panelOpen() && this.pageWidth() >= PANEL_BESIDE_MIN,
+  );
 
   protected readonly columns = computed(() =>
     this.onPhone() ? MOBILE_COLUMNS : DESKTOP_COLUMNS,
   );
+  protected readonly rowHeight = computed(() =>
+    this.onPhone() ? 123 : this.pageWidth() < PANEL_BESIDE_MIN ? 128 : 150,
+  );
+  protected readonly gap = computed(() => (this.onPhone() ? 8 : 12));
   protected readonly tiles = computed(() =>
     this.onPhone()
       ? fitColumns(this.layout.mobileTiles(), MOBILE_COLUMNS)
@@ -122,7 +169,9 @@ export class DashboardHomePage {
   protected readonly sizes = computed(() =>
     this.onPhone() ? MOBILE_SIZES : DESKTOP_SIZES,
   );
-  protected readonly addSizes = ADD_SIZES;
+  protected readonly panelColumns = computed(() =>
+    this.panelBeside() ? 'minmax(0, 1fr) clamp(282px, 32cqi, 356px)' : null,
+  );
 
   protected readonly lang = signal(this.transloco.getActiveLang());
 
@@ -147,16 +196,30 @@ export class DashboardHomePage {
       this.transloco.translate(key, params);
     return {
       label: t('home.gridLabel'),
-      dropHere: t('home.dropHere'),
-      pushDown: t('home.pushDown'),
-      freeCell: t('home.freeCell'),
+      hint: t('home.hint.edit'),
+      keyboardHint: t('home.hint.keyboard'),
+      emptyEdit: t('home.empty.edit'),
+      emptyView: t('home.empty.view'),
+      move: (tile) =>
+        t('home.handle.move', { name: this.moduleName(tile.module) }),
       resize: (tile) =>
-        t('home.resize', {
-          name: this.moduleName(tile.module),
-          size: `${tile.w}×${tile.h}`,
-        }),
+        t('home.handle.resize', { name: this.moduleName(tile.module) }),
+      unpin: (tile) =>
+        t('home.handle.unpin', { name: this.moduleName(tile.module) }),
+      moveTitle: t('home.handle.moveTitle'),
+      resizeTitle: t('home.handle.resizeTitle'),
+      unpinTitle: t('home.handle.unpinTitle'),
+      name: (module) => this.moduleName(module),
     };
   });
+
+  private readonly grid = viewChild(TileGrid);
+  private readonly panel = viewChild(TilePanel);
+  private readonly page = viewChild<ElementRef<HTMLElement>>('page');
+  private readonly addButton = viewChild('addBtn', { read: ElementRef });
+  private readonly undoButton = viewChild('undoBtn', { read: ElementRef });
+  private readonly doneButton = viewChild('doneBtn', { read: ElementRef });
+  private readonly editButton = viewChild('editBtn', { read: ElementRef });
 
   constructor() {
     void this.layout.ensureLoaded();
@@ -165,6 +228,33 @@ export class DashboardHomePage {
     this.transloco.langChanges$
       .pipe(takeUntilDestroyed())
       .subscribe((lang) => this.lang.set(lang));
+
+    // The width of the page decides where the panel stands (not the window).
+    afterNextRender(() => {
+      const element = this.page()?.nativeElement;
+      if (!element || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width;
+        if (width) this.pageWidth.set(width);
+      });
+      observer.observe(element);
+      inject(DestroyRef).onDestroy(() => observer.disconnect());
+    });
+
+    // The grid changes shape at 640 px: a drag in progress and the undo steps do not fit any more.
+    let wasPhone = this.onPhone();
+    effect(() => {
+      const phone = this.onPhone();
+      if (phone === wasPhone) return;
+      wasPhone = phone;
+      this.grid()?.cancel();
+      this.menuFor.set(null);
+      this.layout.clearHistory();
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      if (this.editing()) void this.layout.flush();
+    });
   }
 
   protected module(key: string): AppModuleDef | undefined {
@@ -178,7 +268,7 @@ export class DashboardHomePage {
   }
 
   protected view(tile: GridTile): TileView {
-    return tileView(tile, this.onPhone());
+    return tileView(tile, this.onPhone(), this.editing());
   }
 
   protected tone(tone: TileTone): string {
@@ -189,40 +279,169 @@ export class DashboardHomePage {
     this.welcomeClosed.set(true);
   }
 
-  protected toggleEditing(): void {
-    this.editing.update((on) => !on);
-    this.menuFor.set(null);
+  // ---- edit mode
+
+  protected startEditing(): void {
+    this.editing.set(true);
+    this.panelOpen.set(true);
+    this.after(() => this.panel()?.focusClose());
   }
 
-  // ---- grid and tile menu
+  protected done(): void {
+    this.grid()?.cancel();
+    this.editing.set(false);
+    this.panelOpen.set(false);
+    this.menuFor.set(null);
+    this.layout.clearHistory();
+    void this.layout.flush();
+    this.announce('done');
+    this.after(() => this.editButton()?.nativeElement.focus());
+  }
+
+  protected openPanel(): void {
+    this.panelOpen.set(true);
+    this.after(() => this.panel()?.focusClose());
+  }
+
+  protected closePanel(): void {
+    this.panelOpen.set(false);
+    this.announce('panelClosed');
+    this.after(() => this.addButton()?.nativeElement.focus());
+  }
+
+  /** Escape: closes the handle menu, else the panel. A drag is cancelled by the grid first. */
+  protected escape(event: Event): void {
+    if (this.menuFor()) {
+      event.stopPropagation();
+      this.closeMenu();
+    } else if (this.editing() && this.panelOpen()) {
+      this.closePanel();
+    }
+  }
+
+  protected undo(): void {
+    if (!this.layout.undo()) return;
+    this.menuFor.set(null);
+    this.announce('undone');
+    this.after(() =>
+      (this.layout.canUndo()
+        ? this.undoButton()
+        : this.doneButton()
+      )?.nativeElement.focus(),
+    );
+  }
+
+  // ---- grid, panel and handle menu
 
   protected gridChanged(change: TileGridChange): void {
-    this.layout.arrange(change.tiles, this.onPhone(), change.kind);
-    const tile = change.tiles.find((t) => t.module === change.module);
-    if (tile) this.announce(change.kind, tile);
+    if (!this.layout.arrange(change.tiles, this.onPhone(), null)) {
+      this.announce('noSpace');
+      return;
+    }
+    this.announce(change.kind, change.module);
   }
 
-  protected resize(tile: GridTile, w: number, h: number): void {
-    const next = resizeTo(this.tiles(), tile.module, w, h, this.columns());
-    this.apply(next, tile.module, 'resized');
+  protected gridAdded(added: TileGridAdd): void {
+    this.addModule(added.module, added.rect);
   }
 
-  protected move(tile: GridTile, dx: number, dy: number): void {
-    const next = moveBy(this.tiles(), tile.module, dx, dy, this.columns());
-    this.apply(next, tile.module, 'moved');
+  protected panelAdd(module: string): void {
+    this.addModule(module);
   }
 
-  protected unpin(tile: GridTile): void {
+  protected panelPressed(press: PanelPress): void {
+    this.grid()?.startAdd(press.module, press.event);
+  }
+
+  protected unpin(module: string): void {
     this.menuFor.set(null);
-    this.layout.remove(tile.module);
-    this.announce('unpinned', tile);
+    this.layout.remove(module, null);
+    this.announce('unpinned', module);
+    this.after(() => {
+      if (!(this.panelOpen() && this.panel()?.focusAdd(module))) {
+        (this.addButton() ?? this.doneButton())?.nativeElement.focus();
+      }
+    });
+  }
+
+  private addModule(
+    module: string,
+    rect?: Parameters<DashboardLayoutStore['add']>[2],
+  ): void {
+    const key = this.available().find((m) => m.key === module)?.key;
+    if (!key) return;
+    if (!this.layout.add(key, this.onPhone(), rect, null)) {
+      this.announce('noSpace');
+      return;
+    }
+    this.announce('added', module);
+    this.arriving.set(module);
+    setTimeout(() => {
+      if (this.arriving() === module) this.arriving.set(null);
+    }, ARRIVING_MS);
+    this.after(() => this.grid()?.focusHandle(module, 'move'));
+  }
+
+  protected openMenu(event: { module: string; mode: HandleMode }): void {
+    const open = this.menuFor();
+    if (open?.module === event.module && open.mode === event.mode) {
+      this.closeMenu();
+      return;
+    }
+    this.menuFor.set(event);
+    this.after(() =>
+      this.page()
+        ?.nativeElement.querySelector<HTMLElement>(
+          '[data-testid="handle-menu"] button:not(:disabled)',
+        )
+        ?.focus(),
+    );
+  }
+
+  protected closeMenu(): void {
+    const open = this.menuFor();
+    if (!open) return;
+    this.menuFor.set(null);
+    this.after(() => this.grid()?.focusHandle(open.module, open.mode));
+  }
+
+  protected outsideMenu(event: Event): void {
+    if (!this.menuFor()) return;
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('[data-testid="handle-menu"], .handle')
+    ) {
+      return;
+    }
+    this.menuFor.set(null);
   }
 
   protected fits(tile: GridTile, w: number): boolean {
     return tile.x + w - 1 <= this.columns();
   }
 
-  private apply(next: GridTile[], module: string, kind: LayoutChange): void {
+  protected resize(tile: GridTile, w: number, h: number): void {
+    this.applyMenu(
+      resizeTo(this.tiles(), tile.module, w, h, this.columns()),
+      tile.module,
+      'resized',
+    );
+  }
+
+  protected move(tile: GridTile, dx: number, dy: number): void {
+    this.applyMenu(
+      moveBy(this.tiles(), tile.module, dx, dy, this.columns()),
+      tile.module,
+      'moved',
+    );
+  }
+
+  private applyMenu(
+    next: GridTile[],
+    module: string,
+    kind: 'moved' | 'resized',
+  ): void {
     const tile = next.find((t) => t.module === module);
     const before = this.tiles().find((t) => t.module === module);
     if (!tile || !before) return;
@@ -231,29 +450,26 @@ export class DashboardHomePage {
       tile.y === before.y &&
       tile.w === before.w &&
       tile.h === before.h
-    )
+    ) {
       return;
-    this.layout.arrange(next, this.onPhone(), kind);
-    this.announce(kind, tile);
+    }
+    this.gridChanged({ module, kind, tiles: next });
   }
 
-  private announce(kind: LayoutChange, tile: GridTile): void {
-    const name = this.moduleName(tile.module);
-    const key: HomeKey =
-      kind === 'moved'
-        ? 'home.live.moved'
-        : kind === 'resized'
-          ? 'home.live.resized'
-          : kind === 'unpinned'
-            ? 'home.live.unpinned'
-            : 'home.live.pinned';
+  protected gridCancelled(): void {
+    this.announce('cancelled');
+  }
+
+  protected gridNoSpace(): void {
+    this.announce('noSpace');
+  }
+
+  // ---- helpers
+
+  private announce(kind: Announce, module?: string): void {
+    const text = this.transloco.translate(LIVE[kind]);
     this.announcement.set(
-      this.transloco.translate(key, {
-        name,
-        x: String(tile.x),
-        y: String(tile.y),
-        size: `${tile.w}×${tile.h}`,
-      }),
+      module ? `${text}: ${this.moduleName(module)}.` : text,
     );
   }
 
@@ -266,27 +482,8 @@ export class DashboardHomePage {
     return this.available().some((m) => m.key === key);
   }
 
-  // ---- "Dodaj kafelek"
-
-  protected openAdd(): void {
-    const first = this.available().find((m) => !this.layout.isPinned(m.key));
-    this.addKey.set(first?.key ?? null);
-    this.addSize.set(0);
-    this.addOpen.set(true);
+  /** Runs after the next render (the control to focus may not exist yet). */
+  private after(callback: () => void): void {
+    afterNextRender(callback, { injector: this.injector });
   }
-
-  protected confirmAdd(): void {
-    const key = this.addKey();
-    const size = ADD_SIZES[this.addSize()];
-    if (!key || !size) return;
-    const w = Math.min(size.w, this.columns());
-    this.layout.add(key, w, size.h);
-    this.addOpen.set(false);
-    const tile = this.layout.desktopTiles().find((t) => t.module === key);
-    if (tile) this.announce('pinned', tile);
-  }
-
-  protected readonly allPinned = computed(() =>
-    this.available().every((m) => this.layout.pinnedKeys().has(m.key)),
-  );
 }

@@ -12,9 +12,28 @@ export interface TileView {
   rowsMax: number;
   showOpen: boolean;
   compact: boolean;
+  /** Edit mode: art above one line of text, no links and no lists (design "pulpit"). */
+  edit: boolean;
 }
 
-export function tileView(tile: GridTile, mobile: boolean): TileView {
+export function tileView(
+  tile: GridTile,
+  mobile: boolean,
+  editing = false,
+): TileView {
+  if (editing) {
+    return {
+      row: false,
+      artBasis: '',
+      showDesc: false,
+      showStats: false,
+      showLine: true,
+      rowsMax: 0,
+      showOpen: false,
+      compact: true,
+      edit: true,
+    };
+  }
   const wide = tile.w >= 2;
   const tall = tile.h >= 2;
   const row = wide && !(mobile && tall);
@@ -38,5 +57,6 @@ export function tileView(tile: GridTile, mobile: boolean): TileView {
     rowsMax: tall ? rowsMax : 0,
     showOpen: (!mobile && (wide || tall)) || (mobile && !wide && tall),
     compact: mobile,
+    edit: false,
   };
 }

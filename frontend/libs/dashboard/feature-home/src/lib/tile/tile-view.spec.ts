@@ -47,4 +47,18 @@ describe('tileView', () => {
     const v = tileView(tile(2, 2), true);
     expect(v).toMatchObject({ row: false, showStats: true, rowsMax: 1 });
   });
+
+  it('shows a compact view in edit mode: one line, no links, no lists', () => {
+    const v = tileView(tile(2, 2), false, true);
+    expect(v).toMatchObject({
+      edit: true,
+      row: false,
+      showLine: true,
+      showStats: false,
+      showDesc: false,
+      showOpen: false,
+      rowsMax: 0,
+    });
+    expect(tileView(tile(1, 1), true, true).edit).toBe(true);
+  });
 });
